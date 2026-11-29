@@ -8,6 +8,7 @@ Uses the Madina -> Legon -> Circle scenario: stops at (5.6, -1.0),
 from __future__ import annotations
 
 import uuid
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
@@ -88,12 +89,29 @@ async def _status(session: AsyncSession, trip_id: uuid.UUID) -> TripStatus:
 
 
 async def _history(session: AsyncSession, trip_id: uuid.UUID) -> list[TripStatusHistory]:
-    rows = await session.execute(
-        select(TripStatusHistory)
-        .where(TripStatusHistory.trip_id == trip_id)
-        .order_by(TripStatusHistory.created_at)
+    """The trip's status changes in the order they happened.
+
+    Not by ``created_at``: a test runs in one transaction, and Postgres'
+    ``now()`` is the transaction's start, so every row has the same time and
+    the database may return them in any order. Each change starts from the
+    status the one before it ended in, so follow that chain instead."""
+    rows = list(
+        (
+            await session.scalars(
+                select(TripStatusHistory).where(TripStatusHistory.trip_id == trip_id)
+            )
+        ).all()
     )
-    return list(rows.scalars())
+    if not rows:
+        return []
+    reached = Counter(row.to_status for row in rows)
+    [first] = [row for row in rows if row.from_status is None or not reached[row.from_status]]
+    ordered, left = [first], [row for row in rows if row is not first]
+    while left:
+        [following] = [row for row in left if row.from_status == ordered[-1].to_status]
+        ordered.append(following)
+        left.remove(following)
+    return ordered
 
 
 async def _scenario(session: AsyncSession, make_user, *, departs_in: timedelta) -> TripScenario:

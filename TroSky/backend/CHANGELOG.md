@@ -119,6 +119,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Flaky tests: trip history and booking offers read back in a fixed order.** Rows written in one
+  transaction share its `created_at` (Postgres `now()` is the transaction's start), so sorting by
+  it could return them in any order: `test_quiet_on_the_road_is_paused_and_quiet_at_the_end_is_arrived`
+  failed on main after #123 and passed on a re-run. The trip autopilot tests now follow each
+  change's `from_status` to the one before it, and the move-a-booking test tells its two offers
+  apart by trip. Tests only; the app never reads either back by time.
 - **The driver's phone and "Verified" pill on Trip details were always empty.** Both read new
   columns that nothing filled (`drivers.phone_number`, `drivers.verification_status`), so every
   driver showed `phone_number: null` and `unverified`. A passenger booked on the trip now gets the
