@@ -483,12 +483,16 @@ class TestMovingToAnotherVehicle:
 
         assert moved.trip_id == chosen.trip_id
         assert moved.status == BookingStatus.AWAITING_ACCEPTANCE
-        offers = await db_session.scalars(
-            select(BookingOffer.status)
-            .where(BookingOffer.booking_id == booking.id)
-            .order_by(BookingOffer.created_at)
+        # Both offers share the transaction's created_at, so tell them apart
+        # by trip rather than by order.
+        offers = await db_session.execute(
+            select(BookingOffer.trip_id, BookingOffer.status).where(
+                BookingOffer.booking_id == booking.id
+            )
         )
-        assert list(offers) == [OfferStatus.WITHDRAWN, OfferStatus.PENDING]
+        assert sorted(offers.tuples()) == sorted(
+            [(first.trip_id, OfferStatus.WITHDRAWN), (chosen.trip_id, OfferStatus.PENDING)]
+        )
 
     async def test_answered_or_cancelled_bookings_are_left_alone(
         self, db_session: AsyncSession, make_user, accepting: Settings
