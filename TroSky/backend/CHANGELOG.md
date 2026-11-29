@@ -95,6 +95,16 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   adds `stop_name`, and its link adds `origin_stop_name`. Names are percent-encoded (`%20` for a
   space). The app can fill in the Search form straight from the link. Older notifications keep
   their id-only links.
+- **Passengers' actions on the admin live stream** (`GET /admin/stream`). The dashboard heard only
+  of SOS alerts, complaints, approvals, fraud flags and drivers' answers, so a new booking, a
+  payment or a sign-up showed up only when an admin reloaded the page. New events:
+  `booking.created`, `booking.confirmed` (paid), `booking.cancelled`, `booking.expired` (an unpaid
+  hold ran out), `cancellation.requested` (waiting for review), `refund.requested`,
+  `account.created`, `incident.reported` and `rating.created`. Each goes to the admins who can see
+  that screen: new topics `bookings` (`bookings:view_any`; every `booking.*` event goes there as
+  well as to `dispatch`), `refunds` (`refunds:approve`), `accounts` (`users:manage` or
+  `users:suspend`), `incidents` (`incidents:manage`) and `ratings` (`drivers:approve`). Events
+  carry ids and statuses only, no names or phone numbers.
 
 ### Deprecated
 

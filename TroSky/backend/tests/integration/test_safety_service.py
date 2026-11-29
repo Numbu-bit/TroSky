@@ -45,6 +45,16 @@ class TestIncidentReporting:
             longitude=-0.19,
         )
         assert incident.status == IncidentStatus.REPORTED
+        # The dashboard's incident queue hears of it at once.
+        assert {
+            "incident_id": str(incident.id),
+            "trip_id": str(trip_id),
+            "severity": IncidentSeverity.MEDIUM.value,
+        } in [
+            event["data"]
+            for event in db_session.info["trosky.admin_events"]
+            if event["type"] == "incident.reported"
+        ]
 
     async def test_unrelated_user_cannot_report_incident(
         self, db_session: AsyncSession, make_user
