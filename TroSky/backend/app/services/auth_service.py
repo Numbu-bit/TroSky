@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.admin_events import announce
 from app.core.config import Settings, get_settings
 from app.core.database import keep_writes_on_failure
 from app.core.exceptions import (
@@ -255,6 +256,7 @@ class AuthService:
         await self._users.assign_role(user.id, role.id)
         await self._notification_prefs.create_default(user.id)
 
+        announce(self._session, "account.created", user_id=user.id, role=request.role.value)
         logger.info("user_registered", user_id=str(user.id), role=request.role.value)
         return user, otp_target
 

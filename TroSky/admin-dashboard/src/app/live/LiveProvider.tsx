@@ -19,13 +19,66 @@ const INVALIDATES: Record<string, string[]> = {
   complaint: ['complaints', 'alerts', 'overview', 'notifications'],
   approval: ['approvals', 'alerts', 'notifications'],
   fraud: ['fraud', 'alerts'],
-  // Drivers' answers and what followed them (topic "dispatch").
-  booking: ['dispatch', 'trips', 'notifications'],
+  // Passengers booking, paying, cancelling or losing an unpaid hold, and
+  // drivers' answers to their bookings (topics "bookings" and "dispatch").
+  booking: ['bookings', 'dispatch', 'trips', 'overview', 'revenue', 'notifications'],
   trip: ['dispatch', 'trips'],
-  passenger: ['dispatch', 'trips'],
+  passenger: ['dispatch', 'trips', 'bookings'],
   // Any status change, the driver's, an admin's or the system's own.
-  'trip.status_changed': ['trips', 'trip', 'live-trips', 'dispatch', 'alerts', 'overview'],
+  'trip.status_changed': [
+    'trips',
+    'trip',
+    'live-trips',
+    'dispatch',
+    'bookings',
+    'alerts',
+    'overview',
+  ],
+  // A cancellation waiting for review; a refund to approve.
+  cancellation: ['bookings', 'alerts', 'overview', 'notifications'],
+  refund: ['bookings', 'alerts', 'overview', 'notifications'],
+  // Someone signed up.
+  account: ['accounts', 'user-growth', 'funnel', 'overview'],
+  incident: ['incidents', 'alerts', 'overview', 'notifications'],
+  rating: ['driver-ratings'],
 }
+
+/** Every event the stream sends (the SSE event name), bus positions apart. */
+const EVENT_TYPES = [
+  'sos.created',
+  'sos.updated',
+  'complaint.created',
+  'complaint.updated',
+  'approval.requested',
+  'approval.document_uploaded',
+  'fraud.flagged',
+  'fraud.updated',
+  'booking.created',
+  'booking.confirmed',
+  'booking.cancelled',
+  'booking.expired',
+  'booking.awaiting_acceptance',
+  'booking.accepted',
+  'booking.moved',
+  'booking.not_accepted',
+  'trip.accepted',
+  'trip.declined',
+  'trip.status_changed',
+  'passenger.alighted',
+  'cancellation.requested',
+  'refund.requested',
+  'account.created',
+  'incident.reported',
+  'rating.created',
+] as const
+
+/**
+ * How often the open page re-checks everything it shows, stream or not:
+ * a safety net for anything the stream missed while it was reconnecting,
+ * and for changes nothing announces (a wallet top-up, for one).
+ */
+export const RECHECK_MS = 60_000
+export const RECHECK_SAVER_MS = 5 * 60_000
 
 interface PositionEvent {
   trip_id: string
@@ -119,25 +172,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
         setStreaming(false)
         schedule()
       }
-      for (const type of [
-        'sos.created',
-        'sos.updated',
-        'complaint.created',
-        'complaint.updated',
-        'approval.requested',
-        'approval.document_uploaded',
-        'fraud.flagged',
-        'fraud.updated',
-        'booking.awaiting_acceptance',
-        'booking.accepted',
-        'booking.moved',
-        'booking.not_accepted',
-        'trip.accepted',
-        'trip.declined',
-        'trip.status_changed',
-        'passenger.alighted',
-        'position',
-      ]) {
+      for (const type of [...EVENT_TYPES, 'position']) {
         source.addEventListener(type, (event) => handle(type, (event as MessageEvent<string>).data))
       }
       // The server re-checks access while the stream is open and ends it
@@ -167,6 +202,18 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       setStreaming(false)
     }
   }, [signedIn, queryClient])
+
+  useEffect(() => {
+    if (!signedIn || env.demoMode) return
+    const timer = setInterval(
+      () => {
+        // Only what is on screen is fetched again; the rest is just marked stale.
+        if (document.visibilityState !== 'hidden') void queryClient.invalidateQueries()
+      },
+      dataSaver ? RECHECK_SAVER_MS : RECHECK_MS,
+    )
+    return () => clearInterval(timer)
+  }, [signedIn, dataSaver, queryClient])
 
   const setDataSaver = useCallback((on: boolean) => {
     setSaver(on)

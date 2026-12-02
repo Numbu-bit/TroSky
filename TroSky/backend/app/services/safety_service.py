@@ -121,6 +121,13 @@ class SafetyService:
             latitude=latitude,
             longitude=longitude,
         )
+        announce(
+            self._session,
+            "incident.reported",
+            incident_id=incident.id,
+            trip_id=trip_id,
+            severity=severity.value,
+        )
         logger.warning(
             "incident_reported",
             incident_id=str(incident.id),
