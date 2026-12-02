@@ -61,8 +61,9 @@ switch and the topic's switch are both on**:
 | Booking confirmed | Payment went through | `booking_id` | `/bookings/{booking_id}` |
 | Trip cancelled | The trip was cancelled | `booking_id`, `trip_id` | `/bookings/{booking_id}` |
 | You're at {stop} | Got off; offers a ride on | `booking_id`, `stop_id`, `stop_name`, `action: "onward_trips"` | `/search?origin_stop_id={stop_id}&origin_stop_name={stop_name}` |
+| Your driver reported {an accident, a breakdown, a delay, ...} | The trip's driver reported an incident (not a passenger issue); to everyone booked and not yet off | `type: "trip_incident"`, `booking_id`, `trip_id`, `incident_id`, `incident_type` | `/bookings/{booking_id}` |
 
-All `booking_updates`.
+All `booking_updates`, except "Your driver reported …", which is `safety` and so always sent.
 
 The two Search links carry each stop's name beside its id, percent-encoded (a space is `%20`), so the app can fill in the Search form without another request. "You're at {stop}" has no destination: the passenger has arrived. Notifications stored before the names were added keep links with the ids only.
 

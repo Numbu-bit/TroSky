@@ -16,7 +16,6 @@ from __future__ import annotations
 import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime
-from decimal import Decimal
 
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -36,6 +35,7 @@ from app.repositories.driver_action_repository import DriverActionRepository
 from app.repositories.driver_repository import DriverRepository
 from app.repositories.route_geometry import RouteGeometry, RouteGeometryRepository
 from app.repositories.trip_repository import TripRepository
+from app.services.driver_share import driver_share
 from app.services.notification_service import NotificationService
 from app.services.vehicle_position import has_reached, latest_position
 from app.services.wallet_service import WalletService
@@ -150,16 +150,11 @@ class AlightingService:
         await self._bookings.set_status(
             booking, new_status=BookingStatus.COMPLETED, changed_by=changed_by, reason=reason
         )
-        # A share of the fare only: total_amount also carries TroSky's
-        # platform fee, which is not the driver's to share in.
-        share_percent = self._settings.DRIVER_EARNINGS_SHARE_PERCENT
-        driver_share = (booking.fare_amount * share_percent / Decimal("100")).quantize(
-            Decimal("0.01")
-        )
-        if driver_share > 0 and driver_user_id is not None:
+        share = driver_share(booking.fare_amount, self._settings)
+        if share > 0 and driver_user_id is not None:
             await self._wallets.credit(
                 driver_user_id,
-                amount=driver_share,
+                amount=share,
                 reference_type=WalletReferenceType.TRIP_EARNING,
                 reference_id=booking.id,
                 description=f"Trip earning for booking {booking.booking_reference}",

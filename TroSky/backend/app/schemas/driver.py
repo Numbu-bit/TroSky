@@ -129,6 +129,16 @@ class TripPaymentsResponse(ApiModel):
     receipts: list[SeatReceiptResponse]
 
 
+class EarningsTripResponse(ApiModel):
+    trip_id: uuid.UUID
+    route_name: str
+    origin_stop_name: str
+    destination_stop_name: str
+    departure_at: datetime = Field(..., description="Scheduled departure.")
+    passengers: int = Field(..., description="Riders on the bookings you earned from.")
+    amount: Decimal = Field(..., description="Your share, credited as each ride ended.")
+
+
 class EarningsBucketResponse(ApiModel):
     start: date = Field(..., description="First day of the period (weeks start on Monday).")
     total: Decimal

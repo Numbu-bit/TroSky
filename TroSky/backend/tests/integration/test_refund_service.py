@@ -86,6 +86,15 @@ class TestCancellationOpensRefundRequest:
         assert refund_request is not None
         assert refund_request.status == RefundStatus.PENDING
         assert refund_request.payment_id == payment_id
+        # The refunds queue in the dashboard hears of it at once.
+        assert {
+            "refund_request_id": str(refund_request.id),
+            "booking_id": str(booking.id),
+        } in [
+            event["data"]
+            for event in db_session.info["trosky.admin_events"]
+            if event["type"] == "refund.requested"
+        ]
         # The whole amount paid comes back: the fare plus the platform fee.
         assert refund_request.amount == booking.total_amount
 

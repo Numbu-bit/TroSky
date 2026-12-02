@@ -23,6 +23,7 @@ from typing import cast
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.admin_events import announce
 from app.core.config import Settings, get_settings
 from app.core.exceptions import (
     AccountNotVerifiedError,
@@ -407,6 +408,14 @@ class BookingService:
             await BookingAcceptanceService(self._session, self._redis, self._settings).open(booking)
 
         BOOKING_EVENTS_TOTAL.labels(outcome="created").inc()
+        announce(
+            self._session,
+            "booking.created",
+            booking_id=booking.id,
+            trip_id=trip.id,
+            status=booking.status.value,
+            seats=len(requested_seat_ids),
+        )
         logger.info(
             "booking_created",
             booking_id=str(booking.id),
@@ -551,6 +560,7 @@ class BookingService:
             data={"booking_id": str(booking.id)},
         )
         BOOKING_EVENTS_TOTAL.labels(outcome="confirmed").inc()
+        announce(self._session, "booking.confirmed", booking_id=booking.id, trip_id=booking.trip_id)
         logger.info("booking_confirmed", booking_id=str(booking.id))
         return booking
 
@@ -611,10 +621,24 @@ class BookingService:
             if self._redis is not None:
                 await self._redis.delete(_held_seats_key(booking.trip_id))
             BOOKING_EVENTS_TOTAL.labels(outcome="cancelled").inc()
+            announce(
+                self._session,
+                "booking.cancelled",
+                booking_id=booking.id,
+                trip_id=booking.trip_id,
+                status=new_status.value,
+                refund_eligible=refund_eligible,
+            )
             logger.info(
                 "booking_cancelled", booking_id=str(booking.id), refund_eligible=refund_eligible
             )
         else:
+            announce(
+                self._session,
+                "cancellation.requested",
+                booking_id=booking.id,
+                trip_id=booking.trip_id,
+            )
             logger.info("booking_cancellation_pending_review", booking_id=str(booking.id))
 
         return booking
@@ -778,6 +802,7 @@ class BookingService:
         if self._redis is not None:
             await self._redis.delete(_held_seats_key(booking.trip_id))
         RESERVATION_EXPIRATIONS_TOTAL.inc()
+        announce(self._session, "booking.expired", booking_id=booking.id, trip_id=booking.trip_id)
         return True
 
     async def _free_lapsed_holds(self, trip_id: uuid.UUID, seat_ids: list[uuid.UUID]) -> None:

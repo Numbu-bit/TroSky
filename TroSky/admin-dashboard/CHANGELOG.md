@@ -76,3 +76,19 @@ Notable changes to the TroSky admin dashboard, newest last. The dashboard as fir
   beside the sidebar, tables scroll in their own box, and anything else still too wide scrolls in
   the content area.
 - **Dispatch, What drivers did: a trip's link says "View"** rather than "Open".
+
+## 2026-11-29 - Passengers' actions show up without a reload
+
+- **New bookings, payments, cancellations, expired holds, refund and cancellation requests,
+  sign-ups, incident reports and ratings refresh their screens as they happen,** from the
+  backend's new live events. Before, only SOS alerts, complaints, approvals, fraud flags and
+  drivers' answers did; the Bookings list refreshed on nothing at all.
+- **The open page re-checks what it shows every minute** (every 5 minutes with data saver on), in
+  case the live stream missed something while reconnecting, or nothing announces the change.
+
+## 2026-12-02 - minimatch security fix
+
+- **`minimatch` 11.0.5 to 11.0.10** in the lint tooling (`@typescript-eslint/typescript-estree`,
+  through the `overrides` entry, now `^11.0.7`). 11.0.0 to 11.0.6 compile long wildcard patterns in
+  quadratic time (Dependabot alert 20, high). Lint and build tooling only: nothing in the shipped
+  dashboard uses it.

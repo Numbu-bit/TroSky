@@ -16,6 +16,17 @@ Events (the SSE ``event:`` name; ``data:`` is JSON):
   ``booking.moved``, ``booking.not_accepted``, ``trip.accepted``,
   ``trip.declined``, ``passenger.alighted``), for ``trips:manage`` or
   ``trips:monitor_live`` (topic ``dispatch``)
+* ``booking.created``, ``booking.confirmed`` (paid), ``booking.cancelled``,
+  ``booking.expired`` (an unpaid hold ran out) -- passengers' bookings. Every
+  ``booking.*`` event goes to ``bookings:view_any`` (topic ``bookings``) as
+  well as to ``dispatch``
+* ``cancellation.requested`` (a cancellation waiting for review),
+  ``refund.requested`` -- for ``refunds:approve`` (topic ``refunds``)
+* ``account.created`` -- someone signed up, for ``users:manage`` or
+  ``users:suspend`` (topic ``accounts``)
+* ``incident.reported`` -- for ``incidents:manage`` (topic ``incidents``)
+* ``rating.created`` -- a passenger rated a trip, for ``drivers:approve``
+  (topic ``ratings``)
 * ``end`` -- access was withdrawn (logout, suspension, permissions taken
   away); the server then closes the stream
 
@@ -68,15 +79,27 @@ TOPICS: dict[str, tuple[Permission, ...]] = {
     "positions": (Permission.TRIPS_MONITOR_LIVE,),
     "fraud": (Permission.FRAUD_VIEW, Permission.FRAUD_MANAGE),
     "dispatch": (Permission.TRIPS_MANAGE, Permission.TRIPS_MONITOR_LIVE),
+    "bookings": (Permission.BOOKINGS_VIEW_ANY,),
+    "refunds": (Permission.REFUNDS_APPROVE,),
+    "accounts": (Permission.USERS_MANAGE, Permission.USERS_SUSPEND),
+    "incidents": (Permission.INCIDENTS_MANAGE,),
+    "ratings": (Permission.DRIVERS_APPROVE,),
 }
-_EVENT_TOPICS = {
-    "sos": "sos",
-    "complaint": "complaints",
-    "approval": "approvals",
-    "fraud": "fraud",
-    "booking": "dispatch",
-    "trip": "dispatch",
-    "passenger": "dispatch",
+# The part of an event's type before the dot decides who may see it: anyone
+# following one of these topics.
+_EVENT_TOPICS: dict[str, tuple[str, ...]] = {
+    "sos": ("sos",),
+    "complaint": ("complaints",),
+    "approval": ("approvals",),
+    "fraud": ("fraud",),
+    "booking": ("dispatch", "bookings"),
+    "trip": ("dispatch",),
+    "passenger": ("dispatch",),
+    "cancellation": ("refunds",),
+    "refund": ("refunds",),
+    "account": ("accounts",),
+    "incident": ("incidents",),
+    "rating": ("ratings",),
 }
 _APPROVAL_PERMISSIONS = {
     "driver": Permission.DRIVERS_APPROVE,
@@ -100,13 +123,16 @@ def permitted_topics(principal: Principal) -> frozenset[str]:
 
 
 def _may_see(principal: Principal, topics: frozenset[str], event: dict[str, Any]) -> bool:
-    topic = _EVENT_TOPICS.get(str(event.get("type", "")).split(".", 1)[0])
-    if topic is None or topic not in topics:
-        return False
-    if topic == "approvals":
+    wanted = _EVENT_TOPICS.get(str(event.get("type", "")).split(".", 1)[0], ())
+    if "approvals" in wanted:
+        # A driver for drivers:approve, a vehicle for vehicles:approve.
         permission = _APPROVAL_PERMISSIONS.get(str(event.get("data", {}).get("kind")))
-        return permission is not None and principal.has_permission(permission)
-    return True
+        return (
+            "approvals" in topics
+            and permission is not None
+            and principal.has_permission(permission)
+        )
+    return any(topic in topics for topic in wanted)
 
 
 def sse(event: str, data: str, *, event_id: str | None = None) -> str:

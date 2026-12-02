@@ -211,6 +211,14 @@ class TestRatingCategories:
         rating = await RatingService(db_session).rate_booking(
             booking_id, passenger_id=passenger.id, score=5, comment="Smooth"
         )
+        # The dashboard's driver ratings hear of it at once.
+        [announced] = [
+            event["data"]
+            for event in db_session.info["trosky.admin_events"]
+            if event["type"] == "rating.created"
+        ]
+        assert announced["rating_id"] == str(rating.id)
+        assert announced["score"] == 5
         assert (rating.safety, rating.cleanliness, rating.professionalism, rating.timeliness) == (
             None,
             None,

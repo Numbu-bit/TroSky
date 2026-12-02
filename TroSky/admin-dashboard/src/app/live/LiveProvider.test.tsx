@@ -7,7 +7,7 @@ import { tokenStore } from '@/api/tokens'
 import { server } from '@/test/server'
 
 import { AuthContext, type AdminMe } from '../auth/auth-context'
-import { LiveProvider } from './LiveProvider'
+import { LiveProvider, RECHECK_MS } from './LiveProvider'
 
 // The stream is only opened against a real backend, never in demo mode.
 vi.mock(import('@/lib/env'), async (original) => {
@@ -47,14 +47,14 @@ function tokenOf(source: FakeEventSource | undefined): string | null {
   return source?.url.searchParams.get('token') ?? null
 }
 
-function renderLive() {
+function renderLive(client = new QueryClient()) {
   const auth = {
     state: { status: 'signed-in' as const, me: {} as AdminMe, permissions: new Set<string>() },
     login: async () => {},
     logout: async () => {},
   }
   return render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <AuthContext value={auth}>
         <LiveProvider>{null}</LiveProvider>
       </AuthContext>
@@ -116,5 +116,50 @@ describe('the live feed', () => {
     await waitFor(() => expect(FakeEventSource.opened).toHaveLength(2))
     expect(tokenOf(FakeEventSource.opened[1])).toBe('a2')
     expect(refresh.calls).toBe(0)
+  })
+})
+
+describe("passengers' actions", () => {
+  it.each([
+    ['booking.created', 'bookings'],
+    ['booking.confirmed', 'revenue'],
+    ['booking.cancelled', 'bookings'],
+    ['booking.expired', 'bookings'],
+    ['booking.accepted', 'bookings'],
+    ['cancellation.requested', 'bookings'],
+    ['refund.requested', 'bookings'],
+    ['account.created', 'accounts'],
+    ['account.created', 'user-growth'],
+    ['incident.reported', 'incidents'],
+    ['rating.created', 'driver-ratings'],
+    ['passenger.alighted', 'bookings'],
+  ])('%s refreshes %s', async (type, root) => {
+    tokenStore.set({ access_token: 'a1', refresh_token: 'r1' })
+    const client = new QueryClient()
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
+    renderLive(client)
+    await waitFor(() => expect(FakeEventSource.opened).toHaveLength(1))
+
+    act(() => FakeEventSource.opened[0]?.emit(type))
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: [root] })
+  })
+
+  it('re-checks what the page shows every minute', () => {
+    vi.useFakeTimers()
+    try {
+      tokenStore.set({ access_token: 'a1', refresh_token: 'r1' })
+      const client = new QueryClient()
+      const invalidate = vi.spyOn(client, 'invalidateQueries')
+      renderLive(client)
+
+      act(() => vi.advanceTimersByTime(RECHECK_MS - 1))
+      expect(invalidate).not.toHaveBeenCalled()
+      act(() => vi.advanceTimersByTime(1))
+      expect(invalidate).toHaveBeenCalledTimes(1)
+      expect(invalidate).toHaveBeenCalledWith()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

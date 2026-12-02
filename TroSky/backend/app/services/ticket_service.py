@@ -40,6 +40,14 @@ logger = get_logger(__name__)
 _DEFAULT_TICKET_VALIDITY = timedelta(hours=6)
 
 
+def normalise_ticket_reference(typed: str) -> str:
+    """``TKT-`` and the eight characters after it, however it was typed:
+    any case, spaces, with or without the ``TKT-``."""
+    cleaned = "".join(typed.split()).upper().replace("-", "")
+    suffix = cleaned[3:] if cleaned.startswith("TKT") and len(cleaned) > 8 else cleaned
+    return f"TKT-{suffix}"
+
+
 class TicketService:
     def __init__(self, session: AsyncSession, settings: Settings | None = None) -> None:
         self._session = session
@@ -96,6 +104,24 @@ class TicketService:
             # signed against — the only way that happens is a stale token
             # from before some (currently nonexistent) re-issuance flow.
             raise TicketValidationError("This ticket code is stale.")
+        return await self._board(ticket, trip_id=trip_id, validated_by=validated_by, via="qr")
+
+    async def validate_reference(
+        self, typed: str, *, trip_id: uuid.UUID, validated_by: uuid.UUID
+    ) -> Ticket:
+        """Board by the ticket reference typed in when the QR code can't be
+        scanned. After the lookup, the same checks as a scan."""
+        ticket = await self._tickets.get_by_reference_for_update(normalise_ticket_reference(typed))
+        if ticket is None:
+            raise TicketValidationError("Ticket not found.")
+        return await self._board(
+            ticket, trip_id=trip_id, validated_by=validated_by, via="reference"
+        )
+
+    async def _board(
+        self, ticket: Ticket, *, trip_id: uuid.UUID, validated_by: uuid.UUID, via: str
+    ) -> Ticket:
+        """Mark ``ticket`` used for boarding ``trip_id``, if it may be."""
         if ticket.trip_id != trip_id:
             await self._keep_refusal(ticket, trip_id, validated_by, TicketScanOutcome.WRONG_TRIP)
             raise TicketValidationError("This ticket is not for this trip.")
@@ -113,7 +139,7 @@ class TicketService:
         await self._tickets.set_status(
             ticket, new_status=TicketStatus.VALIDATED, validated_by=validated_by
         )
-        logger.info("ticket_validated", ticket_id=str(ticket.id), trip_id=str(trip_id))
+        logger.info("ticket_validated", ticket_id=str(ticket.id), trip_id=str(trip_id), via=via)
         return ticket
 
     async def _keep_refusal(

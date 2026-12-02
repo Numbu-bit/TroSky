@@ -95,6 +95,35 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   adds `stop_name`, and its link adds `origin_stop_name`. Names are percent-encoded (`%20` for a
   space). The app can fill in the Search form straight from the link. Older notifications keep
   their id-only links.
+- **Passengers' actions on the admin live stream** (`GET /admin/stream`). The dashboard heard only
+  of SOS alerts, complaints, approvals, fraud flags and drivers' answers, so a new booking, a
+  payment or a sign-up showed up only when an admin reloaded the page. New events:
+  `booking.created`, `booking.confirmed` (paid), `booking.cancelled`, `booking.expired` (an unpaid
+  hold ran out), `cancellation.requested` (waiting for review), `refund.requested`,
+  `account.created`, `incident.reported` and `rating.created`. Each goes to the admins who can see
+  that screen: new topics `bookings` (`bookings:view_any`; every `booking.*` event goes there as
+  well as to `dispatch`), `refunds` (`refunds:approve`), `accounts` (`users:manage` or
+  `users:suspend`), `incidents` (`incidents:manage`) and `ratings` (`drivers:approve`). Events
+  carry ids and statuses only, no names or phone numbers.
+- **Driver screens (Figma D2, D4, D6, D8): the four backend gaps.**
+  - *Passengers hear of an incident their driver reports* (D8 "All will be notified"). Everyone
+    booked and paid on the trip and not yet off it, aboard or still waiting to board, gets a
+    `safety` notification ("Your driver reported a breakdown"), so it can't be switched off. It's
+    in TroSky's words, never the driver's description. A passenger issue isn't told to the other
+    passengers, and a passenger's own report isn't told to anyone else.
+  - *A ticket reference typed in instead of a scan* (D6 "Manual entry", for a cracked screen or a
+    failing camera). `POST /driver-trips/{id}/tickets/validate` takes `ticket_reference` (as
+    shown under the QR code, any case, with or without `TKT-`) in place of `qr_token`, and the
+    same checks follow: this trip, not used, not revoked or expired. Exactly one of the two.
+  - *A ride request's length, time and the driver's share* (D2). `BookingRequestResponse` adds
+    `distance_km` and `duration_minutes` for the passenger's part of the route (None where the
+    route's stops aren't measured), and `driver_earning`, the driver's share of the fare
+    (`DRIVER_EARNINGS_SHARE_PERCENT`) as an estimate. The share is now worked out in one place
+    for this and for the credit at the end of a ride.
+  - *Earnings per trip* (D4 "Today: 4 trips"): `GET /drivers/me/earnings/trips?from=&to=`,
+    paginated, latest departure first, today's by default. Each trip has its route, scheduled
+    departure, passengers and amount, counted by when the earnings were credited, as
+    `GET /drivers/me/earnings` counts them, so for the same dates they add up to its `total`.
 
 ### Deprecated
 

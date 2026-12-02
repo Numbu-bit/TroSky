@@ -29,6 +29,7 @@ from app.core.logging import get_logger
 from app.core.telemetry import SOS_EVENTS_TOTAL
 from app.models.bookings import Booking, BookingStatus
 from app.models.identity import EmergencyContact
+from app.models.notifications import NotificationTopic
 from app.models.safety import (
     DEFAULT_SEVERITY,
     EscalationContactType,
@@ -43,11 +44,13 @@ from app.models.safety import (
 from app.providers.sms.factory import get_sms_provider
 from app.providers.storage.base import ObjectStorageProvider
 from app.providers.storage.malware_scan import MalwareScanner
+from app.repositories.booking_repository import BookingRepository
 from app.repositories.driver_repository import DriverRepository
 from app.repositories.profile_repository import EmergencyContactRepository
 from app.repositories.safety_repository import IncidentRepository, SosAlertRepository
 from app.repositories.trip_repository import TripRepository
 from app.services.document_service import store_uploaded_document
+from app.services.notification_service import NotificationService
 
 logger = get_logger(__name__)
 
@@ -57,6 +60,18 @@ _CLOCK_LEEWAY = timedelta(minutes=2)
 # What the operations team reads on an alert its own sender closed.
 MARKED_SAFE_NOTE = "Marked safe in the app by the person who raised it."
 _MARKED_SAFE_SMS = "TroSky: your contact who sent an emergency alert has told us they are safe now."
+
+# How each kind of incident the driver reports is put to the trip's
+# passengers. A passenger issue concerns one of them, so the others are not
+# told of it.
+_INCIDENT_FOR_PASSENGERS = {
+    IncidentType.ACCIDENT: "an accident",
+    IncidentType.BREAKDOWN: "a breakdown",
+    IncidentType.DELAY: "a delay",
+    IncidentType.SAFETY_CONCERN: "a safety concern",
+    IncidentType.ROAD_HAZARD: "a hazard on the road",
+    IncidentType.OTHER: "a problem on the trip",
+}
 
 _ACTIVE_BOOKING_STATUSES = (
     BookingStatus.PENDING,
@@ -75,12 +90,16 @@ class SafetyService:
         self._drivers = DriverRepository(session)
         self._contacts = EmergencyContactRepository(session)
 
-    async def _assert_trip_participant(self, trip_id: uuid.UUID, user_id: uuid.UUID) -> None:
+    async def _is_trip_driver(self, trip_id: uuid.UUID, user_id: uuid.UUID) -> bool:
         driver = await self._drivers.get_by_user_id(user_id)
-        if driver is not None:
-            assignment = await self._trips.get_active_driver_assignment(trip_id)
-            if assignment is not None and assignment.driver_id == driver.id:
-                return
+        if driver is None:
+            return False
+        assignment = await self._trips.get_active_driver_assignment(trip_id)
+        return assignment is not None and assignment.driver_id == driver.id
+
+    async def _assert_trip_participant(self, trip_id: uuid.UUID, user_id: uuid.UUID) -> None:
+        if await self._is_trip_driver(trip_id, user_id):
+            return
         result = await self._session.execute(
             select(Booking.id).where(
                 Booking.trip_id == trip_id,
@@ -109,7 +128,9 @@ class SafetyService:
         trip = await self._trips.get_by_id(trip_id)
         if trip is None:
             raise NotFoundError("Trip not found.")
-        await self._assert_trip_participant(trip_id, reported_by)
+        by_driver = await self._is_trip_driver(trip_id, reported_by)
+        if not by_driver:
+            await self._assert_trip_participant(trip_id, reported_by)
         severity = severity or DEFAULT_SEVERITY[incident_type]
 
         incident = await self._incidents.create(
@@ -121,13 +142,57 @@ class SafetyService:
             latitude=latitude,
             longitude=longitude,
         )
+        announce(
+            self._session,
+            "incident.reported",
+            incident_id=incident.id,
+            trip_id=trip_id,
+            severity=severity.value,
+        )
         logger.warning(
             "incident_reported",
             incident_id=str(incident.id),
             trip_id=str(trip_id),
             severity=severity.value,
         )
+        if by_driver:
+            await self._tell_passengers(incident)
         return incident
+
+    async def _tell_passengers(self, incident: Incident) -> None:
+        """The driver reported ``incident``: everyone booked on the trip and
+        not yet off it hears of it, aboard or still waiting to board. In
+        TroSky's words, never the driver's own: those are for the
+        operations team."""
+        what = _INCIDENT_FOR_PASSENGERS.get(incident.incident_type)
+        if what is None:
+            return
+        notifications = NotificationService(self._session, self._settings)
+        told: set[uuid.UUID] = set()
+        for booking in await BookingRepository(self._session).list_confirmed_for_trip(
+            incident.trip_id
+        ):
+            if booking.passenger_id in told:
+                continue
+            told.add(booking.passenger_id)
+            await notifications.notify(
+                booking.passenger_id,
+                topic=NotificationTopic.SAFETY,
+                title=f"Your driver reported {what}",
+                body=(
+                    "TroSky's operations team has been told and is following it up. "
+                    "If you feel unsafe, use SOS in the app."
+                ),
+                data={
+                    "type": "trip_incident",
+                    "booking_id": str(booking.id),
+                    "trip_id": str(incident.trip_id),
+                    "incident_id": str(incident.id),
+                    "incident_type": incident.incident_type.value,
+                },
+            )
+        if told:
+            logger.info("incident_passengers_told", incident_id=str(incident.id), count=len(told))
 
     async def attach_incident_photo(
         self,
