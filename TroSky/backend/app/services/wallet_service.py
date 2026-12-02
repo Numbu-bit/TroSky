@@ -37,6 +37,17 @@ class EarningsBucket:
 
 
 @dataclass(frozen=True, slots=True)
+class TripEarning:
+    trip_id: uuid.UUID
+    route_name: str
+    origin_stop_name: str
+    destination_stop_name: str
+    departure_at: datetime
+    passengers: int
+    amount: Decimal
+
+
+@dataclass(frozen=True, slots=True)
 class EarningsSummary:
     period: str
     currency: str
@@ -184,6 +195,41 @@ class WalletService:
         return await self._wallets.list_transactions(
             wallet.id, reference_type=reference_type, limit=limit, offset=offset
         )
+
+    async def earnings_per_trip(
+        self, user_id: uuid.UUID, *, start: date, end: date, limit: int, offset: int
+    ) -> tuple[list[TripEarning], int]:
+        """What each trip earned from ``start`` to ``end`` (inclusive, UTC
+        dates), latest departure first. Counted by when the earnings were
+        credited, as ``earnings_summary`` counts them, so over the same dates
+        the trips add up to its total."""
+        rows, total = await self._wallets.earnings_per_trip(
+            user_id,
+            start=datetime.combine(start, time.min, tzinfo=UTC),
+            end=datetime.combine(end + timedelta(days=1), time.min, tzinfo=UTC),
+            limit=limit,
+            offset=offset,
+        )
+        return [
+            TripEarning(
+                trip_id=trip_id,
+                route_name=route_name,
+                origin_stop_name=origin_name,
+                destination_stop_name=destination_name,
+                departure_at=departure,
+                passengers=passengers,
+                amount=from_minor_units(minor_units),
+            )
+            for (
+                trip_id,
+                minor_units,
+                passengers,
+                departure,
+                route_name,
+                origin_name,
+                destination_name,
+            ) in rows
+        ], total
 
     async def earnings_summary(
         self, user_id: uuid.UUID, *, period: str, start: date, end: date

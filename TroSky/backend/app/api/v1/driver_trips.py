@@ -52,6 +52,7 @@ from app.schemas.trip import (
     PauseTripRequest,
     TripResponse,
 )
+from app.services.driver_share import driver_share
 
 router = APIRouter(dependencies=[Depends(require_roles(SystemRole.DRIVER))])
 
@@ -87,6 +88,9 @@ def booking_request(request: BookingRequest) -> BookingRequestResponse:
         destination_stop_name=request.destination_stop_name,
         fare_amount=request.fare_amount,
         attempt=request.attempt,
+        driver_earning=driver_share(request.fare_amount),
+        distance_km=request.distance_km,
+        duration_minutes=request.duration_minutes,
     )
 
 
@@ -318,11 +322,19 @@ async def validate_ticket(
     """Boards a passenger: verifies the scanned QR code's signature, that
     it actually belongs to this trip, and that it hasn't already been used,
     expired, or been revoked — then marks it validated. Restricted to the
-    trip's actively assigned driver, same guard as start/pause/resume/end."""
+    trip's actively assigned driver, same guard as start/pause/resume/end.
+
+    When the code can't be scanned, send the ``ticket_reference`` shown
+    under it instead of ``qr_token``: the same checks follow."""
     driver_id = await trips.assert_is_assigned_driver(trip_id, principal.user_id)
-    ticket = await tickets.validate_qr(
-        body.qr_token, trip_id=trip_id, validated_by=principal.user_id
-    )
+    if body.qr_token is not None:
+        ticket = await tickets.validate_qr(
+            body.qr_token, trip_id=trip_id, validated_by=principal.user_id
+        )
+    else:
+        ticket = await tickets.validate_reference(
+            body.ticket_reference or "", trip_id=trip_id, validated_by=principal.user_id
+        )
     await trips.record_ticket_scan(
         trip_id,
         driver_id=driver_id,

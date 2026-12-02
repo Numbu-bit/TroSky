@@ -174,6 +174,17 @@ class TestDriverEndpoints:  # G2, G7
         )
         assert backwards.status_code == 422
 
+        # Earnings per trip (Figma D4): today's by default.
+        per_trip = await client.get("/api/v1/drivers/me/earnings/trips", headers=headers)
+        assert per_trip.status_code == 200, per_trip.text
+        assert per_trip.json() == {"items": [], "total": 0, "limit": 20, "offset": 0}
+        per_trip_backwards = await client.get(
+            "/api/v1/drivers/me/earnings/trips",
+            params={"from": "2031-03-05", "to": "2031-03-01"},
+            headers=headers,
+        )
+        assert per_trip_backwards.status_code == 422
+
 
 class TestPassengerEndpoints:  # G4, G5, G12
     async def test_booking_filters_are_validated(
