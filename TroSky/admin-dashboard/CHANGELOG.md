@@ -85,3 +85,10 @@ Notable changes to the TroSky admin dashboard, newest last. The dashboard as fir
   drivers' answers did; the Bookings list refreshed on nothing at all.
 - **The open page re-checks what it shows every minute** (every 5 minutes with data saver on), in
   case the live stream missed something while reconnecting, or nothing announces the change.
+
+## 2026-12-02 - minimatch security fix
+
+- **`minimatch` 11.0.5 to 11.0.10** in the lint tooling (`@typescript-eslint/typescript-estree`,
+  through the `overrides` entry, now `^11.0.7`). 11.0.0 to 11.0.6 compile long wildcard patterns in
+  quadratic time (Dependabot alert 20, high). Lint and build tooling only: nothing in the shipped
+  dashboard uses it.
