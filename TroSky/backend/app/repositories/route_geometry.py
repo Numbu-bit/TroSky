@@ -72,6 +72,22 @@ class RouteGeometry:
             return max(end.offset_minutes - start.offset_minutes, 0)
         return self.duration_minutes
 
+    def ride_km(self, origin: uuid.UUID, destination: uuid.UUID) -> Decimal | None:
+        """Kilometres between two stops along the route: the whole route's
+        length for its own end stops when they carry no measured offset.
+        None when either stop was never measured."""
+        start, end = self.point(origin), self.point(destination)
+        if (
+            start is not None
+            and end is not None
+            and start.offset_km is not None
+            and end.offset_km is not None
+        ):
+            return max(end.offset_km - start.offset_km, Decimal(0))
+        if origin == self.origin_stop_id and destination == self.destination_stop_id:
+            return self.route_km
+        return None
+
     def km_until(self, stop_id: uuid.UUID, latitude: float, longitude: float) -> float | None:
         """Kilometres along the route from a vehicle at this position to
         ``stop_id``: negative once it has gone past. None when the route's

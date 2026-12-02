@@ -18,6 +18,7 @@ from decimal import Decimal
 from sqlalchemy import func, literal_column, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.models.bookings import Booking
 from app.models.payments import (
@@ -28,6 +29,8 @@ from app.models.payments import (
     WithdrawalRequest,
     WithdrawalStatus,
 )
+from app.models.routes import Route, Stop
+from app.models.trips import Trip
 
 
 class WalletRepository:
@@ -155,6 +158,59 @@ class WalletRepository:
             .group_by(literal_column("period_start"), Booking.trip_id)
         )
         return [(row[0], row[1], int(row[2])) for row in result.all()]
+
+    async def earnings_per_trip(
+        self, user_id: uuid.UUID, *, start: datetime, end: datetime, limit: int, offset: int
+    ) -> tuple[list[tuple[uuid.UUID, int, int, datetime, str, str, str]], int]:
+        """Trip earnings credited to ``user_id`` in ``[start, end)``, one row
+        per trip, latest departure first: ``(trip_id, minor_units,
+        passengers, departure, route_name, origin_name, destination_name)``.
+        """
+        earned = (
+            select(
+                Booking.trip_id.label("trip_id"),
+                func.sum(WalletTransaction.amount_minor_units).label("minor_units"),
+                func.sum(Booking.passenger_count).label("passengers"),
+            )
+            .select_from(WalletTransaction)
+            .join(Wallet, Wallet.id == WalletTransaction.wallet_id)
+            # Trip earnings reference the booking they were earned on.
+            .join(Booking, Booking.id == WalletTransaction.reference_id)
+            .where(
+                Wallet.user_id == user_id,
+                WalletTransaction.reference_type == WalletReferenceType.TRIP_EARNING,
+                WalletTransaction.entry_type == WalletEntryType.CREDIT,
+                WalletTransaction.created_at >= start,
+                WalletTransaction.created_at < end,
+            )
+            .group_by(Booking.trip_id)
+            .subquery()
+        )
+        total = (await self._session.execute(select(func.count()).select_from(earned))).scalar_one()
+        origin = aliased(Stop)
+        destination = aliased(Stop)
+        result = await self._session.execute(
+            select(
+                earned.c.trip_id,
+                earned.c.minor_units,
+                earned.c.passengers,
+                Trip.scheduled_departure_at,
+                Route.name,
+                origin.name,
+                destination.name,
+            )
+            .join(Trip, Trip.id == earned.c.trip_id)
+            .join(Route, Route.id == Trip.route_id)
+            .join(origin, origin.id == Route.origin_stop_id)
+            .join(destination, destination.id == Route.destination_stop_id)
+            .order_by(Trip.scheduled_departure_at.desc(), earned.c.trip_id)
+            .limit(limit)
+            .offset(offset)
+        )
+        return [
+            (row[0], int(row[1]), int(row[2]), row[3], row[4], row[5], row[6])
+            for row in result.all()
+        ], total
 
     async def pending_withdrawals_total(self, user_id: uuid.UUID) -> Decimal:
         """Withdrawals requested but not yet paid out or turned down."""

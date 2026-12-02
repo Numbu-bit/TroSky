@@ -52,6 +52,12 @@ class TicketRepository:
         )
         return result.scalar_one_or_none()
 
+    async def get_by_reference_for_update(self, reference: str) -> Ticket | None:
+        result = await self._session.execute(
+            select(Ticket).where(Ticket.ticket_reference == reference).with_for_update()
+        )
+        return result.scalar_one_or_none()
+
     async def list_for_booking(self, booking_id: uuid.UUID) -> list[Ticket]:
         result = await self._session.execute(select(Ticket).where(Ticket.booking_id == booking_id))
         return list(result.scalars().all())

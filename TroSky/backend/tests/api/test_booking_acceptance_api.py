@@ -11,6 +11,7 @@ from __future__ import annotations
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 
 import pytest
 from httpx import AsyncClient
@@ -23,6 +24,7 @@ from app.core.security import hash_password
 from app.models.identity import User, UserProfile
 from app.models.notifications import Notification
 from app.services.booking_service import BookingService
+from app.services.driver_share import driver_share
 from app.services.trip_service import TripService
 from tests.api.test_admin_dashboard_api import _committed_user
 from tests.integration.scenarios import TripScenario, another_trip, build_trip_scenario
@@ -152,6 +154,10 @@ class TestTheDriverAnswersABooking:
         assert request["booking_id"] == booking["id"]
         assert request["seat_numbers"] == ["A1"]
         assert 0 < request["seconds_left"] <= 120
+        # Figma D2: what the driver would earn, and how far and long the ride is.
+        assert Decimal(request["driver_earning"]) == driver_share(Decimal(request["fare_amount"]))
+        assert Decimal(request["distance_km"]) > 0
+        assert request["duration_minutes"] > 0
         assert accepted.status_code == 200, accepted.text
         assert accepted.json()["status"] == "pending"
         assert mine.json()["status"] == "pending"
@@ -320,6 +326,40 @@ class TestTheOperationsTeam:
             ):
                 response = await getattr(client, method)(path, headers=headers)
                 assert response.status_code == 403, (path, response.text)
+
+
+class TestTypedTicketReference:
+    async def test_the_driver_types_the_reference_when_the_code_wont_scan(
+        self, client: AsyncClient, seed_identity_data: None, require_redis: None
+    ) -> None:
+        world = await _world(datetime.now(UTC) + timedelta(hours=1))
+        passenger = await _passenger(client)
+        driver = await _driver(client, world, world.first)
+        booking = await _book(client, passenger, world)
+        accepted = await client.post(
+            f"/api/v1/driver-trips/{world.first.trip_id}/bookings/{booking['id']}/accept",
+            headers=driver,
+        )
+        assert accepted.status_code == 200, accepted.text
+        async with get_session_factory()() as session:
+            await BookingService(session).confirm_booking(uuid.UUID(booking["id"]))
+            await session.commit()
+        tickets = await client.get(f"/api/v1/bookings/{booking['id']}/tickets", headers=passenger)
+        [ticket] = tickets.json()
+        typed = ticket["ticket_reference"].removeprefix("TKT-").lower()
+        url = f"/api/v1/driver-trips/{world.first.trip_id}/tickets/validate"
+
+        boarded = await client.post(url, headers=driver, json={"ticket_reference": typed})
+        again = await client.post(url, headers=driver, json={"ticket_reference": typed})
+        both = await client.post(
+            url, headers=driver, json={"ticket_reference": typed, "qr_token": ticket["qr_token"]}
+        )
+
+        assert boarded.status_code == 200, boarded.text
+        assert boarded.json()["id"] == ticket["id"]
+        assert boarded.json()["status"] == "validated"
+        assert again.status_code == 409, again.text
+        assert both.status_code == 422, both.text
 
 
 class TestGettingOffAndGoingOn:

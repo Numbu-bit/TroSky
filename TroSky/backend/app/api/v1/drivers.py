@@ -39,6 +39,7 @@ from app.schemas.driver import (
     DriverResponse,
     DriverUpdateRequest,
     EarningsSummaryResponse,
+    EarningsTripResponse,
     InsuranceStandingResponse,
 )
 from app.schemas.feedback import DriverRatingSummaryResponse
@@ -237,3 +238,40 @@ async def get_my_earnings(
         raise ValidationAppError("Ask for at most 366 days at a time.")
     summary = await wallets.earnings_summary(principal.user_id, period=period, start=start, end=end)
     return EarningsSummaryResponse.model_validate(summary)
+
+
+@router.get("/me/earnings/trips", response_model=PaginatedResponse[EarningsTripResponse])
+async def list_my_trip_earnings(
+    principal: CurrentPrincipal,
+    wallets: WalletServiceDep,
+    pagination: Pagination,
+    from_date: Annotated[
+        date | None, Query(alias="from", description="First day to include. Default: today.")
+    ] = None,
+    to_date: Annotated[
+        date | None, Query(alias="to", description="Last day to include. Default: today.")
+    ] = None,
+) -> PaginatedResponse[EarningsTripResponse]:
+    """What each trip earned you between ``from`` and ``to`` (inclusive, UTC
+    -- Ghana time), latest departure first: by when the earnings were
+    credited, as ``GET /drivers/me/earnings`` counts them, so for the same
+    dates the trips add up to its ``total``. With no dates, today's."""
+    end = to_date or datetime.now(UTC).date()
+    start = from_date or end
+    if start > end:
+        raise ValidationAppError("'from' must not be after 'to'.")
+    if (end - start).days > 366:
+        raise ValidationAppError("Ask for at most 366 days at a time.")
+    trips, total = await wallets.earnings_per_trip(
+        principal.user_id,
+        start=start,
+        end=end,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )
+    return PaginatedResponse(
+        items=[EarningsTripResponse.model_validate(trip) for trip in trips],
+        total=total,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )
