@@ -33,9 +33,13 @@ Events (the SSE ``event:`` name; ``data:`` is JSON):
 Every event but ``position`` carries an SSE id. A browser's ``EventSource``
 sends the last one back when it reconnects (``Last-Event-ID``), and the
 stream replays what was missed from the last ``MAX_EVENTS`` events.
-``EventSource`` cannot send an ``Authorization`` header, so the access token
-may come as ``?token=`` instead, as for the tracking WebSocket. Access is
-re-checked every ``WS_AUTH_RECHECK_SECONDS`` while the stream is open.
+``EventSource`` cannot send an ``Authorization`` header, so a browser opens
+the stream with ``?ticket=``: a one-time ticket from ``POST /auth/ws/ticket``
+(``app.core.ws_tickets``), as for the tracking WebSocket. The access token
+itself as ``?token=`` still works while ``WS_QUERY_TOKEN_ALLOWED`` is on, but
+it lands in proxy, edge and dev-server logs. Access is re-checked every
+``WS_AUTH_RECHECK_SECONDS`` while the stream is open: a ticket's session
+for as long as it stays signed in, a token until it expires.
 """
 
 from __future__ import annotations
@@ -45,6 +49,7 @@ import json
 import re
 import time
 from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable
+from functools import partial
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, Query, Request
@@ -52,7 +57,7 @@ from fastapi.responses import StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials
 from redis.asyncio import Redis
 
-from app.api.auth_dependencies import resolve_principal
+from app.api.auth_dependencies import principal_for_session, resolve_principal
 from app.core.admin_events import STREAM_KEY
 from app.core.config import get_settings
 from app.core.database import get_session_factory
@@ -66,6 +71,7 @@ from app.core.exceptions import (
 from app.core.logging import get_logger
 from app.core.permissions import Permission, Principal, bearer_scheme
 from app.core.redis import close_pubsub, get_redis_client
+from app.core.ws_tickets import TicketHolder, redeem_ticket
 
 logger = get_logger(__name__)
 
@@ -227,6 +233,15 @@ async def _principal(token: str) -> Principal:
         return await resolve_principal(session, token)
 
 
+async def _ticket_holder(holder: TicketHolder) -> Principal:
+    """For a stream opened with a ticket: the same session, account and
+    role checks as a request, against the session the ticket was issued to."""
+    async with get_session_factory()() as session:
+        return await principal_for_session(
+            session, user_id=holder.user_id, session_id=holder.session_id
+        )
+
+
 async def _counted(events: AsyncGenerator[str, None]) -> AsyncIterator[str]:
     global _open_streams
     _open_streams += 1
@@ -254,8 +269,16 @@ async def _counted(events: AsyncGenerator[str, None]) -> AsyncIterator[str]:
 async def admin_stream(
     request: Request,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+    ticket: Annotated[
+        str | None,
+        Query(
+            description="A one-time ticket from POST /auth/ws/ticket, for EventSource (no "
+            "headers): keeps the access token out of the URL."
+        ),
+    ] = None,
     token: Annotated[
-        str | None, Query(description="The access token, for EventSource (no headers).")
+        str | None,
+        Query(description="Deprecated: the access token itself. Use ?ticket= instead."),
     ] = None,
     topics: Annotated[
         str | None,
@@ -274,11 +297,27 @@ async def admin_stream(
     ``fraud.updated`` and ``end``. Each but
     ``position`` has an id; reconnecting with ``Last-Event-ID`` replays what
     was missed. A comment line every 15 seconds keeps idle connections
-    open."""
-    access_token = credentials.credentials if credentials is not None else token
-    if not access_token:
+    open.
+
+    A browser opens it with ``?ticket=`` from ``POST /auth/ws/ticket`` (a new
+    one for every connection, reconnects included); ``?token=`` is
+    deprecated."""
+    reauthorize: Callable[[], Awaitable[Principal]]
+    if credentials is not None:
+        reauthorize = partial(_principal, credentials.credentials)
+    elif ticket is not None:
+        holder = await redeem_ticket(get_redis_client(), ticket)
+        if holder is None:
+            raise UnauthorizedError("Invalid or expired ticket.")
+        reauthorize = partial(_ticket_holder, holder)
+    elif token:
+        if not get_settings().WS_QUERY_TOKEN_ALLOWED:
+            raise UnauthorizedError("Use ?ticket= from POST /auth/ws/ticket.")
+        logger.warning("admin_stream_query_token_deprecated")
+        reauthorize = partial(_principal, token)
+    else:
         raise UnauthorizedError("Authentication is required.")
-    principal = await _principal(access_token)
+    principal = await reauthorize()
     request.state.principal = principal
     permitted = permitted_topics(principal)
     chosen = permitted
@@ -300,7 +339,7 @@ async def admin_stream(
         principal=principal,
         topics=chosen,
         last_event_id=last_event_id,
-        reauthorize=lambda: _principal(access_token),
+        reauthorize=reauthorize,
         recheck_seconds=get_settings().WS_AUTH_RECHECK_SECONDS,
     )
     return StreamingResponse(

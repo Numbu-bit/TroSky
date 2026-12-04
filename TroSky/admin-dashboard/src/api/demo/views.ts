@@ -19,6 +19,14 @@ import type {
 /** The API's money: a decimal string with two places. */
 export const money = (value: number): string => value.toFixed(2)
 
+/** The "Verified" pill a passenger sees, from the driver's approval (backend #113). */
+function verificationOf(status: Schemas['ApprovalStatus']): Schemas['VerificationStatus'] {
+  if (status === 'approved' || status === 'suspended') return 'verified'
+  if (status === 'pending' || status === 'under_review') return 'pending'
+  if (status === 'rejected') return 'rejected'
+  return 'unverified'
+}
+
 /** Mobile numbers as the API masks them for third parties. */
 export function maskedPhone(phone: string): string {
   return `${phone.slice(0, 6)}•••${phone.slice(-4)}`
@@ -158,6 +166,7 @@ export function tripDetail(trip: TripRec): Schemas['TripDetailResponse'] {
           avatar_url: null,
           average_rating: rating?.average ?? null,
           rating_count: rating?.count ?? 0,
+          verification_status: verificationOf(driver.status),
         }
       : null,
     riders_count: seats.booked,

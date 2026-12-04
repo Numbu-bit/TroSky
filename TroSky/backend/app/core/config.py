@@ -100,9 +100,9 @@ class Settings(BaseSettings):
     # How long a ticket from POST /auth/ws/ticket can wait before opening its
     # (one) socket.
     WS_TICKET_TTL_SECONDS: int = Field(default=60, ge=5, le=300)
-    # The tracking socket's old ?token=<access token>. Deprecated: the token
-    # lands in proxy and edge logs. Turn off once the apps open it with
-    # ?ticket= instead.
+    # The old ?token=<access token> on the tracking socket and the admin live
+    # stream. Deprecated: the token lands in proxy, edge and dev-server logs.
+    # Turn off once the apps and the dashboard open them with ?ticket=.
     WS_QUERY_TOKEN_ALLOWED: bool = True
 
     # --- Database --------------------------------------------------------
