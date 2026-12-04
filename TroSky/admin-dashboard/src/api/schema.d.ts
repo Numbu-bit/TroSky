@@ -328,6 +328,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/ws/ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue Websocket Ticket
+         * @description A one-time ticket for opening a WebSocket without putting the access
+         *     token in its URL: ``wss://…/api/v1/ws/trips/{id}/track?ticket=<ticket>``.
+         *
+         *     It opens one socket and is used up by it (a second socket with the same
+         *     ticket is closed with 1008 "Invalid or expired ticket"), and dies unused
+         *     after ``expires_in`` seconds (60). Ask for a new one for every
+         *     connection, reconnects included. The socket then stays open for as long
+         *     as this session is signed in and allowed to watch the trip.
+         *
+         *     The admin dashboard opens its live stream the same way:
+         *     ``GET /admin/stream?ticket=<ticket>``.
+         */
+        post: operations["issue_websocket_ticket_api_v1_auth_ws_ticket_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/me": {
         parameters: {
             query?: never;
@@ -358,15 +388,94 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Notification Preferences */
+        /**
+         * Get Notification Preferences
+         * @description Channels and topics. A notification goes out by push, SMS or email
+         *     only when its channel and its topic are both on; safety and account
+         *     notifications always do.
+         */
         get: operations["get_notification_preferences_api_v1_users_me_notification_preferences_get"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Update Notification Preferences */
+        /**
+         * Update Notification Preferences
+         * @description Send only what changes. `safety_enabled` and `account_enabled` accept
+         *     only `true` (422 otherwise).
+         */
         patch: operations["update_notification_preferences_api_v1_users_me_notification_preferences_patch"];
+        trace?: never;
+    };
+    "/api/v1/users/me/change-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Password
+         * @description Set a new password, proving the current one. 401 `INVALID_CREDENTIALS`
+         *     when the current password is wrong; 409 `PASSWORD_UNCHANGED` when the new
+         *     one is the same, or `PASSWORD_POLICY_VIOLATION` when it is too weak.
+         *     Signs out every other session; this one stays signed in.
+         */
+        post: operations["change_password_api_v1_users_me_change_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/change-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Email
+         * @description Start changing the account's email: proves the current password, then
+         *     emails a code to the new address. The current address stays in use
+         *     until `POST /users/me/change-email/confirm`. Call again to resend.
+         *     401 `INVALID_CREDENTIALS`; 409 `EMAIL_UNCHANGED` or
+         *     `EMAIL_ALREADY_REGISTERED`; 422 `EMAIL_DOMAIN_NOT_ALLOWED`; 429 within
+         *     the resend cooldown.
+         */
+        post: operations["change_email_api_v1_users_me_change_email_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/change-email/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Email Change
+         * @description Switch to the new address with the code sent there; it counts as
+         *     verified. The old address gets an email saying so. Wrong, expired or
+         *     used-up codes answer as `POST /auth/verify-otp` does.
+         */
+        post: operations["confirm_email_change_api_v1_users_me_change_email_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/users/me/emergency-contacts": {
@@ -490,6 +599,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/me/favourite-places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Favourite Places
+         * @description Home first, then work, then other places, oldest first.
+         */
+        get: operations["list_favourite_places_api_v1_users_me_favourite_places_get"];
+        put?: never;
+        /**
+         * Add Favourite Place
+         * @description Save a place: a stop, a point, or both. 409 `FAVOURITE_PLACE_EXISTS`
+         *     for a second home or work (change it instead), `FAVOURITE_PLACES_LIMIT`
+         *     at the limit; 404 for an unknown stop.
+         */
+        post: operations["add_favourite_place_api_v1_users_me_favourite_places_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/favourite-places/{place_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Favourite Place */
+        delete: operations["delete_favourite_place_api_v1_users_me_favourite_places__place_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Favourite Place */
+        patch: operations["update_favourite_place_api_v1_users_me_favourite_places__place_id__patch"];
+        trace?: never;
+    };
     "/api/v1/users/me/payment-methods": {
         parameters: {
             query?: never;
@@ -553,12 +706,10 @@ export interface paths {
          *     ``driver`` role (status starts ``pending``; see
          *     ``/api/v1/admin/drivers/pending`` for the review flow).
          *
-         *     For an account registered as a driver, or a fleet owner who drives
-         *     their own vehicle. A passenger account is refused (409
-         *     ``PASSENGER_ACCOUNT``): drivers sign up with an account of their own,
-         *     with its own phone number and email. The role takes effect immediately:
-         *     ``get_current_principal`` reloads roles from the database on every
-         *     request, so the existing access token keeps working.
+         *     Any signed-in account may call this — that is what lets one TroSky
+         *     login be a passenger and a driver at once. The role takes effect
+         *     immediately: ``get_current_principal`` reloads roles from the database
+         *     on every request, so the existing access token keeps working.
          */
         post: operations["register_driver_api_v1_drivers_me_post"];
         delete?: never;
@@ -580,6 +731,27 @@ export interface paths {
         put?: never;
         /** Upload My Document */
         post: operations["upload_my_document_api_v1_drivers_me_documents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/drivers/me/insurance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get My Insurance
+         * @description Whether this driver's insurance is in date, by the dates an admin has
+         *     confirmed, and by when to renew it to avoid being blocked.
+         */
+        get: operations["get_my_insurance_api_v1_drivers_me_insurance_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -689,6 +861,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/drivers/me/earnings/trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List My Trip Earnings
+         * @description What each trip earned you between ``from`` and ``to`` (inclusive, UTC
+         *     -- Ghana time), latest departure first: by when the earnings were
+         *     credited, as ``GET /drivers/me/earnings`` counts them, so for the same
+         *     dates the trips add up to its ``total``. With no dates, today's.
+         */
+        get: operations["list_my_trip_earnings_api_v1_drivers_me_earnings_trips_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vehicles/nearby": {
         parameters: {
             query?: never;
@@ -725,10 +920,8 @@ export interface paths {
         /**
          * Register Fleet Owner
          * @description Create this account's fleet-owner profile and grant it the
-         *     ``fleet_owner`` role, for an account registered as a fleet owner or a
-         *     driver who owns vehicles. A passenger account is refused (409
-         *     ``PASSENGER_ACCOUNT``): fleet owners sign up with an account of their
-         *     own. The role takes effect immediately, without re-authenticating.
+         *     ``fleet_owner`` role. Open to any signed-in account; the role takes
+         *     effect immediately, without re-authenticating.
          */
         post: operations["register_fleet_owner_api_v1_fleet_owners_me_post"];
         delete?: never;
@@ -1091,7 +1284,9 @@ export interface paths {
         };
         /**
          * Get Trip
-         * @description A trip with its route, vehicle, driver and how full it is.
+         * @description A trip with its route, vehicle, driver and how full it is. Public
+         *     except for the driver phone number, which is only emitted for callers
+         *     who have a confirmed/completed booking on this trip.
          */
         get: operations["get_trip_api_v1_trips__trip_id__get"];
         put?: never;
@@ -1135,7 +1330,9 @@ export interface paths {
         /**
          * Get Trip Seats
          * @description Seat layout for a trip's assigned vehicle, with real-time
-         *     availability reflecting active (held or confirmed) reservations.
+         *     availability reflecting active (held or confirmed) reservations, and
+         *     which seats suit this ride: a short one chooses from the front, a long
+         *     one from the back.
          */
         get: operations["get_trip_seats_api_v1_trips__trip_id__seats_get"];
         put?: never;
@@ -1389,6 +1586,9 @@ export interface paths {
          *     it actually belongs to this trip, and that it hasn't already been used,
          *     expired, or been revoked — then marks it validated. Restricted to the
          *     trip's actively assigned driver, same guard as start/pause/resume/end.
+         *
+         *     When the code can't be scanned, send the ``ticket_reference`` shown
+         *     under it instead of ``qr_token``: the same checks follow.
          */
         post: operations["validate_ticket_api_v1_driver_trips__trip_id__tickets_validate_post"];
         delete?: never;
@@ -1467,9 +1667,6 @@ export interface paths {
          *     none, ends. Once accepted it is ``pending``: pay before the new
          *     ``expires_at`` (``SEAT_RESERVATION_HOLD_SECONDS``) or the seats are
          *     released.
-         *
-         *     Passenger accounts only (403 ``PASSENGER_ACCOUNT_REQUIRED``): drivers
-         *     and fleet owners ride with a passenger account of their own.
          */
         post: operations["create_booking_api_v1_bookings_post"];
         delete?: never;
@@ -1510,13 +1707,21 @@ export interface paths {
         put?: never;
         /**
          * Share Booking
-         * @description A link anyone can open to follow this trip live: the vehicle, the
-         *     stops, and roughly when it reaches the passenger's stop. For a paid
-         *     booking; it expires after 12 hours, or as soon as the booking is
-         *     cancelled.
+         * @description A link anyone can open to follow this trip live, with no TroSky
+         *     account: the vehicle on a map, the stops, and roughly when it reaches
+         *     the passenger's stop. Only the booking's passenger, and only once it is
+         *     paid. It lasts `expires_in_minutes` (default and most: 12 hours) and
+         *     ends sooner when the passenger arrives, the trip ends, the booking is
+         *     cancelled, or the passenger calls `DELETE /bookings/{id}/share`.
          */
         post: operations["share_booking_api_v1_bookings__booking_id__share_post"];
-        delete?: never;
+        /**
+         * Stop Sharing Booking
+         * @description Stop sharing: every link made for this booking so far answers 410
+         *     (`reason: stopped`). A link made afterwards works. The booking's
+         *     passenger only (404 for anyone else).
+         */
+        delete: operations["stop_sharing_booking_api_v1_bookings__booking_id__share_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1666,7 +1871,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Receive Payment Webhook */
+        /**
+         * Receive Payment Webhook
+         * @description A payment provider reports an outcome. POST or PUT: MTN MoMo has
+         *     been seen to call back with either. An MTN callback is not believed
+         *     itself: the payment it names is checked with MTN.
+         */
         post: operations["receive_payment_webhook_api_v1_payments_webhooks__channel__post"];
         delete?: never;
         options?: never;
@@ -2119,6 +2329,33 @@ export interface paths {
         get: operations["get_sos_alert_api_v1_sos__alert_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sos/{alert_id}/resolved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Sos Safe
+         * @description The "I'm safe now" button. Only the person who raised the alert can
+         *     use it (anyone else gets 404). The alert ends as ``resolved``, with
+         *     ``resolved_by`` the caller and a ``resolution_notes`` line telling the
+         *     operations team the sender closed it; the emergency contacts texted
+         *     when it was raised are told the sender is safe. Calling it again, or
+         *     after the team has already closed the alert, returns the alert as it
+         *     is and texts no one. The admin equivalent is
+         *     ``POST /admin/sos-alerts/{id}/resolve``.
+         */
+        post: operations["mark_sos_safe_api_v1_sos__alert_id__resolved_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3505,6 +3742,10 @@ export interface paths {
          *     ``position`` has an id; reconnecting with ``Last-Event-ID`` replays what
          *     was missed. A comment line every 15 seconds keeps idle connections
          *     open.
+         *
+         *     A browser opens it with ``?ticket=`` from ``POST /auth/ws/ticket`` (a new
+         *     one for every connection, reconnects included); ``?token=`` is
+         *     deprecated.
          */
         get: operations["admin_stream_api_v1_admin_stream_get"];
         put?: never;
@@ -3953,6 +4194,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/documents/{document_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review Document
+         * @description Approve a driver's or vehicle's document, confirming the date it
+         *     expires, or reject it with a reason. Confirming a later insurance date
+         *     unblocks any driver blocked over their insurance. A driver's document needs
+         *     ``drivers:approve``, a vehicle's ``vehicles:approve``.
+         */
+        post: operations["review_document_api_v1_admin_documents__document_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/documents/{document_id}": {
         parameters: {
             query?: never;
@@ -4160,28 +4424,6 @@ export interface paths {
         get: operations["get_shared_trip_api_v1_shared_trips__token__get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/documents/{document_id}/review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Review Document
-         * @description Approve a driver's or vehicle's document, confirming the date it
-         *     expires, or reject it with a reason. Confirming a later insurance date
-         *     unblocks any driver blocked over their insurance.
-         */
-        post: operations["review_document_api_v1_admin_documents__document_id__review_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5248,7 +5490,6 @@ export interface components {
         Body_upload_avatar_api_v1_users_me_avatar_post: {
             /**
              * File
-             * Format: binary
              * @description A JPEG or PNG, up to 5 MB.
              */
             file: string;
@@ -5257,7 +5498,6 @@ export interface components {
         Body_upload_incident_photo_api_v1_incidents__incident_id__photo_post: {
             /**
              * File
-             * Format: binary
              * @description JPEG or PNG, up to 8 MB.
              */
             file: string;
@@ -5265,20 +5505,24 @@ export interface components {
         /** Body_upload_my_document_api_v1_drivers_me_documents_post */
         Body_upload_my_document_api_v1_drivers_me_documents_post: {
             document_type: components["schemas"]["DocumentType"];
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
+            /**
+             * Expiry Date
+             * @description When it expires, if it does. An admin confirms this date.
+             */
+            expiry_date?: string | null;
         };
         /** Body_upload_vehicle_document_api_v1_vehicles__vehicle_id__documents_post */
         Body_upload_vehicle_document_api_v1_vehicles__vehicle_id__documents_post: {
             document_type: components["schemas"]["DocumentType"];
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
+            /**
+             * Expiry Date
+             * @description When it expires, if it does. An admin confirms this date.
+             */
+            expiry_date?: string | null;
         };
         /** BookingCreateRequest */
         BookingCreateRequest: {
@@ -5388,6 +5632,21 @@ export interface components {
              * @description 1 on the trip the passenger chose; 2 or more once moved to another.
              */
             attempt: number;
+            /**
+             * Driver Earning
+             * @description The driver's share of the fare (DRIVER_EARNINGS_SHARE_PERCENT), credited when the passenger's ride ends: an estimate until then.
+             */
+            driver_earning: string;
+            /**
+             * Distance Km
+             * @description How far the passenger rides. None when the route's stops aren't measured.
+             */
+            distance_km: string | null;
+            /**
+             * Duration Minutes
+             * @description How long that takes on the timetable, else the whole route's time.
+             */
+            duration_minutes: number | null;
         };
         /** BookingResponse */
         BookingResponse: {
@@ -5563,6 +5822,38 @@ export interface components {
             filed: number;
             /** Previous */
             previous: number;
+        };
+        /** ChangeEmailConfirmRequest */
+        ChangeEmailConfirmRequest: {
+            /**
+             * New Email
+             * Format: email
+             * @description The address the code was sent to.
+             */
+            new_email: string;
+            /** Code */
+            code: string;
+        };
+        /** ChangeEmailRequest */
+        ChangeEmailRequest: {
+            /**
+             * New Email
+             * Format: email
+             * @example ama.mensah@gmail.com
+             */
+            new_email: string;
+            /** Current Password */
+            current_password: string;
+        };
+        /** ChangePasswordRequest */
+        ChangePasswordRequest: {
+            /** Current Password */
+            current_password: string;
+            /**
+             * New Password
+             * @description At least 8 characters, with an uppercase letter, a lowercase letter and a digit.
+             */
+            new_password: string;
         };
         /** ChannelTotalResponse */
         ChannelTotalResponse: {
@@ -6027,6 +6318,53 @@ export interface components {
              */
             expires_at: string;
         };
+        /** DocumentReviewBody */
+        DocumentReviewBody: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approved" | "rejected";
+            /**
+             * Expiry Date
+             * @description The date printed on the document. Replaces any the uploader gave, and is needed to approve insurance. It may be in the past.
+             */
+            expiry_date?: string | null;
+            /**
+             * Rejection Reason
+             * @description Needed to reject; shown to them.
+             */
+            rejection_reason?: string | null;
+        };
+        /** DocumentReviewResponse */
+        DocumentReviewResponse: {
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /**
+             * Owner Type
+             * @enum {string}
+             */
+            owner_type: "driver" | "vehicle";
+            /**
+             * Owner Id
+             * Format: uuid
+             */
+            owner_id: string;
+            document_type: components["schemas"]["DocumentType"];
+            status: components["schemas"]["DocumentStatus"];
+            /** Expiry Date */
+            expiry_date: string | null;
+            /** Rejection Reason */
+            rejection_reason: string | null;
+            /**
+             * Drivers Unblocked
+             * @description Drivers this confirmation unblocked.
+             */
+            drivers_unblocked: string[];
+        };
         /**
          * DocumentStatus
          * @enum {string}
@@ -6407,6 +6745,48 @@ export interface components {
             /** Buckets */
             buckets: components["schemas"]["EarningsBucketResponse"][];
         };
+        /** EarningsTripResponse */
+        EarningsTripResponse: {
+            /**
+             * Trip Id
+             * Format: uuid
+             */
+            trip_id: string;
+            /** Route Name */
+            route_name: string;
+            /** Origin Stop Name */
+            origin_stop_name: string;
+            /** Destination Stop Name */
+            destination_stop_name: string;
+            /**
+             * Departure At
+             * Format: date-time
+             * @description Scheduled departure.
+             */
+            departure_at: string;
+            /**
+             * Passengers
+             * @description Riders on the bookings you earned from.
+             */
+            passengers: number;
+            /**
+             * Amount
+             * @description Your share, credited as each ride ended.
+             */
+            amount: string;
+        };
+        /** EmailChangeStartedResponse */
+        EmailChangeStartedResponse: {
+            /** Message */
+            message: string;
+            /**
+             * Otp Sent To
+             * @description The new address, where the code went.
+             */
+            otp_sent_to: string;
+            /** Expires In Seconds */
+            expires_in_seconds: number;
+        };
         /** EmergencyContactCreateRequest */
         EmergencyContactCreateRequest: {
             /** Name */
@@ -6585,6 +6965,76 @@ export interface components {
             riders_count: number;
             /** Seats */
             seats: number;
+        };
+        /**
+         * FavouritePlaceCreateRequest
+         * @description A stop, a point, or both. Given only a stop, the place takes the
+         *     stop's coordinates. A user has at most one `home` and one `work`.
+         */
+        FavouritePlaceCreateRequest: {
+            kind: components["schemas"]["FavouritePlaceKind"];
+            /**
+             * Label
+             * @description Required for `custom`. Defaults to "Home" or "Work".
+             * @example Mum's house
+             */
+            label?: string | null;
+            /** Stop Id */
+            stop_id?: string | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+        };
+        /**
+         * FavouritePlaceKind
+         * @enum {string}
+         */
+        FavouritePlaceKind: "home" | "work" | "custom";
+        /** FavouritePlaceResponse */
+        FavouritePlaceResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["FavouritePlaceKind"];
+            /** Label */
+            label: string;
+            /** Stop Id */
+            stop_id: string | null;
+            /** Stop Name */
+            stop_name: string | null;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * FavouritePlaceUpdateRequest
+         * @description Change the label, the location, or both. Any of `stop_id`, `latitude`
+         *     and `longitude` replaces the whole location, by the same rules as when
+         *     saving it: send only `latitude` and `longitude` to drop the stop.
+         */
+        FavouritePlaceUpdateRequest: {
+            /** Label */
+            label?: string | null;
+            /** Stop Id */
+            stop_id?: string | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
         };
         /** FavouriteRoute */
         FavouriteRoute: {
@@ -7283,6 +7733,22 @@ export interface components {
              */
             requested_at: string;
         };
+        /** InsuranceStandingResponse */
+        InsuranceStandingResponse: {
+            /**
+             * Status
+             * @description unknown: no date has been confirmed. expired: still allowed to work, until renew_by. blocked: can't take trips until a renewal is confirmed.
+             * @enum {string}
+             */
+            status: "unknown" | "valid" | "expired" | "blocked";
+            /** Expiry Date */
+            expiry_date: string | null;
+            /**
+             * Renew By
+             * @description Renew by this day to avoid being blocked. Only when expired.
+             */
+            renew_by: string | null;
+        };
         /** LinkedBooking */
         LinkedBooking: {
             /**
@@ -7367,6 +7833,16 @@ export interface components {
             is_stale: boolean;
             /** @description The trip's status after this position, when the driver sent it. Positions change it on their own: at the first stop the trip is boarding, leaving it starts it, standing still a long time pauses it, moving resumes it, and staying at the last stop completes it. */
             trip_status?: components["schemas"]["TripStatus"] | null;
+            /**
+             * Live Fare Per Seat
+             * @description Current per-seat fare, split across confirmed/completed riders. Appears on every poll tick and every WebSocket push; null only on a cold legacy cache.
+             */
+            live_fare_per_seat?: string | null;
+            /**
+             * Riders Count
+             * @description Count of confirmed/completed bookings on this trip. Same value the ``live_fare_per_seat`` split was computed against.
+             */
+            riders_count?: number | null;
         };
         /**
          * LiveTripResponse
@@ -7650,7 +8126,12 @@ export interface components {
          * @enum {string}
          */
         NotificationCategory: "transactional" | "safety" | "promotional";
-        /** NotificationPreferencesResponse */
+        /**
+         * NotificationPreferencesResponse
+         * @description A notification goes out by push, SMS or email only when that channel
+         *     and its topic are both on. Safety and account notifications always go
+         *     out. The in-app inbox gets every notification whatever these say.
+         */
         NotificationPreferencesResponse: {
             /** Push Enabled */
             push_enabled: boolean;
@@ -7658,10 +8139,43 @@ export interface components {
             sms_enabled: boolean;
             /** Email Enabled */
             email_enabled: boolean;
-            /** Promotional Opt In */
+            /**
+             * Booking Updates Enabled
+             * @description Bookings and trips: accepted, moved, confirmed, cancelled, arrived.
+             */
+            booking_updates_enabled: boolean;
+            /**
+             * Payment Enabled
+             * @description Payments, refunds, top-ups and payouts.
+             */
+            payment_enabled: boolean;
+            /**
+             * Promotions Enabled
+             * @description Offers and news. Off until turned on.
+             */
+            promotions_enabled: boolean;
+            /**
+             * Safety Enabled
+             * @description Always true: safety notifications can't be turned off.
+             * @default true
+             */
+            safety_enabled: boolean;
+            /**
+             * Account Enabled
+             * @description Always true: account notifications (password or email changed, documents, support replies) can't be turned off.
+             * @default true
+             */
+            account_enabled: boolean;
+            /**
+             * Promotional Opt In
+             * @description Deprecated: the same as `promotions_enabled`.
+             */
             promotional_opt_in: boolean;
         };
-        /** NotificationPreferencesUpdateRequest */
+        /**
+         * NotificationPreferencesUpdateRequest
+         * @description Send only the switches that change.
+         */
         NotificationPreferencesUpdateRequest: {
             /** Push Enabled */
             push_enabled?: boolean | null;
@@ -7669,7 +8183,26 @@ export interface components {
             sms_enabled?: boolean | null;
             /** Email Enabled */
             email_enabled?: boolean | null;
-            /** Promotional Opt In */
+            /** Booking Updates Enabled */
+            booking_updates_enabled?: boolean | null;
+            /** Payment Enabled */
+            payment_enabled?: boolean | null;
+            /** Promotions Enabled */
+            promotions_enabled?: boolean | null;
+            /**
+             * Safety Enabled
+             * @description Only `true` is accepted.
+             */
+            safety_enabled?: boolean | null;
+            /**
+             * Account Enabled
+             * @description Only `true` is accepted.
+             */
+            account_enabled?: boolean | null;
+            /**
+             * Promotional Opt In
+             * @description Deprecated: use `promotions_enabled`.
+             */
             promotional_opt_in?: boolean | null;
         };
         /** NotificationResponse */
@@ -7679,15 +8212,27 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** @description What it is about, and so which switch in the notification preferences silences it. `safety` and `account` have no switch. */
+            topic: components["schemas"]["NotificationTopic"];
+            /** @description The older, coarser grouping. Use `topic` instead. */
             category: components["schemas"]["NotificationCategory"];
             /** Title */
             title: string;
             /** Body */
             body: string;
-            /** Data */
+            /**
+             * Data
+             * @description The ids the notification is about. Its keys per notification type are listed in the backend's docs/notifications.md.
+             */
             data: {
                 [key: string]: unknown;
             };
+            /**
+             * Deep Link
+             * @description Where tapping it should go: a path in the app's router form, like `/bookings/{id}` or `/search?origin_stop_id={id}`. Null when there is nowhere better than the inbox. Pushes carry it too, as `data.deep_link`.
+             * @example /bookings/6f1c2d4e-0000-4000-8000-000000000000
+             */
+            deep_link?: string | null;
             /** Channel Results */
             channel_results: {
                 [key: string]: unknown;
@@ -7702,6 +8247,12 @@ export interface components {
              */
             created_at: string;
         };
+        /**
+         * NotificationTopic
+         * @description What a notification is about, and so which switch silences it.
+         * @enum {string}
+         */
+        NotificationTopic: "booking_updates" | "payment" | "promotions" | "safety" | "account";
         /**
          * OtpChannel
          * @enum {string}
@@ -7719,7 +8270,7 @@ export interface components {
          * OtpPurpose
          * @enum {string}
          */
-        OtpPurpose: "registration" | "login" | "password_reset" | "phone_verification" | "email_verification";
+        OtpPurpose: "registration" | "login" | "password_reset" | "phone_verification" | "email_verification" | "email_change";
         /**
          * OverviewFiguresResponse
          * @description Per period. With ``city``, figures that cannot be tied to a city
@@ -7895,6 +8446,17 @@ export interface components {
         PaginatedResponse_DriverResponse_: {
             /** Items */
             items: components["schemas"]["DriverResponse"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** PaginatedResponse[EarningsTripResponse] */
+        PaginatedResponse_EarningsTripResponse_: {
+            /** Items */
+            items: components["schemas"]["EarningsTripResponse"][];
             /** Total */
             total: number;
             /** Limit */
@@ -8973,6 +9535,12 @@ export interface components {
          * @enum {string}
          */
         SeatType: "standard" | "vip" | "window" | "aisle";
+        /**
+         * SeatZone
+         * @description The part of a vehicle a seat is in (app/services/seat_zones.py).
+         * @enum {string}
+         */
+        SeatZone: "front" | "back";
         /** SessionResponse */
         SessionResponse: {
             /**
@@ -9068,6 +9636,13 @@ export interface components {
              */
             reason?: string | null;
         };
+        /** SharedStopPointResponse */
+        SharedStopPointResponse: {
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+        };
         /** SharedTripLocationResponse */
         SharedTripLocationResponse: {
             /** Latitude */
@@ -9087,7 +9662,10 @@ export interface components {
         };
         /**
          * SharedTripResponse
-         * @description A shared trip as family and friends see it.
+         * @description A shared trip as family and friends see it: no passenger name, no
+         *     phone numbers, no fares. Once the link stops working, 410
+         *     `SHARE_LINK_GONE` with `details.reason`: `expired`, `stopped` (the
+         *     passenger stopped sharing), `arrived`, `ended` or `cancelled`.
          */
         SharedTripResponse: {
             /**
@@ -9098,14 +9676,14 @@ export interface components {
             status: components["schemas"]["TripStatus"];
             /** Route Name */
             route_name: string;
-            /** Passenger First Name */
-            passenger_first_name: string | null;
             /** Driver First Name */
             driver_first_name: string | null;
             /** Boarding Stop Name */
             boarding_stop_name: string;
             /** Alighting Stop Name */
             alighting_stop_name: string;
+            /** @description Where the passenger gets off, for the map. */
+            alighting_stop_location?: components["schemas"]["SharedStopPointResponse"] | null;
             /**
              * Scheduled Departure At
              * Format: date-time
@@ -9697,6 +10275,11 @@ export interface components {
             seats_total: number;
             /** Available Seats */
             available_seats: number;
+            /**
+             * Stops
+             * @description The route's ordered stops, origin first, destination last. Inlined so clients don't need a second /routes/{id} fetch.
+             */
+            stops?: components["schemas"]["StopResponse"][];
         };
         /** TripDriverResponse */
         TripDriverResponse: {
@@ -9716,6 +10299,17 @@ export interface components {
             average_rating?: string | null;
             /** Rating Count */
             rating_count: number;
+            /**
+             * Phone Number
+             * @description Driver's E.164 phone number: their work number if they gave one, else the number they signed up with. Non-null only for callers with a confirmed/completed booking on this trip; null otherwise.
+             * @example null
+             */
+            phone_number?: string | null;
+            /**
+             * @description Passenger-facing driver verification: `verified` once TroSky's team has approved the driver's documents, `pending` while they are reviewed, `rejected` if refused. A recorded check (a Ghana Card one, say) overrides it.
+             * @default unverified
+             */
+            verification_status: components["schemas"]["VerificationStatus"];
         };
         /** TripPaymentsResponse */
         TripPaymentsResponse: {
@@ -9861,6 +10455,13 @@ export interface components {
             seat_type: components["schemas"]["SeatType"];
             /** Is Available */
             is_available: boolean;
+            /** @description The part of the vehicle this seat is in. */
+            zone: components["schemas"]["SeatZone"];
+            /**
+             * Is Selectable
+             * @description Offer this seat to the passenger: free, and in their zone unless that zone is full. Without a ride to go by, the same as being free.
+             */
+            is_selectable: boolean;
         };
         /** TripSeatsResponse */
         TripSeatsResponse: {
@@ -9878,8 +10479,19 @@ export interface components {
             total_seats: number;
             /** Available Seats */
             available_seats: number;
+            /** @description Where this ride chooses from: a short ride the front, a long one the back. Null when the request gave no stops. A group that fills the free seats of its zone may spill over into the other. */
+            passenger_zone?: components["schemas"]["SeatZone"] | null;
             /** Seats */
             seats: components["schemas"]["TripSeatResponse"][];
+        };
+        /** TripShareLinkRequest */
+        TripShareLinkRequest: {
+            /**
+             * Expires In Minutes
+             * @description How long the link lasts, at most the server's limit (12 hours). Leave it out for the limit. Either way the link ends when the passenger arrives.
+             * @example 30
+             */
+            expires_in_minutes?: number | null;
         };
         /** TripShareLinkResponse */
         TripShareLinkResponse: {
@@ -10086,10 +10698,19 @@ export interface components {
              */
             travellers_by_city: components["schemas"]["CityUsers"][];
         };
-        /** ValidateTicketRequest */
+        /**
+         * ValidateTicketRequest
+         * @description The scanned QR code, or the ticket reference typed in when the code
+         *     can't be scanned (a cracked screen, a failing camera): exactly one.
+         */
         ValidateTicketRequest: {
             /** Qr Token */
-            qr_token: string;
+            qr_token?: string | null;
+            /**
+             * Ticket Reference
+             * @description As shown under the passenger's QR code, e.g. TKT-7K2M9QXA. Any case, with or without the TKT- and spaces.
+             */
+            ticket_reference?: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -10099,6 +10720,10 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
         /** VehicleActivity */
         VehicleActivity: {
@@ -10182,6 +10807,15 @@ export interface components {
             /** Capacity */
             capacity?: number | null;
         };
+        /**
+         * VerificationStatus
+         * @description Passenger-facing driver verification. Simple and independent of the
+         *     admin onboarding lifecycle (:class:`ApprovalStatus`) so UIs don't have
+         *     to teach passengers what ``under_review`` / ``suspended`` / ``expired``
+         *     mean. Rendered on Ticket (P-10) and Trip details (P-04).
+         * @enum {string}
+         */
+        VerificationStatus: "unverified" | "pending" | "verified" | "rejected";
         /** VerifyOtpRequest */
         VerifyOtpRequest: {
             /**
@@ -10328,52 +10962,23 @@ export interface components {
          * @enum {string}
          */
         WithdrawalStatus: "pending" | "approved" | "rejected" | "completed" | "failed";
-        /** DocumentReviewBody */
-        DocumentReviewBody: {
+        /** WsTicketResponse */
+        WsTicketResponse: {
             /**
-             * Decision
-             * @enum {string}
+             * Ticket
+             * @description Opaque, single use: pass as ?ticket= when opening the WebSocket. Don't store or log it.
              */
-            decision: "approved" | "rejected";
+            ticket: string;
             /**
-             * Expiry Date
-             * @description The date printed on the document. Replaces any the uploader gave, and is needed to approve insurance. It may be in the past.
+             * Expires In
+             * @description Seconds the ticket can wait before it is used.
              */
-            expiry_date?: string | null;
+            expires_in: number;
             /**
-             * Rejection Reason
-             * @description Needed to reject; shown to them.
+             * Expires At
+             * Format: date-time
              */
-            rejection_reason?: string | null;
-        };
-        /** DocumentReviewResponse */
-        DocumentReviewResponse: {
-            /**
-             * Document Id
-             * Format: uuid
-             */
-            document_id: string;
-            /**
-             * Owner Type
-             * @enum {string}
-             */
-            owner_type: "driver" | "vehicle";
-            /**
-             * Owner Id
-             * Format: uuid
-             */
-            owner_id: string;
-            document_type: components["schemas"]["DocumentType"];
-            status: components["schemas"]["DocumentStatus"];
-            /** Expiry Date */
-            expiry_date: string | null;
-            /** Rejection Reason */
-            rejection_reason: string | null;
-            /**
-             * Drivers Unblocked
-             * @description Drivers this confirmation unblocked.
-             */
-            drivers_unblocked: string[];
+            expires_at: string;
         };
     };
     responses: never;
@@ -10793,6 +11398,26 @@ export interface operations {
             };
         };
     };
+    issue_websocket_ticket_api_v1_auth_ws_ticket_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WsTicketResponse"];
+                };
+            };
+        };
+    };
     get_me_api_v1_users_me_get: {
         parameters: {
             query?: never;
@@ -10919,6 +11544,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotificationPreferencesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_password_api_v1_users_me_change_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_email_api_v1_users_me_change_email_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailChangeStartedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_email_change_api_v1_users_me_change_email_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeEmailConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResponse"];
                 };
             };
             /** @description Validation Error */
@@ -11197,6 +11921,123 @@ export interface operations {
             };
         };
     };
+    list_favourite_places_api_v1_users_me_favourite_places_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavouritePlaceResponse"][];
+                };
+            };
+        };
+    };
+    add_favourite_place_api_v1_users_me_favourite_places_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FavouritePlaceCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavouritePlaceResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_favourite_place_api_v1_users_me_favourite_places__place_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                place_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_favourite_place_api_v1_users_me_favourite_places__place_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                place_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FavouritePlaceUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavouritePlaceResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_payment_methods_api_v1_users_me_payment_methods_get: {
         parameters: {
             query?: never;
@@ -11453,6 +12294,26 @@ export interface operations {
             };
         };
     };
+    get_my_insurance_api_v1_drivers_me_insurance_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsuranceStandingResponse"];
+                };
+            };
+        };
+    };
     get_my_document_download_url_api_v1_drivers_me_documents__document_id__download_url_get: {
         parameters: {
             query?: never;
@@ -11582,6 +12443,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EarningsSummaryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_my_trip_earnings_api_v1_drivers_me_earnings_trips_get: {
+        parameters: {
+            query?: {
+                /** @description First day to include. Default: today. */
+                from?: string | null;
+                /** @description Last day to include. Default: today. */
+                to?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_EarningsTripResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -12533,7 +13430,12 @@ export interface operations {
     };
     get_trip_seats_api_v1_trips__trip_id__seats_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Where the passenger boards. Give this or destination_stop_id to learn which seats to offer them; a stop left out means that end of the route. */
+                origin_stop_id?: string | null;
+                /** @description Where they get off. */
+                destination_stop_id?: string | null;
+            };
             header?: never;
             path: {
                 trip_id: string;
@@ -13142,7 +14044,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TripShareLinkRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             201: {
@@ -13152,6 +14058,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TripShareLinkResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_sharing_booking_api_v1_bookings__booking_id__share_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -14202,6 +15137,37 @@ export interface operations {
         };
     };
     get_sos_alert_api_v1_sos__alert_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SosAlertResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_sos_safe_api_v1_sos__alert_id__resolved_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -16808,7 +17774,9 @@ export interface operations {
     admin_stream_api_v1_admin_stream_get: {
         parameters: {
             query?: {
-                /** @description The access token, for EventSource (no headers). */
+                /** @description A one-time ticket from POST /auth/ws/ticket, for EventSource (no headers): keeps the access token out of the URL. */
+                ticket?: string | null;
+                /** @description Deprecated: the access token itself. Use ?ticket= instead. */
                 token?: string | null;
                 /** @description Comma-separated: sos, complaints, approvals, positions, fraud. Default: all the caller's permissions allow. */
                 topics?: string | null;
@@ -17512,6 +18480,41 @@ export interface operations {
             };
         };
     };
+    review_document_api_v1_admin_documents__document_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentReviewBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentReviewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_document_link_api_v1_admin_documents__document_id__get: {
         parameters: {
             query?: never;
@@ -17841,41 +18844,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SharedTripResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    review_document_api_v1_admin_documents__document_id__review_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                document_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DocumentReviewBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DocumentReviewResponse"];
                 };
             };
             /** @description Validation Error */
