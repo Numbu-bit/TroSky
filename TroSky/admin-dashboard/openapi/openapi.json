@@ -521,6 +521,33 @@
     }
    }
   },
+  "/api/v1/auth/ws/ticket": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Issue Websocket Ticket",
+    "description": "A one-time ticket for opening a WebSocket without putting the access\ntoken in its URL: ``wss://\u2026/api/v1/ws/trips/{id}/track?ticket=<ticket>``.\n\nIt opens one socket and is used up by it (a second socket with the same\nticket is closed with 1008 \"Invalid or expired ticket\"), and dies unused\nafter ``expires_in`` seconds (60). Ask for a new one for every\nconnection, reconnects included. The socket then stays open for as long\nas this session is signed in and allowed to watch the trip.\n\nThe admin dashboard opens its live stream the same way:\n``GET /admin/stream?ticket=<ticket>``.",
+    "operationId": "issue_websocket_ticket_api_v1_auth_ws_ticket_post",
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WsTicketResponse"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
   "/api/v1/users/me": {
    "get": {
     "tags": [
@@ -642,6 +669,7 @@
      "users"
     ],
     "summary": "Get Notification Preferences",
+    "description": "Channels and topics. A notification goes out by push, SMS or email\nonly when its channel and its topic are both on; safety and account\nnotifications always do.",
     "operationId": "get_notification_preferences_api_v1_users_me_notification_preferences_get",
     "responses": {
      "200": {
@@ -666,6 +694,7 @@
      "users"
     ],
     "summary": "Update Notification Preferences",
+    "description": "Send only what changes. `safety_enabled` and `account_enabled` accept\nonly `true` (422 otherwise).",
     "operationId": "update_notification_preferences_api_v1_users_me_notification_preferences_patch",
     "requestBody": {
      "content": {
@@ -684,6 +713,147 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/NotificationPreferencesResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/users/me/change-password": {
+   "post": {
+    "tags": [
+     "users"
+    ],
+    "summary": "Change Password",
+    "description": "Set a new password, proving the current one. 401 `INVALID_CREDENTIALS`\nwhen the current password is wrong; 409 `PASSWORD_UNCHANGED` when the new\none is the same, or `PASSWORD_POLICY_VIOLATION` when it is too weak.\nSigns out every other session; this one stays signed in.",
+    "operationId": "change_password_api_v1_users_me_change_password_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ChangePasswordRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MessageResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/users/me/change-email": {
+   "post": {
+    "tags": [
+     "users"
+    ],
+    "summary": "Change Email",
+    "description": "Start changing the account's email: proves the current password, then\nemails a code to the new address. The current address stays in use\nuntil `POST /users/me/change-email/confirm`. Call again to resend.\n401 `INVALID_CREDENTIALS`; 409 `EMAIL_UNCHANGED` or\n`EMAIL_ALREADY_REGISTERED`; 422 `EMAIL_DOMAIN_NOT_ALLOWED`; 429 within\nthe resend cooldown.",
+    "operationId": "change_email_api_v1_users_me_change_email_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ChangeEmailRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EmailChangeStartedResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/users/me/change-email/confirm": {
+   "post": {
+    "tags": [
+     "users"
+    ],
+    "summary": "Confirm Email Change",
+    "description": "Switch to the new address with the code sent there; it counts as\nverified. The old address gets an email saying so. Wrong, expired or\nused-up codes answer as `POST /auth/verify-otp` does.",
+    "operationId": "confirm_email_change_api_v1_users_me_change_email_confirm_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ChangeEmailConfirmRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserResponse"
         }
        }
       }
@@ -1088,6 +1258,179 @@
     }
    }
   },
+  "/api/v1/users/me/favourite-places": {
+   "get": {
+    "tags": [
+     "users"
+    ],
+    "summary": "List Favourite Places",
+    "description": "Home first, then work, then other places, oldest first.",
+    "operationId": "list_favourite_places_api_v1_users_me_favourite_places_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/FavouritePlaceResponse"
+         },
+         "type": "array",
+         "title": "Response List Favourite Places Api V1 Users Me Favourite Places Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "users"
+    ],
+    "summary": "Add Favourite Place",
+    "description": "Save a place: a stop, a point, or both. 409 `FAVOURITE_PLACE_EXISTS`\nfor a second home or work (change it instead), `FAVOURITE_PLACES_LIMIT`\nat the limit; 404 for an unknown stop.",
+    "operationId": "add_favourite_place_api_v1_users_me_favourite_places_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FavouritePlaceCreateRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FavouritePlaceResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/users/me/favourite-places/{place_id}": {
+   "patch": {
+    "tags": [
+     "users"
+    ],
+    "summary": "Update Favourite Place",
+    "operationId": "update_favourite_place_api_v1_users_me_favourite_places__place_id__patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "place_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Place Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FavouritePlaceUpdateRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FavouritePlaceResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "users"
+    ],
+    "summary": "Delete Favourite Place",
+    "operationId": "delete_favourite_place_api_v1_users_me_favourite_places__place_id__delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "place_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Place Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/users/me/payment-methods": {
    "get": {
     "tags": [
@@ -1292,7 +1635,7 @@
      "drivers"
     ],
     "summary": "Register Driver",
-    "description": "Create this account's driver verification profile and grant it the\n``driver`` role (status starts ``pending``; see\n``/api/v1/admin/drivers/pending`` for the review flow).\n\nFor an account registered as a driver, or a fleet owner who drives\ntheir own vehicle. A passenger account is refused (409\n``PASSENGER_ACCOUNT``): drivers sign up with an account of their own,\nwith its own phone number and email. The role takes effect immediately:\n``get_current_principal`` reloads roles from the database on every\nrequest, so the existing access token keeps working.",
+    "description": "Create this account's driver verification profile and grant it the\n``driver`` role (status starts ``pending``; see\n``/api/v1/admin/drivers/pending`` for the review flow).\n\nAny signed-in account may call this \u2014 that is what lets one TroSky\nlogin be a passenger and a driver at once. The role takes effect\nimmediately: ``get_current_principal`` reloads roles from the database\non every request, so the existing access token keeps working.",
     "operationId": "register_driver_api_v1_drivers_me_post",
     "requestBody": {
      "content": {
@@ -1439,6 +1782,33 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/drivers/me/insurance": {
+   "get": {
+    "tags": [
+     "drivers"
+    ],
+    "summary": "Get My Insurance",
+    "description": "Whether this driver's insurance is in date, by the dates an admin has\nconfirmed, and by when to renew it to avoid being blocked.",
+    "operationId": "get_my_insurance_api_v1_drivers_me_insurance_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InsuranceStandingResponse"
         }
        }
       }
@@ -1748,6 +2118,106 @@
     }
    }
   },
+  "/api/v1/drivers/me/earnings/trips": {
+   "get": {
+    "tags": [
+     "drivers"
+    ],
+    "summary": "List My Trip Earnings",
+    "description": "What each trip earned you between ``from`` and ``to`` (inclusive, UTC\n-- Ghana time), latest departure first: by when the earnings were\ncredited, as ``GET /drivers/me/earnings`` counts them, so for the same\ndates the trips add up to its ``total``. With no dates, today's.",
+    "operationId": "list_my_trip_earnings_api_v1_drivers_me_earnings_trips_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "First day to include. Default: today.",
+       "title": "From"
+      },
+      "description": "First day to include. Default: today."
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Last day to include. Default: today.",
+       "title": "To"
+      },
+      "description": "Last day to include. Default: today."
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 20,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedResponse_EarningsTripResponse_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/vehicles/nearby": {
    "get": {
     "tags": [
@@ -1867,7 +2337,7 @@
      "fleets"
     ],
     "summary": "Register Fleet Owner",
-    "description": "Create this account's fleet-owner profile and grant it the\n``fleet_owner`` role, for an account registered as a fleet owner or a\ndriver who owns vehicles. A passenger account is refused (409\n``PASSENGER_ACCOUNT``): fleet owners sign up with an account of their\nown. The role takes effect immediately, without re-authenticating.",
+    "description": "Create this account's fleet-owner profile and grant it the\n``fleet_owner`` role. Open to any signed-in account; the role takes\neffect immediately, without re-authenticating.",
     "operationId": "register_fleet_owner_api_v1_fleet_owners_me_post",
     "requestBody": {
      "content": {
@@ -3375,7 +3845,7 @@
      "routes"
     ],
     "summary": "Get Trip",
-    "description": "A trip with its route, vehicle, driver and how full it is.",
+    "description": "A trip with its route, vehicle, driver and how full it is. Public\nexcept for the driver phone number, which is only emitted for callers\nwho have a confirmed/completed booking on this trip.",
     "operationId": "get_trip_api_v1_trips__trip_id__get",
     "parameters": [
      {
@@ -3513,7 +3983,7 @@
      "routes"
     ],
     "summary": "Get Trip Seats",
-    "description": "Seat layout for a trip's assigned vehicle, with real-time\navailability reflecting active (held or confirmed) reservations.",
+    "description": "Seat layout for a trip's assigned vehicle, with real-time\navailability reflecting active (held or confirmed) reservations, and\nwhich seats suit this ride: a short one chooses from the front, a long\none from the back.",
     "operationId": "get_trip_seats_api_v1_trips__trip_id__seats_get",
     "parameters": [
      {
@@ -3525,6 +3995,44 @@
        "format": "uuid",
        "title": "Trip Id"
       }
+     },
+     {
+      "name": "origin_stop_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Where the passenger boards. Give this or destination_stop_id to learn which seats to offer them; a stop left out means that end of the route.",
+       "title": "Origin Stop Id"
+      },
+      "description": "Where the passenger boards. Give this or destination_stop_id to learn which seats to offer them; a stop left out means that end of the route."
+     },
+     {
+      "name": "destination_stop_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Where they get off.",
+       "title": "Destination Stop Id"
+      },
+      "description": "Where they get off."
      }
     ],
     "responses": {
@@ -4223,7 +4731,7 @@
      "driver-trips"
     ],
     "summary": "Validate Ticket",
-    "description": "Boards a passenger: verifies the scanned QR code's signature, that\nit actually belongs to this trip, and that it hasn't already been used,\nexpired, or been revoked \u2014 then marks it validated. Restricted to the\ntrip's actively assigned driver, same guard as start/pause/resume/end.",
+    "description": "Boards a passenger: verifies the scanned QR code's signature, that\nit actually belongs to this trip, and that it hasn't already been used,\nexpired, or been revoked \u2014 then marks it validated. Restricted to the\ntrip's actively assigned driver, same guard as start/pause/resume/end.\n\nWhen the code can't be scanned, send the ``ticket_reference`` shown\nunder it instead of ``qr_token``: the same checks follow.",
     "operationId": "validate_ticket_api_v1_driver_trips__trip_id__tickets_validate_post",
     "security": [
      {
@@ -4384,7 +4892,7 @@
      "bookings"
     ],
     "summary": "Create Booking",
-    "description": "Reserve one or more seats on a trip.\n\nThe booking first waits for the trip's driver (or an admin) to accept it:\nstatus ``awaiting_acceptance``, with ``expires_at`` the deadline for an\nanswer. Unanswered or declined, it is moved to another vehicle from the\nsame pickup to the same destination (the passenger is notified) or, with\nnone, ends. Once accepted it is ``pending``: pay before the new\n``expires_at`` (``SEAT_RESERVATION_HOLD_SECONDS``) or the seats are\nreleased.\n\nPassenger accounts only (403 ``PASSENGER_ACCOUNT_REQUIRED``): drivers\nand fleet owners ride with a passenger account of their own.",
+    "description": "Reserve one or more seats on a trip.\n\nThe booking first waits for the trip's driver (or an admin) to accept it:\nstatus ``awaiting_acceptance``, with ``expires_at`` the deadline for an\nanswer. Unanswered or declined, it is moved to another vehicle from the\nsame pickup to the same destination (the passenger is notified) or, with\nnone, ends. Once accepted it is ``pending``: pay before the new\n``expires_at`` (``SEAT_RESERVATION_HOLD_SECONDS``) or the seats are\nreleased.",
     "operationId": "create_booking_api_v1_bookings_post",
     "security": [
      {
@@ -4607,7 +5115,7 @@
      "bookings"
     ],
     "summary": "Share Booking",
-    "description": "A link anyone can open to follow this trip live: the vehicle, the\nstops, and roughly when it reaches the passenger's stop. For a paid\nbooking; it expires after 12 hours, or as soon as the booking is\ncancelled.",
+    "description": "A link anyone can open to follow this trip live, with no TroSky\naccount: the vehicle on a map, the stops, and roughly when it reaches\nthe passenger's stop. Only the booking's passenger, and only once it is\npaid. It lasts `expires_in_minutes` (default and most: 12 hours) and\nends sooner when the passenger arrives, the trip ends, the booking is\ncancelled, or the passenger calls `DELETE /bookings/{id}/share`.",
     "operationId": "share_booking_api_v1_bookings__booking_id__share_post",
     "security": [
      {
@@ -4626,6 +5134,23 @@
       }
      }
     ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/TripShareLinkRequest"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
     "responses": {
      "201": {
       "description": "Successful Response",
@@ -4636,6 +5161,46 @@
         }
        }
       }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "bookings"
+    ],
+    "summary": "Stop Sharing Booking",
+    "description": "Stop sharing: every link made for this booking so far answers 410\n(`reason: stopped`). A link made afterwards works. The booking's\npassenger only (404 for anyone else).",
+    "operationId": "stop_sharing_booking_api_v1_bookings__booking_id__share_delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "booking_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Booking Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
      },
      "422": {
       "description": "Validation Error",
@@ -5062,6 +5627,7 @@
      "payments"
     ],
     "summary": "Receive Payment Webhook",
+    "description": "A payment provider reports an outcome. POST or PUT: MTN MoMo has\nbeen seen to call back with either. An MTN callback is not believed\nitself: the payment it names is checked with MTN.",
     "operationId": "receive_payment_webhook_api_v1_payments_webhooks__channel__post",
     "parameters": [
      {
@@ -6396,6 +6962,55 @@
     ],
     "summary": "Get Sos Alert",
     "operationId": "get_sos_alert_api_v1_sos__alert_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "alert_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Alert Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SosAlertResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/sos/{alert_id}/resolved": {
+   "post": {
+    "tags": [
+     "safety"
+    ],
+    "summary": "Mark Sos Safe",
+    "description": "The \"I'm safe now\" button. Only the person who raised the alert can\nuse it (anyone else gets 404). The alert ends as ``resolved``, with\n``resolved_by`` the caller and a ``resolution_notes`` line telling the\noperations team the sender closed it; the emergency contacts texted\nwhen it was raised are told the sender is safe. Calling it again, or\nafter the team has already closed the alert, returns the alert as it\nis and texts no one. The admin equivalent is\n``POST /admin/sos-alerts/{id}/resolve``.",
+    "operationId": "mark_sos_safe_api_v1_sos__alert_id__resolved_post",
     "security": [
      {
       "HTTPBearer": []
@@ -12127,7 +12742,7 @@
      "admin"
     ],
     "summary": "Admin Stream",
-    "description": "SOS alerts, complaints, approvals and bus positions as they happen.\n\nEvents: ``sos.created``, ``sos.updated``, ``complaint.created``,\n``complaint.updated``, ``approval.requested``,\n``approval.document_uploaded``, ``position``, ``fraud.flagged``,\n``fraud.updated`` and ``end``. Each but\n``position`` has an id; reconnecting with ``Last-Event-ID`` replays what\nwas missed. A comment line every 15 seconds keeps idle connections\nopen.",
+    "description": "SOS alerts, complaints, approvals and bus positions as they happen.\n\nEvents: ``sos.created``, ``sos.updated``, ``complaint.created``,\n``complaint.updated``, ``approval.requested``,\n``approval.document_uploaded``, ``position``, ``fraud.flagged``,\n``fraud.updated`` and ``end``. Each but\n``position`` has an id; reconnecting with ``Last-Event-ID`` replays what\nwas missed. A comment line every 15 seconds keeps idle connections\nopen.\n\nA browser opens it with ``?ticket=`` from ``POST /auth/ws/ticket`` (a new\none for every connection, reconnects included); ``?token=`` is\ndeprecated.",
     "operationId": "admin_stream_api_v1_admin_stream_get",
     "security": [
      {
@@ -12135,6 +12750,24 @@
      }
     ],
     "parameters": [
+     {
+      "name": "ticket",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "A one-time ticket from POST /auth/ws/ticket, for EventSource (no headers): keeps the access token out of the URL.",
+       "title": "Ticket"
+      },
+      "description": "A one-time ticket from POST /auth/ws/ticket, for EventSource (no headers): keeps the access token out of the URL."
+     },
      {
       "name": "token",
       "in": "query",
@@ -12148,10 +12781,10 @@
          "type": "null"
         }
        ],
-       "description": "The access token, for EventSource (no headers).",
+       "description": "Deprecated: the access token itself. Use ?ticket= instead.",
        "title": "Token"
       },
-      "description": "The access token, for EventSource (no headers)."
+      "description": "Deprecated: the access token itself. Use ?ticket= instead."
      },
      {
       "name": "topics",
@@ -13713,6 +14346,65 @@
     }
    }
   },
+  "/api/v1/admin/documents/{document_id}/review": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Review Document",
+    "description": "Approve a driver's or vehicle's document, confirming the date it\nexpires, or reject it with a reason. Confirming a later insurance date\nunblocks any driver blocked over their insurance. A driver's document needs\n``drivers:approve``, a vehicle's ``vehicles:approve``.",
+    "operationId": "review_document_api_v1_admin_documents__document_id__review_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "document_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Document Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DocumentReviewBody"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DocumentReviewResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/admin/documents/{document_id}": {
    "get": {
     "tags": [
@@ -14452,65 +15144,6 @@
      }
     }
    }
-  },
-  "/api/v1/admin/documents/{document_id}/review": {
-   "post": {
-    "tags": [
-     "admin"
-    ],
-    "summary": "Review Document",
-    "description": "Approve a driver's or vehicle's document, confirming the date it\nexpires, or reject it with a reason. Confirming a later insurance date\nunblocks any driver blocked over their insurance.",
-    "operationId": "review_document_api_v1_admin_documents__document_id__review_post",
-    "security": [
-     {
-      "HTTPBearer": []
-     }
-    ],
-    "parameters": [
-     {
-      "name": "document_id",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "format": "uuid",
-       "title": "Document Id"
-      }
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/DocumentReviewBody"
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/DocumentReviewResponse"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
   }
  },
  "components": {
@@ -14566,8 +15199,7 @@
      "rate": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -14586,8 +15218,7 @@
      "previous_rate": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -15136,8 +15767,7 @@
      "average_rating": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -15325,8 +15955,7 @@
      "average_rating": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -15416,8 +16045,7 @@
      "utilization_7d": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -15428,15 +16056,13 @@
      },
      "revenue_30d": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Revenue 30D",
       "description": "Fares of completed bookings on trips departing in the last 30 days."
      },
      "average_rating": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -15521,8 +16147,7 @@
      "utilization_7d": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -15533,15 +16158,13 @@
      },
      "revenue_30d": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Revenue 30D",
       "description": "Fares of completed bookings on trips departing in the last 30 days."
      },
      "average_rating": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -15669,14 +16292,12 @@
      },
      "amount": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Amount"
      },
      "platform_fee": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -15687,7 +16308,6 @@
      },
      "refunded_amount": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Refunded Amount"
      },
      "currency": {
@@ -16300,7 +16920,6 @@
      },
      "wallet_balance": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Wallet Balance"
      },
      "wallet_frozen_at": {
@@ -16822,7 +17441,6 @@
      },
      "balance": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Balance"
      },
      "currency": {
@@ -16831,7 +17449,6 @@
      },
      "held_for_withdrawals": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Held For Withdrawals",
       "description": "Withdrawals requested and not paid out yet."
      },
@@ -17445,7 +18062,7 @@
     "properties": {
      "file": {
       "type": "string",
-      "format": "binary",
+      "contentMediaType": "application/octet-stream",
       "title": "File",
       "description": "A JPEG or PNG, up to 5 MB."
      }
@@ -17460,7 +18077,7 @@
     "properties": {
      "file": {
       "type": "string",
-      "format": "binary",
+      "contentMediaType": "application/octet-stream",
       "title": "File",
       "description": "JPEG or PNG, up to 8 MB."
      }
@@ -17478,8 +18095,21 @@
      },
      "file": {
       "type": "string",
-      "format": "binary",
+      "contentMediaType": "application/octet-stream",
       "title": "File"
+     },
+     "expiry_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expiry Date",
+      "description": "When it expires, if it does. An admin confirms this date."
      }
     },
     "type": "object",
@@ -17496,8 +18126,21 @@
      },
      "file": {
       "type": "string",
-      "format": "binary",
+      "contentMediaType": "application/octet-stream",
       "title": "File"
+     },
+     "expiry_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expiry Date",
+      "description": "When it expires, if it does. An admin confirms this date."
      }
     },
     "type": "object",
@@ -17553,8 +18196,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 90,
-        "minimum": -90
+        "maximum": 90.0,
+        "minimum": -90.0
        },
        {
         "type": "null"
@@ -17567,8 +18210,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 180,
-        "minimum": -180
+        "maximum": 180.0,
+        "minimum": -180.0
        },
        {
         "type": "null"
@@ -17742,13 +18385,41 @@
      },
      "fare_amount": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Fare Amount"
      },
      "attempt": {
       "type": "integer",
       "title": "Attempt",
       "description": "1 on the trip the passenger chose; 2 or more once moved to another."
+     },
+     "driver_earning": {
+      "type": "string",
+      "title": "Driver Earning",
+      "description": "The driver's share of the fare (DRIVER_EARNINGS_SHARE_PERCENT), credited when the passenger's ride ends: an estimate until then."
+     },
+     "distance_km": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Distance Km",
+      "description": "How far the passenger rides. None when the route's stops aren't measured."
+     },
+     "duration_minutes": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duration Minutes",
+      "description": "How long that takes on the timetable, else the whole route's time."
      }
     },
     "type": "object",
@@ -17769,7 +18440,10 @@
      "destination_stop_id",
      "destination_stop_name",
      "fare_amount",
-     "attempt"
+     "attempt",
+     "driver_earning",
+     "distance_km",
+     "duration_minutes"
     ],
     "title": "BookingRequestResponse",
     "description": "A booking waiting for its driver (or an admin) to accept it."
@@ -17823,17 +18497,14 @@
      },
      "fare_amount": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Fare Amount"
      },
      "platform_fee": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Platform Fee"
      },
      "total_amount": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Amount"
      },
      "expires_at": {
@@ -17948,19 +18619,16 @@
      },
      "total_spent": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Spent",
       "description": "What they cost, fees included."
      },
      "average_fare": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Average Fare",
       "description": "total_spent / trips_count."
      },
      "total_saved": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Saved",
       "description": "Unshared price less the fare paid, summed: what sharing saved."
      }
@@ -18222,6 +18890,78 @@
     ],
     "title": "CategoryCount"
    },
+   "ChangeEmailConfirmRequest": {
+    "properties": {
+     "new_email": {
+      "type": "string",
+      "format": "email",
+      "title": "New Email",
+      "description": "The address the code was sent to."
+     },
+     "code": {
+      "type": "string",
+      "maxLength": 10,
+      "minLength": 4,
+      "title": "Code"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "new_email",
+     "code"
+    ],
+    "title": "ChangeEmailConfirmRequest"
+   },
+   "ChangeEmailRequest": {
+    "properties": {
+     "new_email": {
+      "type": "string",
+      "format": "email",
+      "title": "New Email",
+      "examples": [
+       "ama.mensah@gmail.com"
+      ]
+     },
+     "current_password": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Current Password"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "new_email",
+     "current_password"
+    ],
+    "title": "ChangeEmailRequest"
+   },
+   "ChangePasswordRequest": {
+    "properties": {
+     "current_password": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Current Password"
+     },
+     "new_password": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 8,
+      "title": "New Password",
+      "description": "At least 8 characters, with an uppercase letter, a lowercase letter and a digit."
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "current_password",
+     "new_password"
+    ],
+    "title": "ChangePasswordRequest"
+   },
    "ChannelTotalResponse": {
     "properties": {
      "channel": {
@@ -18233,7 +18973,6 @@
      },
      "amount": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Amount"
      }
     },
@@ -18285,8 +19024,7 @@
      },
      "retention_rates": {
       "items": {
-       "type": "string",
-       "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+       "type": "string"
       },
       "type": "array",
       "title": "Retention Rates"
@@ -18306,8 +19044,7 @@
      "value": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -18318,8 +19055,7 @@
      "previous": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -18758,8 +19494,7 @@
      "change_percent": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -18818,8 +19553,7 @@
      "on_time_rate": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -18830,8 +19564,7 @@
      "average_rating": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -18882,13 +19615,11 @@
     "properties": {
      "latitude": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Latitude",
       "description": "The grid point the cell is around."
      },
      "longitude": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Longitude"
      },
      "weight": {
@@ -19042,8 +19773,7 @@
      "change_percent": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -19053,7 +19783,6 @@
      },
      "cell_degrees": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Cell Degrees",
       "description": "Each cell's side: about 550 m."
      },
@@ -19400,6 +20129,123 @@
      "expires_at"
     ],
     "title": "DocumentLinkResponse"
+   },
+   "DocumentReviewBody": {
+    "properties": {
+     "decision": {
+      "type": "string",
+      "enum": [
+       "approved",
+       "rejected"
+      ],
+      "title": "Decision"
+     },
+     "expiry_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expiry Date",
+      "description": "The date printed on the document. Replaces any the uploader gave, and is needed to approve insurance. It may be in the past."
+     },
+     "rejection_reason": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500,
+        "minLength": 5
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rejection Reason",
+      "description": "Needed to reject; shown to them."
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "decision"
+    ],
+    "title": "DocumentReviewBody"
+   },
+   "DocumentReviewResponse": {
+    "properties": {
+     "document_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Document Id"
+     },
+     "owner_type": {
+      "type": "string",
+      "enum": [
+       "driver",
+       "vehicle"
+      ],
+      "title": "Owner Type"
+     },
+     "owner_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Owner Id"
+     },
+     "document_type": {
+      "$ref": "#/components/schemas/DocumentType"
+     },
+     "status": {
+      "$ref": "#/components/schemas/DocumentStatus"
+     },
+     "expiry_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expiry Date"
+     },
+     "rejection_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rejection Reason"
+     },
+     "drivers_unblocked": {
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "type": "array",
+      "title": "Drivers Unblocked",
+      "description": "Drivers this confirmation unblocked."
+     }
+    },
+    "type": "object",
+    "required": [
+     "document_id",
+     "owner_type",
+     "owner_id",
+     "document_type",
+     "status",
+     "expiry_date",
+     "rejection_reason",
+     "drivers_unblocked"
+    ],
+    "title": "DocumentReviewResponse"
    },
    "DocumentStatus": {
     "type": "string",
@@ -19749,18 +20595,15 @@
     "properties": {
      "today": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Today"
      },
      "this_week": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "This Week",
       "description": "Since Monday."
      },
      "this_month": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "This Month"
      },
      "currency": {
@@ -19769,7 +20612,6 @@
      },
      "pending_withdrawals": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Pending Withdrawals"
      }
     },
@@ -19852,8 +20694,7 @@
      "average_rating": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -19868,8 +20709,7 @@
      "on_time_rate": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -19881,8 +20721,7 @@
      "cancellation_rate": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -19897,8 +20736,7 @@
      "complaints_per_100_trips": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -19917,8 +20755,7 @@
      "qr_scan_rate": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -19930,8 +20767,7 @@
      "score": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -20043,8 +20879,7 @@
      "average_rating": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -20059,8 +20894,7 @@
      "on_time_rate": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -20072,8 +20906,7 @@
      "cancellation_rate": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -20088,8 +20921,7 @@
      "complaints_per_100_trips": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -20108,8 +20940,7 @@
      "qr_scan_rate": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -20121,8 +20952,7 @@
      "score": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -20179,8 +21009,7 @@
      "average_score": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -20195,8 +21024,7 @@
      "safety_average": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -20207,8 +21035,7 @@
      "cleanliness_average": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -20219,8 +21046,7 @@
      "professionalism_average": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -20231,8 +21057,7 @@
      "timeliness_average": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -20278,7 +21103,7 @@
       "anyOf": [
        {
         "type": "integer",
-        "minimum": 0
+        "minimum": 0.0
        },
        {
         "type": "null"
@@ -20412,7 +21237,7 @@
       "anyOf": [
        {
         "type": "integer",
-        "minimum": 0
+        "minimum": 0.0
        },
        {
         "type": "null"
@@ -20435,7 +21260,6 @@
      },
      "total": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total"
      },
      "trips_count": {
@@ -20468,7 +21292,6 @@
      },
      "total": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total"
      },
      "trips_count": {
@@ -20477,7 +21300,6 @@
      },
      "pending_withdrawals_total": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Pending Withdrawals Total",
       "description": "Withdrawals requested but not yet paid out."
      },
@@ -20499,6 +21321,78 @@
      "buckets"
     ],
     "title": "EarningsSummaryResponse"
+   },
+   "EarningsTripResponse": {
+    "properties": {
+     "trip_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Trip Id"
+     },
+     "route_name": {
+      "type": "string",
+      "title": "Route Name"
+     },
+     "origin_stop_name": {
+      "type": "string",
+      "title": "Origin Stop Name"
+     },
+     "destination_stop_name": {
+      "type": "string",
+      "title": "Destination Stop Name"
+     },
+     "departure_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Departure At",
+      "description": "Scheduled departure."
+     },
+     "passengers": {
+      "type": "integer",
+      "title": "Passengers",
+      "description": "Riders on the bookings you earned from."
+     },
+     "amount": {
+      "type": "string",
+      "title": "Amount",
+      "description": "Your share, credited as each ride ended."
+     }
+    },
+    "type": "object",
+    "required": [
+     "trip_id",
+     "route_name",
+     "origin_stop_name",
+     "destination_stop_name",
+     "departure_at",
+     "passengers",
+     "amount"
+    ],
+    "title": "EarningsTripResponse"
+   },
+   "EmailChangeStartedResponse": {
+    "properties": {
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "otp_sent_to": {
+      "type": "string",
+      "title": "Otp Sent To",
+      "description": "The new address, where the code went."
+     },
+     "expires_in_seconds": {
+      "type": "integer",
+      "title": "Expires In Seconds"
+     }
+    },
+    "type": "object",
+    "required": [
+     "message",
+     "otp_sent_to",
+     "expires_in_seconds"
+    ],
+    "title": "EmailChangeStartedResponse"
    },
    "EmergencyContactCreateRequest": {
     "properties": {
@@ -20645,12 +21539,11 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 90,
-        "minimum": -90
+        "maximum": 90.0,
+        "minimum": -90.0
        },
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,3}|(?=[\\d.]{1,10}0*$)\\d{0,3}\\.\\d{0,6}0*$)"
+        "type": "string"
        },
        {
         "type": "null"
@@ -20662,12 +21555,11 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 180,
-        "minimum": -180
+        "maximum": 180.0,
+        "minimum": -180.0
        },
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,3}|(?=[\\d.]{1,10}0*$)\\d{0,3}\\.\\d{0,6}0*$)"
+        "type": "string"
        },
        {
         "type": "null"
@@ -20719,7 +21611,6 @@
     "properties": {
      "distance_km": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Distance Km"
      },
      "duration_minutes": {
@@ -20760,31 +21651,26 @@
     "properties": {
      "current": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Current",
       "description": "Per seat, right now, before TroSky's platform fee."
      },
      "solo": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Solo",
       "description": "Per seat with nobody to share the trip: the crossed-out price."
      },
      "minimum": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Minimum",
       "description": "Lowest the per-seat price could reach if every free seat filled (\"Drops to GHS 6.00 as more riders join\")."
      },
      "platform_fee": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Platform Fee",
       "description": "TroSky's fee for all the seats asked for."
      },
      "total": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total",
       "description": "What booking those seats costs now: current x seats + platform_fee."
      },
@@ -20837,31 +21723,26 @@
     "properties": {
      "current": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Current",
       "description": "Per seat, right now, before TroSky's platform fee."
      },
      "solo": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Solo",
       "description": "Per seat with nobody to share the trip: the crossed-out price."
      },
      "minimum": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Minimum",
       "description": "Lowest the per-seat price could reach if every free seat filled (\"Drops to GHS 6.00 as more riders join\")."
      },
      "platform_fee": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Platform Fee",
       "description": "TroSky's fee for all the seats asked for."
      },
      "total": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total",
       "description": "What booking those seats costs now: current x seats + platform_fee."
      },
@@ -20892,6 +21773,211 @@
     ],
     "title": "FareSummaryResponse",
     "description": "A seat's price for one pickup and drop-off, as the bus stands now.\n\nA passenger's fare is fixed when they book: later riders make the trip\ncheaper for whoever books after them, not for those already aboard."
+   },
+   "FavouritePlaceCreateRequest": {
+    "properties": {
+     "kind": {
+      "$ref": "#/components/schemas/FavouritePlaceKind"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 60
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label",
+      "description": "Required for `custom`. Defaults to \"Home\" or \"Work\".",
+      "examples": [
+       "Mum's house"
+      ]
+     },
+     "stop_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stop Id"
+     },
+     "latitude": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 90.0,
+        "minimum": -90.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Latitude"
+     },
+     "longitude": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 180.0,
+        "minimum": -180.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Longitude"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "kind"
+    ],
+    "title": "FavouritePlaceCreateRequest",
+    "description": "A stop, a point, or both. Given only a stop, the place takes the\nstop's coordinates. A user has at most one `home` and one `work`."
+   },
+   "FavouritePlaceKind": {
+    "type": "string",
+    "enum": [
+     "home",
+     "work",
+     "custom"
+    ],
+    "title": "FavouritePlaceKind"
+   },
+   "FavouritePlaceResponse": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/FavouritePlaceKind"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "stop_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stop Id"
+     },
+     "stop_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stop Name"
+     },
+     "latitude": {
+      "type": "number",
+      "title": "Latitude"
+     },
+     "longitude": {
+      "type": "number",
+      "title": "Longitude"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "kind",
+     "label",
+     "stop_id",
+     "stop_name",
+     "latitude",
+     "longitude",
+     "created_at",
+     "updated_at"
+    ],
+    "title": "FavouritePlaceResponse"
+   },
+   "FavouritePlaceUpdateRequest": {
+    "properties": {
+     "label": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 60
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label"
+     },
+     "stop_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stop Id"
+     },
+     "latitude": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 90.0,
+        "minimum": -90.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Latitude"
+     },
+     "longitude": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 180.0,
+        "minimum": -180.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Longitude"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "FavouritePlaceUpdateRequest",
+    "description": "Change the label, the location, or both. Any of `stop_id`, `latitude`\nand `longitude` replaces the whole location, by the same rules as when\nsaving it: send only `latitude` and `longitude` to drop the stop."
    },
    "FavouriteRoute": {
     "properties": {
@@ -21082,8 +22168,8 @@
       "anyOf": [
        {
         "type": "integer",
-        "maximum": 100,
-        "minimum": 0
+        "maximum": 100.0,
+        "minimum": 0.0
        },
        {
         "type": "null"
@@ -21436,14 +22522,12 @@
      },
      "total_revenue": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Revenue"
      },
      "average_rating": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -21615,8 +22699,8 @@
      },
      "risk_score": {
       "type": "integer",
-      "maximum": 100,
-      "minimum": 0,
+      "maximum": 100.0,
+      "minimum": 0.0,
       "title": "Risk Score"
      },
      "entity_type": {
@@ -21666,8 +22750,7 @@
      "amount_at_risk": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -21919,8 +23002,8 @@
      },
      "risk_score": {
       "type": "integer",
-      "maximum": 100,
-      "minimum": 0,
+      "maximum": 100.0,
+      "minimum": 0.0,
       "title": "Risk Score"
      },
      "entity_type": {
@@ -21970,8 +23053,7 @@
      "amount_at_risk": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -22115,7 +23197,6 @@
      },
      "threshold": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Threshold"
      },
      "window_minutes": {
@@ -22187,12 +23268,11 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 1000000,
-        "minimum": 0
+        "maximum": 1000000.0,
+        "minimum": 0.0
        },
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -22204,8 +23284,8 @@
       "anyOf": [
        {
         "type": "integer",
-        "maximum": 129600,
-        "minimum": 5
+        "maximum": 129600.0,
+        "minimum": 5.0
        },
        {
         "type": "null"
@@ -22268,7 +23348,6 @@
      },
      "amount_at_risk": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Amount At Risk",
       "description": "Over the open flags, now."
      },
@@ -22347,8 +23426,7 @@
      "change_percent": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -22359,8 +23437,7 @@
      "conversion": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -22372,8 +23449,7 @@
      "previous_conversion": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -22725,6 +23801,53 @@
     ],
     "title": "InfoRequestResponse"
    },
+   "InsuranceStandingResponse": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "unknown",
+       "valid",
+       "expired",
+       "blocked"
+      ],
+      "title": "Status",
+      "description": "unknown: no date has been confirmed. expired: still allowed to work, until renew_by. blocked: can't take trips until a renewal is confirmed."
+     },
+     "expiry_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expiry Date"
+     },
+     "renew_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Renew By",
+      "description": "Renew by this day to avoid being blocked. Only when expired."
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "expiry_date",
+     "renew_by"
+    ],
+    "title": "InsuranceStandingResponse"
+   },
    "LinkedBooking": {
     "properties": {
      "id": {
@@ -22757,8 +23880,7 @@
      "fare_amount": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -22797,8 +23919,7 @@
      "amount": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -22963,8 +24084,7 @@
      "speed_kmh": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -22975,8 +24095,7 @@
      "heading_degrees": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -23003,6 +24122,30 @@
        }
       ],
       "description": "The trip's status after this position, when the driver sent it. Positions change it on their own: at the first stop the trip is boarding, leaving it starts it, standing still a long time pauses it, moving resumes it, and staying at the last stop completes it."
+     },
+     "live_fare_per_seat": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Live Fare Per Seat",
+      "description": "Current per-seat fare, split across confirmed/completed riders. Appears on every poll tick and every WebSocket push; null only on a cold legacy cache."
+     },
+     "riders_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Riders Count",
+      "description": "Count of confirmed/completed bookings on this trip. Same value the ``live_fare_per_seat`` split was computed against."
      }
     },
     "type": "object",
@@ -23078,8 +24221,7 @@
      "heading": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -23142,25 +24284,24 @@
     "properties": {
      "latitude": {
       "type": "number",
-      "maximum": 90,
-      "minimum": -90,
+      "maximum": 90.0,
+      "minimum": -90.0,
       "title": "Latitude"
      },
      "longitude": {
       "type": "number",
-      "maximum": 180,
-      "minimum": -180,
+      "maximum": 180.0,
+      "minimum": -180.0,
       "title": "Longitude"
      },
      "speed_kmh": {
       "anyOf": [
        {
         "type": "number",
-        "minimum": 0
+        "minimum": 0.0
        },
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,4}|(?=[\\d.]{1,7}0*$)\\d{0,4}\\.\\d{0,2}0*$)"
+        "type": "string"
        },
        {
         "type": "null"
@@ -23172,12 +24313,11 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 360,
-        "minimum": 0
+        "maximum": 360.0,
+        "minimum": 0.0
        },
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,3}|(?=[\\d.]{1,6}0*$)\\d{0,3}\\.\\d{0,2}0*$)"
+        "type": "string"
        },
        {
         "type": "null"
@@ -23189,11 +24329,10 @@
       "anyOf": [
        {
         "type": "number",
-        "minimum": 0
+        "minimum": 0.0
        },
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,6}|(?=[\\d.]{1,9}0*$)\\d{0,6}\\.\\d{0,2}0*$)"
+        "type": "string"
        },
        {
         "type": "null"
@@ -23420,19 +24559,16 @@
     "properties": {
      "value": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Value"
      },
      "previous": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Previous"
      },
      "change_percent": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -23466,19 +24602,16 @@
     "properties": {
      "value": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Value"
      },
      "previous": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Previous"
      },
      "change_percent": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -23512,7 +24645,6 @@
      },
      "value": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Value"
      }
     },
@@ -23661,8 +24793,7 @@
      "heading": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -23720,7 +24851,6 @@
      },
      "fare": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Fare",
       "description": "Per seat right now, before the platform fee."
      },
@@ -23762,9 +24892,37 @@
       "type": "boolean",
       "title": "Email Enabled"
      },
+     "booking_updates_enabled": {
+      "type": "boolean",
+      "title": "Booking Updates Enabled",
+      "description": "Bookings and trips: accepted, moved, confirmed, cancelled, arrived."
+     },
+     "payment_enabled": {
+      "type": "boolean",
+      "title": "Payment Enabled",
+      "description": "Payments, refunds, top-ups and payouts."
+     },
+     "promotions_enabled": {
+      "type": "boolean",
+      "title": "Promotions Enabled",
+      "description": "Offers and news. Off until turned on."
+     },
+     "safety_enabled": {
+      "type": "boolean",
+      "title": "Safety Enabled",
+      "description": "Always true: safety notifications can't be turned off.",
+      "default": true
+     },
+     "account_enabled": {
+      "type": "boolean",
+      "title": "Account Enabled",
+      "description": "Always true: account notifications (password or email changed, documents, support replies) can't be turned off.",
+      "default": true
+     },
      "promotional_opt_in": {
       "type": "boolean",
-      "title": "Promotional Opt In"
+      "title": "Promotional Opt In",
+      "description": "Deprecated: the same as `promotions_enabled`."
      }
     },
     "type": "object",
@@ -23772,9 +24930,13 @@
      "push_enabled",
      "sms_enabled",
      "email_enabled",
+     "booking_updates_enabled",
+     "payment_enabled",
+     "promotions_enabled",
      "promotional_opt_in"
     ],
-    "title": "NotificationPreferencesResponse"
+    "title": "NotificationPreferencesResponse",
+    "description": "A notification goes out by push, SMS or email only when that channel\nand its topic are both on. Safety and account notifications always go\nout. The in-app inbox gets every notification whatever these say."
    },
    "NotificationPreferencesUpdateRequest": {
     "properties": {
@@ -23811,6 +24973,63 @@
       ],
       "title": "Email Enabled"
      },
+     "booking_updates_enabled": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Booking Updates Enabled"
+     },
+     "payment_enabled": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Payment Enabled"
+     },
+     "promotions_enabled": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Promotions Enabled"
+     },
+     "safety_enabled": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Safety Enabled",
+      "description": "Only `true` is accepted."
+     },
+     "account_enabled": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Account Enabled",
+      "description": "Only `true` is accepted."
+     },
      "promotional_opt_in": {
       "anyOf": [
        {
@@ -23820,12 +25039,14 @@
         "type": "null"
        }
       ],
-      "title": "Promotional Opt In"
+      "title": "Promotional Opt In",
+      "description": "Deprecated: use `promotions_enabled`."
      }
     },
     "additionalProperties": false,
     "type": "object",
-    "title": "NotificationPreferencesUpdateRequest"
+    "title": "NotificationPreferencesUpdateRequest",
+    "description": "Send only the switches that change."
    },
    "NotificationResponse": {
     "properties": {
@@ -23834,8 +25055,13 @@
       "format": "uuid",
       "title": "Id"
      },
+     "topic": {
+      "$ref": "#/components/schemas/NotificationTopic",
+      "description": "What it is about, and so which switch in the notification preferences silences it. `safety` and `account` have no switch."
+     },
      "category": {
-      "$ref": "#/components/schemas/NotificationCategory"
+      "$ref": "#/components/schemas/NotificationCategory",
+      "description": "The older, coarser grouping. Use `topic` instead."
      },
      "title": {
       "type": "string",
@@ -23848,7 +25074,23 @@
      "data": {
       "additionalProperties": true,
       "type": "object",
-      "title": "Data"
+      "title": "Data",
+      "description": "The ids the notification is about. Its keys per notification type are listed in the backend's docs/notifications.md."
+     },
+     "deep_link": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Deep Link",
+      "description": "Where tapping it should go: a path in the app's router form, like `/bookings/{id}` or `/search?origin_stop_id={id}`. Null when there is nowhere better than the inbox. Pushes carry it too, as `data.deep_link`.",
+      "examples": [
+       "/bookings/6f1c2d4e-0000-4000-8000-000000000000"
+      ]
      },
      "channel_results": {
       "additionalProperties": true,
@@ -23880,6 +25122,7 @@
     "type": "object",
     "required": [
      "id",
+     "topic",
      "category",
      "title",
      "body",
@@ -23890,6 +25133,18 @@
      "created_at"
     ],
     "title": "NotificationResponse"
+   },
+   "NotificationTopic": {
+    "type": "string",
+    "enum": [
+     "booking_updates",
+     "payment",
+     "promotions",
+     "safety",
+     "account"
+    ],
+    "title": "NotificationTopic",
+    "description": "What a notification is about, and so which switch silences it."
    },
    "OtpChannel": {
     "type": "string",
@@ -23937,7 +25192,8 @@
      "login",
      "password_reset",
      "phone_verification",
-     "email_verification"
+     "email_verification",
+     "email_change"
     ],
     "title": "OtpPurpose"
    },
@@ -24504,6 +25760,37 @@
      "offset"
     ],
     "title": "PaginatedResponse[DriverResponse]"
+   },
+   "PaginatedResponse_EarningsTripResponse_": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/EarningsTripResponse"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "offset": {
+      "type": "integer",
+      "title": "Offset"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "limit",
+     "offset"
+    ],
+    "title": "PaginatedResponse[EarningsTripResponse]"
    },
    "PaginatedResponse_FraudFlagResponse_": {
     "properties": {
@@ -25226,7 +26513,6 @@
      },
      "amount": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Amount"
      },
      "currency": {
@@ -25235,7 +26521,6 @@
      },
      "refunded_amount": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Refunded Amount"
      },
      "provider_reference": {
@@ -25325,7 +26610,6 @@
     "properties": {
      "amount": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Amount"
      },
      "count": {
@@ -25447,7 +26731,6 @@
      },
      "total_revenue": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Revenue"
      },
      "active_trips": {
@@ -25524,8 +26807,8 @@
     "properties": {
      "score": {
       "type": "integer",
-      "maximum": 5,
-      "minimum": 1,
+      "maximum": 5.0,
+      "minimum": 1.0,
       "title": "Score",
       "description": "The overall rating."
      },
@@ -25545,8 +26828,8 @@
       "anyOf": [
        {
         "type": "integer",
-        "maximum": 5,
-        "minimum": 1
+        "maximum": 5.0,
+        "minimum": 1.0
        },
        {
         "type": "null"
@@ -25558,8 +26841,8 @@
       "anyOf": [
        {
         "type": "integer",
-        "maximum": 5,
-        "minimum": 1
+        "maximum": 5.0,
+        "minimum": 1.0
        },
        {
         "type": "null"
@@ -25571,8 +26854,8 @@
       "anyOf": [
        {
         "type": "integer",
-        "maximum": 5,
-        "minimum": 1
+        "maximum": 5.0,
+        "minimum": 1.0
        },
        {
         "type": "null"
@@ -25584,8 +26867,8 @@
       "anyOf": [
        {
         "type": "integer",
-        "maximum": 5,
-        "minimum": 1
+        "maximum": 5.0,
+        "minimum": 1.0
        },
        {
         "type": "null"
@@ -25834,7 +27117,6 @@
      },
      "amount": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Amount"
      },
      "reason": {
@@ -25994,8 +27276,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 90,
-        "minimum": -90
+        "maximum": 90.0,
+        "minimum": -90.0
        },
        {
         "type": "null"
@@ -26011,8 +27293,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 180,
-        "minimum": -180
+        "maximum": 180.0,
+        "minimum": -180.0
        },
        {
         "type": "null"
@@ -26130,8 +27412,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 90,
-        "minimum": -90
+        "maximum": 90.0,
+        "minimum": -90.0
        },
        {
         "type": "null"
@@ -26143,8 +27425,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 180,
-        "minimum": -180
+        "maximum": 180.0,
+        "minimum": -180.0
        },
        {
         "type": "null"
@@ -26275,11 +27557,10 @@
       "anyOf": [
        {
         "type": "number",
-        "exclusiveMinimum": 0
+        "exclusiveMinimum": 0.0
        },
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,13}0*$)\\d{0,10}\\.\\d{0,2}0*$)"
+        "type": "string"
        }
       ],
       "title": "Amount"
@@ -26492,7 +27773,6 @@
      },
      "amount": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Amount"
      },
      "payments": {
@@ -26566,8 +27846,7 @@
      "change_percent": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -26628,11 +27907,10 @@
       "anyOf": [
        {
         "type": "number",
-        "minimum": 0
+        "minimum": 0.0
        },
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,6}|(?=[\\d.]{1,9}0*$)\\d{0,6}\\.\\d{0,2}0*$)"
+        "type": "string"
        },
        {
         "type": "null"
@@ -26644,7 +27922,7 @@
       "anyOf": [
        {
         "type": "integer",
-        "exclusiveMinimum": 0
+        "exclusiveMinimum": 0.0
        },
        {
         "type": "null"
@@ -26686,8 +27964,7 @@
      "distance_km": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -26761,8 +28038,7 @@
      "distance_km": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -26823,11 +28099,10 @@
       "anyOf": [
        {
         "type": "number",
-        "minimum": 0
+        "minimum": 0.0
        },
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,13}0*$)\\d{0,10}\\.\\d{0,2}0*$)"
+        "type": "string"
        }
       ],
       "title": "Fare Amount"
@@ -26868,7 +28143,6 @@
      },
      "fare_amount": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Fare Amount"
      },
      "is_active": {
@@ -26906,11 +28180,10 @@
       "anyOf": [
        {
         "type": "number",
-        "exclusiveMinimum": 0
+        "exclusiveMinimum": 0.0
        },
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,6}|(?=[\\d.]{1,9}0*$)\\d{0,6}\\.\\d{0,2}0*$)"
+        "type": "string"
        },
        {
         "type": "null"
@@ -26922,7 +28195,7 @@
       "anyOf": [
        {
         "type": "integer",
-        "exclusiveMinimum": 0
+        "exclusiveMinimum": 0.0
        },
        {
         "type": "null"
@@ -26996,8 +28269,7 @@
      "rating": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -27008,8 +28280,7 @@
      "on_time": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -27020,8 +28291,7 @@
      "reliability": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -27032,8 +28302,7 @@
      "complaints": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -27044,8 +28313,7 @@
      "qr_scanning": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -27196,12 +28464,12 @@
      },
      "row_number": {
       "type": "integer",
-      "exclusiveMinimum": 0,
+      "exclusiveMinimum": 0.0,
       "title": "Row Number"
      },
      "column_number": {
       "type": "integer",
-      "exclusiveMinimum": 0,
+      "exclusiveMinimum": 0.0,
       "title": "Column Number"
      },
      "seat_type": {
@@ -27234,12 +28502,12 @@
      },
      "rows": {
       "type": "integer",
-      "exclusiveMinimum": 0,
+      "exclusiveMinimum": 0.0,
       "title": "Rows"
      },
      "columns": {
       "type": "integer",
-      "exclusiveMinimum": 0,
+      "exclusiveMinimum": 0.0,
       "title": "Columns"
      },
      "seats": {
@@ -27332,7 +28600,6 @@
      },
      "amount": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Amount",
       "description": "This seat's fare, TroSky's fee excluded."
      },
@@ -27410,6 +28677,15 @@
      "aisle"
     ],
     "title": "SeatType"
+   },
+   "SeatZone": {
+    "type": "string",
+    "enum": [
+     "front",
+     "back"
+    ],
+    "title": "SeatZone",
+    "description": "The part of a vehicle a seat is in (app/services/seat_zones.py)."
    },
    "SessionResponse": {
     "properties": {
@@ -27535,8 +28811,7 @@
         "type": "number"
        },
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -27550,8 +28825,7 @@
         "type": "number"
        },
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -27565,8 +28839,7 @@
         "type": "number"
        },
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -27688,6 +28961,24 @@
     "title": "SettingsUpdateRequest",
     "description": "Any of the settings; ``null`` puts one back to its default."
    },
+   "SharedStopPointResponse": {
+    "properties": {
+     "latitude": {
+      "type": "number",
+      "title": "Latitude"
+     },
+     "longitude": {
+      "type": "number",
+      "title": "Longitude"
+     }
+    },
+    "type": "object",
+    "required": [
+     "latitude",
+     "longitude"
+    ],
+    "title": "SharedStopPointResponse"
+   },
    "SharedTripLocationResponse": {
     "properties": {
      "latitude": {
@@ -27732,17 +29023,6 @@
       "type": "string",
       "title": "Route Name"
      },
-     "passenger_first_name": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Passenger First Name"
-     },
      "driver_first_name": {
       "anyOf": [
        {
@@ -27761,6 +29041,17 @@
      "alighting_stop_name": {
       "type": "string",
       "title": "Alighting Stop Name"
+     },
+     "alighting_stop_location": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SharedStopPointResponse"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Where the passenger gets off, for the map."
      },
      "scheduled_departure_at": {
       "type": "string",
@@ -27823,7 +29114,6 @@
      "trip_id",
      "status",
      "route_name",
-     "passenger_first_name",
      "driver_first_name",
      "boarding_stop_name",
      "alighting_stop_name",
@@ -27833,7 +29123,7 @@
      "expires_at"
     ],
     "title": "SharedTripResponse",
-    "description": "A shared trip as family and friends see it."
+    "description": "A shared trip as family and friends see it: no passenger name, no\nphone numbers, no fares. Once the link stops working, 410\n`SHARE_LINK_GONE` with `details.reason`: `expired`, `stopped` (the\npassenger stopped sharing), `arrived`, `ended` or `cancelled`."
    },
    "SosAlertResponse": {
     "properties": {
@@ -28261,14 +29551,14 @@
      },
      "latitude": {
       "type": "number",
-      "maximum": 90,
-      "minimum": -90,
+      "maximum": 90.0,
+      "minimum": -90.0,
       "title": "Latitude"
      },
      "longitude": {
       "type": "number",
-      "maximum": 180,
-      "minimum": -180,
+      "maximum": 180.0,
+      "minimum": -180.0,
       "title": "Longitude"
      },
      "address": {
@@ -28425,8 +29715,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 90,
-        "minimum": -90
+        "maximum": 90.0,
+        "minimum": -90.0
        },
        {
         "type": "null"
@@ -28438,8 +29728,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 180,
-        "minimum": -180
+        "maximum": 180.0,
+        "minimum": -180.0
        },
        {
         "type": "null"
@@ -28523,7 +29813,6 @@
      },
      "unmet_share": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Unmet Share"
      }
     },
@@ -28959,8 +30248,7 @@
      "speed_kmh": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -28971,8 +30259,7 @@
      "heading_degrees": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -28983,8 +30270,7 @@
      "accuracy_meters": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -29012,8 +30298,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 90,
-        "minimum": -90
+        "maximum": 90.0,
+        "minimum": -90.0
        },
        {
         "type": "null"
@@ -29025,8 +30311,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 180,
-        "minimum": -180
+        "maximum": 180.0,
+        "minimum": -180.0
        },
        {
         "type": "null"
@@ -29164,7 +30450,6 @@
      },
      "fare_amount": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Fare Amount"
      },
      "created_at": {
@@ -29184,7 +30469,6 @@
      },
      "refund_amount": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Refund Amount",
       "description": "What those refunds add up to."
      }
@@ -29236,11 +30520,10 @@
       "anyOf": [
        {
         "type": "number",
-        "minimum": 0
+        "minimum": 0.0
        },
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,13}0*$)\\d{0,10}\\.\\d{0,2}0*$)"
+        "type": "string"
        }
       ],
       "title": "Fare Amount"
@@ -29325,7 +30608,6 @@
      },
      "fare_amount": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Fare Amount"
      },
      "created_at": {
@@ -29387,6 +30669,14 @@
      "available_seats": {
       "type": "integer",
       "title": "Available Seats"
+     },
+     "stops": {
+      "items": {
+       "$ref": "#/components/schemas/StopResponse"
+      },
+      "type": "array",
+      "title": "Stops",
+      "description": "The route's ordered stops, origin first, destination last. Inlined so clients don't need a second /routes/{id} fetch."
      }
     },
     "type": "object",
@@ -29447,8 +30737,7 @@
      "average_rating": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -29460,6 +30749,26 @@
      "rating_count": {
       "type": "integer",
       "title": "Rating Count"
+     },
+     "phone_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone Number",
+      "description": "Driver's E.164 phone number: their work number if they gave one, else the number they signed up with. Non-null only for callers with a confirmed/completed booking on this trip; null otherwise.",
+      "examples": [
+       null
+      ]
+     },
+     "verification_status": {
+      "$ref": "#/components/schemas/VerificationStatus",
+      "description": "Passenger-facing driver verification: `verified` once TroSky's team has approved the driver's documents, `pending` while they are reviewed, `rejected` if refused. A recorded check (a Ghana Card one, say) overrides it.",
+      "default": "unverified"
      }
     },
     "type": "object",
@@ -29484,13 +30793,11 @@
      },
      "fare_per_seat": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Fare Per Seat",
       "description": "The trip's listed fare for the whole route. Passengers sharing the trip or riding part of it pay less; see each receipt."
      },
      "total_collected": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Collected",
       "description": "Fares paid for this trip, fees excluded."
      },
@@ -29590,7 +30897,6 @@
      },
      "fare_amount": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Fare Amount"
      },
      "created_at": {
@@ -29671,8 +30977,7 @@
      "distance_km": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -29682,7 +30987,6 @@
      },
      "fare_amount": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Fare Amount"
      },
      "status": {
@@ -29842,6 +31146,15 @@
      "is_available": {
       "type": "boolean",
       "title": "Is Available"
+     },
+     "zone": {
+      "$ref": "#/components/schemas/SeatZone",
+      "description": "The part of the vehicle this seat is in."
+     },
+     "is_selectable": {
+      "type": "boolean",
+      "title": "Is Selectable",
+      "description": "Offer this seat to the passenger: free, and in their zone unless that zone is full. Without a ride to go by, the same as being free."
      }
     },
     "type": "object",
@@ -29851,7 +31164,9 @@
      "row_number",
      "column_number",
      "seat_type",
-     "is_available"
+     "is_available",
+     "zone",
+     "is_selectable"
     ],
     "title": "TripSeatResponse"
    },
@@ -29875,6 +31190,17 @@
       "type": "integer",
       "title": "Available Seats"
      },
+     "passenger_zone": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SeatZone"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Where this ride chooses from: a short ride the front, a long one the back. Null when the request gave no stops. A group that fills the free seats of its zone may spill over into the other."
+     },
      "seats": {
       "items": {
        "$ref": "#/components/schemas/TripSeatResponse"
@@ -29892,6 +31218,30 @@
      "seats"
     ],
     "title": "TripSeatsResponse"
+   },
+   "TripShareLinkRequest": {
+    "properties": {
+     "expires_in_minutes": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 10080.0,
+        "minimum": 5.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expires In Minutes",
+      "description": "How long the link lasts, at most the server's limit (12 hours). Leave it out for the limit. Either way the link ends when the passenger arrives.",
+      "examples": [
+       30
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "TripShareLinkRequest"
    },
    "TripShareLinkResponse": {
     "properties": {
@@ -30089,15 +31439,13 @@
      },
      "distance_km": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Distance Km",
       "description": "Along the returned points."
      },
      "max_speed_kmh": {
       "anyOf": [
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+        "type": "string"
        },
        {
         "type": "null"
@@ -30499,18 +31847,37 @@
    "ValidateTicketRequest": {
     "properties": {
      "qr_token": {
-      "type": "string",
-      "maxLength": 512,
-      "minLength": 1,
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 512,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Qr Token"
+     },
+     "ticket_reference": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 20,
+        "minLength": 4
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ticket Reference",
+      "description": "As shown under the passenger's QR code, e.g. TKT-7K2M9QXA. Any case, with or without the TKT- and spaces."
      }
     },
     "additionalProperties": false,
     "type": "object",
-    "required": [
-     "qr_token"
-    ],
-    "title": "ValidateTicketRequest"
+    "title": "ValidateTicketRequest",
+    "description": "The scanned QR code, or the ticket reference typed in when the code\ncan't be scanned (a cracked screen, a failing camera): exactly one."
    },
    "ValidationError": {
     "properties": {
@@ -30535,6 +31902,13 @@
      "type": {
       "type": "string",
       "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
      }
     },
     "type": "object",
@@ -30557,7 +31931,6 @@
      },
      "revenue": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Revenue",
       "description": "Fares of completed bookings, fees excluded."
      }
@@ -30609,8 +31982,8 @@
       "anyOf": [
        {
         "type": "integer",
-        "maximum": 2100,
-        "minimum": 1970
+        "maximum": 2100.0,
+        "minimum": 1970.0
        },
        {
         "type": "null"
@@ -30620,8 +31993,8 @@
      },
      "capacity": {
       "type": "integer",
-      "maximum": 200,
-      "exclusiveMinimum": 0,
+      "maximum": 200.0,
+      "exclusiveMinimum": 0.0,
       "title": "Capacity"
      }
     },
@@ -30774,8 +32147,8 @@
       "anyOf": [
        {
         "type": "integer",
-        "maximum": 2100,
-        "minimum": 1970
+        "maximum": 2100.0,
+        "minimum": 1970.0
        },
        {
         "type": "null"
@@ -30787,8 +32160,8 @@
       "anyOf": [
        {
         "type": "integer",
-        "maximum": 200,
-        "exclusiveMinimum": 0
+        "maximum": 200.0,
+        "exclusiveMinimum": 0.0
        },
        {
         "type": "null"
@@ -30800,6 +32173,17 @@
     "additionalProperties": false,
     "type": "object",
     "title": "VehicleUpdateRequest"
+   },
+   "VerificationStatus": {
+    "type": "string",
+    "enum": [
+     "unverified",
+     "pending",
+     "verified",
+     "rejected"
+    ],
+    "title": "VerificationStatus",
+    "description": "Passenger-facing driver verification. Simple and independent of the\nadmin onboarding lifecycle (:class:`ApprovalStatus`) so UIs don't have\nto teach passengers what ``under_review`` / ``suspended`` / ``expired``\nmean. Rendered on Ticket (P-10) and Trip details (P-04)."
    },
    "VerifyOtpRequest": {
     "properties": {
@@ -30841,11 +32225,10 @@
       "anyOf": [
        {
         "type": "number",
-        "exclusiveMinimum": 0
+        "exclusiveMinimum": 0.0
        },
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,13}0*$)\\d{0,10}\\.\\d{0,2}0*$)"
+        "type": "string"
        }
       ],
       "title": "Amount"
@@ -30886,7 +32269,6 @@
      },
      "balance": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Balance"
      }
     },
@@ -30952,7 +32334,6 @@
     "properties": {
      "balance": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Balance"
      },
      "currency": {
@@ -31008,11 +32389,10 @@
       "anyOf": [
        {
         "type": "number",
-        "exclusiveMinimum": 0
+        "exclusiveMinimum": 0.0
        },
        {
-        "type": "string",
-        "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,13}0*$)\\d{0,10}\\.\\d{0,2}0*$)"
+        "type": "string"
        }
       ],
       "title": "Amount"
@@ -31037,12 +32417,10 @@
      },
      "amount": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Amount"
      },
      "balance_after": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Balance After"
      },
      "reference_type": {
@@ -31116,7 +32494,6 @@
      },
      "amount": {
       "type": "string",
-      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Amount"
      },
      "channel": {
@@ -31220,122 +32597,31 @@
     ],
     "title": "WithdrawalStatus"
    },
-   "DocumentReviewBody": {
+   "WsTicketResponse": {
     "properties": {
-     "decision": {
+     "ticket": {
       "type": "string",
-      "enum": [
-       "approved",
-       "rejected"
-      ],
-      "title": "Decision"
+      "title": "Ticket",
+      "description": "Opaque, single use: pass as ?ticket= when opening the WebSocket. Don't store or log it."
      },
-     "expiry_date": {
-      "anyOf": [
-       {
-        "type": "string",
-        "format": "date"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Expiry Date",
-      "description": "The date printed on the document. Replaces any the uploader gave, and is needed to approve insurance. It may be in the past."
+     "expires_in": {
+      "type": "integer",
+      "title": "Expires In",
+      "description": "Seconds the ticket can wait before it is used."
      },
-     "rejection_reason": {
-      "anyOf": [
-       {
-        "type": "string",
-        "maxLength": 500,
-        "minLength": 5
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Rejection Reason",
-      "description": "Needed to reject; shown to them."
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "decision"
-    ],
-    "title": "DocumentReviewBody"
-   },
-   "DocumentReviewResponse": {
-    "properties": {
-     "document_id": {
+     "expires_at": {
       "type": "string",
-      "format": "uuid",
-      "title": "Document Id"
-     },
-     "owner_type": {
-      "type": "string",
-      "enum": [
-       "driver",
-       "vehicle"
-      ],
-      "title": "Owner Type"
-     },
-     "owner_id": {
-      "type": "string",
-      "format": "uuid",
-      "title": "Owner Id"
-     },
-     "document_type": {
-      "$ref": "#/components/schemas/DocumentType"
-     },
-     "status": {
-      "$ref": "#/components/schemas/DocumentStatus"
-     },
-     "expiry_date": {
-      "anyOf": [
-       {
-        "type": "string",
-        "format": "date"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Expiry Date"
-     },
-     "rejection_reason": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Rejection Reason"
-     },
-     "drivers_unblocked": {
-      "items": {
-       "type": "string",
-       "format": "uuid"
-      },
-      "type": "array",
-      "title": "Drivers Unblocked",
-      "description": "Drivers this confirmation unblocked."
+      "format": "date-time",
+      "title": "Expires At"
      }
     },
     "type": "object",
     "required": [
-     "document_id",
-     "owner_type",
-     "owner_id",
-     "document_type",
-     "status",
-     "expiry_date",
-     "rejection_reason",
-     "drivers_unblocked"
+     "ticket",
+     "expires_in",
+     "expires_at"
     ],
-    "title": "DocumentReviewResponse"
+    "title": "WsTicketResponse"
    }
   },
   "securitySchemes": {

@@ -202,7 +202,10 @@ async def issue_websocket_ticket(
     ticket is closed with 1008 "Invalid or expired ticket"), and dies unused
     after ``expires_in`` seconds (60). Ask for a new one for every
     connection, reconnects included. The socket then stays open for as long
-    as this session is signed in and allowed to watch the trip."""
+    as this session is signed in and allowed to watch the trip.
+
+    The admin dashboard opens its live stream the same way:
+    ``GET /admin/stream?ticket=<ticket>``."""
     ttl = get_settings().WS_TICKET_TTL_SECONDS
     ticket = await issue_ticket(redis, principal, ttl_seconds=ttl)
     return WsTicketResponse(
