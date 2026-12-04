@@ -131,6 +131,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   logs `ws_query_token_deprecated` (without the token). Once the apps open the socket with
   `?ticket=`, set `WS_QUERY_TOKEN_ALLOWED=false`: a `?token=` socket is then closed with 1008
   "Use ?ticket= from POST /auth/ws/ticket".
+- **`?token=<access token>` on the admin live stream** (`GET /admin/stream`). The dashboard now
+  opens it with `?ticket=` from `POST /auth/ws/ticket`, a new one for each connection, so the
+  access token no longer lands in the dev server's log or any proxy's. `?token=` still works, logs
+  `admin_stream_query_token_deprecated`, and is refused under the same
+  `WS_QUERY_TOKEN_ALLOWED=false`. A ticket-opened stream follows its session, so it is no longer
+  cut every time the 15-minute access token expires.
 
 ### Changed
 
