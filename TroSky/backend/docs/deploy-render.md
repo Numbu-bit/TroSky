@@ -549,7 +549,10 @@ the resource's page. Prices change; check [render.com/pricing](https://render.co
 | Uploads | S3-compatible storage | Avatars, documents, photos | Set `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_REGION`, `S3_USE_SSL=true`. |
 
 For production proper, use `APP_ENV=production` on a separate Blueprint or environment. The
-backend then refuses to start with `DEBUG`, `EXPOSE_HEALTH_DETAILS` or weak secrets.
+backend then refuses to start with `DEBUG`, `EXPOSE_HEALTH_DETAILS`, weak secrets, or the sandbox
+payment provider (it believes unsigned payment callbacks, so set `PAYMENTS_ACTIVE_PROVIDER=mtn_momo`
+and MTN's keys). `/metrics` answers 404 until `METRICS_TOKEN` is set; a scraper then sends it as
+a bearer token.
 
 ## Rotating secrets
 

@@ -93,12 +93,12 @@ class TestDriverDocuments:
             document_type=DocumentType.DRIVER_LICENSE,
             filename="license.jpg",
             content_type="image/jpeg",
-            data=b"fake-jpeg-bytes",
+            data=b"\xff\xd8\xff\xe0fake-jpeg-bytes",
         )
         assert document.status.value == "pending"
         stored = SandboxStorageProvider.get_object(document.storage_key)
         assert stored is not None
-        assert stored[0] == b"fake-jpeg-bytes"
+        assert stored[0] == b"\xff\xd8\xff\xe0fake-jpeg-bytes"
 
         url = await service.get_document_download_url(user_id, document.id, requested_by=user_id)
         assert document.storage_key in url
