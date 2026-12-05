@@ -2,12 +2,16 @@
 
 Tracing is disabled by default in local development (``OTEL_ENABLED=false``)
 and exports via OTLP/HTTP when enabled. Metrics are always registered on the
-Prometheus client's default registry and exposed at ``/metrics``.
+Prometheus client's default registry and served at ``/metrics`` to a scraper
+holding ``METRICS_TOKEN``; without one set, ``/metrics`` answers 404.
 """
 
 from __future__ import annotations
 
-from fastapi import FastAPI
+import hmac
+from collections.abc import Callable
+
+from fastapi import Depends, FastAPI, Request
 from opentelemetry import trace
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
@@ -18,6 +22,7 @@ from prometheus_client import CollectorRegistry, Counter, Histogram
 from prometheus_fastapi_instrumentator import Instrumentator
 
 from app.core.config import Settings
+from app.core.exceptions import NotFoundError, UnauthorizedError
 from app.core.logging import get_logger
 
 logger = get_logger(__name__)
@@ -81,6 +86,25 @@ DB_QUERY_LATENCY_SECONDS = Histogram(
 )
 
 
+def metrics_access(settings: Settings) -> Callable[[Request], None]:
+    """The check in front of ``/metrics``.
+
+    The page names every route and counts payments, bookings and SOS alerts,
+    so only a scraper holding ``METRICS_TOKEN`` may read it. With no token
+    set, ``/metrics`` answers 404, as if it weren't there.
+    """
+    expected = settings.METRICS_TOKEN.get_secret_value().encode()
+
+    def check(request: Request) -> None:
+        if not expected:
+            raise NotFoundError()
+        scheme, _, given = request.headers.get("authorization", "").partition(" ")
+        if scheme.lower() != "bearer" or not hmac.compare_digest(given.strip().encode(), expected):
+            raise UnauthorizedError("A valid metrics token is required.")
+
+    return check
+
+
 def configure_telemetry(app: FastAPI, settings: Settings) -> None:
     """Wire up Prometheus metrics (+ optional OpenTelemetry tracing)."""
     if settings.METRICS_ENABLED:
@@ -89,7 +113,12 @@ def configure_telemetry(app: FastAPI, settings: Settings) -> None:
             should_ignore_untemplated=True,
             excluded_handlers=["/health/live", "/health/ready", "/metrics"],
             registry=REGISTRY,
-        ).instrument(app).expose(app, endpoint="/metrics", include_in_schema=False)
+        ).instrument(app).expose(
+            app,
+            endpoint="/metrics",
+            include_in_schema=False,
+            dependencies=[Depends(metrics_access(settings))],
+        )
 
     if not settings.OTEL_ENABLED:
         logger.info("otel_tracing_disabled")

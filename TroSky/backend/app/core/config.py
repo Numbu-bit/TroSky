@@ -242,6 +242,11 @@ class Settings(BaseSettings):
     OTEL_EXPORTER_OTLP_ENDPOINT: str = "http://localhost:4318"
     OTEL_SERVICE_NAME: str = "trosky-backend"
     METRICS_ENABLED: bool = True
+    # `/metrics` names every route and counts payments, bookings and SOS
+    # alerts, so it is not public: a scraper sends this as a bearer token
+    # (`Authorization: Bearer <token>`). Empty: `/metrics` answers 404 to
+    # everyone, and the counters are still kept.
+    METRICS_TOKEN: SecretStr = SecretStr("")
     EXPOSE_HEALTH_DETAILS: bool = True
 
     # --- Earnings / withdrawals -------------------------------------------
@@ -382,6 +387,11 @@ class Settings(BaseSettings):
     # --- Request limits --------------------------------------------------
     MAX_REQUEST_BODY_BYTES: int = Field(default=5 * 1024 * 1024, gt=0)
     REQUEST_TIMEOUT_SECONDS: int = Field(default=30, gt=0)
+
+    # --- Security headers (app/middleware/security_headers.py) -----------
+    # How long a browser keeps to HTTPS for the API after seeing it once
+    # (Strict-Transport-Security). 0 leaves the header out.
+    SECURITY_HSTS_SECONDS: int = Field(default=365 * 24 * 3600, ge=0)
 
     # ------------------------------------------------------------------
     # Derived helpers
@@ -545,6 +555,8 @@ class Settings(BaseSettings):
         }
         if self.JWT_SECRET_KEY is not None:
             secrets_to_check["JWT_SECRET_KEY"] = self.JWT_SECRET_KEY.get_secret_value()
+        if self.METRICS_TOKEN.get_secret_value():
+            secrets_to_check["METRICS_TOKEN"] = self.METRICS_TOKEN.get_secret_value()
 
         for name, value in secrets_to_check.items():
             if len(value) < 32:
@@ -553,7 +565,15 @@ class Settings(BaseSettings):
             if any(marker in lowered for marker in _INSECURE_DEFAULT_MARKERS):
                 errors.append(f"{name} looks like a development placeholder value")
 
-        if self.PAYMENTS_ACTIVE_PROVIDER != PaymentProviderName.SANDBOX and not any(
+        if self.PAYMENTS_ACTIVE_PROVIDER == PaymentProviderName.SANDBOX:
+            # The sandbox believes any payment callback, signed or not, so a
+            # passenger could post "succeeded" for their own payment and
+            # ride without paying.
+            errors.append(
+                "PAYMENTS_ACTIVE_PROVIDER=sandbox is not allowed in production: its "
+                "payment callbacks are not verified"
+            )
+        elif not any(
             [
                 self.PAYMENTS_MTN_MOMO_API_KEY.get_secret_value(),
                 self.PAYMENTS_TELECEL_CASH_API_KEY.get_secret_value(),
