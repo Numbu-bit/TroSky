@@ -131,6 +131,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   logs `ws_query_token_deprecated` (without the token). Once the apps open the socket with
   `?ticket=`, set `WS_QUERY_TOKEN_ALLOWED=false`: a `?token=` socket is then closed with 1008
   "Use ?ticket= from POST /auth/ws/ticket".
+- **`?token=<access token>` on the admin live stream** (`GET /admin/stream`). The dashboard now
+  opens it with `?ticket=` from `POST /auth/ws/ticket`, a new one for each connection, so the
+  access token no longer lands in the dev server's log or any proxy's. `?token=` still works, logs
+  `admin_stream_query_token_deprecated`, and is refused under the same
+  `WS_QUERY_TOKEN_ALLOWED=false`. A ticket-opened stream follows its session, so it is no longer
+  cut every time the 15-minute access token expires.
 
 ### Changed
 
@@ -161,6 +167,32 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   team shows as `verified` (`pending` under review, `rejected` if refused) unless a check recorded
   on the driver says otherwise.
 - **Celery worker was crashing at every startup** (`kombu.exceptions.VersionMismatch: Redis transport requires redis-py versions 6.1.0 or later. You have 5.3.1`), which took the API with it through `render-start.sh`'s supervisor and put staging into a restart loop of about 80 s cycles (~22 s healthy, ~60 s 503). `celery[redis]` left `kombu` unpinned, so a new build pulled kombu 5.6+ next to the `redis<6.0.0` pin and the two didn't talk at runtime. `kombu>=5.4.0,<5.6.0` is now a direct dependency to hold the compatible pair together until redis-py moves to 6.x.
+
+### Security
+
+Gaps found by a pre-launch security review (2026-12-04).
+
+- **Production refuses the sandbox payment provider.** The sandbox believes any payment
+  callback, signed or not, so with `PAYMENTS_ACTIVE_PROVIDER=sandbox` a passenger could post
+  "succeeded" for their own payment and ride without paying. Nothing stopped production from
+  starting that way; `APP_ENV=production` now refuses to. Staging keeps the sandbox, where
+  payments approve themselves anyway. The Kubernetes example now names `mtn_momo`.
+- **`/metrics` is no longer public.** It names every route and counts payments, bookings and SOS
+  alerts. A scraper now sends `METRICS_TOKEN` as a bearer token (32+ characters in production);
+  while none is set, `/metrics` answers 404 and the counters are still kept.
+- **Security headers on every reply** (`app/middleware/security_headers.py`):
+  `Strict-Transport-Security` (`SECURITY_HSTS_SECONDS`, a year by default),
+  `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
+  `Referrer-Policy: strict-origin-when-cross-origin`, a `Content-Security-Policy` that lets a JSON
+  reply load nothing, and `Cache-Control: no-store` on API replies that don't set their own.
+  Render and Cloudflare forced HTTPS but sent none of them.
+- **Uploads are checked by their contents, not only their label.** The type and the file name
+  come from the phone, so a page or a script could be stored as an "image". A JPEG must now start
+  like a JPEG, a PNG like a PNG and a PDF like a PDF (driver and vehicle documents, incident
+  photos, avatars).
+- **Five unused packages removed:** `pydantic-extra-types`, `qrcode[pil]` (and with it Pillow),
+  `pyotp`, `tenacity` and `orjson`. Nothing imported them; each was one more thing to keep
+  patched.
 
 ### Phase 1 — Foundation (2026-08-04)
 

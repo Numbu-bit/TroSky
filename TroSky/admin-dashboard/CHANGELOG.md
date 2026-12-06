@@ -92,3 +92,26 @@ Notable changes to the TroSky admin dashboard, newest last. The dashboard as fir
   through the `overrides` entry, now `^11.0.7`). 11.0.0 to 11.0.6 compile long wildcard patterns in
   quadratic time (Dependabot alert 20, high). Lint and build tooling only: nothing in the shipped
   dashboard uses it.
+
+## 2026-12-04 - The live feed opens with a ticket, and comes back sooner
+
+- **The live feed no longer puts the sign-in token in its address.** It asks the backend for a
+  one-time ticket (`POST /auth/ws/ticket`) before each connection and opens the stream with that,
+  so the token stops appearing in the dev server's log (where a pasted log showed it) and in any
+  proxy's. The stream is also no longer dropped and reopened every 15 minutes when the token
+  expires.
+- **After a network drop it reconnects as soon as the browser is back online or the tab is shown
+  again,** instead of at the end of a wait that grows to a minute.
+- **`openapi/openapi.json` and `src/api/schema.d.ts` refreshed from the backend:** 9 routes added
+  since November, none removed.
+
+## 2026-12-04 - react-router and cross-spawn security fixes
+
+- **`react-router` 7.18.4 to 7.18.5** (and `package.json` now asks for `^7.18.5`). 7.18.4 has two
+  advisories, both in React Router's server features, which the dashboard doesn't use (it is a
+  browser-only app with no React Router server): prototype pollution in the vendored turbo-stream
+  deserializer (Dependabot alert 21, high) and a denial of service from route-manifest path
+  expansion during server rendering (alert 22, high).
+- **`cross-spawn` 7.0.6 to 7.1.2** in the lint tooling (ESLint). Before 7.1.0, arguments passed to
+  a batch file on Windows could run other commands (alert 23, critical). Development tooling only:
+  nothing in the shipped dashboard uses it.

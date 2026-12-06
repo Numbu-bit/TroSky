@@ -2,6 +2,7 @@ import type { Schemas } from '@/api/types'
 
 import { getDb, index, MINUTE, touch, userName } from '../db'
 import type { BookingRec, DriverActionRec, OfferRec, TripRec } from '../db/model'
+import { platformState, SETTING_DEFAULTS } from '../db/platform'
 import { personName } from '../ghana'
 import { conflict, csvAnswer, endpoint, errorResponse, notFound, paginate } from '../http'
 import { Random } from '../random'
@@ -167,6 +168,13 @@ function bookingRequest(offer: OfferRec): Schemas['BookingRequestResponse'] {
   const attempt = getDb().offers.filter(
     (other) => other.booking_id === booking.id && other.created_at <= offer.created_at,
   ).length
+  // As the backend works them out: the driver's share of the fare, and how
+  // far and long this passenger rides (the demo times stops by distance).
+  const sharePercent = Number(
+    platformState().settings.get('driver_earnings_share_percent')?.value ??
+      SETTING_DEFAULTS.driver_earnings_share_percent,
+  )
+  const km = route.offsets_km[booking.destination_index]! - route.offsets_km[booking.origin_index]!
   return {
     offer_id: offer.id,
     booking_id: booking.id,
@@ -185,6 +193,9 @@ function bookingRequest(offer: OfferRec): Schemas['BookingRequestResponse'] {
     destination_stop_name: fullRoute ? null : (stop(booking.destination_index)?.name ?? null),
     fare_amount: money(booking.fare_amount),
     attempt,
+    driver_earning: money(Math.round(booking.fare_amount * sharePercent) / 100),
+    distance_km: km.toFixed(2),
+    duration_minutes: Math.round((route.minutes * km) / route.distance_km),
   }
 }
 

@@ -614,7 +614,7 @@ class TestApprovalEvents:
             document_type=DocumentType.POLICE_REPORT,
             filename="report.jpg",
             content_type="image/jpeg",
-            data=b"fake-jpeg-bytes",
+            data=b"\xff\xd8\xff\xe0fake-jpeg-bytes",
         )
         await fleet_service(db_session).upload_vehicle_document(
             scenario.owner_user_id,
@@ -622,7 +622,7 @@ class TestApprovalEvents:
             document_type=DocumentType.VEHICLE_INSURANCE,
             filename="insurance.jpg",
             content_type="image/jpeg",
-            data=b"fake-jpeg-bytes",
+            data=b"\xff\xd8\xff\xe0fake-jpeg-bytes",
         )
 
         events = [

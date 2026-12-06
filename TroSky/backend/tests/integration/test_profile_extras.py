@@ -23,6 +23,7 @@ from tests.integration.test_rating_service import _make_completed_booking
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 64
 
 
 async def _stops(db_session: AsyncSession, count: int = 2) -> list:
@@ -146,7 +147,9 @@ class TestAvatar:
         assert first.startswith(f"avatars/{user.id}/")
         assert SandboxStorageProvider.get_object(first) == (PNG, "image/png")
 
-        await self._upload(db_session, user.id, filename="new.jpg", content_type="image/jpeg")
+        await self._upload(
+            db_session, user.id, filename="new.jpg", content_type="image/jpeg", data=JPEG
+        )
         second = await self._storage_key(db_session, user.id)
         assert second != first
         assert SandboxStorageProvider.get_object(first) is None  # old photo deleted

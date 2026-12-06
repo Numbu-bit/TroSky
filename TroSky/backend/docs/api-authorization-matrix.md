@@ -19,7 +19,7 @@ per-row below for that reason, not because it's excluded.
 | Route | Notes |
 |---|---|
 | `GET /health/live`, `GET /health/ready`, `GET /health/details` | Liveness/readiness; `details` gated by `EXPOSE_HEALTH_DETAILS` (false in production). |
-| `GET /metrics` | Prometheus scrape endpoint. |
+| `GET /metrics` | Prometheus scrape endpoint. Not public: it needs `METRICS_TOKEN` as a bearer token, and answers 404 while none is set. |
 | `POST /auth/register`, `/auth/login`, `/auth/login/otp/request`, `/auth/login/otp/verify`, `/auth/verify-otp`, `/auth/refresh`, `/auth/password-reset/request`, `/auth/password-reset/confirm` | Rate-limited (see `docs/production-readiness-checklist.md`). |
 | `GET /routes`, `/stops`, `/routes/{id}`, `/trips/search`, `/trips/{id}`, `/trips/{id}/seats` | Deliberately public — browsing doesn't require an account (`app.api.v1.routes`'s module docstring). |
 | `POST /payments/webhooks/{channel}` | Provider-to-server, not user-to-server — signature-verified instead of bearer-authenticated (see `app.api.v1.payments`'s module docstring). |
@@ -35,7 +35,8 @@ per-row below for that reason, not because it's excluded.
 | `GET/POST /payments*`, `GET/POST /wallet*`, `GET/POST /wallet/withdrawals*` | Caller's own payments/wallet only, unless `payments:review` / `withdrawals:review`. Wallet topup rate-limited (`payments:initiate`). |
 | `GET /tickets/{id}` | 404 on another passenger's ticket unless `bookings:view_any`. |
 | `GET /trips/{id}/location`, `/eta`, `WS /ws/trips/{id}/track` | Gated by `TrackingService.can_watch_trip` — the trip's assigned driver, a passenger with an active booking on it, or `trips:monitor_live`. Not a role/permission decorator; an in-service check (Phase 8). The socket is opened with `?ticket=` (one use, 60 s) from `POST /auth/ws/ticket`; the deprecated `?token=` works while `WS_QUERY_TOKEN_ALLOWED` is on. Either way the session checks rerun every `WS_AUTH_RECHECK_SECONDS`. |
-| `POST /auth/ws/ticket` | Any signed-in caller; the ticket carries their session, and the socket still applies `can_watch_trip`. Rate-limited (`auth:ws_ticket`). |
+| `POST /auth/ws/ticket` | Any signed-in caller; the ticket carries their session, and the socket (or admin stream) still applies its own checks: `can_watch_trip`, or the stream's topic permissions. Rate-limited (`auth:ws_ticket`). |
+| `GET /admin/stream` | Events filtered by the caller's permissions (see `app/api/v1/admin_stream.py`). A browser opens it with `?ticket=` from `POST /auth/ws/ticket`; the deprecated `?token=` works while `WS_QUERY_TOKEN_ALLOWED` is on. Access is rechecked every `WS_AUTH_RECHECK_SECONDS`. |
 | `GET/POST /notifications*` | Caller's own inbox only. |
 | `POST/GET /complaints*` | 404 on another user's complaint unless `complaints:manage`. |
 | `POST /trips/{id}/incidents`, `/sos`, `GET /incidents/{id}`, `/sos/{id}` | `SafetyService._assert_trip_participant` — the trip's assigned driver or a passenger with an active booking on it; reads 404 for non-owners unless `incidents:manage`/`sos:review`. SOS trigger rate-limited (`sos:trigger`). |

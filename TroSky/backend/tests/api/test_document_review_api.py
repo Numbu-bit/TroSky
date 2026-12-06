@@ -231,7 +231,7 @@ class TestBlockedDriver:
                 "document_type": "vehicle_insurance",
                 "expiry_date": (_today() + timedelta(days=365)).isoformat(),
             },
-            files={"file": ("insurance.jpg", b"fake-bytes", "image/jpeg")},
+            files={"file": ("insurance.jpg", b"\xff\xd8\xff\xe0fake-bytes", "image/jpeg")},
             headers=headers,
         )
         assert upload.status_code == 201, upload.text
@@ -247,7 +247,7 @@ class TestUpload:
         upload = await client.post(
             "/api/v1/drivers/me/documents",
             data={"document_type": "vehicle_insurance", "expiry_date": expiry},
-            files={"file": ("insurance.jpg", b"fake-bytes", "image/jpeg")},
+            files={"file": ("insurance.jpg", b"\xff\xd8\xff\xe0fake-bytes", "image/jpeg")},
             headers=headers,
         )
         assert upload.status_code == 201, upload.text
@@ -267,7 +267,7 @@ class TestUpload:
                 "document_type": "vehicle_insurance",
                 "expiry_date": (_today() - timedelta(days=1)).isoformat(),
             },
-            files={"file": ("insurance.jpg", b"fake-bytes", "image/jpeg")},
+            files={"file": ("insurance.jpg", b"\xff\xd8\xff\xe0fake-bytes", "image/jpeg")},
             headers=headers,
         )
         assert upload.status_code == 422
@@ -281,7 +281,7 @@ class TestUpload:
         upload = await client.post(
             "/api/v1/drivers/me/documents",
             data={"document_type": "vehicle_insurance"},
-            files={"file": ("insurance.jpg", b"fake-bytes", "image/jpeg")},
+            files={"file": ("insurance.jpg", b"\xff\xd8\xff\xe0fake-bytes", "image/jpeg")},
             headers=headers,
         )
         assert upload.status_code == 201, upload.text
