@@ -427,7 +427,7 @@ class TestApprovalRequests:
                 document_type=document_type,
                 filename="photo.jpg",
                 content_type="image/jpeg",
-                data=b"fake-jpeg-bytes",
+                data=b"\xff\xd8\xff\xe0fake-jpeg-bytes",
             )
 
         request = await ApprovalRequestsService(db_session).request_driver_info(

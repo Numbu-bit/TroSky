@@ -104,3 +104,14 @@ Notable changes to the TroSky admin dashboard, newest last. The dashboard as fir
   again,** instead of at the end of a wait that grows to a minute.
 - **`openapi/openapi.json` and `src/api/schema.d.ts` refreshed from the backend:** 9 routes added
   since November, none removed.
+
+## 2026-12-04 - react-router and cross-spawn security fixes
+
+- **`react-router` 7.18.4 to 7.18.5** (and `package.json` now asks for `^7.18.5`). 7.18.4 has two
+  advisories, both in React Router's server features, which the dashboard doesn't use (it is a
+  browser-only app with no React Router server): prototype pollution in the vendored turbo-stream
+  deserializer (Dependabot alert 21, high) and a denial of service from route-manifest path
+  expansion during server rendering (alert 22, high).
+- **`cross-spawn` 7.0.6 to 7.1.2** in the lint tooling (ESLint). Before 7.1.0, arguments passed to
+  a batch file on Windows could run other commands (alert 23, critical). Development tooling only:
+  nothing in the shipped dashboard uses it.
