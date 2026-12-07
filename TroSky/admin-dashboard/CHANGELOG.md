@@ -115,3 +115,20 @@ Notable changes to the TroSky admin dashboard, newest last. The dashboard as fir
 - **`cross-spawn` 7.0.6 to 7.1.2** in the lint tooling (ESLint). Before 7.1.0, arguments passed to
   a batch file on Windows could run other commands (alert 23, critical). Development tooling only:
   nothing in the shipped dashboard uses it.
+
+## 2026-12-07 - The public website: what it shows, and its enquiries
+
+- **Network, Website (`/network/website`):** the cities the public website lists routes under. Add
+  a city (it starts hidden), rename it, and publish or hide it, with how many of its routes the
+  website shows. Needs `routes:manage`.
+- **A route's page has a Website section:** the city it is listed under, whether it is published,
+  why it isn't on the website when it isn't (not published, no city, city hidden, retired), and its
+  page address. The routes list has a Website column.
+- **Enquiries (`/enquiries`, under Support):** what people send from the website's contact, partner
+  and city-request forms, newest first, filtered by status (new first) and kind. An enquiry shows
+  how to reply (call or email), the details and the team's status and notes. Needs
+  `complaints:manage`. New ones arrive live (`enquiry.received`).
+- **Demo mode** has two cities (Accra published, Kumasi hidden with its routes ready) and sixteen
+  enquiries.
+- **`openapi/openapi.json` and `src/api/schema.d.ts` refreshed from the backend** (backend PR #134):
+  10 routes added, none removed.
