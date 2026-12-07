@@ -76,6 +76,11 @@ DEFAULT_RULES: dict[str, RateLimitRule] = {
     # Phone number -> driver name: slow enough that it cannot be used to
     # walk the phone-number space.
     "fleets:driver_lookup": RateLimitRule("fleets:driver_lookup", limit=30, window_seconds=300),
+    # The website's forms: anyone can post, so few per connection.
+    "website:enquiry": RateLimitRule("website:enquiry", limit=5, window_seconds=3600),
+    # The website's server rebuilds every city and route page from one
+    # address, so this is generous; it only stops a scraper hammering it.
+    "website:network": RateLimitRule("website:network", limit=600, window_seconds=60),
 }
 
 

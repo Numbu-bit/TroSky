@@ -51,9 +51,14 @@ class Stop(UUIDAuditBase):
     city: Mapped[str | None] = mapped_column(String(100), nullable=True)
     region: Mapped[str | None] = mapped_column(String(100), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # The stop's page address on the public website (``app.utilities.slug``).
+    # Given when the stop is created and kept through renames; NULL only for
+    # stops made outside RouteService, until a route through them is published.
+    slug: Mapped[str | None] = mapped_column(String(120), nullable=True)
 
     __table_args__ = (
         UniqueConstraint("code", name="uq_stops_code"),
+        UniqueConstraint("slug", name="uq_stops_slug"),
         Index("ix_stops_location", "location", postgresql_using="gist"),
         Index("ix_stops_city", "city"),
     )
@@ -75,13 +80,30 @@ class Route(UUIDAuditBase):
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
+    # The public website (``app.services.website_service``): the route's page
+    # address, the city it is listed under, and whether staff have published
+    # it. It shows on the site only while it is also active and its city is
+    # published.
+    slug: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    website_city_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("cities.id", ondelete="RESTRICT"), nullable=True
+    )
+    website_published: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
 
     __table_args__ = (
         UniqueConstraint("name", name="uq_routes_name"),
+        UniqueConstraint("slug", name="uq_routes_slug"),
         CheckConstraint(
             "origin_stop_id != destination_stop_id", name="origin_destination_distinct"
         ),
+        CheckConstraint(
+            "NOT website_published OR (website_city_id IS NOT NULL AND slug IS NOT NULL)",
+            name="website_published_has_city_and_slug",
+        ),
         Index("ix_routes_origin_destination", "origin_stop_id", "destination_stop_id"),
+        Index("ix_routes_website_city_id", "website_city_id"),
     )
 
 
