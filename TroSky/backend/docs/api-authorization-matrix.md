@@ -22,6 +22,8 @@ per-row below for that reason, not because it's excluded.
 | `GET /metrics` | Prometheus scrape endpoint. Not public: it needs `METRICS_TOKEN` as a bearer token, and answers 404 while none is set. |
 | `POST /auth/register`, `/auth/login`, `/auth/login/otp/request`, `/auth/login/otp/verify`, `/auth/verify-otp`, `/auth/refresh`, `/auth/password-reset/request`, `/auth/password-reset/confirm` | Rate-limited (see `docs/production-readiness-checklist.md`). |
 | `GET /routes`, `/stops`, `/routes/{id}`, `/trips/search`, `/trips/{id}`, `/trips/{id}/seats` | Deliberately public — browsing doesn't require an account (`app.api.v1.routes`'s module docstring). |
+| `GET /network/cities`, `/network/cities/{slug}`, `/network/routes/{slug}`, `/network/stops/{slug}` | The public website's view of what staff published: no fares, coordinates or ids, and 404 for anything unpublished (`docs/website-api.md`). Rate-limited (`website:network`). |
+| `POST /enquiries` | The public website's forms. Honeypot, consent required, rate-limited (`website:enquiry`, 5 an hour per address). |
 | `POST /payments/webhooks/{channel}` | Provider-to-server, not user-to-server — signature-verified instead of bearer-authenticated (see `app.api.v1.payments`'s module docstring). |
 
 ## Authenticated, no specific role (any logged-in user)
@@ -66,11 +68,11 @@ just role membership. Includes `GET /fleets/{id}/analytics`.
 |---|---|
 | `drivers:approve` | `GET /admin/drivers/pending`, `POST /admin/drivers/{id}/approve`, `/reject`, `GET /admin/drivers/{id}/rating-summary` |
 | `vehicles:approve` | `GET /admin/vehicles/pending`, `POST /admin/vehicles/{id}/approve`, `/reject` |
-| `routes:manage` | `POST /admin/stops`, `/admin/routes`, `/admin/routes/{id}/schedules` |
+| `routes:manage` | `POST /admin/stops`, `/admin/routes`, `/admin/routes/{id}/schedules`; the public website's cities and publishing: `GET/POST /admin/website/cities`, `PATCH /admin/website/cities/{id}`, `GET/PUT /admin/routes/{id}/website` |
 | `trips:manage` | `POST /admin/trips`, `/admin/trips/from-schedule`, `/admin/trips/{id}/assign-driver`, `/assign-vehicle`, `/cancel` |
 | `bookings:view_any` | `GET /admin/bookings`, plus the read-bypass on every passenger-owned booking/ticket/payment route above |
 | `refunds:approve` | `GET /admin/refund-requests`, `POST /admin/refund-requests/{id}/approve`, `/reject`; `GET /admin/cancellation-requests`, `POST /admin/cancellation-requests/{id}/review` |
-| `complaints:manage` | `GET /admin/complaints`, `POST /admin/complaints/{id}/resolve`, `/dismiss` |
+| `complaints:manage` | `GET /admin/complaints`, `POST /admin/complaints/{id}/resolve`, `/dismiss`; messages from the public website's forms: `GET /admin/website/enquiries`, `GET/PATCH /admin/website/enquiries/{id}` |
 | `incidents:manage` | `GET /admin/incidents`, `POST /admin/incidents/{id}/resolve` |
 | `sos:review` | `GET /admin/sos-alerts`, `POST /admin/sos-alerts/{id}/acknowledge`, `/resolve` |
 | `users:manage` | `GET /admin/users` |

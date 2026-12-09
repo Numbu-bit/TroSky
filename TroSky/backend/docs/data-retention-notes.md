@@ -42,6 +42,7 @@ this backend to implement directly.
 | Favourite places (`favourite_places`: home, work and other saved points) | Until the user removes them, and **deleted on account deletion** (where someone lives and works is not kept once they leave) | `UserService.delete_account` |
 | Booking/payment/ticket/rating/complaint/incident history | Retained indefinitely — this is the financial and safety audit trail the platform is built around | No purge job exists or is planned; these are the records a regulator or a dispute would need |
 | Notification inbox (`notifications`) | Retained indefinitely | No purge job yet — a reasonable future addition (e.g. 12-month rolling purge of read, non-safety-category notifications) once real usage volume is known |
+| Website enquiries (`website_enquiries`: name, phone, email and message from the public website's forms, with the time the person consented) | Retained indefinitely for now. No IP address is stored. A retention period (for example, delete closed enquiries after 12 months) needs the legal review before launch | Nothing yet |
 | Payment webhook audit log (`payment_webhook_events`) | Retained indefinitely | Deliberate — this is the replay-protection and dispute-resolution record for real money movement |
 
 ## Soft-delete vs. hard-delete

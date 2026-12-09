@@ -106,6 +106,8 @@ _EVENT_TOPICS: dict[str, tuple[str, ...]] = {
     "account": ("accounts",),
     "incident": ("incidents",),
     "rating": ("ratings",),
+    # A message from the public website's forms: support's queue, like complaints.
+    "enquiry": ("complaints",),
 }
 _APPROVAL_PERMISSIONS = {
     "driver": Permission.DRIVERS_APPROVE,
