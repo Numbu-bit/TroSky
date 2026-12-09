@@ -4430,6 +4430,209 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/network/cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Published cities, each with how many routes it lists */
+        get: operations["list_cities_api_v1_network_cities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/network/cities/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A published city and the routes the website lists in it */
+        get: operations["get_city_api_v1_network_cities__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/network/routes/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A published route and its stops, in order */
+        get: operations["get_route_api_v1_network_routes__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/network/stops/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The published routes you can board at, or ride to, a stop */
+        get: operations["get_stop_api_v1_network_stops__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enquiries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a question, a vehicle owner's enquiry or a city request
+         * @description No account needed. ``kind`` picks the fields: ``general`` (a message,
+         *     and a phone number or email), ``partner`` (vehicles, types and area, and
+         *     both a phone number and email) or ``city_request`` (the city, and a phone
+         *     number or email). ``consent`` must be true. ``website`` is a honeypot the
+         *     page keeps hidden and empty.
+         */
+        post: operations["submit_enquiry_api_v1_enquiries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/website/cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin List Cities
+         * @description Every city, published or not, by name.
+         */
+        get: operations["admin_list_cities_api_v1_admin_website_cities_get"];
+        put?: never;
+        /**
+         * Admin Create City
+         * @description 409 CITY_NAME_TAKEN or CITY_SLUG_TAKEN on a duplicate.
+         */
+        post: operations["admin_create_city_api_v1_admin_website_cities_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/website/cities/{city_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Admin Update City
+         * @description Rename, change the region, or publish/unpublish. The page address
+         *     stays the same.
+         */
+        patch: operations["admin_update_city_api_v1_admin_website_cities__city_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/routes/{route_id}/website": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin Get Route Website */
+        get: operations["admin_get_route_website_api_v1_admin_routes__route_id__website_get"];
+        /**
+         * Admin Set Route Website
+         * @description List the route under a city and publish or unpublish it. 422
+         *     ROUTE_NEEDS_CITY when publishing without a city; 409 ROUTE_INACTIVE for
+         *     a retired route. ``is_public`` says whether the website shows it now
+         *     (its city must be published too).
+         */
+        put: operations["admin_set_route_website_api_v1_admin_routes__route_id__website_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/website/enquiries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin List Enquiries
+         * @description Newest first.
+         */
+        get: operations["admin_list_enquiries_api_v1_admin_website_enquiries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/website/enquiries/{enquiry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin Get Enquiry */
+        get: operations["admin_get_enquiry_api_v1_admin_website_enquiries__enquiry_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Admin Update Enquiry
+         * @description Change the status (new, in_progress, closed) or the team's notes.
+         *     Records who handled it and when.
+         */
+        patch: operations["admin_update_enquiry_api_v1_admin_website_enquiries__enquiry_id__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5863,6 +6066,136 @@ export interface components {
             /** Amount */
             amount: string;
         };
+        /** CityCreateRequest */
+        CityCreateRequest: {
+            /** Name */
+            name: string;
+            /** Region */
+            region: string;
+            /**
+             * Slug
+             * @description The page address. Made from the name when left out.
+             */
+            slug?: string | null;
+            /**
+             * Published
+             * @default false
+             */
+            published: boolean;
+        };
+        /** CityDetail */
+        CityDetail: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Region */
+            region: string;
+            /** Routes */
+            routes: components["schemas"]["NetworkRoute"][];
+        };
+        /** CityListItem */
+        CityListItem: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Region */
+            region: string;
+            /**
+             * Route Count
+             * @description Routes the website lists in this city.
+             */
+            route_count: number;
+        };
+        /** CityRequestEnquiry */
+        CityRequestEnquiry: {
+            /** Full Name */
+            full_name: string;
+            /**
+             * Phone Number
+             * @description Any Ghana format; stored as +233...
+             */
+            phone_number?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Source Page */
+            source_page?: string | null;
+            /**
+             * Consent
+             * @description Agreed to be contacted. Must be true.
+             * @constant
+             */
+            consent: true;
+            /**
+             * Website
+             * @description Honeypot: hidden on the website, so only bots fill it. Send it empty.
+             */
+            website?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "city_request";
+            /**
+             * City
+             * @description The city or town.
+             */
+            city: string;
+        };
+        /** CityResponse */
+        CityResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Region */
+            region: string;
+            /** Published */
+            published: boolean;
+            /**
+             * Route Count
+             * @description Routes listed under this city, published or not.
+             */
+            route_count: number;
+            /**
+             * Public Route Count
+             * @description Of those, the ones the website shows now.
+             */
+            public_route_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** CitySummary */
+        CitySummary: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Region */
+            region: string;
+        };
+        /**
+         * CityUpdateRequest
+         * @description Fields left out stay as they are. The slug never changes: links to the
+         *     city's page keep working.
+         */
+        CityUpdateRequest: {
+            /** Name */
+            name?: string | null;
+            /** Region */
+            region?: string | null;
+            /** Published */
+            published?: boolean | null;
+        };
         /** CityUsers */
         CityUsers: {
             /** City */
@@ -6840,6 +7173,38 @@ export interface components {
             /** Longitude */
             longitude?: number | string | null;
         };
+        /**
+         * EnquiryKind
+         * @enum {string}
+         */
+        EnquiryKind: "general" | "partner" | "city_request";
+        /** EnquiryReceipt */
+        EnquiryReceipt: {
+            /**
+             * Received
+             * @default true
+             */
+            received: boolean;
+            /**
+             * Reference
+             * @description For the person to quote, e.g. ENQ-7K2M9QXA.
+             */
+            reference: string;
+        };
+        /**
+         * EnquiryStatus
+         * @enum {string}
+         */
+        EnquiryStatus: "new" | "in_progress" | "closed";
+        /**
+         * EnquiryUpdateRequest
+         * @description Fields left out stay as they are.
+         */
+        EnquiryUpdateRequest: {
+            status?: components["schemas"]["EnquiryStatus"] | null;
+            /** Internal Notes */
+            internal_notes?: string | null;
+        };
         /** EscalationContactResponse */
         EscalationContactResponse: {
             /** Name */
@@ -7594,6 +7959,38 @@ export interface components {
             /** Previous Conversion */
             previous_conversion: string | null;
         };
+        /** GeneralEnquiry */
+        GeneralEnquiry: {
+            /** Full Name */
+            full_name: string;
+            /**
+             * Phone Number
+             * @description Any Ghana format; stored as +233...
+             */
+            phone_number?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Source Page */
+            source_page?: string | null;
+            /**
+             * Consent
+             * @description Agreed to be contacted. Must be true.
+             * @constant
+             */
+            consent: true;
+            /**
+             * Website
+             * @description Honeypot: hidden on the website, so only bots fill it. Send it empty.
+             */
+            website?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "general";
+            /** Message */
+            message: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -8053,6 +8450,11 @@ export interface components {
             /** Longitude */
             longitude: number;
             /**
+             * Slug
+             * @description The stop's page address on the public website.
+             */
+            slug?: string | null;
+            /**
              * Distance M
              * @description Walking-scale distance from the given point, metres.
              */
@@ -8098,6 +8500,53 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** NetworkRoute */
+        NetworkRoute: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            city: components["schemas"]["CitySummary"];
+            origin: components["schemas"]["NetworkStop"];
+            destination: components["schemas"]["NetworkStop"];
+            /**
+             * Stop Count
+             * @description Stops the route calls at, both ends included.
+             */
+            stop_count: number;
+        };
+        /** NetworkRouteDetail */
+        NetworkRouteDetail: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            city: components["schemas"]["CitySummary"];
+            origin: components["schemas"]["NetworkStop"];
+            destination: components["schemas"]["NetworkStop"];
+            /**
+             * Stop Count
+             * @description Stops the route calls at, both ends included.
+             */
+            stop_count: number;
+            /**
+             * Stops
+             * @description Every stop, in the order the route calls.
+             */
+            stops: components["schemas"]["NetworkStop"][];
+        };
+        /** NetworkStop */
+        NetworkStop: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /**
+             * Locality
+             * @description Where the stop is: its address if it has one, else its city.
+             */
+            locality: string;
         };
         /** NextTripResponse */
         NextTripResponse: {
@@ -8596,6 +9045,17 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** PaginatedResponse[WebsiteEnquiryResponse] */
+        PaginatedResponse_WebsiteEnquiryResponse_: {
+            /** Items */
+            items: components["schemas"]["WebsiteEnquiryResponse"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** PaginatedResponse[WithdrawalResponse] */
         PaginatedResponse_WithdrawalResponse_: {
             /** Items */
@@ -8606,6 +9066,50 @@ export interface components {
             limit: number;
             /** Offset */
             offset: number;
+        };
+        /** PartnerEnquiry */
+        PartnerEnquiry: {
+            /** Full Name */
+            full_name: string;
+            /**
+             * Phone Number
+             * @description Any Ghana format; stored as +233...
+             */
+            phone_number?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Source Page */
+            source_page?: string | null;
+            /**
+             * Consent
+             * @description Agreed to be contacted. Must be true.
+             * @constant
+             */
+            consent: true;
+            /**
+             * Website
+             * @description Honeypot: hidden on the website, so only bots fill it. Send it empty.
+             */
+            website?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "partner";
+            /**
+             * Vehicle Count
+             * @description How many vehicles they own.
+             */
+            vehicle_count: number;
+            /** Vehicle Types */
+            vehicle_types: ("bus" | "minibus" | "shuttle" | "sedan")[];
+            /**
+             * Area
+             * @description Where the vehicles run.
+             */
+            area: string;
+            /** Message */
+            message?: string | null;
         };
         /** PassengerInput */
         PassengerInput: {
@@ -9286,6 +9790,22 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Slug
+             * @description The route's page address on the public website.
+             */
+            slug?: string | null;
+            /**
+             * Website City Id
+             * @description The city the public website lists the route under.
+             */
+            website_city_id?: string | null;
+            /**
+             * Website Published
+             * @description Published on the website. It shows there only while its city is published too.
+             * @default false
+             */
+            website_published: boolean;
             /** Stops */
             stops: components["schemas"]["StopResponse"][];
         };
@@ -9319,6 +9839,22 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Slug
+             * @description The route's page address on the public website.
+             */
+            slug?: string | null;
+            /**
+             * Website City Id
+             * @description The city the public website lists the route under.
+             */
+            website_city_id?: string | null;
+            /**
+             * Website Published
+             * @description Published on the website. It shows there only while its city is published too.
+             * @default false
+             */
+            website_published: boolean;
         };
         /** RouteScheduleCreateRequest */
         RouteScheduleCreateRequest: {
@@ -9368,6 +9904,43 @@ export interface components {
             distance_km?: number | string | null;
             /** Estimated Duration Minutes */
             estimated_duration_minutes?: number | null;
+        };
+        /** RouteWebsiteRequest */
+        RouteWebsiteRequest: {
+            /**
+             * City Id
+             * @description The city to list the route under; null to list it nowhere.
+             */
+            city_id: string | null;
+            /**
+             * Published
+             * @description Show the route on the website. Needs a city.
+             */
+            published: boolean;
+        };
+        /** RouteWebsiteResponse */
+        RouteWebsiteResponse: {
+            /**
+             * Route Id
+             * Format: uuid
+             */
+            route_id: string;
+            /** Slug */
+            slug: string | null;
+            /** City Id */
+            city_id: string | null;
+            /** Published */
+            published: boolean;
+            /**
+             * Is Public
+             * @description Shown on the website now: published, active, and its city published.
+             */
+            is_public: boolean;
+            /**
+             * Url Path
+             * @description The route's page on the website, e.g. /routes/circle-madina.
+             */
+            url_path: string | null;
         };
         /** RuleCount */
         RuleCount: {
@@ -9872,6 +10445,25 @@ export interface components {
             latitude: number;
             /** Longitude */
             longitude: number;
+            /**
+             * Slug
+             * @description The stop's page address on the public website.
+             */
+            slug?: string | null;
+        };
+        /** StopRoutes */
+        StopRoutes: {
+            stop: components["schemas"]["NetworkStop"];
+            /**
+             * Routes From
+             * @description Listed routes you can board here: the stop is not their last.
+             */
+            routes_from: components["schemas"]["NetworkRoute"][];
+            /**
+             * Routes To
+             * @description Listed routes you can ride to here: the stop is not their first.
+             */
+            routes_to: components["schemas"]["NetworkRoute"][];
         };
         /**
          * StopUpdateRequest
@@ -10912,6 +11504,52 @@ export interface components {
             reference_id: string | null;
             /** Description */
             description: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** WebsiteEnquiryResponse */
+        WebsiteEnquiryResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            kind: components["schemas"]["EnquiryKind"];
+            status: components["schemas"]["EnquiryStatus"];
+            /** Full Name */
+            full_name: string;
+            /** Phone Number */
+            phone_number: string | null;
+            /** Email */
+            email: string | null;
+            /** Message */
+            message: string | null;
+            /** City */
+            city: string | null;
+            /** Vehicle Count */
+            vehicle_count: number | null;
+            /** Vehicle Types */
+            vehicle_types: string[];
+            /** Area */
+            area: string | null;
+            /** Source Page */
+            source_page: string | null;
+            /**
+             * Consented At
+             * Format: date-time
+             */
+            consented_at: string;
+            /** Internal Notes */
+            internal_notes: string | null;
+            /** Handled By */
+            handled_by: string | null;
+            /** Handled At */
+            handled_at: string | null;
             /**
              * Created At
              * Format: date-time
@@ -18844,6 +19482,434 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SharedTripResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_cities_api_v1_network_cities_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CityListItem"][];
+                };
+            };
+        };
+    };
+    get_city_api_v1_network_cities__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CityDetail"];
+                };
+            };
+            /** @description Not published, or no such page. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_route_api_v1_network_routes__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkRouteDetail"];
+                };
+            };
+            /** @description Not published, or no such page. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_stop_api_v1_network_stops__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StopRoutes"];
+                };
+            };
+            /** @description Not published, or no such page. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_enquiry_api_v1_enquiries_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GeneralEnquiry"] | components["schemas"]["PartnerEnquiry"] | components["schemas"]["CityRequestEnquiry"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnquiryReceipt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many messages from this connection. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    admin_list_cities_api_v1_admin_website_cities_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CityResponse"][];
+                };
+            };
+        };
+    };
+    admin_create_city_api_v1_admin_website_cities_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CityCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CityResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_update_city_api_v1_admin_website_cities__city_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                city_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CityUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CityResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_get_route_website_api_v1_admin_routes__route_id__website_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                route_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteWebsiteResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_set_route_website_api_v1_admin_routes__route_id__website_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                route_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RouteWebsiteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteWebsiteResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_list_enquiries_api_v1_admin_website_enquiries_get: {
+        parameters: {
+            query?: {
+                kind?: components["schemas"]["EnquiryKind"] | null;
+                status?: components["schemas"]["EnquiryStatus"] | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_WebsiteEnquiryResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_get_enquiry_api_v1_admin_website_enquiries__enquiry_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enquiry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebsiteEnquiryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_update_enquiry_api_v1_admin_website_enquiries__enquiry_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enquiry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnquiryUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebsiteEnquiryResponse"];
                 };
             };
             /** @description Validation Error */

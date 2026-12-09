@@ -2,6 +2,7 @@ import { teamMembers } from '../accounts'
 import { fraudState } from './fraud'
 import { getDb, index } from './index'
 import { describe, platformState, recordAudit } from './platform'
+import { websiteState } from './website'
 
 type Fields = Record<string, unknown>
 
@@ -26,6 +27,8 @@ function locate(table: string, id: string | null): object | undefined {
     fraud_flags: () => fraudState().flags.find((record) => record.id === id),
     fraud_rule_configs: () => fraudState().rules.get(id),
     feature_flags: () => platformState().flags.get(id)?.value,
+    cities: () => websiteState().cities.find((record) => record.id === id),
+    website_enquiries: () => websiteState().enquiries.find((record) => record.id === id),
   }
   return lookups[table]?.()
 }

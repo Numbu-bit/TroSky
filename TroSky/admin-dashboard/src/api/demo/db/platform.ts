@@ -228,6 +228,8 @@ const TABLES: Record<string, string> = {
   wallets: 'wallet_transactions',
   admins: 'users',
   sessions: 'user_sessions',
+  cities: 'cities',
+  enquiries: 'website_enquiries',
 }
 
 const singular = (word: string) =>

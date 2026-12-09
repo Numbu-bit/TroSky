@@ -15144,6 +15144,677 @@
      }
     }
    }
+  },
+  "/api/v1/network/cities": {
+   "get": {
+    "tags": [
+     "website"
+    ],
+    "summary": "Published cities, each with how many routes it lists",
+    "operationId": "list_cities_api_v1_network_cities_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/CityListItem"
+         },
+         "type": "array",
+         "title": "Response List Cities Api V1 Network Cities Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/network/cities/{slug}": {
+   "get": {
+    "tags": [
+     "website"
+    ],
+    "summary": "A published city and the routes the website lists in it",
+    "operationId": "get_city_api_v1_network_cities__slug__get",
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Slug"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CityDetail"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not published, or no such page."
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/network/routes/{slug}": {
+   "get": {
+    "tags": [
+     "website"
+    ],
+    "summary": "A published route and its stops, in order",
+    "operationId": "get_route_api_v1_network_routes__slug__get",
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Slug"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NetworkRouteDetail"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not published, or no such page."
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/network/stops/{slug}": {
+   "get": {
+    "tags": [
+     "website"
+    ],
+    "summary": "The published routes you can board at, or ride to, a stop",
+    "operationId": "get_stop_api_v1_network_stops__slug__get",
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Slug"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StopRoutes"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not published, or no such page."
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/enquiries": {
+   "post": {
+    "tags": [
+     "website"
+    ],
+    "summary": "Send a question, a vehicle owner's enquiry or a city request",
+    "description": "No account needed. ``kind`` picks the fields: ``general`` (a message,\nand a phone number or email), ``partner`` (vehicles, types and area, and\nboth a phone number and email) or ``city_request`` (the city, and a phone\nnumber or email). ``consent`` must be true. ``website`` is a honeypot the\npage keeps hidden and empty.",
+    "operationId": "submit_enquiry_api_v1_enquiries_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "oneOf": [
+         {
+          "$ref": "#/components/schemas/GeneralEnquiry"
+         },
+         {
+          "$ref": "#/components/schemas/PartnerEnquiry"
+         },
+         {
+          "$ref": "#/components/schemas/CityRequestEnquiry"
+         }
+        ],
+        "title": "Body",
+        "discriminator": {
+         "propertyName": "kind",
+         "mapping": {
+          "general": "#/components/schemas/GeneralEnquiry",
+          "partner": "#/components/schemas/PartnerEnquiry",
+          "city_request": "#/components/schemas/CityRequestEnquiry"
+         }
+        }
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EnquiryReceipt"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Too many messages from this connection."
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/website/cities": {
+   "get": {
+    "tags": [
+     "admin",
+     "admin"
+    ],
+    "summary": "Admin List Cities",
+    "description": "Every city, published or not, by name.",
+    "operationId": "admin_list_cities_api_v1_admin_website_cities_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/CityResponse"
+         },
+         "type": "array",
+         "title": "Response Admin List Cities Api V1 Admin Website Cities Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "admin",
+     "admin"
+    ],
+    "summary": "Admin Create City",
+    "description": "409 CITY_NAME_TAKEN or CITY_SLUG_TAKEN on a duplicate.",
+    "operationId": "admin_create_city_api_v1_admin_website_cities_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CityCreateRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CityResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/admin/website/cities/{city_id}": {
+   "patch": {
+    "tags": [
+     "admin",
+     "admin"
+    ],
+    "summary": "Admin Update City",
+    "description": "Rename, change the region, or publish/unpublish. The page address\nstays the same.",
+    "operationId": "admin_update_city_api_v1_admin_website_cities__city_id__patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "city_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "City Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CityUpdateRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CityResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/routes/{route_id}/website": {
+   "get": {
+    "tags": [
+     "admin",
+     "admin"
+    ],
+    "summary": "Admin Get Route Website",
+    "operationId": "admin_get_route_website_api_v1_admin_routes__route_id__website_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "route_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Route Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RouteWebsiteResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "admin",
+     "admin"
+    ],
+    "summary": "Admin Set Route Website",
+    "description": "List the route under a city and publish or unpublish it. 422\nROUTE_NEEDS_CITY when publishing without a city; 409 ROUTE_INACTIVE for\na retired route. ``is_public`` says whether the website shows it now\n(its city must be published too).",
+    "operationId": "admin_set_route_website_api_v1_admin_routes__route_id__website_put",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "route_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Route Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RouteWebsiteRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RouteWebsiteResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/website/enquiries": {
+   "get": {
+    "tags": [
+     "admin",
+     "admin"
+    ],
+    "summary": "Admin List Enquiries",
+    "description": "Newest first.",
+    "operationId": "admin_list_enquiries_api_v1_admin_website_enquiries_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "kind",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/EnquiryKind"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Kind"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/EnquiryStatus"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 20,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedResponse_WebsiteEnquiryResponse_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/website/enquiries/{enquiry_id}": {
+   "get": {
+    "tags": [
+     "admin",
+     "admin"
+    ],
+    "summary": "Admin Get Enquiry",
+    "operationId": "admin_get_enquiry_api_v1_admin_website_enquiries__enquiry_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "enquiry_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Enquiry Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WebsiteEnquiryResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "patch": {
+    "tags": [
+     "admin",
+     "admin"
+    ],
+    "summary": "Admin Update Enquiry",
+    "description": "Change the status (new, in_progress, closed) or the team's notes.\nRecords who handled it and when.",
+    "operationId": "admin_update_enquiry_api_v1_admin_website_enquiries__enquiry_id__patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "enquiry_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Enquiry Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EnquiryUpdateRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WebsiteEnquiryResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -18984,6 +19655,316 @@
     ],
     "title": "ChannelTotalResponse"
    },
+   "CityCreateRequest": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 2,
+      "title": "Name"
+     },
+     "region": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 2,
+      "title": "Region"
+     },
+     "slug": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80,
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slug",
+      "description": "The page address. Made from the name when left out."
+     },
+     "published": {
+      "type": "boolean",
+      "title": "Published",
+      "default": false
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "name",
+     "region"
+    ],
+    "title": "CityCreateRequest"
+   },
+   "CityDetail": {
+    "properties": {
+     "slug": {
+      "type": "string",
+      "title": "Slug"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "region": {
+      "type": "string",
+      "title": "Region"
+     },
+     "routes": {
+      "items": {
+       "$ref": "#/components/schemas/NetworkRoute"
+      },
+      "type": "array",
+      "title": "Routes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "slug",
+     "name",
+     "region",
+     "routes"
+    ],
+    "title": "CityDetail"
+   },
+   "CityListItem": {
+    "properties": {
+     "slug": {
+      "type": "string",
+      "title": "Slug"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "region": {
+      "type": "string",
+      "title": "Region"
+     },
+     "route_count": {
+      "type": "integer",
+      "title": "Route Count",
+      "description": "Routes the website lists in this city."
+     }
+    },
+    "type": "object",
+    "required": [
+     "slug",
+     "name",
+     "region",
+     "route_count"
+    ],
+    "title": "CityListItem"
+   },
+   "CityRequestEnquiry": {
+    "properties": {
+     "full_name": {
+      "type": "string",
+      "maxLength": 150,
+      "minLength": 2,
+      "title": "Full Name"
+     },
+     "phone_number": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 32
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone Number",
+      "description": "Any Ghana format; stored as +233..."
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "email"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
+     "source_page": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200,
+        "pattern": "^/([A-Za-z0-9\\-._~?=&%#][A-Za-z0-9\\-._~/?=&%#]*)?$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Page"
+     },
+     "consent": {
+      "type": "boolean",
+      "const": true,
+      "title": "Consent",
+      "description": "Agreed to be contacted. Must be true."
+     },
+     "website": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Website",
+      "description": "Honeypot: hidden on the website, so only bots fill it. Send it empty."
+     },
+     "kind": {
+      "type": "string",
+      "const": "city_request",
+      "title": "Kind"
+     },
+     "city": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 2,
+      "title": "City",
+      "description": "The city or town."
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "full_name",
+     "consent",
+     "kind",
+     "city"
+    ],
+    "title": "CityRequestEnquiry"
+   },
+   "CityResponse": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "slug": {
+      "type": "string",
+      "title": "Slug"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "region": {
+      "type": "string",
+      "title": "Region"
+     },
+     "published": {
+      "type": "boolean",
+      "title": "Published"
+     },
+     "route_count": {
+      "type": "integer",
+      "title": "Route Count",
+      "description": "Routes listed under this city, published or not."
+     },
+     "public_route_count": {
+      "type": "integer",
+      "title": "Public Route Count",
+      "description": "Of those, the ones the website shows now."
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "slug",
+     "name",
+     "region",
+     "published",
+     "route_count",
+     "public_route_count",
+     "created_at"
+    ],
+    "title": "CityResponse"
+   },
+   "CitySummary": {
+    "properties": {
+     "slug": {
+      "type": "string",
+      "title": "Slug"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "region": {
+      "type": "string",
+      "title": "Region"
+     }
+    },
+    "type": "object",
+    "required": [
+     "slug",
+     "name",
+     "region"
+    ],
+    "title": "CitySummary"
+   },
+   "CityUpdateRequest": {
+    "properties": {
+     "name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80,
+        "minLength": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80,
+        "minLength": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Region"
+     },
+     "published": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Published"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "CityUpdateRequest",
+    "description": "Fields left out stay as they are. The slug never changes: links to the\ncity's page keep working."
+   },
    "CityUsers": {
     "properties": {
      "city": {
@@ -21572,6 +22553,73 @@
     "type": "object",
     "title": "EndTripRequest"
    },
+   "EnquiryKind": {
+    "type": "string",
+    "enum": [
+     "general",
+     "partner",
+     "city_request"
+    ],
+    "title": "EnquiryKind"
+   },
+   "EnquiryReceipt": {
+    "properties": {
+     "received": {
+      "type": "boolean",
+      "title": "Received",
+      "default": true
+     },
+     "reference": {
+      "type": "string",
+      "title": "Reference",
+      "description": "For the person to quote, e.g. ENQ-7K2M9QXA."
+     }
+    },
+    "type": "object",
+    "required": [
+     "reference"
+    ],
+    "title": "EnquiryReceipt"
+   },
+   "EnquiryStatus": {
+    "type": "string",
+    "enum": [
+     "new",
+     "in_progress",
+     "closed"
+    ],
+    "title": "EnquiryStatus"
+   },
+   "EnquiryUpdateRequest": {
+    "properties": {
+     "status": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EnquiryStatus"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "internal_notes": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 4000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Internal Notes"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "EnquiryUpdateRequest",
+    "description": "Fields left out stay as they are."
+   },
    "EscalationContactResponse": {
     "properties": {
      "name": {
@@ -23469,6 +24517,93 @@
     ],
     "title": "FunnelStage"
    },
+   "GeneralEnquiry": {
+    "properties": {
+     "full_name": {
+      "type": "string",
+      "maxLength": 150,
+      "minLength": 2,
+      "title": "Full Name"
+     },
+     "phone_number": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 32
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone Number",
+      "description": "Any Ghana format; stored as +233..."
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "email"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
+     "source_page": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200,
+        "pattern": "^/([A-Za-z0-9\\-._~?=&%#][A-Za-z0-9\\-._~/?=&%#]*)?$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Page"
+     },
+     "consent": {
+      "type": "boolean",
+      "const": true,
+      "title": "Consent",
+      "description": "Agreed to be contacted. Must be true."
+     },
+     "website": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Website",
+      "description": "Honeypot: hidden on the website, so only bots fill it. Send it empty."
+     },
+     "kind": {
+      "type": "string",
+      "const": "general",
+      "title": "Kind"
+     },
+     "message": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 10,
+      "title": "Message"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "full_name",
+     "consent",
+     "kind",
+     "message"
+    ],
+    "title": "GeneralEnquiry"
+   },
    "HTTPValidationError": {
     "properties": {
      "detail": {
@@ -24734,6 +25869,18 @@
       "type": "number",
       "title": "Longitude"
      },
+     "slug": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slug",
+      "description": "The stop's page address on the public website."
+     },
      "distance_m": {
       "type": "number",
       "title": "Distance M",
@@ -24832,6 +25979,111 @@
     ],
     "title": "NearbyVehicleResponse",
     "description": "A vehicle out on a trip near the given point, from its last GPS ping."
+   },
+   "NetworkRoute": {
+    "properties": {
+     "slug": {
+      "type": "string",
+      "title": "Slug"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "city": {
+      "$ref": "#/components/schemas/CitySummary"
+     },
+     "origin": {
+      "$ref": "#/components/schemas/NetworkStop"
+     },
+     "destination": {
+      "$ref": "#/components/schemas/NetworkStop"
+     },
+     "stop_count": {
+      "type": "integer",
+      "title": "Stop Count",
+      "description": "Stops the route calls at, both ends included."
+     }
+    },
+    "type": "object",
+    "required": [
+     "slug",
+     "name",
+     "city",
+     "origin",
+     "destination",
+     "stop_count"
+    ],
+    "title": "NetworkRoute"
+   },
+   "NetworkRouteDetail": {
+    "properties": {
+     "slug": {
+      "type": "string",
+      "title": "Slug"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "city": {
+      "$ref": "#/components/schemas/CitySummary"
+     },
+     "origin": {
+      "$ref": "#/components/schemas/NetworkStop"
+     },
+     "destination": {
+      "$ref": "#/components/schemas/NetworkStop"
+     },
+     "stop_count": {
+      "type": "integer",
+      "title": "Stop Count",
+      "description": "Stops the route calls at, both ends included."
+     },
+     "stops": {
+      "items": {
+       "$ref": "#/components/schemas/NetworkStop"
+      },
+      "type": "array",
+      "title": "Stops",
+      "description": "Every stop, in the order the route calls."
+     }
+    },
+    "type": "object",
+    "required": [
+     "slug",
+     "name",
+     "city",
+     "origin",
+     "destination",
+     "stop_count",
+     "stops"
+    ],
+    "title": "NetworkRouteDetail"
+   },
+   "NetworkStop": {
+    "properties": {
+     "slug": {
+      "type": "string",
+      "title": "Slug"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "locality": {
+      "type": "string",
+      "title": "Locality",
+      "description": "Where the stop is: its address if it has one, else its city."
+     }
+    },
+    "type": "object",
+    "required": [
+     "slug",
+     "name",
+     "locality"
+    ],
+    "title": "NetworkStop"
    },
    "NextTripResponse": {
     "properties": {
@@ -26164,6 +27416,37 @@
     ],
     "title": "PaginatedResponse[WalletTransactionResponse]"
    },
+   "PaginatedResponse_WebsiteEnquiryResponse_": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/WebsiteEnquiryResponse"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "offset": {
+      "type": "integer",
+      "title": "Offset"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "limit",
+     "offset"
+    ],
+    "title": "PaginatedResponse[WebsiteEnquiryResponse]"
+   },
    "PaginatedResponse_WithdrawalResponse_": {
     "properties": {
      "items": {
@@ -26194,6 +27477,130 @@
      "offset"
     ],
     "title": "PaginatedResponse[WithdrawalResponse]"
+   },
+   "PartnerEnquiry": {
+    "properties": {
+     "full_name": {
+      "type": "string",
+      "maxLength": 150,
+      "minLength": 2,
+      "title": "Full Name"
+     },
+     "phone_number": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 32
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone Number",
+      "description": "Any Ghana format; stored as +233..."
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "email"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
+     "source_page": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200,
+        "pattern": "^/([A-Za-z0-9\\-._~?=&%#][A-Za-z0-9\\-._~/?=&%#]*)?$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Page"
+     },
+     "consent": {
+      "type": "boolean",
+      "const": true,
+      "title": "Consent",
+      "description": "Agreed to be contacted. Must be true."
+     },
+     "website": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Website",
+      "description": "Honeypot: hidden on the website, so only bots fill it. Send it empty."
+     },
+     "kind": {
+      "type": "string",
+      "const": "partner",
+      "title": "Kind"
+     },
+     "vehicle_count": {
+      "type": "integer",
+      "maximum": 10000.0,
+      "minimum": 1.0,
+      "title": "Vehicle Count",
+      "description": "How many vehicles they own."
+     },
+     "vehicle_types": {
+      "items": {
+       "type": "string",
+       "enum": [
+        "bus",
+        "minibus",
+        "shuttle",
+        "sedan"
+       ]
+      },
+      "type": "array",
+      "maxItems": 4,
+      "minItems": 1,
+      "title": "Vehicle Types"
+     },
+     "area": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 2,
+      "title": "Area",
+      "description": "Where the vehicles run."
+     },
+     "message": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 2000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Message"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "full_name",
+     "consent",
+     "kind",
+     "vehicle_count",
+     "vehicle_types",
+     "area"
+    ],
+    "title": "PartnerEnquiry"
    },
    "PassengerInput": {
     "properties": {
@@ -27992,6 +29399,37 @@
       "format": "date-time",
       "title": "Created At"
      },
+     "slug": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slug",
+      "description": "The route's page address on the public website."
+     },
+     "website_city_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Website City Id",
+      "description": "The city the public website lists the route under."
+     },
+     "website_published": {
+      "type": "boolean",
+      "title": "Website Published",
+      "description": "Published on the website. It shows there only while its city is published too.",
+      "default": false
+     },
      "stops": {
       "items": {
        "$ref": "#/components/schemas/StopResponse"
@@ -28065,6 +29503,37 @@
       "type": "string",
       "format": "date-time",
       "title": "Created At"
+     },
+     "slug": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slug",
+      "description": "The route's page address on the public website."
+     },
+     "website_city_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Website City Id",
+      "description": "The city the public website lists the route under."
+     },
+     "website_published": {
+      "type": "boolean",
+      "title": "Website Published",
+      "description": "Published on the website. It shows there only while its city is published too.",
+      "default": false
      }
     },
     "type": "object",
@@ -28208,6 +29677,98 @@
     "type": "object",
     "title": "RouteUpdateRequest",
     "description": "Change only the fields sent. The stops a route serves cannot be\nchanged here (bookings refer to them); create a new route instead."
+   },
+   "RouteWebsiteRequest": {
+    "properties": {
+     "city_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "City Id",
+      "description": "The city to list the route under; null to list it nowhere."
+     },
+     "published": {
+      "type": "boolean",
+      "title": "Published",
+      "description": "Show the route on the website. Needs a city."
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "city_id",
+     "published"
+    ],
+    "title": "RouteWebsiteRequest"
+   },
+   "RouteWebsiteResponse": {
+    "properties": {
+     "route_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Route Id"
+     },
+     "slug": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slug"
+     },
+     "city_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "City Id"
+     },
+     "published": {
+      "type": "boolean",
+      "title": "Published"
+     },
+     "is_public": {
+      "type": "boolean",
+      "title": "Is Public",
+      "description": "Shown on the website now: published, active, and its city published."
+     },
+     "url_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url Path",
+      "description": "The route's page on the website, e.g. /routes/circle-madina."
+     }
+    },
+    "type": "object",
+    "required": [
+     "route_id",
+     "slug",
+     "city_id",
+     "published",
+     "is_public",
+     "url_path"
+    ],
+    "title": "RouteWebsiteResponse"
    },
    "RuleCount": {
     "properties": {
@@ -29669,6 +31230,18 @@
      "longitude": {
       "type": "number",
       "title": "Longitude"
+     },
+     "slug": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slug",
+      "description": "The stop's page address on the public website."
      }
     },
     "type": "object",
@@ -29683,6 +31256,36 @@
      "longitude"
     ],
     "title": "StopResponse"
+   },
+   "StopRoutes": {
+    "properties": {
+     "stop": {
+      "$ref": "#/components/schemas/NetworkStop"
+     },
+     "routes_from": {
+      "items": {
+       "$ref": "#/components/schemas/NetworkRoute"
+      },
+      "type": "array",
+      "title": "Routes From",
+      "description": "Listed routes you can board here: the stop is not their last."
+     },
+     "routes_to": {
+      "items": {
+       "$ref": "#/components/schemas/NetworkRoute"
+      },
+      "type": "array",
+      "title": "Routes To",
+      "description": "Listed routes you can ride to here: the stop is not their first."
+     }
+    },
+    "type": "object",
+    "required": [
+     "stop",
+     "routes_from",
+     "routes_to"
+    ],
+    "title": "StopRoutes"
    },
    "StopUpdateRequest": {
     "properties": {
@@ -32460,6 +34063,180 @@
      "created_at"
     ],
     "title": "WalletTransactionResponse"
+   },
+   "WebsiteEnquiryResponse": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "reference": {
+      "type": "string",
+      "title": "Reference"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/EnquiryKind"
+     },
+     "status": {
+      "$ref": "#/components/schemas/EnquiryStatus"
+     },
+     "full_name": {
+      "type": "string",
+      "title": "Full Name"
+     },
+     "phone_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone Number"
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
+     "message": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Message"
+     },
+     "city": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "City"
+     },
+     "vehicle_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vehicle Count"
+     },
+     "vehicle_types": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Vehicle Types"
+     },
+     "area": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Area"
+     },
+     "source_page": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Page"
+     },
+     "consented_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Consented At"
+     },
+     "internal_notes": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Internal Notes"
+     },
+     "handled_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Handled By"
+     },
+     "handled_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Handled At"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "reference",
+     "kind",
+     "status",
+     "full_name",
+     "phone_number",
+     "email",
+     "message",
+     "city",
+     "vehicle_count",
+     "vehicle_types",
+     "area",
+     "source_page",
+     "consented_at",
+     "internal_notes",
+     "handled_by",
+     "handled_at",
+     "created_at"
+    ],
+    "title": "WebsiteEnquiryResponse"
    },
    "WithdrawalDecisionRequest": {
     "properties": {
