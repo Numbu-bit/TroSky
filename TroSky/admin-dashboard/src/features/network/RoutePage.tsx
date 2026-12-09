@@ -28,6 +28,7 @@ import { useRoute } from '@/features/shared/reference'
 import { formatDate, formatMinutes, formatNumber } from '@/lib/format'
 
 import { useRetireRoute, useUpdateRoute } from './api'
+import { RouteWebsite } from './RouteWebsite'
 import { Timetable } from './Timetable'
 
 const RouteMap = lazy(() => import('@/components/map/RouteMap'))
@@ -258,9 +259,17 @@ export function RoutePage() {
             </p>
           </Section>
         </div>
-        <Section title="Timetable" className="lg:col-span-2">
-          <Timetable routeId={data.id} manages={manages} />
-        </Section>
+        <div className="space-y-6 lg:col-span-2">
+          <Section title="Timetable">
+            <Timetable routeId={data.id} manages={manages} />
+          </Section>
+          <Section
+            title="Website"
+            description="Whether the public website lists this route, and under which city."
+          >
+            <RouteWebsite routeId={data.id} active={data.is_active} manages={manages} />
+          </Section>
+        </div>
       </div>
       <Dialog open={editing} onOpenChange={setEditing}>
         <DialogContent>

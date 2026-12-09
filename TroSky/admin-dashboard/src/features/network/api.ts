@@ -90,3 +90,58 @@ export function useAddSchedule(routeId: string) {
     ),
   )
 }
+
+// ------------------------------------------------------------ the website
+export const websiteKeys = {
+  cities: ['network', 'cities'] as const,
+  route: (routeId: string) => ['network', 'route-website', routeId] as const,
+}
+
+/** Every city the public website can list routes under, A to Z. */
+export function useCities() {
+  return useQuery({
+    queryKey: websiteKeys.cities,
+    queryFn: () => unwrap(api.GET('/api/v1/admin/website/cities')),
+  })
+}
+
+export function useCreateCity() {
+  return useNetworkMutation((body: Schemas['CityCreateRequest']) =>
+    unwrap(api.POST('/api/v1/admin/website/cities', { body })),
+  )
+}
+
+export function useUpdateCity() {
+  return useNetworkMutation(({ id, ...body }: { id: string } & Schemas['CityUpdateRequest']) =>
+    unwrap(
+      api.PATCH('/api/v1/admin/website/cities/{city_id}', {
+        params: { path: { city_id: id } },
+        body,
+      }),
+    ),
+  )
+}
+
+/** Where the website lists a route, whether it's published, and whether it shows. */
+export function useRouteWebsite(routeId: string) {
+  return useQuery({
+    queryKey: websiteKeys.route(routeId),
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/admin/routes/{route_id}/website', {
+          params: { path: { route_id: routeId } },
+        }),
+      ),
+  })
+}
+
+export function useSetRouteWebsite(routeId: string) {
+  return useNetworkMutation((body: Schemas['RouteWebsiteRequest']) =>
+    unwrap(
+      api.PUT('/api/v1/admin/routes/{route_id}/website', {
+        params: { path: { route_id: routeId } },
+        body,
+      }),
+    ),
+  )
+}
