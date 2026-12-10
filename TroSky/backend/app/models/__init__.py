@@ -24,6 +24,7 @@ from app.models import (  # noqa: F401
     tracking,
     trips,
     vehicles,
+    website,
 )
 from app.models.base import Base
 

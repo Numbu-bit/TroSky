@@ -7,6 +7,23 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **The public website reads the real network: `/network/*` and `POST /enquiries`.** The
+  website (trosky.africa) shows the cities and routes staff publish, from the same database as the
+  app: `GET /network/cities`, `/network/cities/{slug}`, `/network/routes/{slug}` (its stops in
+  order) and `/network/stops/{slug}` (routes from and to it). No fares, coordinates or ids; anything
+  unpublished answers 404; cached for five minutes. Its contact, partner and city-request forms post
+  to `POST /enquiries` (honeypot, consent, 5 an hour per address). Contract: `docs/website-api.md`.
+- **Publishing to the website** (`routes:manage`): cities (`/admin/website/cities`) and, per route,
+  the city it is listed under and whether it is published (`GET/PUT /admin/routes/{id}/website`).
+  A route shows while published, active and in a published city.
+- **The website's messages for the team** (`complaints:manage`): `GET /admin/website/enquiries`
+  (filter by `kind`, `status`) and `GET/PATCH /admin/website/enquiries/{id}` (status, notes, who
+  handled it). Each new one is announced on the admin stream as `enquiry.received`.
+- **Page addresses (slugs) for stops and routes**, made from the name when created and kept through
+  renames. Migration `20261207_0026` gives every existing stop and route one, adds the `cities` and
+  `website_enquiries` tables, and leaves every route unpublished. `slug` (and, on routes,
+  `website_city_id` and `website_published`) are added to the route and stop responses.
+
 - **"I'm safe now" after an SOS: `POST /sos/{id}/resolved`** (G-sos-marked-safe). The person who
   raised the alert closes it themselves: it ends as `resolved`, with `resolved_by` them and a
   `resolution_notes` line telling the operations team the sender marked themselves safe. The

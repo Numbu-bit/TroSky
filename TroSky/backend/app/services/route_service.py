@@ -36,8 +36,10 @@ from app.repositories.route_geometry import RouteGeometryRepository, nearest_pic
 from app.repositories.route_repository import RouteRepository, StopRepository
 from app.repositories.trip_repository import TripRepository
 from app.repositories.vehicle_repository import VehicleRepository
+from app.repositories.website_repository import WebsiteRepository
 from app.services.seat_zones import passenger_zone
 from app.services.trip_service import TripService
+from app.services.website_service import allocate_route_slug, allocate_stop_slug
 from app.utilities.geo import latlng_to_wkt, stop_offsets_km, wkb_to_latlng
 
 _SEARCH_CACHE_TTL_SECONDS = 60
@@ -78,6 +80,8 @@ class RouteService:
             address=address,
             city=city,
             region=region,
+            # Its page address on the public website, kept through renames.
+            slug=await allocate_stop_slug(WebsiteRepository(self._session), name, city),
         )
 
     async def get_stop(self, stop_id: uuid.UUID) -> Stop:
@@ -191,6 +195,7 @@ class RouteService:
             distance_km=distance_km,
             estimated_duration_minutes=estimated_duration_minutes,
             created_by=created_by,
+            slug=await allocate_route_slug(WebsiteRepository(self._session), name),
         )
 
         for sequence_number, stop_id in enumerate(stop_sequence):

@@ -40,6 +40,8 @@ const INVALIDATES: Record<string, string[]> = {
   account: ['accounts', 'user-growth', 'funnel', 'overview'],
   incident: ['incidents', 'alerts', 'overview', 'notifications'],
   rating: ['driver-ratings'],
+  // A message from the public website's forms.
+  enquiry: ['enquiries'],
 }
 
 /** Every event the stream sends (the SSE event name), bus positions apart. */
@@ -69,6 +71,7 @@ const EVENT_TYPES = [
   'account.created',
   'incident.reported',
   'rating.created',
+  'enquiry.received',
 ] as const
 
 /**

@@ -31,6 +31,9 @@ class StopResponse(ApiModel):
     region: str | None
     latitude: float
     longitude: float
+    slug: str | None = Field(
+        default=None, description="The stop's page address on the public website."
+    )
 
 
 class NearbyStopResponse(StopResponse):
@@ -65,6 +68,18 @@ class RouteResponse(ApiModel):
     estimated_duration_minutes: int | None
     is_active: bool
     created_at: datetime
+    slug: str | None = Field(
+        default=None, description="The route's page address on the public website."
+    )
+    website_city_id: uuid.UUID | None = Field(
+        default=None, description="The city the public website lists the route under."
+    )
+    website_published: bool = Field(
+        default=False,
+        description=(
+            "Published on the website. It shows there only while its city is published too."
+        ),
+    )
 
 
 class RouteDetailResponse(RouteResponse):
