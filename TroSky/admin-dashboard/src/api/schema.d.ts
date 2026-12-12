@@ -6843,6 +6843,52 @@ export interface components {
             /** Pending Withdrawals */
             pending_withdrawals: string;
         };
+        /**
+         * DriverEnquiry
+         * @description Someone who wants to drive. Drivers sign up in the app; until it is in
+         *     the stores, the website collects their details for the team to call.
+         */
+        DriverEnquiry: {
+            /** Full Name */
+            full_name: string;
+            /**
+             * Phone Number
+             * @description Any Ghana format; stored as +233...
+             */
+            phone_number?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Source Page */
+            source_page?: string | null;
+            /**
+             * Consent
+             * @description Agreed to be contacted. Must be true.
+             * @constant
+             */
+            consent: true;
+            /**
+             * Website
+             * @description Honeypot: hidden on the website, so only bots fill it. Send it empty.
+             */
+            website?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "driver";
+            /**
+             * Area
+             * @description Where they drive.
+             */
+            area: string;
+            /**
+             * Vehicle Types
+             * @description What they drive, if they say.
+             */
+            vehicle_types?: ("bus" | "minibus" | "shuttle" | "sedan")[];
+            /** Message */
+            message?: string | null;
+        };
         /** DriverLookupResponse */
         DriverLookupResponse: {
             /**
@@ -7177,7 +7223,7 @@ export interface components {
          * EnquiryKind
          * @enum {string}
          */
-        EnquiryKind: "general" | "partner" | "city_request";
+        EnquiryKind: "general" | "partner" | "city_request" | "driver";
         /** EnquiryReceipt */
         EnquiryReceipt: {
             /**
@@ -19638,7 +19684,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["GeneralEnquiry"] | components["schemas"]["PartnerEnquiry"] | components["schemas"]["CityRequestEnquiry"];
+                "application/json": components["schemas"]["GeneralEnquiry"] | components["schemas"]["PartnerEnquiry"] | components["schemas"]["CityRequestEnquiry"] | components["schemas"]["DriverEnquiry"];
             };
         };
         responses: {

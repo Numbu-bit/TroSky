@@ -61,6 +61,24 @@ describe('Enquiries', () => {
     expect(saved.handled_by).toBe(ADMIN.id)
   })
 
+  it('from people who want to drive show where they drive', async () => {
+    const enquiry = websiteState().enquiries.find((candidate) => candidate.kind === 'driver')
+    if (!enquiry?.area) throw new Error('No driver enquiry in the demo data')
+    const { user } = renderApp('/enquiries?status=any&kind=driver', { as: ADMIN })
+    const table = await screen.findByRole('table', { name: 'Enquiries' })
+    await waitFor(() => expect(within(table).getAllByRole('row').length).toBeGreaterThan(1))
+    for (const row of within(table).getAllByRole('row').slice(1)) {
+      expect(row).toHaveTextContent('Driver')
+      expect(row).toHaveTextContent('Drives in')
+    }
+
+    await user.click(within(table).getByRole('link', { name: new RegExp(enquiry.full_name) }))
+    expect(await screen.findByRole('heading', { name: enquiry.full_name })).toBeInTheDocument()
+    expect(screen.getByText('Where they drive')).toBeInTheDocument()
+    expect(screen.getByText(enquiry.area)).toBeInTheDocument()
+    expect(screen.getByText('What they drive')).toBeInTheDocument()
+  })
+
   it('aren’t in the menu without complaints:manage', async () => {
     renderApp('/overview', { as: staffWith('routes:manage') })
     expect(await screen.findByRole('link', { name: 'Network' })).toBeInTheDocument()

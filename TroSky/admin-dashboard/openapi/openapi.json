@@ -15326,6 +15326,9 @@
          },
          {
           "$ref": "#/components/schemas/CityRequestEnquiry"
+         },
+         {
+          "$ref": "#/components/schemas/DriverEnquiry"
          }
         ],
         "title": "Body",
@@ -15334,7 +15337,8 @@
          "mapping": {
           "general": "#/components/schemas/GeneralEnquiry",
           "partner": "#/components/schemas/PartnerEnquiry",
-          "city_request": "#/components/schemas/CityRequestEnquiry"
+          "city_request": "#/components/schemas/CityRequestEnquiry",
+          "driver": "#/components/schemas/DriverEnquiry"
          }
         }
        }
@@ -21606,6 +21610,122 @@
     ],
     "title": "DriverEarnings"
    },
+   "DriverEnquiry": {
+    "properties": {
+     "full_name": {
+      "type": "string",
+      "maxLength": 150,
+      "minLength": 2,
+      "title": "Full Name"
+     },
+     "phone_number": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 32
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone Number",
+      "description": "Any Ghana format; stored as +233..."
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "email"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
+     "source_page": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200,
+        "pattern": "^/([A-Za-z0-9\\-._~?=&%#][A-Za-z0-9\\-._~/?=&%#]*)?$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Page"
+     },
+     "consent": {
+      "type": "boolean",
+      "const": true,
+      "title": "Consent",
+      "description": "Agreed to be contacted. Must be true."
+     },
+     "website": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Website",
+      "description": "Honeypot: hidden on the website, so only bots fill it. Send it empty."
+     },
+     "kind": {
+      "type": "string",
+      "const": "driver",
+      "title": "Kind"
+     },
+     "area": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 2,
+      "title": "Area",
+      "description": "Where they drive."
+     },
+     "vehicle_types": {
+      "items": {
+       "type": "string",
+       "enum": [
+        "bus",
+        "minibus",
+        "shuttle",
+        "sedan"
+       ]
+      },
+      "type": "array",
+      "maxItems": 4,
+      "title": "Vehicle Types",
+      "description": "What they drive, if they say."
+     },
+     "message": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 2000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Message"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "full_name",
+     "consent",
+     "kind",
+     "area"
+    ],
+    "title": "DriverEnquiry",
+    "description": "Someone who wants to drive. Drivers sign up in the app; until it is in\nthe stores, the website collects their details for the team to call."
+   },
    "DriverLookupResponse": {
     "properties": {
      "driver_id": {
@@ -22558,7 +22678,8 @@
     "enum": [
      "general",
      "partner",
-     "city_request"
+     "city_request",
+     "driver"
     ],
     "title": "EnquiryKind"
    },

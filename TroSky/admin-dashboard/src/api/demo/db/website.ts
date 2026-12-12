@@ -75,6 +75,12 @@ const MESSAGES = [
   'Can I change the name on a ticket I bought for my brother?',
 ]
 const CITY_WISHES = ['Cape Coast', 'Takoradi', 'Tamale', 'Ho', 'Koforidua', 'Sunyani']
+const SOURCE_PAGE: Record<Schemas['EnquiryKind'], string> = {
+  general: '/contact',
+  partner: '/partners',
+  city_request: '/where-we-run',
+  driver: '/drive',
+}
 const AREAS = ['Kasoa', 'Tema', 'Madina', 'Adenta', 'Ashaiman', 'Kumasi Central']
 const VEHICLE_TYPES = ['bus', 'minibus', 'shuttle', 'sedan'] as const
 
@@ -122,13 +128,15 @@ function build(db: DemoDb, now: number): WebsiteState {
       ['general', 6],
       ['partner', 3],
       ['city_request', 2],
+      ['driver', 2],
     ])
     const name = personName(random)
     const at = now - serial * random.int(10, 30) * HOUR - random.int(5, 50) * 60_000
     const status: Schemas['EnquiryStatus'] =
       serial < 5 ? 'new' : serial < 8 ? random.pick(['new', 'in_progress']) : 'closed'
     const handled = status !== 'new'
-    const hasPhone = kind === 'partner' || random.chance(0.8)
+    // Partners give both; drivers always give a phone number.
+    const hasPhone = kind === 'partner' || kind === 'driver' || random.chance(0.8)
     const hasEmail = kind === 'partner' || !hasPhone || random.chance(0.4)
     enquiries.push({
       id: random.uuid(),
@@ -147,14 +155,19 @@ function build(db: DemoDb, now: number): WebsiteState {
           ? random.pick(MESSAGES)
           : kind === 'partner' && random.chance(0.5)
             ? 'We run the vehicles ourselves and can start next month.'
-            : null,
+            : kind === 'driver' && random.chance(0.5)
+              ? 'I have driven trotro on this route for six years.'
+              : null,
       city: kind === 'city_request' ? random.pick(CITY_WISHES) : null,
       vehicle_count: kind === 'partner' ? random.int(1, 12) : null,
       vehicle_types:
-        kind === 'partner' ? random.sample(VEHICLE_TYPES, random.int(1, 2)).sort() : [],
-      area: kind === 'partner' ? random.pick(AREAS) : null,
-      source_page:
-        kind === 'partner' ? '/partners' : kind === 'city_request' ? '/where-we-run' : '/contact',
+        kind === 'partner'
+          ? random.sample(VEHICLE_TYPES, random.int(1, 2)).sort()
+          : kind === 'driver'
+            ? random.sample(VEHICLE_TYPES, random.int(0, 1))
+            : [],
+      area: kind === 'partner' || kind === 'driver' ? random.pick(AREAS) : null,
+      source_page: SOURCE_PAGE[kind],
       consented_at: iso(at),
       internal_notes:
         status === 'closed'
