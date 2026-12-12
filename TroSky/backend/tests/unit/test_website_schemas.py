@@ -10,6 +10,7 @@ from pydantic import TypeAdapter, ValidationError
 
 from app.schemas.website import (
     CityRequestEnquiry,
+    DriverEnquiry,
     EnquiryCreateRequest,
     GeneralEnquiry,
     PartnerEnquiry,
@@ -53,6 +54,19 @@ def _partner(**changes: Any) -> dict[str, Any]:
     return body
 
 
+def _driver(**changes: Any) -> dict[str, Any]:
+    body: dict[str, Any] = {
+        "kind": "driver",
+        "full_name": "Yaw Boateng",
+        "phone_number": "0241234567",
+        "area": "Madina",
+        "consent": True,
+        "source_page": "/drive",
+    }
+    body.update(changes)
+    return body
+
+
 def _locations(error: ValidationError) -> list[tuple[Any, ...]]:
     return [tuple(e["loc"]) for e in error.errors()]
 
@@ -65,10 +79,11 @@ class TestKinds:
             kind="city_request", full_name="Efua", email="efua@example.com", city="Ho", consent=True
         )
         assert isinstance(city, CityRequestEnquiry)
+        assert isinstance(_parse(**_driver()), DriverEnquiry)
 
     def test_an_unknown_kind_is_refused(self) -> None:
         with pytest.raises(ValidationError):
-            _parse(**_general(kind="driver"))
+            _parse(**_general(kind="complaint"))
 
     def test_unknown_fields_are_refused(self) -> None:
         with pytest.raises(ValidationError):
@@ -103,6 +118,15 @@ class TestContactDetails:
         with pytest.raises(ValidationError, match="both a phone number and an email"):
             _parse(**_partner(email=None))
 
+    def test_a_driver_needs_a_phone_number(self) -> None:
+        with pytest.raises(ValidationError, match="phone number so the team can call"):
+            _parse(**_driver(phone_number=None, email="yaw@example.com"))
+
+    def test_a_driver_may_leave_out_email_and_vehicle(self) -> None:
+        driver = _parse(**_driver())
+
+        assert (driver.email, driver.vehicle_types, driver.message) == (None, [], None)
+
 
 class TestRules:
     def test_consent_must_be_given(self) -> None:
@@ -117,6 +141,15 @@ class TestRules:
     def test_vehicle_types_are_the_four_listed_once_each(self, types: list[str]) -> None:
         with pytest.raises(ValidationError):
             _parse(**_partner(vehicle_types=types))
+
+    @pytest.mark.parametrize("types", [["bus", "bus"], ["car"]])
+    def test_a_driver_lists_known_vehicle_types_once_each(self, types: list[str]) -> None:
+        with pytest.raises(ValidationError):
+            _parse(**_driver(vehicle_types=types))
+
+    def test_a_driver_says_where_they_drive(self) -> None:
+        with pytest.raises(ValidationError):
+            _parse(**_driver(area=" "))
 
     @pytest.mark.parametrize("page", ["//evil.example", "https://evil.example", "/\\evil"])
     def test_the_source_page_is_a_path_on_this_site(self, page: str) -> None:

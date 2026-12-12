@@ -175,8 +175,40 @@ class CityRequestEnquiry(_Enquiry):
         return self
 
 
+class DriverEnquiry(_Enquiry):
+    """Someone who wants to drive. Drivers sign up in the app; until it is in
+    the stores, the website collects their details for the team to call."""
+
+    kind: Literal["driver"]
+    area: str = Field(..., min_length=2, max_length=120, description="Where they drive.")
+    vehicle_types: list[WebsiteVehicleType] = Field(
+        default_factory=list, max_length=4, description="What they drive, if they say."
+    )
+    message: str | None = Field(default=None, max_length=2000)
+
+    @field_validator("area", "message", mode="before")
+    @classmethod
+    def _strip_text(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("vehicle_types")
+    @classmethod
+    def _each_once(cls, value: list[str]) -> list[str]:
+        if len(set(value)) != len(value):
+            raise ValueError("List each vehicle type once.")
+        return value
+
+    @model_validator(mode="after")
+    def _rules(self) -> DriverEnquiry:
+        # The team calls drivers back to sign them up.
+        if not self.phone_number:
+            raise ValueError("Give a phone number so the team can call you.")
+        return self
+
+
 EnquiryCreateRequest = Annotated[
-    GeneralEnquiry | PartnerEnquiry | CityRequestEnquiry, Field(discriminator="kind")
+    GeneralEnquiry | PartnerEnquiry | CityRequestEnquiry | DriverEnquiry,
+    Field(discriminator="kind"),
 ]
 
 

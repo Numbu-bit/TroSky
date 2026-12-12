@@ -43,6 +43,8 @@ class EnquiryKind(StrEnum):
     GENERAL = "general"
     PARTNER = "partner"
     CITY_REQUEST = "city_request"
+    # Someone who wants to drive, while the app is not yet in the stores.
+    DRIVER = "driver"
 
 
 class EnquiryStatus(StrEnum):
@@ -67,6 +69,7 @@ class WebsiteEnquiry(UUIDAuditBase):
     # city_request: the city or town asked for.
     city: Mapped[str | None] = mapped_column(String(80), nullable=True)
     # partner: the owner's vehicles and where they run.
+    # driver: the vehicle types they drive (may be empty) and where they drive.
     vehicle_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
     vehicle_types: Mapped[list[str]] = mapped_column(
         ARRAY(String(20)), nullable=False, default=list, server_default="{}"
@@ -82,7 +85,9 @@ class WebsiteEnquiry(UUIDAuditBase):
 
     __table_args__ = (
         UniqueConstraint("reference", name="uq_website_enquiries_reference"),
-        CheckConstraint("kind IN ('general', 'partner', 'city_request')", name="kind_known"),
+        CheckConstraint(
+            "kind IN ('general', 'partner', 'city_request', 'driver')", name="kind_known"
+        ),
         CheckConstraint("status IN ('new', 'in_progress', 'closed')", name="status_known"),
         CheckConstraint("phone_number IS NOT NULL OR email IS NOT NULL", name="has_contact_method"),
         CheckConstraint(
