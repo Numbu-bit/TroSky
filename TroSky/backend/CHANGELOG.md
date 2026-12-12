@@ -7,6 +7,11 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **The website's Drive page collects people who want to drive: enquiry kind `driver`.** Until the
+  app is in the stores, `POST /enquiries` takes `kind: "driver"` with a phone number (required),
+  where they drive (`area`), and optionally an email, the vehicle types they drive and a message.
+  They land in the same inbox (`GET /admin/website/enquiries?kind=driver`). Drivers still sign up
+  and are verified in the app. Migration `20261211_0027` lets the table accept the new kind.
 - **The public website reads the real network: `/network/*` and `POST /enquiries`.** The
   website (trosky.africa) shows the cities and routes staff publish, from the same database as the
   app: `GET /network/cities`, `/network/cities/{slug}`, `/network/routes/{slug}` (its stops in

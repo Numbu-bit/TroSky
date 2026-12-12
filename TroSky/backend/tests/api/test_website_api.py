@@ -489,6 +489,41 @@ class TestEnquiries:
         )
         assert stored["email"] == "ama@example.com"
 
+    async def test_a_driver_enquiry_keeps_where_they_drive(
+        self, client: AsyncClient, admin: dict[str, str]
+    ) -> None:
+        name = f"Yaw Boateng {uuid.uuid4().hex[:6]}"
+        response = await client.post(
+            "/api/v1/enquiries",
+            json={
+                "kind": "driver",
+                "full_name": name,
+                "phone_number": "024 123 4567",
+                "email": "",
+                "area": "Madina",
+                "vehicle_types": ["minibus"],
+                "consent": True,
+                "source_page": "/drive",
+                "website": "",
+            },
+        )
+
+        assert response.status_code == 202, response.text
+        stored = await _find_enquiry(client, admin, name)
+        assert stored is not None
+        assert (stored["kind"], stored["area"], stored["vehicle_types"]) == (
+            "driver",
+            "Madina",
+            ["minibus"],
+        )
+        assert (stored["phone_number"], stored["email"]) == ("+233241234567", None)
+
+        drivers = await client.get(
+            "/api/v1/admin/website/enquiries?kind=driver&limit=100", headers=admin
+        )
+        assert drivers.status_code == 200, drivers.text
+        assert name in {e["full_name"] for e in drivers.json()["items"]}
+
     async def test_a_city_request_needs_only_one_way_to_reply(
         self, client: AsyncClient, require_redis: None
     ) -> None:

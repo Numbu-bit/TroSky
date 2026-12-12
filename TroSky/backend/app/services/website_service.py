@@ -31,6 +31,7 @@ from app.schemas.website import (
     CityResponse,
     CitySummary,
     CityUpdateRequest,
+    DriverEnquiry,
     EnquiryCreateRequest,
     EnquiryUpdateRequest,
     GeneralEnquiry,
@@ -165,6 +166,10 @@ class WebsiteService:
             enquiry.message = body.message
         elif isinstance(body, CityRequestEnquiry):
             enquiry.city = body.city
+        elif isinstance(body, DriverEnquiry):
+            enquiry.vehicle_types = list(body.vehicle_types)
+            enquiry.area = body.area
+            enquiry.message = body.message
 
         for _ in range(5):
             enquiry.reference = new_reference()

@@ -17,7 +17,7 @@ minutes, so a change shows within about five minutes.
 | GET | `/api/v1/network/cities/{slug}` | `/where-we-run/{city}`: the city and the routes listed in it |
 | GET | `/api/v1/network/routes/{slug}` | `/routes/{slug}`: the route and its stops, in order |
 | GET | `/api/v1/network/stops/{slug}` | Route pages: `routes_from` (board here) and `routes_to` (ride to here) |
-| POST | `/api/v1/enquiries` | The contact, partner and city-request forms (202 and a `reference`) |
+| POST | `/api/v1/enquiries` | The contact, partner, city-request and driver forms (202 and a `reference`) |
 
 These answers carry **no fares, coordinates or ids**: only what the pages
 print. A stop's `locality` is its address, or its city when it has none. A
@@ -75,18 +75,26 @@ working. `GET /routes` and the admin route and stop responses include it.
 {"kind": "city_request", "full_name": "Efua Owusu", "phone_number": null,
  "email": "efua@example.com", "city": "Cape Coast", "consent": true,
  "source_page": "/where-we-run", "website": ""}
+
+{"kind": "driver", "full_name": "Yaw Boateng", "phone_number": "0241234567",
+ "email": null, "area": "Madina", "vehicle_types": ["minibus"], "message": null,
+ "consent": true, "source_page": "/drive", "website": ""}
 ```
 
 - `general` and `city_request` need a phone number **or** an email; `partner`
-  needs both. Ghana numbers in any format are stored as `+233...`; a bad one
+  needs both; `driver` needs a phone number (the team calls back) and `area`
+  (where they drive, 2 to 120 characters). Ghana numbers in any format are stored as `+233...`; a bad one
   answers 422 with `phone_number` in the error's `loc`.
-- `vehicle_types`: one to four of `bus`, `minibus`, `shuttle`, `sedan`, each once.
+- `vehicle_types`: one to four of `bus`, `minibus`, `shuttle`, `sedan`, each once
+  (`driver` may send none).
 - `consent` must be `true`; the time is stored as `consented_at`.
 - `source_page` must be a path on the site (`/contact`), never another site.
 - `website` is a **honeypot**: the page keeps it hidden and empty. When it is
   filled in, the answer is the same 202 with a reference, but nothing is kept.
 - 5 per hour per address (`website:enquiry`); 429 after that.
-- Drivers sign up in the app, so there is no driver kind.
+- `driver` is for people who want to drive while the app is not yet in the
+  stores. Drivers still sign up and are verified in the app; this only
+  collects their details for the team to call.
 - No IP address is stored.
 
 ## The team's inbox (staff, `complaints:manage`)
