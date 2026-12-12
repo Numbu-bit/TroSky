@@ -9,7 +9,7 @@ import { Random } from '../random'
 
 const ids = new Random(1207)
 
-const KINDS = new Set<string>(['general', 'partner', 'city_request'])
+const KINDS = new Set<string>(['general', 'partner', 'city_request', 'driver'])
 const STATUSES = new Set<string>(['new', 'in_progress', 'closed'])
 
 /** As the backend: routes listed under it, and of those the ones the website shows. */
@@ -148,7 +148,10 @@ export const websiteHandlers = [
     const kind = url.searchParams.get('kind')
     const status = url.searchParams.get('status')
     if (kind && !KINDS.has(kind)) {
-      throw new QueryError('kind', "Input should be 'general', 'partner' or 'city_request'")
+      throw new QueryError(
+        'kind',
+        "Input should be 'general', 'partner', 'city_request' or 'driver'",
+      )
     }
     if (status && !STATUSES.has(status)) {
       throw new QueryError('status', "Input should be 'new', 'in_progress' or 'closed'")

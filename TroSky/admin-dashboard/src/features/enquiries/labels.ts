@@ -9,6 +9,7 @@ export const ENQUIRY_KIND: Record<EnquiryKind, string> = {
   general: 'Question',
   partner: 'Vehicle owner',
   city_request: 'City request',
+  driver: 'Driver',
 }
 
 export const ENQUIRY_STATUS: Record<
@@ -36,9 +37,16 @@ export function vehicles(enquiry: Enquiry): string {
   return `${formatNumber(count)} vehicle${count === 1 ? '' : 's'}${types.length ? ` (${types.join(', ')})` : ''}`
 }
 
+/** "Drives in Madina (minibus)": a driver's area and what they drive. */
+export function drives(enquiry: Enquiry): string {
+  const types = enquiry.vehicle_types.map((type) => (VEHICLE_TYPE[type] ?? type).toLowerCase())
+  return `Drives in ${enquiry.area ?? 'an area they didn’t give'}${types.length ? ` (${types.join(', ')})` : ''}`
+}
+
 /** One line on what they want, for the list. */
 export function gist(enquiry: Enquiry): string {
   if (enquiry.kind === 'city_request') return `Wants TroSky in ${enquiry.city ?? 'their city'}`
+  if (enquiry.kind === 'driver') return drives(enquiry)
   if (enquiry.kind === 'partner') {
     return `${vehicles(enquiry)}${enquiry.area ? ` in ${enquiry.area}` : ''}`
   }

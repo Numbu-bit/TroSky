@@ -132,3 +132,13 @@ Notable changes to the TroSky admin dashboard, newest last. The dashboard as fir
   enquiries.
 - **`openapi/openapi.json` and `src/api/schema.d.ts` refreshed from the backend** (backend PR #134):
   10 routes added, none removed.
+
+## 2026-12-12 - Enquiries from people who want to drive
+
+- **Enquiries of kind "Driver"** come from the sign-up form on the website's Drive page, while the
+  app is not in the stores. The list shows where they drive and what they drive ("Drives in Madina
+  (minibus)"), the Kind filter has "Driver", and an enquiry shows "Where they drive" and "What they
+  drive". Call them back to sign them up in the app.
+- **Demo mode:** some of the sixteen enquiries are from drivers.
+- **`openapi/openapi.json` and `src/api/schema.d.ts` refreshed from the backend** (backend PR
+  #136): the `driver` enquiry kind; no routes added or removed.
