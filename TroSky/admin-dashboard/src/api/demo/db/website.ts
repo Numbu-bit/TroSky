@@ -77,9 +77,9 @@ const MESSAGES = [
 const CITY_WISHES = ['Cape Coast', 'Takoradi', 'Tamale', 'Ho', 'Koforidua', 'Sunyani']
 const SOURCE_PAGE: Record<Schemas['EnquiryKind'], string> = {
   general: '/contact',
-  partner: '/partners',
+  partner: '/fleet-owners',
   city_request: '/where-we-run',
-  driver: '/drive',
+  driver: '/drive/sign-up',
 }
 const AREAS = ['Kasoa', 'Tema', 'Madina', 'Adenta', 'Ashaiman', 'Kumasi Central']
 const VEHICLE_TYPES = ['bus', 'minibus', 'shuttle', 'sedan'] as const
@@ -167,6 +167,10 @@ function build(db: DemoDb, now: number): WebsiteState {
             ? random.sample(VEHICLE_TYPES, random.int(0, 1))
             : [],
       area: kind === 'partner' || kind === 'driver' ? random.pick(AREAS) : null,
+      vehicle_access:
+        kind === 'driver'
+          ? random.pick(['owns_vehicle', 'drives_for_owner', 'needs_vehicle'] as const)
+          : null,
       source_page: SOURCE_PAGE[kind],
       consented_at: iso(at),
       internal_notes:

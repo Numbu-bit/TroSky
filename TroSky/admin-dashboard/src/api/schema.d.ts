@@ -6881,6 +6881,8 @@ export interface components {
              * @description Where they drive.
              */
             area: string;
+            /** @description Whether they have a vehicle: their own, a fleet owner's, or none yet. */
+            vehicle_access: components["schemas"]["VehicleAccess"];
             /**
              * Vehicle Types
              * @description What they drive, if they say.
@@ -11363,6 +11365,13 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /**
+         * VehicleAccess
+         * @description A driver enquiry: whether they have a vehicle to drive. Asking promises
+         *     nothing: TroSky has no vehicles of its own; every vehicle is a fleet owner's.
+         * @enum {string}
+         */
+        VehicleAccess: "owns_vehicle" | "drives_for_owner" | "needs_vehicle";
         /** VehicleActivity */
         VehicleActivity: {
             /** Trips */
@@ -11583,6 +11592,8 @@ export interface components {
             vehicle_types: string[];
             /** Area */
             area: string | null;
+            /** @description Driver enquiries: whether they have a vehicle to drive. */
+            vehicle_access?: components["schemas"]["VehicleAccess"] | null;
             /** Source Page */
             source_page: string | null;
             /**

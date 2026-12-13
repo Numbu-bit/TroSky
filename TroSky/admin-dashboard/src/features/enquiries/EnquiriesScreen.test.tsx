@@ -7,6 +7,8 @@ import { websiteState } from '@/api/demo/db/website'
 import { formatPhone } from '@/lib/format'
 import { ADMIN, renderApp, staffWith } from '@/test/render'
 
+import { VEHICLE_ACCESS } from './labels'
+
 /** A new enquiry with a phone number. */
 function newEnquiry() {
   const enquiry = websiteState().enquiries.find(
@@ -61,9 +63,11 @@ describe('Enquiries', () => {
     expect(saved.handled_by).toBe(ADMIN.id)
   })
 
-  it('from people who want to drive show where they drive', async () => {
+  it('from people who want to drive show where they drive and whether they have a vehicle', async () => {
     const enquiry = websiteState().enquiries.find((candidate) => candidate.kind === 'driver')
-    if (!enquiry?.area) throw new Error('No driver enquiry in the demo data')
+    if (!enquiry?.area || !enquiry.vehicle_access) {
+      throw new Error('No driver enquiry in the demo data')
+    }
     const { user } = renderApp('/enquiries?status=any&kind=driver', { as: ADMIN })
     const table = await screen.findByRole('table', { name: 'Enquiries' })
     await waitFor(() => expect(within(table).getAllByRole('row').length).toBeGreaterThan(1))
@@ -76,6 +80,8 @@ describe('Enquiries', () => {
     expect(await screen.findByRole('heading', { name: enquiry.full_name })).toBeInTheDocument()
     expect(screen.getByText('Where they drive')).toBeInTheDocument()
     expect(screen.getByText(enquiry.area)).toBeInTheDocument()
+    expect(screen.getByText('Has a vehicle')).toBeInTheDocument()
+    expect(screen.getByText(VEHICLE_ACCESS[enquiry.vehicle_access])).toBeInTheDocument()
     expect(screen.getByText('What they drive')).toBeInTheDocument()
   })
 

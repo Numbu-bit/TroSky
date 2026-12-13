@@ -20,7 +20,14 @@ import { Textarea } from '@/components/ui/textarea'
 import { formatDateTime, formatPhone } from '@/lib/format'
 
 import { useEnquiry, useUpdateEnquiry, type Enquiry, type EnquiryStatus } from './api'
-import { ENQUIRY_KIND, ENQUIRY_STATUS, ENQUIRY_STATUSES, VEHICLE_TYPE, vehicles } from './labels'
+import {
+  ENQUIRY_KIND,
+  ENQUIRY_STATUS,
+  ENQUIRY_STATUSES,
+  VEHICLE_ACCESS,
+  VEHICLE_TYPE,
+  vehicles,
+} from './labels'
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -175,6 +182,9 @@ export function EnquiryPage() {
               {data.kind === 'driver' ? (
                 <>
                   <Fact label="Where they drive">{data.area}</Fact>
+                  <Fact label="Has a vehicle">
+                    {data.vehicle_access ? VEHICLE_ACCESS[data.vehicle_access] : 'Not asked'}
+                  </Fact>
                   <Fact label="What they drive">
                     {data.vehicle_types.length
                       ? data.vehicle_types.map((type) => VEHICLE_TYPE[type] ?? type).join(', ')
