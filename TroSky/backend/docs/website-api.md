@@ -70,20 +70,25 @@ working. `GET /routes` and the admin route and stop responses include it.
 
 {"kind": "partner", "full_name": "Ama Mensah", "phone_number": "0241234567",
  "email": "ama@example.com", "vehicle_count": 3, "vehicle_types": ["bus", "minibus"],
- "area": "Kasoa", "consent": true, "source_page": "/partners", "website": ""}
+ "area": "Kasoa", "consent": true, "source_page": "/fleet-owners", "website": ""}
 
 {"kind": "city_request", "full_name": "Efua Owusu", "phone_number": null,
  "email": "efua@example.com", "city": "Cape Coast", "consent": true,
  "source_page": "/where-we-run", "website": ""}
 
 {"kind": "driver", "full_name": "Yaw Boateng", "phone_number": "0241234567",
- "email": null, "area": "Madina", "vehicle_types": ["minibus"], "message": null,
- "consent": true, "source_page": "/drive", "website": ""}
+ "email": null, "area": "Madina", "vehicle_access": "drives_for_owner",
+ "vehicle_types": ["minibus"], "message": null, "consent": true,
+ "source_page": "/drive/sign-up", "website": ""}
 ```
 
 - `general` and `city_request` need a phone number **or** an email; `partner`
-  needs both; `driver` needs a phone number (the team calls back) and `area`
-  (where they drive, 2 to 120 characters). Ghana numbers in any format are stored as `+233...`; a bad one
+  needs both; `driver` needs a phone number (the team calls back), `area`
+  (where they drive, 2 to 120 characters) and `vehicle_access`.
+- `vehicle_access` (`driver`): `owns_vehicle`, `drives_for_owner` or
+  `needs_vehicle`. Asking promises nothing: TroSky has no vehicles of its own,
+  and every vehicle belongs to a fleet owner. The inbox returns it
+  (`null` for other kinds). Ghana numbers in any format are stored as `+233...`; a bad one
   answers 422 with `phone_number` in the error's `loc`.
 - `vehicle_types`: one to four of `bus`, `minibus`, `shuttle`, `sedan`, each once
   (`driver` may send none).

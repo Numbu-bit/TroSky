@@ -501,6 +501,7 @@ class TestEnquiries:
                 "phone_number": "024 123 4567",
                 "email": "",
                 "area": "Madina",
+                "vehicle_access": "needs_vehicle",
                 "vehicle_types": ["minibus"],
                 "consent": True,
                 "source_page": "/drive",
@@ -511,11 +512,12 @@ class TestEnquiries:
         assert response.status_code == 202, response.text
         stored = await _find_enquiry(client, admin, name)
         assert stored is not None
-        assert (stored["kind"], stored["area"], stored["vehicle_types"]) == (
-            "driver",
-            "Madina",
-            ["minibus"],
-        )
+        assert (
+            stored["kind"],
+            stored["area"],
+            stored["vehicle_access"],
+            stored["vehicle_types"],
+        ) == ("driver", "Madina", "needs_vehicle", ["minibus"])
         assert (stored["phone_number"], stored["email"]) == ("+233241234567", None)
 
         drivers = await client.get(
