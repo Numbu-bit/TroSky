@@ -60,6 +60,7 @@ def _driver(**changes: Any) -> dict[str, Any]:
         "full_name": "Yaw Boateng",
         "phone_number": "0241234567",
         "area": "Madina",
+        "vehicle_access": "drives_for_owner",
         "consent": True,
         "source_page": "/drive",
     }
@@ -150,6 +151,15 @@ class TestRules:
     def test_a_driver_says_where_they_drive(self) -> None:
         with pytest.raises(ValidationError):
             _parse(**_driver(area=" "))
+
+    @pytest.mark.parametrize("access", ["owns_vehicle", "drives_for_owner", "needs_vehicle"])
+    def test_a_driver_says_whether_they_have_a_vehicle(self, access: str) -> None:
+        assert _parse(**_driver(vehicle_access=access)).vehicle_access == access
+
+    @pytest.mark.parametrize("access", [None, "", "trosky_car", "work_and_pay"])
+    def test_a_driver_picks_one_of_the_three_vehicle_answers(self, access: str | None) -> None:
+        with pytest.raises(ValidationError):
+            _parse(**_driver(vehicle_access=access))
 
     @pytest.mark.parametrize("page", ["//evil.example", "https://evil.example", "/\\evil"])
     def test_the_source_page_is_a_path_on_this_site(self, page: str) -> None:

@@ -14,7 +14,7 @@ from typing import Annotated, Literal
 
 from pydantic import EmailStr, Field, field_validator, model_validator
 
-from app.models.website import EnquiryKind, EnquiryStatus
+from app.models.website import EnquiryKind, EnquiryStatus, VehicleAccess
 from app.schemas.common import ApiModel, RequestModel
 from app.utilities.phone import normalize_phone_number
 from app.utilities.slug import SLUG_PATTERN
@@ -181,6 +181,10 @@ class DriverEnquiry(_Enquiry):
 
     kind: Literal["driver"]
     area: str = Field(..., min_length=2, max_length=120, description="Where they drive.")
+    vehicle_access: VehicleAccess = Field(
+        ...,
+        description="Whether they have a vehicle: their own, a fleet owner's, or none yet.",
+    )
     vehicle_types: list[WebsiteVehicleType] = Field(
         default_factory=list, max_length=4, description="What they drive, if they say."
     )
@@ -294,6 +298,9 @@ class WebsiteEnquiryResponse(ApiModel):
     vehicle_count: int | None
     vehicle_types: list[str]
     area: str | None
+    vehicle_access: VehicleAccess | None = Field(
+        default=None, description="Driver enquiries: whether they have a vehicle to drive."
+    )
     source_page: str | None
     consented_at: datetime
     internal_notes: str | None

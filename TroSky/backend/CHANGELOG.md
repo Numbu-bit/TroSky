@@ -7,6 +7,10 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Driver enquiries say whether they have a vehicle: `vehicle_access`.** The website's driver
+  sign-up asks whether they own a vehicle (`owns_vehicle`), drive a fleet owner's
+  (`drives_for_owner`) or need one (`needs_vehicle`); it is required for `kind: "driver"` and
+  returned by the inbox (`null` for other kinds). Migration `20261213_0028` adds the column.
 - **The website's Drive page collects people who want to drive: enquiry kind `driver`.** Until the
   app is in the stores, `POST /enquiries` takes `kind: "driver"` with a phone number (required),
   where they drive (`area`), and optionally an email, the vehicle types they drive and a message.
