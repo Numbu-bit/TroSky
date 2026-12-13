@@ -21687,6 +21687,10 @@
       "title": "Area",
       "description": "Where they drive."
      },
+     "vehicle_access": {
+      "$ref": "#/components/schemas/VehicleAccess",
+      "description": "Whether they have a vehicle: their own, a fleet owner's, or none yet."
+     },
      "vehicle_types": {
       "items": {
        "type": "string",
@@ -21721,7 +21725,8 @@
      "full_name",
      "consent",
      "kind",
-     "area"
+     "area",
+     "vehicle_access"
     ],
     "title": "DriverEnquiry",
     "description": "Someone who wants to drive. Drivers sign up in the app; until it is in\nthe stores, the website collects their details for the team to call."
@@ -33643,6 +33648,16 @@
     ],
     "title": "ValidationError"
    },
+   "VehicleAccess": {
+    "type": "string",
+    "enum": [
+     "owns_vehicle",
+     "drives_for_owner",
+     "needs_vehicle"
+    ],
+    "title": "VehicleAccess",
+    "description": "A driver enquiry: whether they have a vehicle to drive. Asking promises\nnothing: TroSky has no vehicles of its own; every vehicle is a fleet owner's."
+   },
    "VehicleActivity": {
     "properties": {
      "trips": {
@@ -34278,6 +34293,17 @@
        }
       ],
       "title": "Area"
+     },
+     "vehicle_access": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/VehicleAccess"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Driver enquiries: whether they have a vehicle to drive."
      },
      "source_page": {
       "anyOf": [

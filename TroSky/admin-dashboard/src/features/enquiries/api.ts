@@ -6,6 +6,7 @@ import type { Schemas } from '@/api/types'
 export type Enquiry = Schemas['WebsiteEnquiryResponse']
 export type EnquiryKind = Schemas['EnquiryKind']
 export type EnquiryStatus = Schemas['EnquiryStatus']
+export type VehicleAccess = Schemas['VehicleAccess']
 
 export interface EnquiryFilters {
   kind: string

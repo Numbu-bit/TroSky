@@ -142,3 +142,15 @@ Notable changes to the TroSky admin dashboard, newest last. The dashboard as fir
 - **Demo mode:** some of the sixteen enquiries are from drivers.
 - **`openapi/openapi.json` and `src/api/schema.d.ts` refreshed from the backend** (backend PR
   #136): the `driver` enquiry kind; no routes added or removed.
+
+## 2026-12-13 - Does a driver have a vehicle? "Fleet owner" enquiries
+
+- **Driver enquiries say whether they have a vehicle** (backend PR #138): the website's driver
+  sign-up now asks. The list adds it to the driver's line ("Drives in Madina (minibus) · Needs a
+  vehicle"), and an enquiry shows "Has a vehicle": owns one, drives for an owner, needs one, or
+  "Not asked" for driver enquiries sent before the question existed.
+- **"Vehicle owner" enquiries are now "Fleet owner"**, as the website now calls them (its page moved
+  from `/partners` to `/fleet-owners`).
+- **Demo mode:** driver enquiries have an answer, and enquiries come from the website's new pages.
+- **`openapi/openapi.json` and `src/api/schema.d.ts` refreshed from the backend** (PR #138):
+  `vehicle_access`, no routes added or removed.
