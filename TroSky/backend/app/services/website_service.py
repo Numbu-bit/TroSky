@@ -169,6 +169,7 @@ class WebsiteService:
         elif isinstance(body, DriverEnquiry):
             enquiry.vehicle_types = list(body.vehicle_types)
             enquiry.area = body.area
+            enquiry.vehicle_access = body.vehicle_access.value
             enquiry.message = body.message
 
         for _ in range(5):

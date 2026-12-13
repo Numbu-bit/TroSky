@@ -47,6 +47,15 @@ class EnquiryKind(StrEnum):
     DRIVER = "driver"
 
 
+class VehicleAccess(StrEnum):
+    """A driver enquiry: whether they have a vehicle to drive. Asking promises
+    nothing: TroSky has no vehicles of its own; every vehicle is a fleet owner's."""
+
+    OWNS_VEHICLE = "owns_vehicle"
+    DRIVES_FOR_OWNER = "drives_for_owner"
+    NEEDS_VEHICLE = "needs_vehicle"
+
+
 class EnquiryStatus(StrEnum):
     NEW = "new"
     IN_PROGRESS = "in_progress"
@@ -75,6 +84,8 @@ class WebsiteEnquiry(UUIDAuditBase):
         ARRAY(String(20)), nullable=False, default=list, server_default="{}"
     )
     area: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    # driver: whether they have a vehicle to drive (VehicleAccess).
+    vehicle_access: Mapped[str | None] = mapped_column(String(20), nullable=True)
     source_page: Mapped[str | None] = mapped_column(String(200), nullable=True)
     consented_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False)
     internal_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -92,6 +103,11 @@ class WebsiteEnquiry(UUIDAuditBase):
         CheckConstraint("phone_number IS NOT NULL OR email IS NOT NULL", name="has_contact_method"),
         CheckConstraint(
             "vehicle_count IS NULL OR vehicle_count > 0", name="vehicle_count_positive"
+        ),
+        CheckConstraint(
+            "vehicle_access IS NULL OR vehicle_access IN "
+            "('owns_vehicle', 'drives_for_owner', 'needs_vehicle')",
+            name="vehicle_access_known",
         ),
         Index("ix_website_enquiries_status_created_at", "status", "created_at"),
     )
