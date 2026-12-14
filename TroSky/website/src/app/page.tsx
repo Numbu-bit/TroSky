@@ -1,0 +1,172 @@
+import { ArrowRight, Armchair, Car, Handshake, MapPinned, TrendingDown, Users } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Magnetic } from "@/components/motion/Magnetic";
+import { Reveal } from "@/components/motion/Reveal";
+import { SpotlightGroup } from "@/components/motion/SpotlightGroup";
+import { BenefitCards } from "@/components/page/BenefitCards";
+import { FaqSection } from "@/components/page/FaqSection";
+import { SeatMapArt } from "@/components/page/Illustrations";
+import { PageHero } from "@/components/page/PageHero";
+import { RouteStrip } from "@/components/page/RouteSteps";
+import { GetTheApp } from "@/components/sections/GetTheApp";
+import { SectionHeading } from "@/components/sections/SectionHeading";
+import { drive, home, partners, passengerSteps, safety } from "@/content/copy";
+import { faqs } from "@/content/faqs";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+const audiences = [
+  {
+    icon: Users,
+    title: "Passengers",
+    body: "Find a trotro, minibus or bus going your way, book one seat, and pay only for the distance you ride.",
+    href: "/how-it-works",
+    cta: "How it works",
+  },
+  { icon: Car, title: "Drivers", body: drive.headline, href: "/drive", cta: "Drive with TroSky" },
+  {
+    icon: Handshake,
+    title: "Fleet owners",
+    body: "Own one vehicle or a fleet? TroSky helps you fill seats on every trip.",
+    href: "/fleet-owners",
+    cta: "Sign up as a fleet owner",
+  },
+];
+
+const safetySummary = [safety.before[0], safety.before[1], safety.during[1], safety.during[3]];
+
+export default function HomePage() {
+  return (
+    <>
+      <PageHero
+        title={home.headline}
+        lead={home.subheadline}
+        actions={[
+          { label: "Get the app", href: "#get-the-app" },
+          { label: "Drive with TroSky", href: "/drive" },
+        ]}
+        art={<SeatMapArt />}
+      />
+
+      <BenefitCards
+        id="reasons"
+        title="Three reasons to use TroSky"
+        className="pt-4 lg:pt-8"
+        items={[
+          { icon: TrendingDown, ...home.reasons[0] },
+          { icon: Armchair, ...home.reasons[1] },
+          { icon: MapPinned, ...home.reasons[2] },
+        ]}
+      />
+
+      <section
+        id="different"
+        aria-labelledby="different-title"
+        className="bg-navy py-20 text-white lg:py-28 dark:bg-night-2"
+      >
+        <div className="mx-auto grid max-w-300 gap-12 px-5 sm:px-8 lg:grid-cols-[1fr_1.1fr] lg:items-center">
+          <SectionHeading id="different-title" invert title={home.different.title} intro={home.different.body} />
+          <Reveal>
+            <dl className="grid gap-4">
+              <div className="rounded-[28px] border border-white/15 p-7">
+                <dt className="text-sm font-semibold uppercase tracking-[0.08em] text-white/70">Ride-hailing apps</dt>
+                <dd className="mt-2 text-lg leading-8">Ride-hailing sends a car just for you.</dd>
+              </div>
+              <div className="rounded-[28px] bg-white/8 p-7 ring-2 ring-gold">
+                <dt className="text-sm font-semibold uppercase tracking-[0.08em] text-gold">TroSky</dt>
+                <dd className="mt-2 text-lg leading-8">
+                  TroSky vehicles run set routes at set times, and you share them with other passengers. That makes each
+                  seat much cheaper.
+                </dd>
+              </div>
+            </dl>
+          </Reveal>
+        </div>
+      </section>
+
+      <section id="steps" aria-labelledby="steps-title" className="mx-auto max-w-300 px-5 py-20 sm:px-8 lg:py-28">
+        <SectionHeading
+          id="steps-title"
+          title="How it works for passengers"
+          intro="From sign-up to a seat in eight steps."
+        />
+        <div className="mt-12">
+          <RouteStrip steps={passengerSteps} href="/how-it-works" />
+        </div>
+        <p className="mt-10">
+          <Link
+            href="/how-it-works"
+            className="link-grow inline-flex items-center gap-1.5 font-semibold text-route dark:text-emerald"
+          >
+            See each step
+            <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        </p>
+      </section>
+
+      <section id="audiences" aria-labelledby="audiences-title" className="bg-(--surface) py-20 lg:py-28">
+        <div className="mx-auto max-w-300 px-5 sm:px-8">
+          <SectionHeading id="audiences-title" title="Passengers, drivers and vehicle owners" />
+          <SpotlightGroup className="mt-12 grid gap-4 md:grid-cols-3">
+            {audiences.map((a, i) => (
+              <Reveal key={a.title} index={i}>
+                <Magnetic variant="card" className="h-full">
+                  <Link
+                    href={a.href}
+                    className="spotlight group flex h-full flex-col rounded-[28px] border border-(--border) bg-(--surface-raised) p-8 transition-shadow duration-200 hover:shadow-(--shadow-card)"
+                  >
+                    <a.icon className="size-8 text-route dark:text-emerald" strokeWidth={1.5} aria-hidden />
+                    <h3 className="type-h3 mt-6 text-(--heading)">{a.title}</h3>
+                    <p className="mt-3 flex-1 text-[16px] leading-7 text-(--muted)">{a.body}</p>
+                    <span className="mt-6 inline-flex items-center gap-1.5 font-semibold text-route dark:text-emerald">
+                      {a.cta}
+                      <ArrowRight
+                        className="size-4 transition-transform duration-200 group-hover:translate-x-1"
+                        aria-hidden
+                      />
+                    </span>
+                  </Link>
+                </Magnetic>
+              </Reveal>
+            ))}
+          </SpotlightGroup>
+          <p className="mt-8 text-[15px] text-(--muted)">{partners.oneAccount}</p>
+        </div>
+      </section>
+
+      <section id="safety" aria-labelledby="safety-title" className="mx-auto max-w-300 px-5 py-20 sm:px-8 lg:py-28">
+        <div className="grid gap-12 lg:grid-cols-[1fr_1.3fr]">
+          <div>
+            <SectionHeading id="safety-title" title="Is TroSky safe?" intro={faqs("safe")[0].a} />
+            <p className="mt-8">
+              <Link
+                href="/safety"
+                className="link-grow inline-flex items-center gap-1.5 font-semibold text-route dark:text-emerald"
+              >
+                How TroSky keeps you safe
+                <ArrowRight className="size-4" aria-hidden />
+              </Link>
+            </p>
+          </div>
+          <ul className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
+            {safetySummary.map((s, i) => (
+              <Reveal as="li" key={s.title} index={i}>
+                <h3 className="text-lg font-semibold text-(--heading)">{s.title}</h3>
+                <p className="mt-2 text-[16px] leading-7 text-(--muted)">{s.body}</p>
+              </Reveal>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <FaqSection
+        title="Questions people ask"
+        items={faqs("what-is-trosky", "different", "cost", "pay", "book-for-others", "where")}
+        more={{ label: "All questions", href: "/faq" }}
+      />
+
+      <GetTheApp />
+    </>
+  );
+}

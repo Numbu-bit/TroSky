@@ -1,0 +1,53 @@
+{
+  "$comment": "Claims the site must never make (content doc and website brief). Checked against every built page by scripts/copy-check.mjs (npm run build) and against every crawled page by e2e/links.spec.ts. Patterns are JavaScript regular expressions; a newline separates blocks of text, so [^.!?\\n] stays inside one sentence.",
+  "rules": [
+    {
+      "id": "competitor",
+      "why": "Never name a competitor: write \"unlike ride-hailing apps\".",
+      "pattern": "\\b(?:Uber|Bolt|Yango|inDrive|InDriver)\\b",
+      "flags": "i"
+    },
+    {
+      "id": "door",
+      "why": "No car comes to the passenger's door: TroSky is not ride-hailing.",
+      "pattern": "\\bdoor",
+      "flags": "i"
+    },
+    {
+      "id": "pickup",
+      "why": "Passengers board at a stop on a set route; nothing picks them up where they are.",
+      "pattern": "\\b(?:picks? you up|comes to you|to your location)\\b",
+      "flags": "i"
+    },
+    {
+      "id": "sms-code",
+      "why": "Sign-up codes arrive by email today, not SMS.",
+      "pattern": "SMS code|code (?:by|via|in an?) (?:SMS|text)",
+      "flags": "i"
+    },
+    {
+      "id": "texts-contacts",
+      "why": "SOS alerts the TroSky safety team; it does not text or alert your contacts.",
+      "pattern": "\\b(?:texts?|alerts?|messages?|notif(?:y|ies)) your (?:emergency )?contacts",
+      "flags": "i"
+    },
+    {
+      "id": "refund-time",
+      "why": "No refund time until TroSky agrees one.",
+      "pattern": "refund[^.!?\\n]*\\b(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten|fourteen|twenty-four|thirty|a few)\\s*(?:-|to|or)?\\s*(?:\\d+\\s*)?(?:working |business )?(?:minutes?|mins?|hours?|hrs?|days?|weeks?|months?)\\b|\\b(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten|fourteen|twenty-four|thirty|a few)\\s*(?:working |business )?(?:minutes?|hours?|days?|weeks?|months?)\\b[^.!?\\n]*refund",
+      "flags": "i"
+    },
+    {
+      "id": "fixed-fare",
+      "why": "No fixed fare for a route: only the app shows the exact price.",
+      "pattern": "\\bfixed (?:fare|price)s?\\b|\\bflat (?:fare|rate)\\b",
+      "flags": "i"
+    },
+    {
+      "id": "owner-web-portal",
+      "why": "The owner portal is not built: owners cannot manage vehicles on the web today.",
+      "pattern": "\\b(?:owner (?:portal|dashboard)|log ?in to (?:the )?owner)\\b(?![^.!?\\n]*(?:coming soon|isn.t built|not built|launches))",
+      "flags": "i"
+    }
+  ]
+}
