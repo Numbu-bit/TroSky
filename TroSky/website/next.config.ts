@@ -1,0 +1,58 @@
+import type { NextConfig } from "next";
+
+const apiOrigin = (() => {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").origin;
+  } catch {
+    return "http://localhost:8000";
+  }
+})();
+
+const isProd = process.env.NODE_ENV === "production";
+
+// Search engines index the site only when SITE_INDEXING is "on" (the public
+// launch). Otherwise every response asks them not to: a noindex header rather
+// than a robots.txt block, which would stop crawlers from ever seeing it.
+const indexing = process.env.SITE_INDEXING === "on";
+
+// Security headers for every page (pre-launch checklist items 4 and 5).
+// The CSP blocks framing, plugins, foreign form targets and any network call
+// except to this site and the TroSky API. Scripts are limited to this origin;
+// Next.js needs 'unsafe-inline' for its bootstrap script until a nonce-based
+// CSP is added with the proxy (see docs/security.md).
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  `connect-src 'self' ${apiOrigin}${isProd ? "" : " ws:"}`,
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
+].join("; ");
+
+const securityHeaders = [
+  { key: "Content-Security-Policy", value: csp },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
+  ...(isProd ? [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" }] : []),
+  ...(indexing ? [] : [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]),
+];
+
+const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  reactStrictMode: true,
+  // /partners became /fleet-owners (2026-12-13); old links and bookmarks still work.
+  async redirects() {
+    return [{ source: "/partners", destination: "/fleet-owners", permanent: true }];
+  },
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
+};
+
+export default nextConfig;

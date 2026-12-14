@@ -189,7 +189,7 @@ automatically (`autoDeployTrigger: commit` with a build filter).
 | `DATABASE_POOL_SIZE=3`, `DATABASE_MAX_OVERFLOW=2`, `SEED_DEMO_DATA=true` | `render.yaml` |
 | `PASSENGER_SIGNUP_COUNTRIES=GH` | `render.yaml`: passengers sign up only from Ghana. See "Passenger sign-up" |
 | `BOOKING_ACCEPTANCE_REQUIRED=false` | `render.yaml`: bookings skip the driver's acceptance on this test server. See "Booking acceptance" |
-| `CORS_ALLOWED_ORIGINS=http://localhost:3000` | `render.yaml`, the backend default for now. Add the admin dashboard's URL once it is deployed. See "The admin dashboard" |
+| `CORS_ALLOWED_ORIGINS` | `render.yaml`: `http://localhost:3000` and the admin dashboard on Vercel. Add the public website's address once it is created on Render. See "The admin dashboard" and `TroSky/website/README.md`, "Deploy (Render)" |
 | `DATABASE_URL_SYNC`, `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND`, `TRUSTED_HOSTS`, `MALLOC_ARENA_MAX` | Derived by `render-start.sh` |
 | `PORT`, `RENDER_EXTERNAL_HOSTNAME` | Set by Render |
 | `S3_*` | Not set: uploads don't work yet |
@@ -199,7 +199,7 @@ automatically (`autoDeployTrigger: commit` with a build filter).
 | Limit | What it means for TroSky |
 |---|---|
 | **The web service sleeps after 15 minutes** without inbound requests. | The first request waits for Render's wake-up plus TroSky's start (migration check, reference data, booting the API). Measured on Render: 88–90 s (26–27 Oct), and 106 s on 27 Oct with the demo seed in the start. Under a hard 0.1-CPU limit locally (`docker run --cpus=0.1`), `/health/live` answered after 153 s before 28 Oct 2026 and after 70 s since (one Python process instead of two, compiled modules, the demo seed after the API); see "Start time" below. The app waits up to 2 minutes and shows "Waking up the server…" meanwhile. While asleep **Celery doesn't run either**: seat holds aren't released, unanswered bookings aren't moved and trips don't change status until a request wakes it. |
-| 750 free instance hours per workspace per month | One service awake all month uses about 744. A second free service would run out. |
+| 750 free instance hours per workspace per month | One service awake all month uses about 744. A second free service would run out. The public website therefore has its own Blueprint (`TroSky/website/render.yaml`, its README, "Deploy (Render)"): put it in another workspace or on a paid plan. |
 | **The free Render database expires 30 days after it is created**, then has a 14-day grace period before Render deletes it. | That's why the data moved to Supabase. trosky-db is no longer used and expires on **10 Nov 2026**; then remove its block from `render.yaml`. Supabase's own limits are under "Database: Supabase". |
 | Free Key Value keeps nothing on restart. 25 MB. | A restart forgets rate-limit counters, live positions and queued tasks. Nothing permanent lives there. |
 | **SMTP is blocked** (ports 25, 465 and 587 on free web services). | Verification codes go to the console provider: read them in the logs (below). |

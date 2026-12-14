@@ -1,8 +1,9 @@
 # TroSky
 
 Ghanaian shared-transport app: a Flutter mobile app on a FastAPI backend, with a React admin
-dashboard and a fare engine and seat allocation service. See `TroSky/frontend/CLAUDE.md` and
-`TroSky/backend/README.md` for per-module instructions.
+dashboard, a Next.js public website (`TroSky/website`) and a fare engine and seat allocation
+service. See `TroSky/frontend/CLAUDE.md`, `TroSky/backend/README.md` and
+`TroSky/website/README.md` for per-module instructions.
 
 ## How to test
 

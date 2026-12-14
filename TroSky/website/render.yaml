@@ -1,0 +1,41 @@
+# Render Blueprint: the TroSky public website (Next.js), built against the
+# staging API (the repository's root render.yaml). README.md, "Deploy (Render)".
+# Not connected yet: nothing is deployed until someone creates it on Render,
+# and then the site's address goes into the API's CORS_ALLOWED_ORIGINS.
+# Its own Blueprint, not the API's: Render's 750 free instance hours a month
+# are shared by every free service in a workspace, and the API alone uses most
+# of them. Connect this file (Blueprint path TroSky/website/render.yaml) in
+# another workspace, or set `plan:` to a paid one, so the website can't use up
+# the API's hours. Field reference: https://render.com/docs/blueprint-spec
+
+services:
+  - type: web
+    name: trosky-web
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    rootDir: TroSky/website
+    buildCommand: npm ci --no-audit --no-fund && npm run build
+    # `next start` listens on Render's PORT.
+    startCommand: npm run start
+    healthCheckPath: /
+    autoDeployTrigger: commit
+    # Paths are relative to the repository root (this file is inside).
+    buildFilter:
+      paths:
+        - TroSky/website/**
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Read at build time (also in the Content-Security-Policy): change it
+      # and redeploy.
+      - key: NEXT_PUBLIC_API_URL
+        value: https://trosky-api.onrender.com
+      # The site's own address, for canonical links and structured data.
+      # https://trosky.africa once the domain points here.
+      - key: NEXT_PUBLIC_SITE_URL
+        value: https://trosky-web.onrender.com
+      # Not "on" before the public launch: every page says noindex.
+      - key: SITE_INDEXING
+        value: "off"

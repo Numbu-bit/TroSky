@@ -1,0 +1,77 @@
+name: Website
+
+# The public website in TroSky/website (its README, "Quality checks"). Lives at
+# the repository root because GitHub only runs workflows from
+# <repo>/.github/workflows. No backend runs here: the network pages show their
+# empty states, and the form tests stub the API, so nothing is written anywhere.
+
+on:
+  push:
+    paths:
+      - "TroSky/website/**"
+      - ".github/workflows/website.yml"
+  pull_request:
+    paths:
+      - "TroSky/website/**"
+      - ".github/workflows/website.yml"
+
+concurrency:
+  group: website-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "22"
+  # Nothing listens here: the build and the pages fall back to empty states.
+  NEXT_PUBLIC_API_URL: http://localhost:8000
+  NEXT_PUBLIC_SITE_URL: http://localhost:3100
+
+defaults:
+  run:
+    working-directory: TroSky/website
+
+jobs:
+  checks:
+    name: Lint, format, typecheck, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: TroSky/website/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run format:check
+      # The build writes the route types `tsc` checks, so it goes first.
+      # `postbuild` runs the copy check (scripts/copy-rules.json).
+      - run: npm run build
+      - run: npm run typecheck
+
+  e2e:
+    name: End-to-end (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: TroSky/website/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      # playwright.config.ts uses the runner's Google Chrome (channel "chrome")
+      # and starts `next start` on port 3100 itself.
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: website-playwright
+          path: TroSky/website/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
