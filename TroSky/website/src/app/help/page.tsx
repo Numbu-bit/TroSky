@@ -9,6 +9,7 @@ import { JsonLd } from "@/components/page/JsonLd";
 import { PageHero } from "@/components/page/PageHero";
 import { Button } from "@/components/ui/Button";
 import { allFaqs, faqGroups, faqs, type FaqEntry } from "@/content/faqs";
+import { pageMeta } from "@/lib/meta";
 import { faqPageLd } from "@/lib/structuredData";
 
 type Props = { searchParams: Promise<{ q?: string | string[] }> };
@@ -21,10 +22,12 @@ function readQuery(raw: string | string[] | undefined): string {
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const q = readQuery((await searchParams).q);
   return {
-    title: "Help centre",
-    description:
-      "Answers to common questions from TroSky passengers, drivers and vehicle owners, and where to raise a complaint.",
-    alternates: { canonical: "/help" },
+    ...pageMeta({
+      title: "Help centre",
+      description:
+        "Answers to common questions from TroSky passengers, drivers and vehicle owners, and where to raise a complaint.",
+      path: "/help",
+    }),
     // Search results are not a page of their own.
     ...(q ? { robots: { index: false, follow: true } } : {}),
   };
@@ -94,7 +97,7 @@ export default async function HelpPage({ searchParams }: Props) {
               defaultValue={q}
               maxLength={100}
               placeholder="Search, e.g. cancel"
-              className="h-12 w-full rounded-full border border-(--border) bg-(--surface-raised) pl-12 pr-4 text-[16px] text-(--heading) outline-none transition-colors duration-150 placeholder:text-(--muted) focus:border-emerald"
+              className="h-12 w-full rounded-full border border-(--border) bg-(--surface-raised) pl-12 pr-4 text-[16px] text-(--heading) transition-colors duration-150 placeholder:text-(--muted) focus:border-emerald"
             />
           </div>
           <Button type="submit" size="lg">

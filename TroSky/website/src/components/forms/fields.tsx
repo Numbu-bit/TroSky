@@ -2,14 +2,17 @@
 
 import { CheckCircle2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/Button";
 import { ApiError, api, type EnquiryCreate } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { facts } from "@/lib/facts";
 
 export type Errors = Record<string, string>;
 
+/* Inputs keep the site's focus ring (globals.css :focus-visible, 2 px brand
+   green, 2 px from the edge) and their border turns green as well. */
 const control =
-  "mt-1.5 w-full rounded-xl border bg-(--surface-raised) px-4 text-[16px] text-(--heading) outline-none transition-colors duration-150 placeholder:text-(--muted) focus:border-emerald";
+  "mt-1.5 w-full rounded-xl border bg-(--surface-raised) px-4 text-[16px] text-(--heading) transition-colors duration-150 placeholder:text-(--muted) focus:border-emerald";
 
 /** A labelled input with its error message wired up for screen readers. */
 export function Field({
@@ -123,9 +126,14 @@ export function VehicleTypes({ legend, error, className }: { legend: string; err
         {facts.vehicleTypes.map((v) => (
           <label
             key={v.id}
-            className="flex h-12 cursor-pointer items-center gap-2 rounded-full border border-(--border) px-4 text-[15px] text-(--heading) has-checked:border-route has-checked:bg-emerald/12 has-focus-visible:outline-2 has-focus-visible:outline-emerald"
+            className="flex h-12 cursor-pointer items-center gap-2 rounded-full border border-(--border) px-4 text-[15px] text-(--heading) has-checked:border-route has-checked:bg-emerald/12 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-emerald"
           >
-            <input type="checkbox" name="vehicle_types" value={v.id} className="size-4 accent-route" />
+            <input
+              type="checkbox"
+              name="vehicle_types"
+              value={v.id}
+              className="size-4 shrink-0 accent-route focus-visible:outline-none"
+            />
             {v.label}
           </label>
         ))}
@@ -151,6 +159,11 @@ export function Honeypot() {
 
 export const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
+/** After this long, the form says it is still sending. */
+const SLOW_AFTER_MS = 6_000;
+/** A sleeping API takes about a minute to wake; after this long the form gives up. */
+const GIVE_UP_AFTER_MS = 75_000;
+
 /**
  * Sends an enquiry and tracks the outcome. `validate` mirrors the server's
  * rules for instant feedback; the API checks everything again.
@@ -158,16 +171,23 @@ export const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 export function useEnquiry() {
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
+  const [slow, setSlow] = useState(false);
   const [reference, setReference] = useState<string | null>(null);
 
   async function send(found: Errors, body: EnquiryCreate | null) {
     setErrors(found);
     if (Object.keys(found).length || !body) return;
     setBusy(true);
+    const stop = new AbortController();
+    const slowTimer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
+    const giveUpTimer = setTimeout(() => stop.abort(), GIVE_UP_AFTER_MS);
     try {
-      setReference((await api.submitEnquiry(body)).reference);
+      setReference((await api.submitEnquiry(body, stop.signal)).reference);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 429) {
+      if (stop.signal.aborted) {
+        // The send may still have arrived, so this does not say it was lost.
+        setErrors({ form: "TroSky did not answer in time. Please try again in a minute." });
+      } else if (err instanceof ApiError && err.status === 429) {
         setErrors({ form: "Too many messages from this connection. Please try again in an hour." });
       } else if (err instanceof ApiError && err.status === 422) {
         const problems = (err.details?.errors as { loc: string[] }[] | undefined) ?? [];
@@ -180,11 +200,36 @@ export function useEnquiry() {
         setErrors({ form: "Your details could not be sent. Check your connection and try again." });
       }
     } finally {
+      clearTimeout(slowTimer);
+      clearTimeout(giveUpTimer);
       setBusy(false);
+      setSlow(false);
     }
   }
 
-  return { errors, busy, reference, send };
+  return { errors, busy, slow, reference, send };
+}
+
+/**
+ * The end of every form: what went wrong, the send button, and a note while
+ * a send is slow (the API may be waking up). The note's live region is
+ * always in the page, so screen readers announce it when it appears.
+ */
+export function FormFooter({ error, busy, slow }: { error?: string; busy: boolean; slow: boolean }) {
+  return (
+    <>
+      <div className="mt-6 grid gap-4">
+        <FormError message={error} />
+        {/* Full colour while sending: the faded disabled look would put "Sending…" under 4.5:1. */}
+        <Button type="submit" size="lg" disabled={busy} className="w-full disabled:opacity-100 sm:w-auto">
+          {busy ? "Sending…" : "Send"}
+        </Button>
+      </div>
+      <p role="status" className="text-[15px] leading-6 text-(--text) not-empty:mt-4">
+        {slow ? "Still sending. This can take up to a minute; please keep this page open." : null}
+      </p>
+    </>
+  );
 }
 
 export function FormError({ message }: { message?: string }) {

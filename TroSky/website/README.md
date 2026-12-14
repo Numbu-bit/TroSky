@@ -73,6 +73,23 @@ If the build crashes with `SIGBUS`, delete `node_modules` and `.next` and run
 | `/faq`, `/help`, `/contact` | All FAQs; searchable help centre; general enquiry form                                                                                  |
 | `sitemap.xml`, `robots.txt` | Static pages plus published cities and routes                                                                                           |
 
+**Link previews.** Every page's metadata comes from `pageMeta()` in
+`src/lib/meta.ts`: its title, description and canonical URL, and the same title
+and description for WhatsApp, Facebook, LinkedIn and X, with one 1200 x 630
+preview image, `public/brand/link-preview.png`. `npm run og:image` draws that
+image from `scripts/opengraph-image/template.html` (the app's fonts, logo and
+route line); apps keep a copy of a preview image for a long time, so give a
+changed image a new file name.
+
+**When the API is slow or down.** Pages wait 10 seconds for the API, then give
+up (`READ_TIMEOUT_MS` in `src/lib/api/client.ts`). The cities list says it could
+not be loaded; while the site runs, Next.js keeps serving the last good copy of
+a city, route or "Where we run" page instead, and a page with no good copy yet
+shows the error page (`src/app/error.tsx`) with "Try again". No page shows an
+error code or other technical details. A form that takes over 6 seconds says it
+is still sending (a sleeping API takes about a minute to wake) and gives up
+after 75 seconds with a message to try again.
+
 Forms post to `/api/v1/enquiries` (`general`, `partner`, `city_request`,
 `driver`) with a honeypot and a consent box; they need JavaScript and say so
 when it is off. They land in the admin dashboard's Enquiries inbox; nobody is
@@ -106,6 +123,9 @@ off on touch screens.
 - **Sticky nav** shrinks 80 to 64 px after 24 px of scroll and turns to frosted
   glass (blur 14 px, saturate 180%), with a solid fallback.
 - **Hover feedback** on every interactive element, with matching focus rings.
+  The ring is one style everywhere (`:focus-visible` in `globals.css`: 2 px
+  brand green, 2 px out), form fields included; radio cards and vehicle-type
+  pills show it on the whole card.
 - **Menu** (`Navbar.tsx`, no menu library): one "Menu" button opens the site
   map. On desktop it is a panel with a tab per audience (Passengers, Drivers,
   Owners, Help); arrow keys move between tabs, and Escape, a click outside or
@@ -136,10 +156,14 @@ suite crawls every page from the home page and checks: every link returns 200
 and no link is "#"; every anchor exists; one h1, a unique title, description
 and canonical URL per page; Organization data everywhere, BreadcrumbList on
 deep pages, FAQPage data identical to the visible answers; the sitemap matches
-the crawl; no banned claim; every figure matches `facts.ts`; axe WCAG 2.2 AA in
-light and dark, including the open menus; no overflow at 360 px; readable with
-JavaScript off; nothing covers a link or button; the menus' keyboard and
-dismissal behaviour; the four forms (API stubbed, so no rows are written); and
+the crawl; every page's link preview (title, description, the 1200 x 630
+image); no banned claim; every figure matches `facts.ts`; axe WCAG 2.2 AA in
+light and dark, including the open menus; at 320, 360, 375 and 768 px no
+sideways scrolling, button text that fits on one line, and one left edge for
+the logo, breadcrumbs and heading; a focus ring on every link, button and form
+control reached with Tab; readable with JavaScript off; nothing covers a link
+or button; the menus' keyboard and dismissal behaviour; the error page; the
+four forms (API stubbed, so no rows are written), including a slow send; and
 that `/partners` redirects to `/fleet-owners`. CI runs all of it on every pull
 request that touches the site (`.github/workflows/website.yml`), with no
 backend: the network pages then show their empty states.
@@ -178,9 +202,10 @@ Its environment:
 - `NEXT_PUBLIC_API_URL`: the staging API, `https://trosky-api.onrender.com`.
   Read at build time (it is also in the Content-Security-Policy), so change it
   and redeploy.
-- `NEXT_PUBLIC_SITE_URL`: the site's own address, for canonical links and
-  structured data. `https://trosky-web.onrender.com` until `trosky.africa`
-  points here.
+- `NEXT_PUBLIC_SITE_URL`: the site's own address, for canonical links, link
+  previews, structured data and the sitemap. `https://trosky-web.onrender.com`
+  until `trosky.africa` points here. Read at build time: a production build
+  stops with an error if it is missing.
 - `SITE_INDEXING`: off, so search engines are asked not to index the
   pre-launch site (`X-Robots-Tag: noindex`). Set `on` at the public launch.
 
@@ -188,8 +213,9 @@ Not deployed yet. When the service is created, add its address to the API's
 `CORS_ALLOWED_ORIGINS` (the root `render.yaml`) in the same change, or the
 forms fail in the browser; it isn't there before, so the API never trusts an
 address TroSky doesn't hold. If Render gives the service another address than
-`trosky-web.onrender.com` (the name was taken), use that one in both places. A free service sleeps after about 15 idle minutes; the next
-visit then waits about a minute. Upgrade before the public launch.
+`trosky-web.onrender.com` (the name was taken), use that one in both places.
+A free service sleeps after about 15 idle minutes; the next visit then waits
+about a minute. Upgrade before the public launch.
 
 ## Security
 

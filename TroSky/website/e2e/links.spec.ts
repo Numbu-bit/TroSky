@@ -39,6 +39,43 @@ test.describe("site crawl", () => {
     expect(problems).toEqual([]);
   });
 
+  test("every page has a link preview: its own title and description, and the 1200 x 630 image", async ({
+    request,
+  }) => {
+    const pages = readCrawl().filter((p) => p.status === 200);
+    const images = new Set<string>();
+    const problems = pages.flatMap((p) => {
+      const s = p.social;
+      const want: [string, string | undefined, string | null | undefined][] = [
+        ["og:title", s["og:title"], p.title],
+        ["og:description", s["og:description"], p.description],
+        ["twitter:title", s["twitter:title"], p.title],
+        ["twitter:description", s["twitter:description"], p.description],
+        ["og:image:width", s["og:image:width"], "1200"],
+        ["og:image:height", s["og:image:height"], "630"],
+        ["twitter:card", s["twitter:card"], "summary_large_image"],
+        ...(p.canonical ? [["og:url", s["og:url"], p.canonical] as [string, string, string]] : []),
+      ];
+      if (s["og:image"]) images.add(s["og:image"]);
+      return [
+        ...want
+          .filter(([, got, expected]) => got !== expected)
+          .map(([k, got, e]) => `${p.url}: ${k} is "${got}", not "${e}"`),
+        ...(s["og:image"] && /^https?:\/\//.test(s["og:image"]) ? [] : [`${p.url}: no absolute og:image`]),
+        ...(s["og:image:alt"] ? [] : [`${p.url}: no og:image:alt`]),
+        ...(s["twitter:image"] === s["og:image"] ? [] : [`${p.url}: twitter:image differs from og:image`]),
+      ];
+    });
+    expect(problems).toEqual([]);
+    for (const src of images) {
+      const res = await request.get(new URL(src).pathname);
+      expect(res.status(), src).toBe(200);
+      expect(res.headers()["content-type"]).toBe("image/png");
+      const png = await res.body();
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)], src).toEqual([1200, 630]);
+    }
+  });
+
   test("titles, descriptions and canonical URLs are unique per indexable page", () => {
     const pages = canonicalPages(readCrawl()).filter((p) => !p.noindex);
     const dupes = (key: "title" | "description" | "canonical") => {

@@ -103,7 +103,7 @@ before those forms go live (Ghana's Data Protection Act, 2012, Act 843).
 | Hero photo: home and How it works      | replace `<SeatMapArt>` (`data-placeholder="hero-image"`)  | Seat-map illustration on the route line |
 | Hero photo: Drive with TroSky          | `<HeroArt motif="dashboard">` in `src/app/drive/page.tsx` | Route-line illustration                 |
 | Hero photo: Safety and Help centre     | `<HeroArt motif="support">`                               | Route-line illustration                 |
-| Social sharing image (Open Graph)      | `src/app/opengraph-image.*`                               | None                                    |
+| Social sharing image (Open Graph)      | `public/brand/link-preview.png` (`npm run og:image`)      | Brand image: logo, tagline and route line, no photo |
 
 Since 2026-12-09 the site uses the app's brand (TroSky's decision): the app's
 colours (`trosky_ui` `TroskyColors`), Plus Jakarta Sans for headings and Inter

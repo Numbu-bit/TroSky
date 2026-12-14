@@ -5,24 +5,26 @@ import { CityRequestForm } from "@/components/forms/CityRequestForm";
 import { Breadcrumbs } from "@/components/page/Breadcrumbs";
 import { FaqSection } from "@/components/page/FaqSection";
 import { HeroArt } from "@/components/page/HeroArt";
+import { LoadProblem } from "@/components/page/LoadProblem";
 import { PageHero } from "@/components/page/PageHero";
 import { GetTheApp } from "@/components/sections/GetTheApp";
 import { whereWeRun } from "@/content/copy";
 import { faqs } from "@/content/faqs";
-import { api, safe } from "@/lib/api/client";
+import { api, needed } from "@/lib/api/client";
+import { pageMeta } from "@/lib/meta";
 
 /** Cities come from the published network; fetched again at most every five minutes. */
 export const revalidate = 300;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Where TroSky runs",
   description: `${whereWeRun.note} See the cities TroSky runs in, or tell us where you want it next.`,
-  alternates: { canonical: "/where-we-run" },
-};
+  path: "/where-we-run",
+});
 
 export default async function WhereWeRunPage() {
-  // Only published cities. If the API cannot be reached, show none rather than guess.
-  const cities = (await safe(api.cities())) ?? [];
+  // Only published cities: null when the API could not be reached (see `needed`).
+  const cities = await needed(api.cities());
 
   return (
     <>
@@ -33,7 +35,18 @@ export default async function WhereWeRunPage() {
         art={<HeroArt motif="network" />}
       />
 
-      {cities.length > 0 && (
+      {cities === null && (
+        <section aria-labelledby="cities-title" className="mx-auto max-w-300 px-5 pb-20 sm:px-8">
+          <h2 id="cities-title" className="type-h2 text-(--heading)">
+            Cities
+          </h2>
+          <LoadProblem className="mt-8 max-w-190" title="The list of cities could not be loaded">
+            The problem is on our side. Please try again in a few minutes.
+          </LoadProblem>
+        </section>
+      )}
+
+      {cities && cities.length > 0 && (
         <section aria-labelledby="cities-title" className="mx-auto max-w-300 px-5 pb-20 sm:px-8">
           <h2 id="cities-title" className="type-h2 text-(--heading)">
             Cities

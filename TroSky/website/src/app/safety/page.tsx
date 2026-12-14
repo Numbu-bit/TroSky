@@ -8,13 +8,14 @@ import { PageHero } from "@/components/page/PageHero";
 import { GetTheApp } from "@/components/sections/GetTheApp";
 import { safety } from "@/content/copy";
 import { faqs } from "@/content/faqs";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Safety",
   description:
     "The TroSky team checks every driver and vehicle before they carry passengers. Track your trip, share it with family, and press SOS to alert the TroSky safety team.",
-  alternates: { canonical: "/safety" },
-};
+  path: "/safety",
+});
 
 const otherIcons = [Bookmark, Route, History, Bell, LifeBuoy];
 

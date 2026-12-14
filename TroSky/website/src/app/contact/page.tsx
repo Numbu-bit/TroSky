@@ -4,12 +4,13 @@ import { ContactForm } from "@/components/forms/ContactForm";
 import { Breadcrumbs } from "@/components/page/Breadcrumbs";
 import { faqs } from "@/content/faqs";
 import { site } from "@/lib/site";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = {
-  title: "Contact TroSky",
+export const metadata: Metadata = pageMeta({
+  title: "Contact us",
   description: "Send the TroSky team a general question. For help with a trip, open Help in the TroSky app.",
-  alternates: { canonical: "/contact" },
-};
+  path: "/contact",
+});
 
 const inApp = faqs("contact")[0];
 

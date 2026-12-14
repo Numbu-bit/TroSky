@@ -10,12 +10,13 @@ import { SectionHeading } from "@/components/sections/SectionHeading";
 import { fares } from "@/content/copy";
 import { faqs } from "@/content/faqs";
 import { fig } from "@/lib/facts";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Fares, payments, cancellations and refunds",
   description: `You pay for the distance you ride, and the fare drops as seats fill. Pay with MTN Mobile Money or your TroSky Wallet; TroSky adds ${fig.bookingFee} per seat.`,
-  alternates: { canonical: "/fares" },
-};
+  path: "/fares",
+});
 
 const fareIcons = [Route, Users, CircleCheck, Lock, Receipt];
 

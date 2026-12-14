@@ -24,10 +24,17 @@ import {
 } from "lucide-react";
 import { facts } from "./facts";
 
+const tagline = "Book a seat, not a whole car.";
+
 export const site = {
   name: "TroSky",
-  tagline: "Book a seat, not a whole car.",
+  tagline,
+  /** The home page's title, and the title of pages that set none. */
+  defaultTitle: `TroSky: ${tagline}`,
   description: `TroSky is ${facts.country}’s shared transport app. Find a trotro, minibus or bus going your way, book one seat, and pay only for the distance you ride.`,
+  /** The public address, for canonical links, link previews and the sitemap.
+      A production build stops if NEXT_PUBLIC_SITE_URL is not set (see
+      next.config.ts), so the fallback only ever applies to `next dev`. */
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   appStoreUrl: null as string | null,
   playStoreUrl: null as string | null,

@@ -41,6 +41,23 @@ export class ApiError extends Error {
 
 type Query = Record<string, string | number | boolean | undefined | null>;
 
+/**
+ * How long a page waits for the API before it gives up and shows a clear
+ * message instead of loading for ever. A sleeping free Render service takes
+ * about a minute to wake, so this is not the time to wake it: the page says
+ * the information could not be loaded, and the next visit finds it awake.
+ */
+export const READ_TIMEOUT_MS = 10_000;
+
+/** Fails with a `timeout` ApiError if `p` has not settled within `ms`. */
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new ApiError(0, "timeout", `No answer from the API within ${ms} ms`)), ms);
+  });
+  return Promise.race([p, late]).finally(() => clearTimeout(timer));
+}
+
 function url(path: string, query?: Query): string {
   const u = new URL(`${API_URL}/api/v1${path}`);
   for (const [k, v] of Object.entries(query ?? {})) {
@@ -50,6 +67,12 @@ function url(path: string, query?: Query): string {
 }
 
 async function request<T>(path: string, init: RequestInit & { query?: Query; revalidate?: number } = {}): Promise<T> {
+  // Reads race a timer rather than pass an abort signal: a signal would stop
+  // Next.js sharing one fetch between generateMetadata and the page.
+  return init.signal ? send<T>(path, init) : withTimeout(send<T>(path, init), READ_TIMEOUT_MS);
+}
+
+async function send<T>(path: string, init: RequestInit & { query?: Query; revalidate?: number }): Promise<T> {
   const { query, revalidate, ...rest } = init;
   const res = await fetch(url(path, query), {
     ...rest,
@@ -83,8 +106,9 @@ export const NETWORK_REVALIDATE = 300;
 const seg = (s: string) => encodeURIComponent(s);
 
 export const api = {
-  submitEnquiry: (body: EnquiryCreate) =>
-    request<EnquiryReceipt>("/enquiries", { method: "POST", body: JSON.stringify(body) }),
+  /** `signal` lets the form give up on a send that takes too long. */
+  submitEnquiry: (body: EnquiryCreate, signal: AbortSignal) =>
+    request<EnquiryReceipt>("/enquiries", { method: "POST", body: JSON.stringify(body), signal }),
 
   /** The published network: only what TroSky has published, and no fare figures. */
   cities: () => request<CityListItem[]>("/network/cities", { revalidate: NETWORK_REVALIDATE }),
@@ -104,11 +128,31 @@ export async function orNotFound<T>(p: Promise<T>): Promise<T | null> {
   }
 }
 
-/** Run a server-side fetch; return null instead of failing the page when the API is down. */
+/**
+ * For extras a page can do without: null instead of failing the page when
+ * the API is down or slow, so the page leaves them out or says so.
+ */
 export async function safe<T>(p: Promise<T>): Promise<T | null> {
   try {
     return await p;
   } catch {
     return null;
+  }
+}
+
+/**
+ * For the data a page is about (the list of cities). While `next build` runs
+ * (in CI there is no API) a failure gives null, and the page is built with
+ * its "could not be loaded" message. When the site is running, a failure is
+ * thrown instead: Next.js then keeps serving the last good copy of the page
+ * rather than replacing it with the message, and if there is none yet the
+ * error page offers "Try again".
+ */
+export async function needed<T>(p: Promise<T>): Promise<T | null> {
+  try {
+    return await p;
+  } catch (err) {
+    if (process.env.NEXT_PHASE === "phase-production-build") return null;
+    throw err;
   }
 }
