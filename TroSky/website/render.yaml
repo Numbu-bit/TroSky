@@ -1,5 +1,7 @@
 # Render Blueprint: the TroSky public website (Next.js), built against the
 # staging API (the repository's root render.yaml). README.md, "Deploy (Render)".
+# Not connected yet: nothing is deployed until someone creates it on Render,
+# and then the site's address goes into the API's CORS_ALLOWED_ORIGINS.
 # Its own Blueprint, not the API's: Render's 750 free instance hours a month
 # are shared by every free service in a workspace, and the API alone uses most
 # of them. Connect this file (Blueprint path TroSky/website/render.yaml) in

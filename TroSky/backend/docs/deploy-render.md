@@ -189,7 +189,7 @@ automatically (`autoDeployTrigger: commit` with a build filter).
 | `DATABASE_POOL_SIZE=3`, `DATABASE_MAX_OVERFLOW=2`, `SEED_DEMO_DATA=true` | `render.yaml` |
 | `PASSENGER_SIGNUP_COUNTRIES=GH` | `render.yaml`: passengers sign up only from Ghana. See "Passenger sign-up" |
 | `BOOKING_ACCEPTANCE_REQUIRED=false` | `render.yaml`: bookings skip the driver's acceptance on this test server. See "Booking acceptance" |
-| `CORS_ALLOWED_ORIGINS` | `render.yaml`: `http://localhost:3000`, the admin dashboard on Vercel and the public website (`https://trosky-web.onrender.com`). See "The admin dashboard" and `TroSky/website/README.md`, "Deploy (Render)" |
+| `CORS_ALLOWED_ORIGINS` | `render.yaml`: `http://localhost:3000` and the admin dashboard on Vercel. Add the public website's address once it is created on Render. See "The admin dashboard" and `TroSky/website/README.md`, "Deploy (Render)" |
 | `DATABASE_URL_SYNC`, `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND`, `TRUSTED_HOSTS`, `MALLOC_ARENA_MAX` | Derived by `render-start.sh` |
 | `PORT`, `RENDER_EXTERNAL_HOSTNAME` | Set by Render |
 | `S3_*` | Not set: uploads don't work yet |

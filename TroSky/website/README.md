@@ -184,10 +184,11 @@ Its environment:
 - `SITE_INDEXING`: off, so search engines are asked not to index the
   pre-launch site (`X-Robots-Tag: noindex`). Set `on` at the public launch.
 
-The site's address must be in the API's `CORS_ALLOWED_ORIGINS` (the root
-`render.yaml`), or the forms fail in the browser. If Render gives the service
-another address than `trosky-web.onrender.com` (the name was taken), change
-both values. A free service sleeps after about 15 idle minutes; the next
+Not deployed yet. When the service is created, add its address to the API's
+`CORS_ALLOWED_ORIGINS` (the root `render.yaml`) in the same change, or the
+forms fail in the browser; it isn't there before, so the API never trusts an
+address TroSky doesn't hold. If Render gives the service another address than
+`trosky-web.onrender.com` (the name was taken), use that one in both places. A free service sleeps after about 15 idle minutes; the next
 visit then waits about a minute. Upgrade before the public launch.
 
 ## Security

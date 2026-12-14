@@ -11,11 +11,11 @@ the copy check, the Playwright suite) is described in the README.
 - **Continuous integration:** `.github/workflows/website.yml` runs lint, the format check, the
   build (with the copy check), typecheck and the Playwright suite on every pull request that
   touches the site.
-- **Render:** the website's own Blueprint, `TroSky/website/render.yaml` (one `trosky-web` service,
-  free plan, built against the staging API), kept apart from the API's so it can go in another
-  workspace or on a paid plan without eating the API's free hours. The API's
-  `CORS_ALLOWED_ORIGINS` (root `render.yaml`) adds `https://trosky-web.onrender.com`. README,
-  "Deploy (Render)".
+- **Render, ready but not deployed:** the website's own Blueprint, `TroSky/website/render.yaml`
+  (one `trosky-web` service, free plan, built against the staging API), kept apart from the API's
+  so it can go in another workspace or on a paid plan without eating the API's free hours. Nothing
+  is created until someone connects it on Render; then its address goes into the API's
+  `CORS_ALLOWED_ORIGINS` (root `render.yaml`). README, "Deploy (Render)".
 - **Kept out of search results before launch:** unless `SITE_INDEXING=on`, every response carries
   `X-Robots-Tag: noindex, nofollow`.
 - **README** describes running against the real backend (or staging), the four forms, the driver
