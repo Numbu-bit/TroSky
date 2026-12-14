@@ -8,13 +8,14 @@ import { PageHero } from "@/components/page/PageHero";
 import { SectionHeading } from "@/components/sections/SectionHeading";
 import { partners } from "@/content/copy";
 import { faqs } from "@/content/faqs";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Sign up as a fleet owner",
   description:
     "Own one vehicle or a fleet? Put your vehicles on TroSky. Tell us about your vehicles and the TroSky team will contact you to set them up.",
-  alternates: { canonical: "/fleet-owners" },
-};
+  path: "/fleet-owners",
+});
 
 export default function FleetOwnersPage() {
   return (

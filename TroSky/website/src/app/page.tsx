@@ -13,8 +13,10 @@ import { GetTheApp } from "@/components/sections/GetTheApp";
 import { SectionHeading } from "@/components/sections/SectionHeading";
 import { drive, home, partners, passengerSteps, safety } from "@/content/copy";
 import { faqs } from "@/content/faqs";
+import { pageMeta } from "@/lib/meta";
+import { site } from "@/lib/site";
 
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export const metadata: Metadata = pageMeta({ description: site.description, path: "/" });
 
 const audiences = [
   {

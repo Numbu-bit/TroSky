@@ -16,6 +16,8 @@ export type CrawledPage = {
   title: string;
   description: string | null;
   canonical: string | null;
+  /** Link-preview tags: og:* and twitter:* names, each with its first value. */
+  social: Record<string, string>;
   noindex: boolean;
   h1Count: number;
   /** Parsed JSON-LD blocks; null for a block that is not valid JSON. */
@@ -142,6 +144,12 @@ export function parsePage(url: string, status: number, html: string, origin: str
     title: decode(head.match(/<title>([\s\S]*?)<\/title>/)?.[1] ?? ""),
     description: description ? attr(description, "content") : null,
     canonical: canonical ? attr(canonical, "href") : null,
+    social: Object.fromEntries(
+      metaTags
+        .map((t) => [attr(t, "property") ?? attr(t, "name") ?? "", attr(t, "content") ?? ""] as const)
+        .filter(([k]) => /^(og|twitter):/.test(k))
+        .reverse(),
+    ),
     noindex: Boolean(robots && /noindex/.test(attr(robots, "content") ?? "")),
     h1Count: [...html.matchAll(/<h1[\s>]/g)].length,
     jsonLd,

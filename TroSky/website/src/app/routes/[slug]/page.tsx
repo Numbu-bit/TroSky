@@ -2,12 +2,14 @@ import { Info } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/page/Breadcrumbs";
+import { LoadProblem } from "@/components/page/LoadProblem";
 import { PageHero } from "@/components/page/PageHero";
 import { RouteGrid } from "@/components/routes/RouteCard";
 import { RouteLine } from "@/components/routes/RouteLine";
 import { GetTheApp } from "@/components/sections/GetTheApp";
 import { whereWeRun } from "@/content/copy";
 import { api, orNotFound, safe, type NetworkRoute } from "@/lib/api/client";
+import { pageMeta } from "@/lib/meta";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -24,11 +26,11 @@ export async function generateStaticParams(): Promise<{ slug: string }[]> {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const route = await orNotFound(api.route((await params).slug));
   if (!route) return { title: "Route not found", robots: { index: false } };
-  return {
-    title: `${route.name}: TroSky route in ${route.city.name}`,
+  return pageMeta({
+    title: `${route.name}: route in ${route.city.name}`,
     description: `Book one seat on the TroSky route from ${route.origin.name} to ${route.destination.name}, ${route.city.name}. See every stop on the route.`,
-    alternates: { canonical: `/routes/${route.slug}` },
-  };
+    path: `/routes/${route.slug}`,
+  });
 }
 
 const others = (routes: NetworkRoute[] | undefined, slug: string) => (routes ?? []).filter((r) => r.slug !== slug);
@@ -91,6 +93,11 @@ export default async function RoutePage({ params }: Props) {
       </div>
 
       <div className="mx-auto grid max-w-300 gap-16 px-5 pb-20 sm:px-8">
+        {(!atOrigin || !atDestination) && (
+          <LoadProblem className="max-w-190" title="Connecting routes could not be loaded">
+            The problem is on our side. Please try again in a few minutes.
+          </LoadProblem>
+        )}
         <RouteGrid
           id="onward"
           title={`Onward from ${destination.name}`}

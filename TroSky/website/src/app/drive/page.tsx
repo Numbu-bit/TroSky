@@ -14,12 +14,13 @@ import { drive } from "@/content/copy";
 import { faqs } from "@/content/faqs";
 import { fig } from "@/lib/facts";
 import { appIsLive } from "@/lib/site";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Drive with TroSky",
   description: `Drive with TroSky and fill more seats on every trip. Passengers book ahead and pay in the app, and you earn ${fig.driverShare} of the fare for each seat.`,
-  alternates: { canonical: "/drive" },
-};
+  path: "/drive",
+});
 
 const whyIcons = [Users, Smartphone, Banknote, BarChart3, Wallet];
 

@@ -8,14 +8,15 @@ import { RouteSteps } from "@/components/page/RouteSteps";
 import { GetTheApp } from "@/components/sections/GetTheApp";
 import { drive } from "@/content/copy";
 import { appIsLive } from "@/lib/site";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Sign up to drive",
   description: appIsLive
     ? "Sign up to drive with TroSky: download the app, create a work account and upload your documents."
     : "Want to drive with TroSky? Leave your details and the TroSky team will call you when you can sign up.",
-  alternates: { canonical: "/drive/sign-up" },
-};
+  path: "/drive/sign-up",
+});
 
 /**
  * Driver sign-up. Until the app is in the stores, the form collects people

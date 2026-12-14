@@ -1,4 +1,28 @@
 import type { NextConfig } from "next";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
+
+/**
+ * NEXT_PUBLIC_SITE_URL is the public address in canonical links, link
+ * previews, structured data and the sitemap. It is fixed into the build, so a
+ * production build without it would point all of those at localhost: stop the
+ * build instead.
+ */
+function requireSiteUrl() {
+  const value = process.env.NEXT_PUBLIC_SITE_URL;
+  let url: URL | null = null;
+  try {
+    url = value ? new URL(value) : null;
+  } catch {
+    /* reported below */
+  }
+  if (!url || !/^https?:$/.test(url.protocol)) {
+    throw new Error(
+      `NEXT_PUBLIC_SITE_URL must be the site's public address, e.g. https://trosky-web.onrender.com (got ${
+        value ? JSON.stringify(value) : "nothing"
+      }). Set it in .env.local or the host's environment before building.`,
+    );
+  }
+}
 
 const apiOrigin = (() => {
   try {
@@ -55,4 +79,7 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default function config(phase: string): NextConfig {
+  if (phase === PHASE_PRODUCTION_BUILD) requireSiteUrl();
+  return nextConfig;
+}

@@ -5,16 +5,17 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Providers } from "@/components/providers";
 import { cn } from "@/lib/cn";
 import { jsonLd } from "@/lib/jsonLd";
+import { siteMeta } from "@/lib/meta";
 import { site } from "@/lib/site";
 import { inter, interLatinExt, jakarta, jakartaLatinExt } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
-  title: { default: `TroSky: ${site.tagline}`, template: "%s | TroSky" },
+  title: { default: site.defaultTitle, template: "%s | TroSky" },
   description: site.description,
   applicationName: "TroSky",
-  openGraph: { type: "website", siteName: "TroSky", locale: "en_GH" },
+  ...siteMeta,
   icons: { icon: "/brand/icon.png", apple: "/brand/apple-icon.png" },
 };
 

@@ -1,0 +1,110 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: jakarta;
+        src: url(../../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2)
+          format("woff2");
+        font-weight: 200 800;
+      }
+      @font-face {
+        font-family: inter;
+        src: url(../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2) format("woff2");
+        font-weight: 100 900;
+      }
+      html,
+      body {
+        margin: 0;
+      }
+      body {
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+      }
+      .card {
+        position: relative;
+        width: 1200px;
+        height: 630px;
+        box-sizing: border-box;
+        background: #0d1f35;
+        color: #fff;
+        font-family: inter, sans-serif;
+        padding: 72px 80px;
+        overflow: hidden;
+      }
+      .art {
+        position: absolute;
+        inset: 0;
+      }
+      .logo {
+        height: 96px;
+        margin-left: -6px;
+        display: block;
+      }
+      h1 {
+        font-family: jakarta, sans-serif;
+        font-weight: 800;
+        font-size: 76px;
+        line-height: 1.04;
+        letter-spacing: -0.01em;
+        margin: 52px 0 0;
+        max-width: 640px;
+      }
+      p {
+        font-size: 28px;
+        line-height: 1.45;
+        color: #c9d6e2;
+        margin: 28px 0 0;
+        max-width: 600px;
+      }
+      .tag {
+        position: absolute;
+        left: 80px;
+        bottom: 64px;
+        display: flex;
+        gap: 12px;
+        font-size: 22px;
+        font-weight: 600;
+        color: #fff;
+      }
+      .tag span {
+        border: 2px solid rgb(255 255 255 / 0.18);
+        border-radius: 999px;
+        padding: 8px 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <svg class="art" viewBox="0 0 1200 630" aria-hidden="true">
+        <g stroke="rgb(255 255 255 / 0.06)" stroke-width="22" stroke-linecap="round" fill="none">
+          <path d="M700 150 L1220 110" />
+          <path d="M700 470 L1220 520" />
+          <path d="M840 -20 L800 650" />
+          <path d="M1070 -20 L1120 650" />
+        </g>
+        <path
+          d="M760 540 C 880 540, 860 330, 990 330 S 1080 140, 1150 120"
+          fill="none"
+          stroke="#0e9e6d"
+          stroke-width="18"
+          stroke-linecap="round"
+        />
+        <circle cx="760" cy="540" r="22" fill="#0e9e6d" stroke="#0e9e6d" stroke-width="10" />
+        <circle cx="905" cy="400" r="16" fill="#0d1f35" stroke="#0e9e6d" stroke-width="10" />
+        <circle cx="1070" cy="225" r="16" fill="#0d1f35" stroke="#0e9e6d" stroke-width="10" />
+        <circle cx="1150" cy="120" r="22" fill="#0e9e6d" stroke="#0e9e6d" stroke-width="10" />
+        <g transform="translate(990 330)">
+          <rect x="-46" y="-32" width="92" height="64" rx="20" fill="#f4b333" />
+          <rect x="-28" y="-18" width="56" height="22" rx="7" fill="#0d1f35" opacity="0.85" />
+        </g>
+      </svg>
+      <img class="logo" src="../../public/brand/trosky-logo-dark.webp" alt="" />
+      <h1>Book a seat, not a whole car.</h1>
+      <p>Find a trotro, minibus or bus going your way and pay only for the distance you ride.</p>
+      <div class="tag"><span>Shared transport</span><span>Ghana</span></div>
+    </div>
+  </body>
+</html>

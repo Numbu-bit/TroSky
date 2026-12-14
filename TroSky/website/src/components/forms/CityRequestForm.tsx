@@ -1,10 +1,9 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
 import {
   Consent,
   Field,
-  FormError,
+  FormFooter,
   formClass,
   Honeypot,
   isEmail,
@@ -16,7 +15,7 @@ import {
 
 /** "Coming to your city? Tell us": shows TroSky where people want it next. */
 export function CityRequestForm({ title }: { title: string }) {
-  const { errors, busy, reference, send } = useEnquiry();
+  const { errors, busy, slow, reference, send } = useEnquiry();
 
   if (reference) {
     return <Sent title="Thank you" body="The TroSky team has your request." reference={reference} />;
@@ -71,12 +70,7 @@ export function CityRequestForm({ title }: { title: string }) {
           </div>
           <Honeypot />
         </div>
-        <div className="mt-6 grid gap-4">
-          <FormError message={errors.form} />
-          <Button type="submit" size="lg" disabled={busy} className="w-full sm:w-auto">
-            {busy ? "Sending…" : "Send"}
-          </Button>
-        </div>
+        <FormFooter error={errors.form} busy={busy} slow={slow} />
       </form>
       <NoJsNote />
     </>

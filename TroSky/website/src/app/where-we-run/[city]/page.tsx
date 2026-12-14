@@ -7,6 +7,7 @@ import { PageHero } from "@/components/page/PageHero";
 import { GetTheApp } from "@/components/sections/GetTheApp";
 import { whereWeRun } from "@/content/copy";
 import { api, orNotFound, safe } from "@/lib/api/client";
+import { pageMeta } from "@/lib/meta";
 
 type Props = { params: Promise<{ city: string }> };
 
@@ -21,11 +22,11 @@ export async function generateStaticParams(): Promise<{ city: string }[]> {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const city = await orNotFound(api.city((await params).city));
   if (!city) return { title: "City not found", robots: { index: false } };
-  return {
-    title: `TroSky routes in ${city.name}`,
+  return pageMeta({
+    title: `Routes in ${city.name}`,
     description: `The TroSky routes running in ${city.name}, ${city.region}. Book one seat on a set route in the TroSky app.`,
-    alternates: { canonical: `/where-we-run/${city.slug}` },
-  };
+    path: `/where-we-run/${city.slug}`,
+  });
 }
 
 export default async function CityPage({ params }: Props) {

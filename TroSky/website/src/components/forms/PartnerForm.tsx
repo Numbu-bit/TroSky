@@ -1,11 +1,10 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
 import type { PartnerEnquiry } from "@/lib/api/client";
 import {
   Consent,
   Field,
-  FormError,
+  FormFooter,
   formClass,
   Honeypot,
   isEmail,
@@ -20,7 +19,7 @@ type VehicleId = PartnerEnquiry["vehicle_types"][number];
 
 /** Fleet owner sign-up (/fleet-owners): one vehicle or many. The TroSky team sets owners up directly. */
 export function PartnerForm() {
-  const { errors, busy, reference, send } = useEnquiry();
+  const { errors, busy, slow, reference, send } = useEnquiry();
 
   if (reference) {
     return (
@@ -101,12 +100,7 @@ export function PartnerForm() {
           </div>
           <Honeypot />
         </div>
-        <div className="mt-6 grid gap-4">
-          <FormError message={errors.form} />
-          <Button type="submit" size="lg" disabled={busy} className="w-full sm:w-auto">
-            {busy ? "Sending…" : "Send"}
-          </Button>
-        </div>
+        <FormFooter error={errors.form} busy={busy} slow={slow} />
       </form>
       <NoJsNote />
     </>

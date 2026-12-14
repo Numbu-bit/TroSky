@@ -6,13 +6,14 @@ import { PageHero } from "@/components/page/PageHero";
 import { GetTheApp } from "@/components/sections/GetTheApp";
 import { allFaqs, faqGroups } from "@/content/faqs";
 import { faqPageLd } from "@/lib/structuredData";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Frequently asked questions",
   description:
     "Answers for TroSky passengers, drivers and vehicle owners: what TroSky is, fares and payment, cancelling, safety, driving and partnering with TroSky.",
-  alternates: { canonical: "/faq" },
-};
+  path: "/faq",
+});
 
 export default function FaqPage() {
   return (

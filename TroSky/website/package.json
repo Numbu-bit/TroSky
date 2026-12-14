@@ -13,6 +13,7 @@
     "format": "prettier --write src e2e",
     "format:check": "prettier --check src e2e",
     "api:types": "node scripts/api-types.mjs",
+    "og:image": "node scripts/opengraph-image/render.mjs",
     "e2e": "playwright test",
     "check": "npm run typecheck && npm run lint && npm run build"
   },

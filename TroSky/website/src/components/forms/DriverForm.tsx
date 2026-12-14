@@ -1,11 +1,10 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
 import type { DriverEnquiry } from "@/lib/api/client";
 import {
   Consent,
   Field,
-  FormError,
+  FormFooter,
   formClass,
   Honeypot,
   isEmail,
@@ -36,7 +35,7 @@ const vehicleAccess: { id: VehicleAccess; label: string }[] = [
  * Drivers still sign up and are verified in the app.
  */
 export function DriverForm({ title, lead }: { title: string; lead?: string }) {
-  const { errors, busy, reference, send } = useEnquiry();
+  const { errors, busy, slow, reference, send } = useEnquiry();
 
   if (reference) {
     return (
@@ -128,9 +127,14 @@ export function DriverForm({ title, lead }: { title: string; lead?: string }) {
               {vehicleAccess.map((a) => (
                 <label
                   key={a.id}
-                  className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-(--border) px-4 py-2 text-[15px] text-(--heading) has-checked:border-route has-checked:bg-emerald/12 has-focus-visible:outline-2 has-focus-visible:outline-emerald"
+                  className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-(--border) px-4 py-2 text-[15px] text-(--heading) has-checked:border-route has-checked:bg-emerald/12 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-emerald"
                 >
-                  <input type="radio" name="vehicle_access" value={a.id} className="size-4 accent-route" />
+                  <input
+                    type="radio"
+                    name="vehicle_access"
+                    value={a.id}
+                    className="size-4 shrink-0 accent-route focus-visible:outline-none"
+                  />
                   {a.label}
                 </label>
               ))}
@@ -150,12 +154,7 @@ export function DriverForm({ title, lead }: { title: string; lead?: string }) {
           </div>
           <Honeypot />
         </div>
-        <div className="mt-6 grid gap-4">
-          <FormError message={errors.form} />
-          <Button type="submit" size="lg" disabled={busy} className="w-full sm:w-auto">
-            {busy ? "Sending…" : "Send"}
-          </Button>
-        </div>
+        <FormFooter error={errors.form} busy={busy} slow={slow} />
       </form>
       <NoJsNote />
     </>

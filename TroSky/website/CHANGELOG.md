@@ -25,3 +25,29 @@ Earlier work, before the site was in git (2026-12-07 to 2026-12-13): the real ba
 and enquiry API (backend PRs #134, #136, #138), the app's brand, the 112 emergency box on Safety,
 the driver sign-up page `/drive/sign-up` with the vehicle question, and `/partners` renamed to
 `/fleet-owners`.
+
+## 2026-12-14 - Launch polish
+
+- **Link previews:** every page, each city and route page included, has its own title and
+  description for WhatsApp, Facebook, LinkedIn and X, and one 1200 x 630 preview image in the
+  app's brand (`public/brand/link-preview.png`, drawn by `npm run og:image`). All page metadata
+  now comes from `pageMeta()` in `src/lib/meta.ts`. Titles that said TroSky twice lost one
+  ("Contact us | TroSky", "Routes in Accra | TroSky").
+- **The build needs the site's address:** `next build` stops with a clear message when
+  `NEXT_PUBLIC_SITE_URL` is missing or not a web address, instead of putting localhost in every
+  canonical link, preview and the sitemap.
+- **Focus ring on form fields:** text fields, the message box and the help search removed the
+  outline and only turned the border green. They now show the site's ring like every other
+  control. Radio cards and vehicle-type pills show one ring, 2 px out, on the whole card, and
+  their circles and boxes no longer shrink when a label wraps.
+- **Errors in plain words:** a new error page (`src/app/error.tsx`, and `global-error.tsx` for the
+  frame itself) with "Try again" and a link home; no error codes or details. Pages wait at most
+  10 seconds for the API. "Where we run" says when the list of cities could not be loaded rather
+  than showing nothing, and a route page says when its connecting routes could not be loaded.
+  While the site runs, a failed refresh keeps the last good copy of a page.
+- **Forms when the API is slow:** after 6 seconds a note says the form is still sending; after
+  75 seconds it stops and asks the visitor to try again. "Sending…" keeps its full colour, so
+  it stays above 4.5:1 (it was 2.8:1).
+- **Checked at 320, 360, 375 and 768 px**, light and dark, by keyboard only. New end-to-end tests
+  keep it that way: link previews on every page, the four widths, focus rings, the error page
+  and a slow send.

@@ -1,10 +1,9 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
 import {
   Consent,
   Field,
-  FormError,
+  FormFooter,
   formClass,
   Honeypot,
   isEmail,
@@ -17,7 +16,7 @@ import {
 
 /** A general question for the TroSky team. */
 export function ContactForm() {
-  const { errors, busy, reference, send } = useEnquiry();
+  const { errors, busy, slow, reference, send } = useEnquiry();
 
   if (reference) {
     return <Sent title="Message sent" body="The TroSky team will reply by phone or email." reference={reference} />;
@@ -78,12 +77,7 @@ export function ContactForm() {
           </div>
           <Honeypot />
         </div>
-        <div className="mt-6 grid gap-4">
-          <FormError message={errors.form} />
-          <Button type="submit" size="lg" disabled={busy} className="w-full sm:w-auto">
-            {busy ? "Sending…" : "Send"}
-          </Button>
-        </div>
+        <FormFooter error={errors.form} busy={busy} slow={slow} />
       </form>
       <NoJsNote />
     </>

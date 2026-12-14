@@ -7,13 +7,14 @@ import { RouteSteps } from "@/components/page/RouteSteps";
 import { GetTheApp } from "@/components/sections/GetTheApp";
 import { passengerSteps } from "@/content/copy";
 import { faqs } from "@/content/faqs";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "How it works for passengers",
   description:
     "From sign-up to a seat in eight steps: search, pick a trip, choose your seat, pay with MTN Mobile Money or your TroSky Wallet, and board with a QR ticket.",
-  alternates: { canonical: "/how-it-works" },
-};
+  path: "/how-it-works",
+});
 
 export default function HowItWorksPage() {
   return (

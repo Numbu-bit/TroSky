@@ -25,20 +25,88 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
-test("no horizontal overflow at 360 px", async ({ browser }) => {
-  test.setTimeout(60_000 + canonicalPages(readCrawl()).length * 4_000);
-  const ctx = await browser.newContext({ viewport: { width: 360, height: 780 } });
-  const page = await ctx.newPage();
-  const wide: string[] = [];
-  for (const p of canonicalPages(readCrawl())) {
-    await page.goto(p.url, { waitUntil: "networkidle" });
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    if (overflow > 0) wide.push(`${p.url}: ${overflow}px too wide`);
+for (const width of [320, 360, 375, 768]) {
+  test(`at ${width} px nothing scrolls sideways, buttons keep their text on one line, and pages share one left edge`, async ({
+    browser,
+  }) => {
+    test.setTimeout(60_000 + canonicalPages(readCrawl()).length * 4_000);
+    const ctx = await browser.newContext({ viewport: { width, height: 780 }, reducedMotion: "reduce" });
+    const page = await ctx.newPage();
+    const problems: string[] = [];
+    for (const p of canonicalPages(readCrawl())) {
+      await page.goto(p.url, { waitUntil: "networkidle" });
+      const found = await page.evaluate(() => {
+        const out: string[] = [];
+        const vw = document.documentElement.clientWidth;
+        const overflow = document.documentElement.scrollWidth - vw;
+        if (overflow > 0) out.push(`${overflow}px too wide`);
+        const shown = (el: Element) =>
+          el.getBoundingClientRect().width > 2 && getComputedStyle(el).visibility !== "hidden";
+        // Buttons (and button-styled links) never wrap; their text must fit inside them and on the screen.
+        for (const el of document.querySelectorAll<HTMLElement>("main a, main button, header a, header button")) {
+          if (!shown(el) || getComputedStyle(el).whiteSpace !== "nowrap") continue;
+          const r = el.getBoundingClientRect();
+          if (el.scrollWidth > el.clientWidth + 1 || r.right > vw + 0.5)
+            out.push(`"${el.innerText.trim()}" does not fit`);
+        }
+        // The header logo, breadcrumbs and page heading start on the same left edge.
+        const edges = [
+          document.querySelector("header a[href='/']"),
+          document.querySelector("main nav[aria-label=Breadcrumb]"),
+          document.querySelector("main h1"),
+        ]
+          .filter((el): el is Element => !!el && shown(el))
+          .map((el) => Math.round(el.getBoundingClientRect().left));
+        if (new Set(edges).size > 1) out.push(`left edges differ: ${edges.join(", ")}px`);
+        return out;
+      });
+      problems.push(...found.map((f) => `${p.url}: ${f}`));
+    }
+    await ctx.close();
+    expect(problems).toEqual([]);
+  });
+}
+
+test("every link, button and form control shows the focus ring when reached with Tab", async ({ page }) => {
+  const pages = ["/", "/drive/sign-up", "/fleet-owners", "/contact", "/help", "/where-we-run"];
+  test.setTimeout(60_000 + pages.length * 20_000);
+  const problems: string[] = [];
+  for (const url of pages) {
+    await page.goto(url, { waitUntil: "networkidle" });
+    for (let i = 0; i < 120; i++) {
+      await page.keyboard.press("Tab");
+      const f = await page.evaluate(() => {
+        const el = document.activeElement;
+        if (!el || el === document.body) return null;
+        // A radio card or vehicle-type pill shows the ring on its label.
+        const ringOn = (e: Element) => {
+          const cs = getComputedStyle(e);
+          return cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) >= 2;
+        };
+        const label = el.closest("label");
+        return {
+          name: `${el.tagName.toLowerCase()} ${el.getAttribute("name") ?? ""} "${(el.textContent ?? "").trim().slice(0, 30)}"`,
+          ring: ringOn(el) || (!!label && ringOn(label)),
+        };
+      });
+      if (!f) break;
+      if (!f.ring) problems.push(`${url}: ${f.name} has no focus ring`);
+    }
   }
-  await ctx.close();
-  expect(wide).toEqual([]);
+  expect([...new Set(problems)]).toEqual([]);
+});
+
+test("a page the API cannot serve shows the error page: plain words and Try again", async ({ page, request }) => {
+  // With the API running, an unknown route is a plain 404; this checks the case with no API (as in CI).
+  const res = await request.get("/routes/e2e-error-check", { failOnStatusCode: false });
+  test.skip(res.status() === 404, "the API is running, so the page is a 404 rather than an error");
+  await page.goto("/routes/e2e-error-check");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page did not load");
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Try again" })).toBeFocused();
+  await expect(page.getByRole("link", { name: "Go to the home page" })).toBeVisible();
+  await expect(page.locator("main")).not.toContainText(/error|digest|fetch|ECONNREFUSED|\b5\d\d\b/i);
 });
 
 test("every page is readable without JavaScript", async ({ browser }) => {
@@ -360,6 +428,28 @@ test.describe("forms", () => {
         phone_number: null,
       }),
     ]);
+  });
+
+  test("a slow send says it is still sending, then shows the reference", async ({ page }) => {
+    await page.route("**/v1/enquiries", async (route) => {
+      await new Promise((r) => setTimeout(r, 7_500));
+      await route.fulfill({
+        status: 202,
+        contentType: "application/json",
+        headers: { "access-control-allow-origin": "*" },
+        body: JSON.stringify({ received: true, reference: "ENQ-SLOW01" }),
+      });
+    });
+    await page.goto("/contact");
+    const form = page.getByRole("form", { name: "Send the TroSky team a question" });
+    await form.getByLabel("Full name").fill("Kofi Boateng");
+    await form.getByLabel("Email").fill("kofi@example.com");
+    await form.getByLabel("Your question").fill("Does TroSky run on Sundays?");
+    await form.getByRole("checkbox").check();
+    await form.getByRole("button", { name: "Send" }).click();
+    await expect(form.getByRole("button", { name: "Sending…" })).toBeDisabled();
+    await expect(form.getByRole("status")).toHaveText(/Still sending/, { timeout: 10_000 });
+    await expect(page.getByRole("status")).toContainText("ENQ-SLOW01", { timeout: 10_000 });
   });
 
   test("contact form sends a general question", async ({ page }) => {
