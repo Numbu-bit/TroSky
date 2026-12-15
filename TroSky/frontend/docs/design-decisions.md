@@ -590,4 +590,13 @@ the table on the F-04 overview).
 8. **Analytics.** Events and keys are in `apps/fleet_web/lib/app/telemetry.dart`; keys matching
    `token|phone|email|lat|lng|coord|address|password|otp|secret|name|file` are dropped before
    emit, and no event carries a registration number, a name or a phone number.
+9. **Lost answers.** The fleet routes take no `Idempotency-Key` (gap G37). When the answer to
+   New fleet is lost (offline or timed out), the app lists the fleets again and opens the new one
+   if it was made, instead of asking the owner to press again. A document upload can still be
+   sent twice; the admin sees both and rejects one.
+10. **Offline.** The web app keeps no cache, so offline is the page's error card ("Can't reach
+    TroSky…", Try again) rather than decision 9's banner over old data. Each card fails on its
+    own: a vehicle page whose documents fail still shows its details and seats.
+11. **Document links.** Opened in a new tab only if `https`, or `http` outside production (local
+    MinIO), and only with a host.
 
