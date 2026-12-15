@@ -2024,6 +2024,804 @@ as String?,
 
 
 /// @nodoc
+mixin _$DriverAvailabilityRequest {
+
+ bool get online;
+/// Create a copy of DriverAvailabilityRequest
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$DriverAvailabilityRequestCopyWith<DriverAvailabilityRequest> get copyWith => _$DriverAvailabilityRequestCopyWithImpl<DriverAvailabilityRequest>(this as DriverAvailabilityRequest, _$identity);
+
+  /// Serializes this DriverAvailabilityRequest to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DriverAvailabilityRequest&&(identical(other.online, online) || other.online == online));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,online);
+
+@override
+String toString() {
+  return 'DriverAvailabilityRequest(online: $online)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $DriverAvailabilityRequestCopyWith<$Res>  {
+  factory $DriverAvailabilityRequestCopyWith(DriverAvailabilityRequest value, $Res Function(DriverAvailabilityRequest) _then) = _$DriverAvailabilityRequestCopyWithImpl;
+@useResult
+$Res call({
+ bool online
+});
+
+
+
+
+}
+/// @nodoc
+class _$DriverAvailabilityRequestCopyWithImpl<$Res>
+    implements $DriverAvailabilityRequestCopyWith<$Res> {
+  _$DriverAvailabilityRequestCopyWithImpl(this._self, this._then);
+
+  final DriverAvailabilityRequest _self;
+  final $Res Function(DriverAvailabilityRequest) _then;
+
+/// Create a copy of DriverAvailabilityRequest
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? online = null,}) {
+  return _then(DriverAvailabilityRequest(
+online: null == online ? _self.online : online // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [DriverAvailabilityRequest].
+extension DriverAvailabilityRequestPatterns on DriverAvailabilityRequest {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _DriverAvailabilityRequest value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _DriverAvailabilityRequest() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _DriverAvailabilityRequest value)  $default,){
+final _that = this;
+switch (_that) {
+case _DriverAvailabilityRequest():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _DriverAvailabilityRequest value)?  $default,){
+final _that = this;
+switch (_that) {
+case _DriverAvailabilityRequest() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool online)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _DriverAvailabilityRequest() when $default != null:
+return $default(_that.online);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool online)  $default,) {final _that = this;
+switch (_that) {
+case _DriverAvailabilityRequest():
+return $default(_that.online);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool online)?  $default,) {final _that = this;
+switch (_that) {
+case _DriverAvailabilityRequest() when $default != null:
+return $default(_that.online);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _DriverAvailabilityRequest implements DriverAvailabilityRequest {
+  const _DriverAvailabilityRequest({required this.online});
+  factory _DriverAvailabilityRequest.fromJson(Map<String, dynamic> json) => _$DriverAvailabilityRequestFromJson(json);
+
+@override final  bool online;
+
+/// Create a copy of DriverAvailabilityRequest
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$DriverAvailabilityRequestCopyWith<_DriverAvailabilityRequest> get copyWith => __$DriverAvailabilityRequestCopyWithImpl<_DriverAvailabilityRequest>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$DriverAvailabilityRequestToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DriverAvailabilityRequest&&(identical(other.online, online) || other.online == online));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,online);
+
+@override
+String toString() {
+  return 'DriverAvailabilityRequest(online: $online)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$DriverAvailabilityRequestCopyWith<$Res> implements $DriverAvailabilityRequestCopyWith<$Res> {
+  factory _$DriverAvailabilityRequestCopyWith(_DriverAvailabilityRequest value, $Res Function(_DriverAvailabilityRequest) _then) = __$DriverAvailabilityRequestCopyWithImpl;
+@override @useResult
+$Res call({
+ bool online
+});
+
+
+
+
+}
+/// @nodoc
+class __$DriverAvailabilityRequestCopyWithImpl<$Res>
+    implements _$DriverAvailabilityRequestCopyWith<$Res> {
+  __$DriverAvailabilityRequestCopyWithImpl(this._self, this._then);
+
+  final _DriverAvailabilityRequest _self;
+  final $Res Function(_DriverAvailabilityRequest) _then;
+
+/// Create a copy of DriverAvailabilityRequest
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? online = null,}) {
+  return _then(_DriverAvailabilityRequest(
+online: null == online ? _self.online : online // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$DriverAvailabilityResponse {
+
+ bool get online; DateTime? get changedAt;
+/// Create a copy of DriverAvailabilityResponse
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$DriverAvailabilityResponseCopyWith<DriverAvailabilityResponse> get copyWith => _$DriverAvailabilityResponseCopyWithImpl<DriverAvailabilityResponse>(this as DriverAvailabilityResponse, _$identity);
+
+  /// Serializes this DriverAvailabilityResponse to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DriverAvailabilityResponse&&(identical(other.online, online) || other.online == online)&&(identical(other.changedAt, changedAt) || other.changedAt == changedAt));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,online,changedAt);
+
+@override
+String toString() {
+  return 'DriverAvailabilityResponse(online: $online, changedAt: $changedAt)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $DriverAvailabilityResponseCopyWith<$Res>  {
+  factory $DriverAvailabilityResponseCopyWith(DriverAvailabilityResponse value, $Res Function(DriverAvailabilityResponse) _then) = _$DriverAvailabilityResponseCopyWithImpl;
+@useResult
+$Res call({
+ bool online, DateTime? changedAt
+});
+
+
+
+
+}
+/// @nodoc
+class _$DriverAvailabilityResponseCopyWithImpl<$Res>
+    implements $DriverAvailabilityResponseCopyWith<$Res> {
+  _$DriverAvailabilityResponseCopyWithImpl(this._self, this._then);
+
+  final DriverAvailabilityResponse _self;
+  final $Res Function(DriverAvailabilityResponse) _then;
+
+/// Create a copy of DriverAvailabilityResponse
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? online = null,Object? changedAt = freezed,}) {
+  return _then(DriverAvailabilityResponse(
+online: null == online ? _self.online : online // ignore: cast_nullable_to_non_nullable
+as bool,changedAt: freezed == changedAt ? _self.changedAt : changedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [DriverAvailabilityResponse].
+extension DriverAvailabilityResponsePatterns on DriverAvailabilityResponse {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _DriverAvailabilityResponse value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _DriverAvailabilityResponse() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _DriverAvailabilityResponse value)  $default,){
+final _that = this;
+switch (_that) {
+case _DriverAvailabilityResponse():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _DriverAvailabilityResponse value)?  $default,){
+final _that = this;
+switch (_that) {
+case _DriverAvailabilityResponse() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool online,  DateTime? changedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _DriverAvailabilityResponse() when $default != null:
+return $default(_that.online,_that.changedAt);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool online,  DateTime? changedAt)  $default,) {final _that = this;
+switch (_that) {
+case _DriverAvailabilityResponse():
+return $default(_that.online,_that.changedAt);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool online,  DateTime? changedAt)?  $default,) {final _that = this;
+switch (_that) {
+case _DriverAvailabilityResponse() when $default != null:
+return $default(_that.online,_that.changedAt);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _DriverAvailabilityResponse implements DriverAvailabilityResponse {
+  const _DriverAvailabilityResponse({required this.online, this.changedAt});
+  factory _DriverAvailabilityResponse.fromJson(Map<String, dynamic> json) => _$DriverAvailabilityResponseFromJson(json);
+
+@override final  bool online;
+@override final  DateTime? changedAt;
+
+/// Create a copy of DriverAvailabilityResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$DriverAvailabilityResponseCopyWith<_DriverAvailabilityResponse> get copyWith => __$DriverAvailabilityResponseCopyWithImpl<_DriverAvailabilityResponse>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$DriverAvailabilityResponseToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DriverAvailabilityResponse&&(identical(other.online, online) || other.online == online)&&(identical(other.changedAt, changedAt) || other.changedAt == changedAt));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,online,changedAt);
+
+@override
+String toString() {
+  return 'DriverAvailabilityResponse(online: $online, changedAt: $changedAt)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$DriverAvailabilityResponseCopyWith<$Res> implements $DriverAvailabilityResponseCopyWith<$Res> {
+  factory _$DriverAvailabilityResponseCopyWith(_DriverAvailabilityResponse value, $Res Function(_DriverAvailabilityResponse) _then) = __$DriverAvailabilityResponseCopyWithImpl;
+@override @useResult
+$Res call({
+ bool online, DateTime? changedAt
+});
+
+
+
+
+}
+/// @nodoc
+class __$DriverAvailabilityResponseCopyWithImpl<$Res>
+    implements _$DriverAvailabilityResponseCopyWith<$Res> {
+  __$DriverAvailabilityResponseCopyWithImpl(this._self, this._then);
+
+  final _DriverAvailabilityResponse _self;
+  final $Res Function(_DriverAvailabilityResponse) _then;
+
+/// Create a copy of DriverAvailabilityResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? online = null,Object? changedAt = freezed,}) {
+  return _then(_DriverAvailabilityResponse(
+online: null == online ? _self.online : online // ignore: cast_nullable_to_non_nullable
+as bool,changedAt: freezed == changedAt ? _self.changedAt : changedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$BoardingCodeResponse {
+
+ String get code; DateTime get expiresAt; int get refreshAfterSeconds;
+/// Create a copy of BoardingCodeResponse
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$BoardingCodeResponseCopyWith<BoardingCodeResponse> get copyWith => _$BoardingCodeResponseCopyWithImpl<BoardingCodeResponse>(this as BoardingCodeResponse, _$identity);
+
+  /// Serializes this BoardingCodeResponse to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is BoardingCodeResponse&&(identical(other.code, code) || other.code == code)&&(identical(other.expiresAt, expiresAt) || other.expiresAt == expiresAt)&&(identical(other.refreshAfterSeconds, refreshAfterSeconds) || other.refreshAfterSeconds == refreshAfterSeconds));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,code,expiresAt,refreshAfterSeconds);
+
+@override
+String toString() {
+  return 'BoardingCodeResponse(code: $code, expiresAt: $expiresAt, refreshAfterSeconds: $refreshAfterSeconds)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $BoardingCodeResponseCopyWith<$Res>  {
+  factory $BoardingCodeResponseCopyWith(BoardingCodeResponse value, $Res Function(BoardingCodeResponse) _then) = _$BoardingCodeResponseCopyWithImpl;
+@useResult
+$Res call({
+ String code, DateTime expiresAt, int refreshAfterSeconds
+});
+
+
+
+
+}
+/// @nodoc
+class _$BoardingCodeResponseCopyWithImpl<$Res>
+    implements $BoardingCodeResponseCopyWith<$Res> {
+  _$BoardingCodeResponseCopyWithImpl(this._self, this._then);
+
+  final BoardingCodeResponse _self;
+  final $Res Function(BoardingCodeResponse) _then;
+
+/// Create a copy of BoardingCodeResponse
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? code = null,Object? expiresAt = null,Object? refreshAfterSeconds = null,}) {
+  return _then(BoardingCodeResponse(
+code: null == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
+as String,expiresAt: null == expiresAt ? _self.expiresAt : expiresAt // ignore: cast_nullable_to_non_nullable
+as DateTime,refreshAfterSeconds: null == refreshAfterSeconds ? _self.refreshAfterSeconds : refreshAfterSeconds // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [BoardingCodeResponse].
+extension BoardingCodeResponsePatterns on BoardingCodeResponse {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _BoardingCodeResponse value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _BoardingCodeResponse() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _BoardingCodeResponse value)  $default,){
+final _that = this;
+switch (_that) {
+case _BoardingCodeResponse():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _BoardingCodeResponse value)?  $default,){
+final _that = this;
+switch (_that) {
+case _BoardingCodeResponse() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String code,  DateTime expiresAt,  int refreshAfterSeconds)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _BoardingCodeResponse() when $default != null:
+return $default(_that.code,_that.expiresAt,_that.refreshAfterSeconds);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String code,  DateTime expiresAt,  int refreshAfterSeconds)  $default,) {final _that = this;
+switch (_that) {
+case _BoardingCodeResponse():
+return $default(_that.code,_that.expiresAt,_that.refreshAfterSeconds);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String code,  DateTime expiresAt,  int refreshAfterSeconds)?  $default,) {final _that = this;
+switch (_that) {
+case _BoardingCodeResponse() when $default != null:
+return $default(_that.code,_that.expiresAt,_that.refreshAfterSeconds);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _BoardingCodeResponse implements BoardingCodeResponse {
+  const _BoardingCodeResponse({required this.code, required this.expiresAt, required this.refreshAfterSeconds});
+  factory _BoardingCodeResponse.fromJson(Map<String, dynamic> json) => _$BoardingCodeResponseFromJson(json);
+
+@override final  String code;
+@override final  DateTime expiresAt;
+@override final  int refreshAfterSeconds;
+
+/// Create a copy of BoardingCodeResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$BoardingCodeResponseCopyWith<_BoardingCodeResponse> get copyWith => __$BoardingCodeResponseCopyWithImpl<_BoardingCodeResponse>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$BoardingCodeResponseToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _BoardingCodeResponse&&(identical(other.code, code) || other.code == code)&&(identical(other.expiresAt, expiresAt) || other.expiresAt == expiresAt)&&(identical(other.refreshAfterSeconds, refreshAfterSeconds) || other.refreshAfterSeconds == refreshAfterSeconds));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,code,expiresAt,refreshAfterSeconds);
+
+@override
+String toString() {
+  return 'BoardingCodeResponse(code: $code, expiresAt: $expiresAt, refreshAfterSeconds: $refreshAfterSeconds)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$BoardingCodeResponseCopyWith<$Res> implements $BoardingCodeResponseCopyWith<$Res> {
+  factory _$BoardingCodeResponseCopyWith(_BoardingCodeResponse value, $Res Function(_BoardingCodeResponse) _then) = __$BoardingCodeResponseCopyWithImpl;
+@override @useResult
+$Res call({
+ String code, DateTime expiresAt, int refreshAfterSeconds
+});
+
+
+
+
+}
+/// @nodoc
+class __$BoardingCodeResponseCopyWithImpl<$Res>
+    implements _$BoardingCodeResponseCopyWith<$Res> {
+  __$BoardingCodeResponseCopyWithImpl(this._self, this._then);
+
+  final _BoardingCodeResponse _self;
+  final $Res Function(_BoardingCodeResponse) _then;
+
+/// Create a copy of BoardingCodeResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? code = null,Object? expiresAt = null,Object? refreshAfterSeconds = null,}) {
+  return _then(_BoardingCodeResponse(
+code: null == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
+as String,expiresAt: null == expiresAt ? _self.expiresAt : expiresAt // ignore: cast_nullable_to_non_nullable
+as DateTime,refreshAfterSeconds: null == refreshAfterSeconds ? _self.refreshAfterSeconds : refreshAfterSeconds // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
 mixin _$EndTripRequest {
 
 @JsonKey(toJson: _coordinate) double? get latitude;@JsonKey(toJson: _coordinate) double? get longitude;

@@ -14,6 +14,7 @@ import '../dto/tracking_dto.dart';
 import '../dto/user_dto.dart';
 import '../repositories/booking_repository.dart';
 import '../repositories/route_repository.dart';
+import 'mock_boarding_code.dart';
 import 'mock_driver_world.dart';
 import 'mock_regions.dart';
 
@@ -570,7 +571,71 @@ class MockBackend {
         'No driver profile exists for this account.',
       );
     }
-    return Ok(profile);
+    return Ok(profile.copyWith(isOnline: _worldFor(profile.id).online));
+  }
+
+  /// `PUT /drivers/me/availability`.
+  Result<DriverAvailabilityResponse> setDriverAvailability(
+    String? accessToken, {
+    required bool online,
+  }) {
+    final profile = getDriverMe(accessToken);
+    if (profile case Err(:final failure)) return Err(failure);
+    final me = profile.valueOrNull!;
+    return _worldFor(me.id).setOnline(online, me.status);
+  }
+
+  /// `POST /bookings/{id}/board`: the passenger scanned the driver's code.
+  /// Every ticket on their paid booking is used at once.
+  Result<List<TicketResponse>> boardWithCode(
+    String? accessToken,
+    String bookingId,
+    BoardWithCodeRequest request,
+  ) {
+    final auth = _authenticate(accessToken);
+    if (auth case Err(:final failure)) return Err(failure);
+    final booking = _bookings[bookingId];
+    if (booking == null || booking.userId != auth.valueOrNull!.userId) {
+      return _error(404, 'NOT_FOUND', 'Booking not found.');
+    }
+    if (booking.status != BookingStatus.confirmed) {
+      return _error(
+        409,
+        'INVALID_STATE_TRANSITION',
+        'Only a paid booking can board.',
+      );
+    }
+    if (booking.boardedAt != null) {
+      return _error(
+        409,
+        'INVALID_STATE_TRANSITION',
+        "This booking's tickets have already been used.",
+      );
+    }
+    final read = readMockBoardingCode(request.boardingCode, _now());
+    if (read.tripId == null) {
+      return _error(
+        400,
+        'BOARDING_CODE_INVALID',
+        "That isn't a valid boarding code. Scan the code on the driver's phone.",
+      );
+    }
+    if (!read.current) {
+      return _error(
+        400,
+        'BOARDING_CODE_INVALID',
+        'This boarding code has expired. Scan it again.',
+      );
+    }
+    if (read.tripId != booking.trip.result.tripId) {
+      return _error(
+        400,
+        'WRONG_VEHICLE',
+        "This code is for another vehicle. Check you're boarding your own trip.",
+      );
+    }
+    booking.boardedAt = _now().toUtc();
+    return listTicketsForBooking(accessToken, bookingId);
   }
 
   /// `POST /drivers/me`: any signed-in account; adds the driver role and a
@@ -639,11 +704,11 @@ class MockBackend {
     final profile = getDriverMe(accessToken);
     if (profile case Err(:final failure)) return Err(failure);
     final driverId = profile.valueOrNull!.id;
-    return call(
-      driverId == _seedDriverId ? _driverWorld : _emptyDriverWorld,
-      driverId,
-    );
+    return call(_worldFor(driverId), driverId);
   }
+
+  MockDriverWorld _worldFor(String driverId) =>
+      driverId == _seedDriverId ? _driverWorld : _emptyDriverWorld;
 
   /// `GET /stops/nearby` (public): stops within [radiusM], nearest first.
   Result<List<NearbyStopResponse>> nearbyStops({
@@ -2665,14 +2730,16 @@ class MockBackend {
           bookingId: booking.id,
           bookingPassengerId: passenger.id,
           tripId: booking.trip.result.tripId,
-          status: booking.status == BookingStatus.completed
+          status:
+              booking.status == BookingStatus.completed ||
+                  booking.boardedAt != null
               ? TicketStatus.validated
               : TicketStatus.issued,
           issuedAt: issuedAt,
           expiresAt: expiresAt,
           validatedAt: booking.status == BookingStatus.completed
               ? booking.trip.result.scheduledDepartureAt.toUtc()
-              : null,
+              : booking.boardedAt,
           qrToken: qrToken,
         ),
       );
@@ -2892,6 +2959,9 @@ class _MockBooking {
   /// Part of the passenger's history ([MockBackend.bookingHistory]): the
   /// drivers' script leaves it alone.
   final bool seeded;
+
+  /// When the passenger boarded with the driver's code.
+  DateTime? boardedAt;
 
   /// For a seeded booking still waiting or pending: it never lapses, and
   /// its deadline starts again every [rolling], so the demo always has one.

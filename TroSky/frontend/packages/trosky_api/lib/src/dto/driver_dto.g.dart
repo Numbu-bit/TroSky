@@ -17,6 +17,7 @@ _DriverResponse _$DriverResponseFromJson(Map<String, dynamic> json) =>
       licenseClass: json['license_class'] as String?,
       yearsOfExperience: (json['years_of_experience'] as num?)?.toInt(),
       status: $enumDecode(_$ApprovalStatusEnumMap, json['status']),
+      isOnline: json['is_online'] as bool? ?? false,
       createdAt: DateTime.parse(json['created_at'] as String),
     );
 
@@ -31,6 +32,7 @@ Map<String, dynamic> _$DriverResponseToJson(_DriverResponse instance) =>
       'license_class': ?instance.licenseClass,
       'years_of_experience': ?instance.yearsOfExperience,
       'status': _$ApprovalStatusEnumMap[instance.status]!,
+      'is_online': instance.isOnline,
       'created_at': instance.createdAt.toIso8601String(),
     };
 

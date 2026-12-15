@@ -217,6 +217,46 @@ _PauseTripRequest _$PauseTripRequestFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$PauseTripRequestToJson(_PauseTripRequest instance) =>
     <String, dynamic>{'reason': ?instance.reason};
 
+_DriverAvailabilityRequest _$DriverAvailabilityRequestFromJson(
+  Map<String, dynamic> json,
+) => _DriverAvailabilityRequest(online: json['online'] as bool);
+
+Map<String, dynamic> _$DriverAvailabilityRequestToJson(
+  _DriverAvailabilityRequest instance,
+) => <String, dynamic>{'online': instance.online};
+
+_DriverAvailabilityResponse _$DriverAvailabilityResponseFromJson(
+  Map<String, dynamic> json,
+) => _DriverAvailabilityResponse(
+  online: json['online'] as bool,
+  changedAt: json['changed_at'] == null
+      ? null
+      : DateTime.parse(json['changed_at'] as String),
+);
+
+Map<String, dynamic> _$DriverAvailabilityResponseToJson(
+  _DriverAvailabilityResponse instance,
+) => <String, dynamic>{
+  'online': instance.online,
+  'changed_at': ?instance.changedAt?.toIso8601String(),
+};
+
+_BoardingCodeResponse _$BoardingCodeResponseFromJson(
+  Map<String, dynamic> json,
+) => _BoardingCodeResponse(
+  code: json['code'] as String,
+  expiresAt: DateTime.parse(json['expires_at'] as String),
+  refreshAfterSeconds: (json['refresh_after_seconds'] as num).toInt(),
+);
+
+Map<String, dynamic> _$BoardingCodeResponseToJson(
+  _BoardingCodeResponse instance,
+) => <String, dynamic>{
+  'code': instance.code,
+  'expires_at': instance.expiresAt.toIso8601String(),
+  'refresh_after_seconds': instance.refreshAfterSeconds,
+};
+
 _EndTripRequest _$EndTripRequestFromJson(Map<String, dynamic> json) =>
     _EndTripRequest(
       latitude: (json['latitude'] as num?)?.toDouble(),

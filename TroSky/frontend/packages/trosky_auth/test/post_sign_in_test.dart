@@ -17,6 +17,11 @@ class _FailingDrivers implements DriverRepository {
   @override
   Future<Result<DriverRatingSummaryResponse>> ratingSummary() async =>
       const Err(NetworkFailure());
+
+  @override
+  Future<Result<DriverAvailabilityResponse>> setAvailability({
+    required bool online,
+  }) async => const Err(NetworkFailure());
 }
 
 void main() {

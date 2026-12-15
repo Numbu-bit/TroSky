@@ -6,11 +6,13 @@
 import 'package:trosky_core/trosky_core.dart';
 
 import '../dto/booking_dto.dart' show BookingStatus;
+import '../dto/driver_dto.dart' show ApprovalStatus;
 import '../dto/driver_trip_dto.dart';
 import '../dto/paginated.dart';
 import '../dto/route_dto.dart' show TripStatus;
 import '../dto/ticket_dto.dart';
 import '../dto/tracking_dto.dart';
+import 'mock_boarding_code.dart';
 
 /// The trip-status moves the backend allows (`_ALLOWED_TRANSITIONS`).
 const Map<TripStatus, Set<TripStatus>> _allowed = {
@@ -51,6 +53,10 @@ class MockDriverWorld {
   final List<_Request> _requests = [];
   final List<EarningsTripResponse> _earned = [];
   int _counter = 0;
+
+  /// The Online/Offline switch. Starts off, as a new day would.
+  bool online = false;
+  DateTime? onlineChangedAt;
 
   // ---- reads ----------------------------------------------------------
 
@@ -160,6 +166,97 @@ class MockDriverWorld {
           if (p.boardedAt == null) p.ticketReference,
   ];
 
+  // ---- online, offline and the boarding code --------------------------
+
+  /// `PUT /drivers/me/availability` (driver_availability_service.py).
+  Result<DriverAvailabilityResponse> setOnline(
+    bool value,
+    ApprovalStatus status,
+  ) {
+    if (value && status == ApprovalStatus.suspended) {
+      return _fail(403, 'DRIVER_BLOCKED', 'Your driver account is blocked.');
+    }
+    if (value && status != ApprovalStatus.approved) {
+      return _fail(
+        403,
+        'DRIVER_NOT_APPROVED',
+        'You can go online once your account is approved.',
+      );
+    }
+    if (!value && _workInHand()) {
+      return _fail(
+        409,
+        'PASSENGERS_ON_BOARD',
+        "You can't go offline during a trip or with passengers on board.",
+      );
+    }
+    if (online != value) {
+      online = value;
+      onlineChangedAt = _now().toUtc();
+    }
+    return Ok(
+      DriverAvailabilityResponse(online: online, changedAt: onlineChangedAt),
+    );
+  }
+
+  bool _workInHand() => _trips.any(
+    (t) =>
+        const {
+          TripStatus.boarding,
+          TripStatus.inProgress,
+          TripStatus.paused,
+        }.contains(t.status) ||
+        (!const {
+              TripStatus.completed,
+              TripStatus.cancelled,
+            }.contains(t.status) &&
+            t.passengers.any(
+              (p) => p.boardedAt != null && p.alightedAt == null,
+            )),
+  );
+
+  /// `GET /driver-trips/{id}/boarding-code` (boarding_service.py).
+  Result<BoardingCodeResponse> boardingCode(String tripId) {
+    final found = _assigned(tripId);
+    if (found case Err(:final failure)) return Err(failure);
+    final trip = found.valueOrNull!;
+    if (!online) {
+      return _fail(
+        409,
+        'DRIVER_OFFLINE',
+        'Go online to show your boarding code.',
+      );
+    }
+    final now = _now().toUtc();
+    final open =
+        const {
+          TripStatus.boarding,
+          TripStatus.inProgress,
+          TripStatus.paused,
+        }.contains(trip.status) ||
+        (trip.status == TripStatus.scheduled &&
+            !now.isBefore(trip.departure.subtract(const Duration(hours: 1))));
+    if (!open) {
+      return _fail(
+        409,
+        'INVALID_STATE_TRANSITION',
+        "Boarding isn't open for this trip.",
+      );
+    }
+    final window = mockBoardingWindow(now);
+    final ends = DateTime.fromMillisecondsSinceEpoch(
+      (window + 1) * mockBoardingRotateSeconds * 1000,
+      isUtc: true,
+    );
+    return Ok(
+      BoardingCodeResponse(
+        code: mockBoardingCode(trip.id, now),
+        expiresAt: ends.add(const Duration(seconds: mockBoardingRotateSeconds)),
+        refreshAfterSeconds: ends.difference(now).inSeconds.clamp(1, 1 << 30),
+      ),
+    );
+  }
+
   // ---- answers --------------------------------------------------------
 
   Result<TripAnswerResponse> answerTrip(
@@ -253,6 +350,11 @@ class MockDriverWorld {
       trip
         ..answer = TripAnswer.accepted
         ..actualDeparture ??= now;
+      // Driving a trip is being at work: the switch follows.
+      if (!online) {
+        online = true;
+        onlineChangedAt = now;
+      }
     }
     if (to == TripStatus.completed) {
       trip.actualArrival = now;

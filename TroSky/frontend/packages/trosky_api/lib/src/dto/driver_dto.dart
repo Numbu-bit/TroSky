@@ -32,6 +32,9 @@ abstract class DriverResponse with _$DriverResponse {
     String? licenseClass,
     int? yearsOfExperience,
     required ApprovalStatus status,
+
+    /// The Online/Offline switch (`PUT /drivers/me/availability`).
+    @Default(false) bool isOnline,
     required DateTime createdAt,
   }) = _DriverResponse;
 

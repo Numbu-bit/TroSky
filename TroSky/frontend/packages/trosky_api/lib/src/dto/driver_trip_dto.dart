@@ -168,6 +168,47 @@ abstract class PauseTripRequest with _$PauseTripRequest {
       _$PauseTripRequestFromJson(json);
 }
 
+/// `DriverAvailabilityRequest` for `PUT /drivers/me/availability`.
+@freezed
+abstract class DriverAvailabilityRequest with _$DriverAvailabilityRequest {
+  const factory DriverAvailabilityRequest({required bool online}) =
+      _DriverAvailabilityRequest;
+
+  factory DriverAvailabilityRequest.fromJson(Map<String, dynamic> json) =>
+      _$DriverAvailabilityRequestFromJson(json);
+}
+
+/// `DriverAvailabilityResponse`: the switch as the server now has it.
+/// Going offline is refused with 409 `PASSENGERS_ON_BOARD` while a trip
+/// runs or anyone is still aboard; going online with 403
+/// `DRIVER_NOT_APPROVED` before approval.
+@freezed
+abstract class DriverAvailabilityResponse with _$DriverAvailabilityResponse {
+  const factory DriverAvailabilityResponse({
+    required bool online,
+    DateTime? changedAt,
+  }) = _DriverAvailabilityResponse;
+
+  factory DriverAvailabilityResponse.fromJson(Map<String, dynamic> json) =>
+      _$DriverAvailabilityResponseFromJson(json);
+}
+
+/// `BoardingCodeResponse` for `GET /driver-trips/{id}/boarding-code`: the
+/// QR passengers scan to board. A bearer secret for about a minute: show
+/// it, never log or store it. Fetch a new one after
+/// [refreshAfterSeconds]; it stops working at [expiresAt].
+@freezed
+abstract class BoardingCodeResponse with _$BoardingCodeResponse {
+  const factory BoardingCodeResponse({
+    required String code,
+    required DateTime expiresAt,
+    required int refreshAfterSeconds,
+  }) = _BoardingCodeResponse;
+
+  factory BoardingCodeResponse.fromJson(Map<String, dynamic> json) =>
+      _$BoardingCodeResponseFromJson(json);
+}
+
 /// `EndTripRequest`: where the trip ended, both coordinates or neither.
 @freezed
 abstract class EndTripRequest with _$EndTripRequest {

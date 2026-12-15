@@ -308,6 +308,15 @@ class MockDriverRepository implements DriverRepository {
   @override
   Future<Result<DriverRatingSummaryResponse>> ratingSummary() =>
       _authenticated(_tokens(), latency, _backend.driverRatingSummary);
+
+  @override
+  Future<Result<DriverAvailabilityResponse>> setAvailability({
+    required bool online,
+  }) => _authenticated(
+    _tokens(),
+    latency,
+    (token) => _backend.setDriverAvailability(token, online: online),
+  );
 }
 
 /// [DriverTripRepository] on a [MockBackend] (`API_MODE=mock`): the seeded
@@ -419,6 +428,10 @@ class MockDriverTripRepository implements DriverTripRepository {
     }
     return _run((w) => w.validate(tripId, request));
   }
+
+  @override
+  Future<Result<BoardingCodeResponse>> boardingCode(String tripId) =>
+      _run((world) => world.boardingCode(tripId));
 
   @override
   Future<Result<List<ManifestEntryResponse>>> manifest(String tripId) =>
@@ -876,4 +889,14 @@ class MockTicketRepository implements TicketRepository {
         latency,
         (token) => _backend.listTicketsForBooking(token, bookingId),
       );
+
+  @override
+  Future<Result<List<TicketResponse>>> board(
+    String bookingId,
+    BoardWithCodeRequest request,
+  ) => _authenticated(
+    _tokens(),
+    latency,
+    (token) => _backend.boardWithCode(token, bookingId, request),
+  );
 }

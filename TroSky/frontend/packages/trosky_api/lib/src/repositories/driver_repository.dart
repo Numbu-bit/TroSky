@@ -24,6 +24,14 @@ abstract interface class DriverRepository {
 
   /// The driver's rating, for the dashboard.
   Future<Result<DriverRatingSummaryResponse>> ratingSummary();
+
+  /// The Online/Offline switch. Online needs an approved driver (403
+  /// `DRIVER_NOT_APPROVED`, or `DRIVER_BLOCKED` when suspended); offline
+  /// is refused (409 `PASSENGERS_ON_BOARD`) while a trip runs or anyone is
+  /// still aboard. Starting a trip turns it on.
+  Future<Result<DriverAvailabilityResponse>> setAvailability({
+    required bool online,
+  });
 }
 
 /// The driver's trips, booking requests, boarding and earnings
@@ -96,6 +104,12 @@ abstract interface class DriverTripRepository {
     ValidateTicketRequest request,
   );
 
+  /// The QR passengers scan to board. Only for the trip's online driver
+  /// (409 `DRIVER_OFFLINE`), from an hour before departure (409
+  /// `INVALID_STATE_TRANSITION` before then). It changes every
+  /// [BoardingCodeResponse.refreshAfterSeconds]: fetch again then.
+  Future<Result<BoardingCodeResponse>> boardingCode(String tripId);
+
   /// The manifest, in pickup order. Phone numbers come masked.
   Future<Result<List<ManifestEntryResponse>>> manifest(String tripId);
 
@@ -144,6 +158,17 @@ class LiveDriverRepository implements DriverRepository {
   Future<Result<DriverRatingSummaryResponse>> ratingSummary() => apiCall(
     () => _dio.get<Object?>('/drivers/me/rating-summary'),
     (data) => DriverRatingSummaryResponse.fromJson(jsonObject(data)),
+  );
+
+  @override
+  Future<Result<DriverAvailabilityResponse>> setAvailability({
+    required bool online,
+  }) => apiCall(
+    () => _dio.put<Object?>(
+      '/drivers/me/availability',
+      data: DriverAvailabilityRequest(online: online).toJson(),
+    ),
+    (data) => DriverAvailabilityResponse.fromJson(jsonObject(data)),
   );
 }
 
@@ -302,6 +327,12 @@ class LiveDriverTripRepository implements DriverTripRepository {
       (data) => TicketResponse.fromJson(jsonObject(data)),
     );
   }
+
+  @override
+  Future<Result<BoardingCodeResponse>> boardingCode(String tripId) => apiCall(
+    () => _dio.get<Object?>('${_trip(tripId)}/boarding-code'),
+    (data) => BoardingCodeResponse.fromJson(jsonObject(data)),
+  );
 
   @override
   Future<Result<List<ManifestEntryResponse>>> manifest(String tripId) =>

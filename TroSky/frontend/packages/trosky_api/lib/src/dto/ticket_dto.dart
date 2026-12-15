@@ -78,3 +78,21 @@ TicketPillState ticketPillStateFor(
       return TicketPillState.readyToBoard;
   }
 }
+
+/// `BoardWithCodeRequest` for `POST /bookings/{id}/board`: the driver's
+/// boarding code as scanned, and where the phone is (it must be at the
+/// vehicle). Coordinates are location data: never log them.
+@freezed
+abstract class BoardWithCodeRequest with _$BoardWithCodeRequest {
+  const factory BoardWithCodeRequest({
+    required String boardingCode,
+    @JsonKey(toJson: _sixPlaces) required double latitude,
+    @JsonKey(toJson: _sixPlaces) required double longitude,
+  }) = _BoardWithCodeRequest;
+
+  factory BoardWithCodeRequest.fromJson(Map<String, dynamic> json) =>
+      _$BoardWithCodeRequestFromJson(json);
+}
+
+/// About 10 cm: enough for "at the vehicle", no more.
+double _sixPlaces(double value) => double.parse(value.toStringAsFixed(6));
