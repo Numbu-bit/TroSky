@@ -46,7 +46,11 @@ from app.models.drivers import Driver
 from app.models.notifications import NotificationTopic
 from app.models.routes import Stop
 from app.models.trips import AssignmentResponse, Trip, TripStatus
-from app.repositories.booking_offer_repository import BookingOfferRepository, BookingRequest
+from app.repositories.booking_offer_repository import (
+    DRIVER_OFFLINE_REASON,
+    BookingOfferRepository,
+    BookingRequest,
+)
 from app.repositories.booking_repository import BookingRepository, SeatAlreadyReservedError
 from app.repositories.driver_action_repository import DriverActionRepository
 from app.repositories.driver_repository import DriverRepository
@@ -110,11 +114,15 @@ class BookingAcceptanceService:
             driver_to_ask = None
         else:
             driver_to_ask = driver
+        skipped = driver is not None and driver_to_ask is None
         offer = await self._offers.create(
             booking_id=booking.id,
             trip_id=booking.trip_id,
-            driver_id=driver.id if driver is not None else None,
+            # No driver on a skipped offer: none was asked, so none is
+            # recorded as not answering, and it isn't in their requests.
+            driver_id=driver_to_ask.id if driver_to_ask is not None else None,
             expires_at=expires_at,
+            reason=DRIVER_OFFLINE_REASON if skipped else None,
         )
         booking.expires_at = expires_at
         await self._bookings.set_reservation_expiry(booking.id, expires_at)
@@ -165,6 +173,8 @@ class BookingAcceptanceService:
         if not as_admin:
             await self._assert_assigned_driver(booking.trip_id, actor_id)
         offer = await self._offers.pending_for_booking(booking.id)
+        if offer is not None and not as_admin and _skipped(offer):
+            offer = None  # never put to a driver: on its way to another vehicle
         if booking.status != BookingStatus.AWAITING_ACCEPTANCE or offer is None:
             if await self._already_accepted(booking):
                 return booking  # a second tap
@@ -351,18 +361,24 @@ class BookingAcceptanceService:
         await self._offers.decide(
             offer, status=OfferStatus.EXPIRED, decided_by=None, reason="Not answered in time"
         )
-        await self._actions.record(
-            kind=DriverActionKind.BOOKING_UNANSWERED,
-            trip_id=offer.trip_id,
-            driver_id=offer.driver_id,
-            acted_as=ActedAs.SYSTEM,
-            actor_id=None,
-            booking_id=booking.id,
-        )
+        skipped = _skipped(offer)
+        if not skipped:
+            await self._actions.record(
+                kind=DriverActionKind.BOOKING_UNANSWERED,
+                trip_id=offer.trip_id,
+                driver_id=offer.driver_id,
+                acted_as=ActedAs.SYSTEM,
+                actor_id=None,
+                booking_id=booking.id,
+            )
         await self._move_or_end(
             booking,
             actor_id=None,
-            why="the driver did not answer in time",
+            why=(
+                "that vehicle's driver isn't taking requests right now"
+                if skipped
+                else "the driver did not answer in time"
+            ),
             ending=_Ending(
                 status=BookingStatus.EXPIRED,
                 reason="No driver accepted it in time",
@@ -450,12 +466,14 @@ class BookingAcceptanceService:
             with_total=False,
         )
         candidates = []
+        check_online = self._settings.DRIVER_ONLINE_REQUIRED_FOR_REQUESTS
         for trip in trips:
             if trip.id in tried:
                 continue
-            driver = await self._trips.get_driver_for_trip(trip.id)
-            if driver is not None and not self._takes_requests(driver):
-                continue  # offline: not offered moved bookings either
+            if check_online:
+                driver = await self._trips.get_driver_for_trip(trip.id)
+                if driver is not None and not driver.is_online:
+                    continue  # offline: not offered moved bookings either
             candidates.append(trip)
         return sorted(candidates, key=lambda trip: abs(trip.scheduled_departure_at - departs))
 
@@ -677,3 +695,8 @@ def _not_waiting(booking: Booking) -> InvalidStateTransitionError:
 def _minutes(seconds: int) -> str:
     minutes = max(round(seconds / 60), 1)
     return f"{minutes} minute{'s' if minutes > 1 else ''}"
+
+
+def _skipped(offer: BookingOffer) -> bool:
+    """The trip's driver was offline, so it was never put to them."""
+    return offer.status == OfferStatus.PENDING and offer.reason == DRIVER_OFFLINE_REASON

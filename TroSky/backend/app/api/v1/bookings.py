@@ -22,6 +22,7 @@ from app.api.dependencies import (
     PaymentServiceDep,
     RatingServiceDep,
     TicketServiceDep,
+    get_current_principal,
 )
 from app.api.payment_dependencies import PaymentMethodServiceDep
 from app.api.tracking_dependencies import BoardingServiceDep
@@ -283,7 +284,9 @@ async def pay_for_booking(
 @router.post(
     "/{booking_id}/board",
     response_model=list[TicketResponse],
-    dependencies=[Depends(rate_limit("tickets:board"))],
+    # Principal first, so the limit counts per passenger, not per IP: a
+    # crowd at the vehicle often shares one carrier address.
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("tickets:board"))],
 )
 async def board_with_driver_code(
     booking_id: uuid.UUID,

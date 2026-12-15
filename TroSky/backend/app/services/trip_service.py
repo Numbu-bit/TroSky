@@ -339,6 +339,7 @@ class TripService:
         booking_id: uuid.UUID,
         ticket_reference: str,
         via: str = "driver_scan",
+        location_checked: bool | None = None,
     ) -> None:
         """``via``: ``driver_scan`` (the driver scanned or typed the ticket)
         or ``driver_code`` (the passenger scanned the driver's code; the
@@ -350,7 +351,11 @@ class TripService:
             acted_as=ActedAs.DRIVER,
             actor_id=actor_id,
             booking_id=booking_id,
-            details={"ticket_reference": ticket_reference, "via": via},
+            details={
+                "ticket_reference": ticket_reference,
+                "via": via,
+                **({} if location_checked is None else {"location_checked": location_checked}),
+            },
         )
         # Passengers getting on: the trip is boarding.
         if self._settings.TRIP_AUTO_STATUS_ENABLED:
@@ -560,8 +565,6 @@ class TripService:
         if trip.status == TripStatus.SCHEDULED:  # boarding has already got passengers on
             await self._assert_driver_not_blocked(driver_id)
         await self._start(trip, _Driving(driver_id, user_id, automatic=False), reason=None)
-        # Driving a trip is being at work: the Online/Offline switch follows.
-        await DriverAvailabilityService(self._session).mark_online(driver_id)
         return trip
 
     async def pause_trip(self, trip_id: uuid.UUID, user_id: uuid.UUID, reason: str | None) -> Trip:
@@ -744,6 +747,9 @@ class TripService:
                 automatic=who.automatic,
             )
 
+        # Driving a trip is being at work: the Online/Offline switch follows,
+        # whether the driver or the autopilot started it.
+        await DriverAvailabilityService(self._session).mark_online(who.driver_id)
         trip.actual_departure_at = datetime.now(UTC)
         await self._change_status(
             trip,

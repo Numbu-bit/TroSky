@@ -54,3 +54,10 @@ def test_current_for_two_windows_only() -> None:
     assert not is_current(code, NOW + timedelta(seconds=60), 30)
     # Never from the future.
     assert not is_current(code, NOW - timedelta(seconds=30), 30)
+
+
+def test_a_non_ascii_signature_is_refused_not_an_error() -> None:
+    code = _code()
+    raw = f"B1|{code.trip_id}|{code.driver_id}|{code.window}|\u00e9t\u00e9"
+    token = base64.urlsafe_b64encode(raw.encode("utf-8")).decode().rstrip("=")
+    assert decode_boarding_code(token, SECRET) is None

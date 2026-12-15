@@ -110,7 +110,7 @@ class BoardingService:
             raise NotFoundError("Trip not found.")
         driver_id = await self._trip_service.assert_is_assigned_driver(trip_id, user_id)
         driver = await self._drivers.get_by_id(driver_id)
-        if driver is None or driver.status == ApprovalStatus.SUSPENDED:
+        if driver is None or driver.status != ApprovalStatus.APPROVED:
             raise DriverBlockedError()
         if not driver.is_online:
             raise DriverOfflineError("Go online to show your boarding code.")
@@ -162,15 +162,19 @@ class BoardingService:
         assignment = await self._trips.get_active_driver_assignment(booking.trip_id)
         if trip is None or assignment is None or assignment.driver_id != decoded.driver_id:
             raise BoardingCodeError()
-        # Locked as DriverAvailabilityService.set_online locks it: boarding
-        # and going offline can't pass each other's checks at once.
+        # A shared lock: it waits for, and holds off, set_online's update lock,
+        # so boarding and going offline can't pass each other's checks, while
+        # passengers boarding with the same driver don't queue for each other.
         driver = await self._session.scalar(
-            select(Driver).where(Driver.id == decoded.driver_id).with_for_update()
+            select(Driver)
+            .where(Driver.id == decoded.driver_id)
+            .with_for_update(read=True)
+            .execution_options(populate_existing=True)
         )
-        if driver is None or not driver.is_online or driver.status == ApprovalStatus.SUSPENDED:
+        if driver is None or not driver.is_online or driver.status != ApprovalStatus.APPROVED:
             raise BoardingCodeError()
         self._assert_boarding_open(trip, now=now)
-        await self._assert_near_vehicle(trip.id, latitude, longitude, now=now)
+        location_checked = await self._assert_near_vehicle(trip.id, latitude, longitude, now=now)
 
         tickets = await self._tickets.list_for_booking(booking.id)
         waiting = [t for t in tickets if t.status == TicketStatus.ISSUED]
@@ -190,12 +194,14 @@ class BoardingService:
                 booking_id=booking.id,
                 ticket_reference=ticket.ticket_reference,
                 via="driver_code",
+                location_checked=location_checked,
             )
         logger.info(
             "boarded_with_driver_code",
             booking_id=str(booking.id),
             trip_id=str(trip.id),
             tickets=len(boarded),
+            location_checked=location_checked,
         )
         return boarded
 
@@ -214,16 +220,22 @@ class BoardingService:
 
     async def _assert_near_vehicle(
         self, trip_id: uuid.UUID, latitude: float, longitude: float, *, now: datetime
-    ) -> None:
+    ) -> bool:
         """When the vehicle's position is fresh, the phone must be near it.
         Without a fresh position (the driver's GPS is off or still finding a
-        fix), the short life of the code is what stands in for it."""
+        fix), the short life of the code is what stands in for it.
+
+        Advisory, not proof: the phone reports its own position. Returns
+        whether the check ran, kept on the scan so unverified boards can be
+        reviewed."""
         live = await self._tracking.get_live_location(trip_id)
         if live is None:
-            return
+            return False
         age = (now - live.recorded_at).total_seconds()
         if age > self._settings.BOARDING_LOCATION_MAX_AGE_SECONDS:
-            return
+            return False
         meters = 1000 * haversine_distance_km(latitude, longitude, live.latitude, live.longitude)
         if meters > self._settings.BOARDING_MAX_DISTANCE_METERS:
-            raise TooFarFromVehicleError(details={"distance_m": int(meters)})
+            # Rounded to 50 m: enough to act on, not a tracker.
+            raise TooFarFromVehicleError(details={"distance_m": 50 * round(meters / 50)})
+        return True

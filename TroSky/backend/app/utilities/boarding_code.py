@@ -68,7 +68,8 @@ def decode_boarding_code(token: str, secret: str) -> BoardingCode | None:
     except (ValueError, UnicodeDecodeError):
         return None
     payload = _SEPARATOR.join((version, trip_id, driver_id, window))
-    if not hmac.compare_digest(signature, _sign(payload, secret)):
+    # Bytes, not str: compare_digest raises on non-ASCII str.
+    if not hmac.compare_digest(signature.encode("utf-8"), _sign(payload, secret).encode("ascii")):
         return None
     return code
 

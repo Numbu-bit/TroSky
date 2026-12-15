@@ -59,7 +59,14 @@ class DriverAvailabilityService:
 
     async def mark_online(self, driver_id: uuid.UUID) -> None:
         """The driver started a trip: they are working, so online."""
-        driver = await self._drivers.get_by_id(driver_id)
+        # Locked as set_online locks it, so a concurrent "go offline" can't
+        # leave a running trip with an offline driver.
+        driver = await self._session.scalar(
+            select(Driver)
+            .where(Driver.id == driver_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
         if driver is not None and not driver.is_online:
             driver.is_online = True
             driver.online_changed_at = datetime.now(UTC)

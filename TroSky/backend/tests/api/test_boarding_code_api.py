@@ -15,8 +15,11 @@ from httpx import AsyncClient
 
 from app.core.config import get_settings
 from app.core.database import get_session_factory
+from app.models.drivers import ApprovalStatus, Driver
+from app.repositories.driver_repository import DriverRepository
 from app.services.booking_acceptance_service import BookingAcceptanceService
 from app.services.booking_service import BookingService
+from app.services.trip_service import TripService
 from app.utilities.boarding_code import BoardingCode, current_window, encode_boarding_code
 from tests.api.test_booking_acceptance_api import (
     CIRCLE,
@@ -285,6 +288,10 @@ class TestRequestsSkipOfflineDrivers:
         asked_first = await client.get(
             "/api/v1/driver-trips/booking-requests", headers=first_driver
         )
+        late_accept = await client.post(
+            f"/api/v1/driver-trips/{soon.first.trip_id}/bookings/{booking['id']}/accept",
+            headers=first_driver,
+        )
         async with get_session_factory()() as session:
             moved = await BookingAcceptanceService(session).expire_unanswered()
             await session.commit()
@@ -293,5 +300,94 @@ class TestRequestsSkipOfflineDrivers:
         # Other tests' offers may expire in the same sweep; this one must be among them.
         assert moved >= 1
         assert now.json()["trip_id"] == str(soon.second.trip_id)
-        # The offline driver was never shown it as a live request.
-        assert all(r["seconds_left"] == 0 for r in asked_first.json()["items"])
+        assert now.json()["status"] == "awaiting_acceptance"
+        # The offline driver was never shown it, and can't take it.
+        assert booking["id"] not in [r["booking_id"] for r in asked_first.json()["items"]]
+        assert late_accept.status_code == 409, late_accept.text
+
+    async def test_with_the_setting_off_an_offline_driver_is_still_asked(
+        self, client: AsyncClient, soon: World
+    ) -> None:
+        passenger = await _passenger(client)
+        booking = await _book(client, passenger, soon, origin=MADINA, destination=CIRCLE)
+        driver = await _driver(client, soon, soon.first)
+
+        asked = await client.get("/api/v1/driver-trips/booking-requests", headers=driver)
+
+        mine = [r for r in asked.json()["items"] if r["booking_id"] == booking["id"]]
+        assert len(mine) == 1
+        assert mine[0]["seconds_left"] > 0
+
+
+async def _set_status(driver_id: uuid.UUID, status: ApprovalStatus) -> None:
+    async with get_session_factory()() as session:
+        repo = DriverRepository(session)
+        driver = await repo.get_by_id(driver_id)
+        assert driver is not None
+        await repo.set_status(driver, new_status=status, changed_by=None, reason="test")
+        await session.commit()
+
+
+async def _is_online(driver_id: uuid.UUID) -> bool:
+    async with get_session_factory()() as session:
+        driver = await session.get(Driver, driver_id)
+        assert driver is not None
+        return driver.is_online
+
+
+class TestOnlyApprovedDriversWork:
+    async def test_leaving_approved_takes_a_driver_offline_and_stops_their_code(
+        self, client: AsyncClient, soon: World
+    ) -> None:
+        passenger = await _passenger(client)
+        booking = await _paid_booking(client, soon, passenger)
+        driver = await _driver(client, soon, soon.first)
+        await _online(client, driver)
+        code = (await _code(client, soon, driver)).json()["code"]
+
+        await _set_status(soon.first.driver_id, ApprovalStatus.REJECTED)
+
+        assert await _is_online(soon.first.driver_id) is False
+        assert (await _code(client, soon, driver)).status_code == 403
+        assert (await _board(client, booking, passenger, code)).status_code == 400
+
+    async def test_a_driver_not_approved_cannot_go_online(
+        self, client: AsyncClient, soon: World
+    ) -> None:
+        driver = await _driver(client, soon, soon.first)
+        await _set_status(soon.first.driver_id, ApprovalStatus.PENDING)
+        refused = await _online(client, driver)
+        assert refused.status_code == 403, refused.text
+        assert refused.json()["error"]["code"] == "DRIVER_NOT_APPROVED"
+
+
+class TestStartingATripPutsTheDriverOnline:
+    async def test_the_autopilot_start_does_too(self, client: AsyncClient, soon: World) -> None:
+        assert await _is_online(soon.first.driver_id) is False
+        async with get_session_factory()() as session:
+            started = await TripService(session).auto_start(soon.first.trip_id, reason="test")
+            await session.commit()
+        assert started is not None
+        assert await _is_online(soon.first.driver_id) is True
+
+
+class TestALocationTooOldIsNotChecked:
+    async def test_without_a_fresh_vehicle_position_the_distance_isnt_checked(
+        self, client: AsyncClient, soon: World, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        passenger = await _passenger(client)
+        booking = await _paid_booking(client, soon, passenger)
+        driver = await _driver(client, soon, soon.first)
+        await _online(client, driver)
+        await client.post(f"/api/v1/driver-trips/{soon.first.trip_id}/start", headers=driver)
+        ping = await client.post(
+            f"/api/v1/driver-trips/{soon.first.trip_id}/location", headers=driver, json=AT_MADINA
+        )
+        assert ping.status_code == 200, ping.text
+        # Any position is now "too old".
+        monkeypatch.setattr(get_settings(), "BOARDING_LOCATION_MAX_AGE_SECONDS", -1)
+        code = (await _code(client, soon, driver)).json()["code"]
+
+        response = await _board(client, booking, passenger, code, where=FAR_AWAY)
+
+        assert response.status_code == 200, response.text
