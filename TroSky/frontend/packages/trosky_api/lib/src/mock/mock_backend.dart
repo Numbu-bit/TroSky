@@ -213,7 +213,7 @@ class MockBackend {
         _User(
           id: fleetOwnerUserId,
           phone: fleetOwnerPhone,
-          email: 'yaw.asante@asantetransport.com.gh',
+          email: 'yaw.asante@example.com',
           password: seedPassword,
           fullName: 'Yaw Asante',
           roles: ['fleet_owner'],

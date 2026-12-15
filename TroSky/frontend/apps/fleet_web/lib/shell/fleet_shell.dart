@@ -42,8 +42,11 @@ class FleetShell extends ConsumerWidget {
 
   static Widget _icon(FleetRoute page, Color color) => switch (page) {
     FleetRoute.vehicles => TroskyIcons.vehicle(color: color),
-    FleetRoute.drivers => TroskyIcons.userRound(color: color, size: 22),
-    _ => TroskyIcons.house(color: color, size: 22),
+    FleetRoute.drivers => TroskyIcons.userRound(
+      color: color,
+      size: FleetLayout.iconSize,
+    ),
+    _ => TroskyIcons.house(color: color, size: FleetLayout.iconSize),
   };
 
   @override
@@ -51,7 +54,7 @@ class FleetShell extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth >= FleetLayout.drawerBelow) {
+        if (constraints.maxWidth >= FleetLayout.tabBarBelow) {
           return Scaffold(
             backgroundColor: TroskyColors.background,
             body: Row(

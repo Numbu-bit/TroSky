@@ -21,7 +21,7 @@ class FleetPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final wide = constraints.maxWidth >= FleetLayout.drawerBelow;
+      final wide = constraints.maxWidth >= FleetLayout.tabBarBelow;
       return ListView.separated(
         padding: wide
             ? const EdgeInsets.symmetric(

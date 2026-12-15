@@ -5,6 +5,8 @@ import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../app/layout.dart';
+
 import '../app/telemetry.dart';
 import '../common/failure_copy.dart';
 import '../common/fleet_dialog.dart';
@@ -191,7 +193,7 @@ class _PickRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(minHeight: 54),
+    constraints: const BoxConstraints(minHeight: FleetLayout.fieldHeight),
     padding: const EdgeInsets.only(left: TroskySpacing.s16),
     decoration: BoxDecoration(
       color: TroskyColors.surface,

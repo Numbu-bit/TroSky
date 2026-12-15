@@ -1,4 +1,8 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:trosky_core/trosky_core.dart';
+
+/// The time now; tests fix it so "Today, 10:00" doesn't move.
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
 /// A failed load fails at once and shows Retry, instead of Riverpod
 /// retrying behind a spinner.

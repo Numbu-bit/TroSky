@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../app/layout.dart';
+
 /// A choice in a form, drawn like [TroskyInputField]: the same 54 px white
 /// box, border, radius and shadow.
 class FleetDropdown<T> extends StatelessWidget {
@@ -24,7 +26,7 @@ class FleetDropdown<T> extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     label: label,
     child: Container(
-      constraints: const BoxConstraints(minHeight: 54),
+      constraints: const BoxConstraints(minHeight: FleetLayout.fieldHeight),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: TroskyColors.surface,

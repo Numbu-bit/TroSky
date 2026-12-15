@@ -179,8 +179,13 @@ class _Documents extends ConsumerWidget {
       Ok(:final value) => Uri.tryParse(value.downloadUrl),
       Err() => null,
     };
-    // Only a web address opens: never a javascript: or data: link.
-    final safe = uri != null && (uri.isScheme('https') || uri.isScheme('http'));
+    // Only a web address opens: never a javascript: or data: link. Plain
+    // http only outside production (local MinIO links).
+    final httpAllowed = ref.read(envProvider).deployEnv != DeployEnv.prod;
+    final safe =
+        uri != null &&
+        uri.hasAuthority &&
+        (uri.isScheme('https') || (httpAllowed && uri.isScheme('http')));
     if (safe && await launchUrl(uri, webOnlyWindowName: '_blank')) return;
     messenger.showSnackBar(
       SnackBar(

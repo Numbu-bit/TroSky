@@ -51,14 +51,24 @@ class _NewFleetDialogState extends ConsumerState<NewFleetDialog> {
     });
     final telemetry = ref.read(telemetryProvider);
     final description = _description.text.trim();
-    final result = await ref
-        .read(fleetRepositoryProvider)
-        .createFleet(
-          FleetCreateRequest(
-            name: name,
-            description: description.isEmpty ? null : description,
-          ),
-        );
+    final repository = ref.read(fleetRepositoryProvider);
+    final before = {
+      for (final fleet in ref.read(fleetsProvider).value ?? <FleetResponse>[])
+        fleet.id,
+    };
+    var result = await repository.createFleet(
+      FleetCreateRequest(
+        name: name,
+        description: description.isEmpty ? null : description,
+      ),
+    );
+    // The backend takes no Idempotency-Key here (gap G37): when the answer
+    // is lost, look for the fleet before the owner presses again and makes
+    // a second one.
+    if (result case Err(failure: NetworkFailure() || TimeoutFailure())) {
+      final created = await _findCreated(repository, name, before);
+      if (created != null) result = Ok(created);
+    }
     if (!mounted) return;
     switch (result) {
       case Ok(:final value):
@@ -77,6 +87,20 @@ class _NewFleetDialogState extends ConsumerState<NewFleetDialog> {
           _error = failureCopy(l10n, failure);
         });
     }
+  }
+
+  static Future<FleetResponse?> _findCreated(
+    FleetRepository repository,
+    String name,
+    Set<String> before,
+  ) async {
+    final fleets = await repository.listFleets();
+    if (fleets case Ok(:final value)) {
+      for (final fleet in value) {
+        if (!before.contains(fleet.id) && fleet.name == name) return fleet;
+      }
+    }
+    return null;
   }
 
   @override

@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../app/layout.dart';
+import '../app/providers.dart';
+
 import '../app/telemetry.dart';
 import '../common/failure_copy.dart';
 import '../common/fleet_widgets.dart';
@@ -84,14 +87,15 @@ class _Totals extends ConsumerWidget {
             label: l10n.kpiVehicles,
           ),
           _Kpi(
-            icon: (c) => TroskyIcons.map(color: c, size: 22),
+            icon: (c) => TroskyIcons.map(color: c, size: FleetLayout.iconSize),
             accent: TroskyColors.blue,
             tint: TroskyColors.blueTint18,
             value: count(value.completedTrips),
             label: l10n.kpiTrips(count(value.totalTrips)),
           ),
           _Kpi(
-            icon: (c) => TroskyIcons.wallet(color: c, size: 22),
+            icon: (c) =>
+                TroskyIcons.wallet(color: c, size: FleetLayout.iconSize),
             // Amber text doesn't read at AA on white: the value is ink.
             accent: TroskyColors.goldText,
             tint: TroskyColors.amberTint18,
@@ -181,8 +185,8 @@ class _Kpi extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 40,
-            height: 40,
+            width: FleetLayout.kpiTile,
+            height: FleetLayout.kpiTile,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: tint,
@@ -230,6 +234,7 @@ class _LiveTrips extends ConsumerWidget {
       }
     });
     final trips = ref.watch(liveTripsProvider(fleetId));
+    final now = ref.watch(clockProvider)();
     final Widget body = switch (trips) {
       AsyncData(value: final trips) when trips.isEmpty => FleetMessage(
         title: l10n.liveEmpty,
@@ -261,7 +266,7 @@ class _LiveTrips extends ConsumerWidget {
               FleetCell(
                 trip.updatedAt == null
                     ? l10n.dash
-                    : when(l10n, trip.updatedAt!),
+                    : when(l10n, trip.updatedAt!, now: now),
                 muted: true,
               ),
             ],
