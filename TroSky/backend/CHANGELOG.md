@@ -180,6 +180,19 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **A rollback on Render couldn't start after a newer migration.** Every start runs `alembic
+  upgrade head`, and an older version doesn't know the newer revision in the database. It stopped
+  with "Can't locate revision", so Render kept the bad deploy running. Reproduced with the code
+  from before `20261213_0028` on a database at `20261213_0028`. The start now goes through
+  `scripts/migrate_on_start.py`: when the database is newer than the code, it logs that this is a
+  rollback and starts without migrating. Fresh and older databases migrate as before.
+- **Docs: how to roll back on Render.** `docs/deploy-render.md`, "Rolling back", covers:
+  - the dashboard steps, and turning auto-deploy back on afterwards;
+  - what to do about migrations: they only add, and when a downgrade is the exception;
+  - why the phone apps can't be rolled back.
+
+  `docs/incident-response.md` pointed only at Kubernetes; it now points there too. A minimum app
+  version check is proposed in `docs/minimum-app-version.md`; it is not built.
 - **Flaky tests: trip history and booking offers read back in a fixed order.** Rows written in one
   transaction share its `created_at` (Postgres `now()` is the transaction's start), so sorting by
   it could return them in any order: `test_quiet_on_the_road_is_paused_and_quiet_at_the_end_is_arrived`
