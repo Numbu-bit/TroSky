@@ -2,10 +2,14 @@
 // failure text, and the loading / error rows every card shows.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:trosky_api/trosky_api.dart';
+import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../../app/offline_banner.dart';
 import '../../../entry/auth/presentation/failure_messages.dart';
 import '../../../l10n/app_localizations.dart';
 
@@ -124,8 +128,28 @@ String driverFailureMessage(BuildContext context, AppFailure failure) {
     'DRIVER_OFFLINE' => l10n.driverGoOnlineForCode,
     'INVALID_STATE_TRANSITION' => l10n.driverActionNotNow,
     'FORBIDDEN' => l10n.driverNotYourTrip,
+    'LICENSE_ALREADY_REGISTERED' => l10n.driverLicenceTaken,
     _ => failureMessage(context, failure),
   };
+}
+
+/// "You're offline" with Retry, when the app started offline or the
+/// server doesn't answer (decision 9, decision 29). Nothing otherwise.
+class DriverOfflineBanner extends ConsumerWidget {
+  const DriverOfflineBanner({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final offline = switch (ref.watch(sessionControllerProvider).value) {
+      SessionAuthenticated(:final offline) => offline,
+      _ => false,
+    };
+    final unreachable =
+        ref.watch(serverStatusProvider) == ServerState.unreachable;
+    return offline || unreachable
+        ? const OfflineBanner()
+        : const SizedBox.shrink();
+  }
 }
 
 /// A card body while its data loads: a short progress line, not a

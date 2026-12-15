@@ -203,6 +203,12 @@ enum AppRoute {
   final String path;
 }
 
+/// A UUID, as the backend's ids are.
+final RegExp _uuid = RegExp(
+  r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+  caseSensitive: false,
+);
+
 @Riverpod(keepAlive: true)
 GoRouter router(Ref ref) {
   GoRoute route(AppRoute route, GoRouterWidgetBuilder builder) =>
@@ -505,14 +511,26 @@ GoRouter router(Ref ref) {
             ),
         ],
       ),
-      route(
-        AppRoute.driverTrip,
-        (context, state) =>
+      GoRoute(
+        path: AppRoute.driverTrip.path,
+        name: AppRoute.driverTrip.name,
+        // Only a trip id the server sent; anything else goes home.
+        redirect: (context, state) =>
+            _uuid.hasMatch(state.pathParameters['tripId'] ?? '')
+            ? null
+            : AppRoute.driverHome.path,
+        builder: (context, state) =>
             ActiveTripScreen(tripId: state.pathParameters['tripId']!),
       ),
-      route(
-        AppRoute.driverBoardingQr,
-        (context, state) =>
+      GoRoute(
+        path: AppRoute.driverBoardingQr.path,
+        name: AppRoute.driverBoardingQr.name,
+        // Only a trip id the server sent; anything else goes home.
+        redirect: (context, state) =>
+            _uuid.hasMatch(state.pathParameters['tripId'] ?? '')
+            ? null
+            : AppRoute.driverHome.path,
+        builder: (context, state) =>
             BoardingQrScreen(tripId: state.pathParameters['tripId']!),
       ),
       if (kDebugMode)

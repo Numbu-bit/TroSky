@@ -133,7 +133,7 @@ class _DriverOnboardingScreenState
                   TroskyInputField(
                     controller: _number,
                     label: l10n.driverLicenceNumber,
-                    hintText: 'GHA-DL-0000000',
+                    hintText: l10n.driverLicenceNumberHint,
                     errorText: _numberError,
                     textCapitalization: TextCapitalization.characters,
                     textInputAction: TextInputAction.next,
@@ -159,7 +159,7 @@ class _DriverOnboardingScreenState
                           color: _expiryError == null
                               ? TroskyColors.border
                               : TroskyColors.red,
-                          width: 1.5,
+                          width: TroskyBorders.w1p5,
                         ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(TroskyRadii.r14),
@@ -193,7 +193,7 @@ class _DriverOnboardingScreenState
                   TroskyInputField(
                     controller: _class,
                     label: l10n.driverLicenceClass,
-                    hintText: 'C',
+                    hintText: l10n.driverLicenceClassHint,
                     textCapitalization: TextCapitalization.characters,
                     textInputAction: TextInputAction.next,
                     inputFormatters: [LengthLimitingTextInputFormatter(20)],

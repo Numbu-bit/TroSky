@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mobile/driver/application/driver_providers.dart';
 import 'package:mobile/driver/presentation/active_trip_screen.dart';
 import 'package:mobile/driver/presentation/awaiting_approval_screen.dart';
 import 'package:mobile/driver/presentation/boarding_qr_screen.dart';
@@ -15,6 +16,7 @@ import 'package:mobile/entry/splash/presentation/launch_destination_provider.dar
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
+import 'package:trosky_core/trosky_core.dart';
 
 import '../helpers/fakes.dart';
 
@@ -23,6 +25,7 @@ Future<TestWorld> openDriverHome(
   WidgetTester tester, {
   Size size = const Size(360, 806),
   DateTime? now,
+  List<Object> overrides = const [],
 }) async {
   setScreenSize(tester, size);
   tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -39,7 +42,7 @@ Future<TestWorld> openDriverHome(
       )
       .valueOrNull!
       .refreshToken;
-  await tester.pumpWidget(testApp(world: w));
+  await tester.pumpWidget(testApp(world: w, overrides: overrides));
   await tester.pump(splashMinimumDuration);
   await tester.pumpAndSettle();
   return w;
@@ -173,5 +176,28 @@ void main() {
     await tester.tap(find.text('Check again'));
     await settle(tester);
     expect(find.byType(DriverHomeScreen), findsOneWidget);
+  });
+
+  testWidgets("today's trips failing: Home says so with Retry", (tester) async {
+    await openDriverHome(
+      tester,
+      overrides: [
+        driverTodayTripsProvider.overrideWith(
+          (ref) async =>
+              const Err<Paginated<DriverTripSummary>>(NetworkFailure()),
+        ),
+      ],
+    );
+    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('QR Boarding Active'), findsNothing);
+  });
+
+  testWidgets('Home at 1.3x text fits without overflow', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await openDriverHome(tester);
+    await tester.tap(find.text('Go Online'));
+    await settle(tester);
+    expect(tester.takeException(), isNull);
   });
 }

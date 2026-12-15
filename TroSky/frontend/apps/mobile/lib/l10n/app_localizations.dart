@@ -5495,6 +5495,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Check again'**
   String get driverCheckAgain;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'That licence number is already registered to another driver. Check it, or contact TroSky support.'**
+  String get driverLicenceTaken;
+
+  /// Driver screens: the start of a ticket reference, as a hint.
+  ///
+  /// In en, this message translates to:
+  /// **'TKT-'**
+  String get driverTicketHint;
+
+  /// Driver screens: the format of a Ghana licence number, as a hint.
+  ///
+  /// In en, this message translates to:
+  /// **'GHA-DL-0000000'**
+  String get driverLicenceNumberHint;
+
+  /// Driver screens: an example licence class, as a hint.
+  ///
+  /// In en, this message translates to:
+  /// **'C'**
+  String get driverLicenceClassHint;
 }
 
 class _AppLocalizationsDelegate

@@ -180,11 +180,24 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                             ),
                           ),
                           const SizedBox(height: TroskySpacing.s12),
-                          _Steps(
-                            status: status,
-                            running: _running,
-                            onStep: _do,
-                          ),
+                          if (trip == null &&
+                              !ref.watch(driverTodayTripsProvider).isLoading)
+                            DriverCard(
+                              child: DriverCardError(
+                                failure: ref
+                                    .watch(driverTodayTripsProvider)
+                                    .value
+                                    ?.failureOrNull,
+                                onRetry: () =>
+                                    ref.invalidate(driverTodayTripsProvider),
+                              ),
+                            )
+                          else
+                            _Steps(
+                              status: status,
+                              running: _running,
+                              onStep: _do,
+                            ),
                         ],
                       ),
                     ),
@@ -523,7 +536,7 @@ class _Steps extends StatelessWidget {
                       ? BorderSide.none
                       : const BorderSide(
                           color: TroskyColors.greenA25,
-                          width: 1.5,
+                          width: TroskyBorders.w1p5,
                         ),
                 ),
                 child: InkWell(

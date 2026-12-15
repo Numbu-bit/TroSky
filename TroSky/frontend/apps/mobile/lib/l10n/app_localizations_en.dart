@@ -3125,4 +3125,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get driverCheckAgain => 'Check again';
+
+  @override
+  String get driverLicenceTaken =>
+      'That licence number is already registered to another driver. Check it, or contact TroSky support.';
+
+  @override
+  String get driverTicketHint => 'TKT-';
+
+  @override
+  String get driverLicenceNumberHint => 'GHA-DL-0000000';
+
+  @override
+  String get driverLicenceClassHint => 'C';
 }

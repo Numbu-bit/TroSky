@@ -3370,5 +3370,13 @@
   "driverSuspendedBody": "Your driver account is on hold. Contact TroSky support to drive again.",
   "@driverSuspendedBody": { "description": "Driver screens." },
   "driverCheckAgain": "Check again",
-  "@driverCheckAgain": { "description": "Driver screens." }
+  "@driverCheckAgain": { "description": "Driver screens." },
+  "driverLicenceTaken": "That licence number is already registered to another driver. Check it, or contact TroSky support.",
+  "@driverLicenceTaken": { "description": "Driver screens." },
+  "driverTicketHint": "TKT-",
+  "@driverTicketHint": { "description": "Driver screens: the start of a ticket reference, as a hint." },
+  "driverLicenceNumberHint": "GHA-DL-0000000",
+  "@driverLicenceNumberHint": { "description": "Driver screens: the format of a Ghana licence number, as a hint." },
+  "driverLicenceClassHint": "C",
+  "@driverLicenceClassHint": { "description": "Driver screens: an example licence class, as a hint." }
 }

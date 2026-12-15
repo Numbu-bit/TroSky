@@ -112,6 +112,17 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          if (ref.watch(driverProfileProvider).value
+                              case Result(:final failureOrNull?)) ...[
+                            DriverCard(
+                              child: DriverCardError(
+                                failure: failureOrNull,
+                                onRetry: () =>
+                                    ref.invalidate(driverProfileProvider),
+                              ),
+                            ),
+                            const SizedBox(height: TroskySpacing.s14),
+                          ],
                           _Stats(trips: trips),
                           const SizedBox(height: TroskySpacing.s14),
                           _TripInHand(trips: trips, online: online),
@@ -268,7 +279,7 @@ class _OnlineButton extends StatelessWidget {
           label: locked ? '$label. ${l10n.driverDropOffFirst}' : label,
           excludeSemantics: true,
           child: Opacity(
-            opacity: locked ? 0.7 : 1,
+            opacity: locked ? TroskyOpacity.disabled : 1,
             child: Material(
               color: TroskyColors.transparent,
               child: InkWell(
@@ -465,7 +476,10 @@ class _TripBanner extends StatelessWidget {
         color: TroskyColors.greenA07,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(TroskyRadii.r14),
-          side: const BorderSide(color: TroskyColors.greenA20, width: 1.5),
+          side: const BorderSide(
+            color: TroskyColors.greenA20,
+            width: TroskyBorders.w1p5,
+          ),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(TroskyRadii.r14),
@@ -543,7 +557,10 @@ class _BoardingCard extends StatelessWidget {
         color: TroskyColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(TroskyRadii.r18),
-          side: const BorderSide(color: TroskyColors.blueA25, width: 1.5),
+          side: const BorderSide(
+            color: TroskyColors.blueA25,
+            width: TroskyBorders.w1p5,
+          ),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(TroskyRadii.r18),

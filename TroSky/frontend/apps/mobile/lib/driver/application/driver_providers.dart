@@ -10,15 +10,31 @@ import 'package:trosky_core/trosky_core.dart';
 
 import '../../app/app_providers.dart';
 
+/// Who is signed in. Every driver provider watches it, so a different
+/// account on the same phone never sees the last one's data.
+final driverAccountProvider = Provider.autoDispose<String?>(
+  (ref) => switch (ref.watch(sessionControllerProvider).value) {
+    SessionAuthenticated(:final user) => user.id,
+    _ => null,
+  },
+);
+
+/// A driver provider for the signed-in account. No automatic retry: each
+/// screen shows the failure with its own Retry.
+FutureProvider<T> _driverData<T>(Future<T> Function(Ref ref) load) =>
+    FutureProvider.autoDispose<T>((ref) {
+      ref.watch(driverAccountProvider);
+      return load(ref);
+    }, retry: noRetry);
+
 /// The signed-in driver's profile: name, approval status, the switch.
-final driverProfileProvider =
-    FutureProvider.autoDispose<Result<DriverResponse>>(
-      (ref) => ref.read(driverRepositoryProvider).getMe(),
-    );
+final driverProfileProvider = _driverData<Result<DriverResponse>>(
+  (ref) => ref.read(driverRepositoryProvider).getMe(),
+);
 
 /// Today's assigned trips, soonest first.
 final driverTodayTripsProvider =
-    FutureProvider.autoDispose<Result<Paginated<DriverTripSummary>>>(
+    _driverData<Result<Paginated<DriverTripSummary>>>(
       (ref) => ref
           .read(driverTripRepositoryProvider)
           .myTrips(day: ref.read(clockProvider)(), limit: 50),
@@ -26,32 +42,30 @@ final driverTodayTripsProvider =
 
 /// Today's earnings total, for the Home stat tile.
 final driverEarningsTodayProvider =
-    FutureProvider.autoDispose<Result<EarningsSummaryResponse>>(
+    _driverData<Result<EarningsSummaryResponse>>(
       (ref) => ref
           .read(driverTripRepositoryProvider)
           .earnings(period: EarningsPeriod.day),
     );
 
 /// The driver's rating, for the Home stat tile.
-final driverRatingProvider =
-    FutureProvider.autoDispose<Result<DriverRatingSummaryResponse>>(
-      (ref) => ref.read(driverRepositoryProvider).ratingSummary(),
-    );
+final driverRatingProvider = _driverData<Result<DriverRatingSummaryResponse>>(
+  (ref) => ref.read(driverRepositoryProvider).ratingSummary(),
+);
 
 /// This week's earnings by day, for Earnings (D4).
-final driverEarningsWeekProvider =
-    FutureProvider.autoDispose<Result<EarningsSummaryResponse>>(
-      (ref) => ref
-          .read(driverTripRepositoryProvider)
-          .earnings(
-            period: EarningsPeriod.day,
-            from: weekStart(ref.read(clockProvider)()),
-          ),
-    );
+final driverEarningsWeekProvider = _driverData<Result<EarningsSummaryResponse>>(
+  (ref) => ref
+      .read(driverTripRepositoryProvider)
+      .earnings(
+        period: EarningsPeriod.day,
+        from: weekStart(ref.read(clockProvider)()),
+      ),
+);
 
 /// What each of today's trips earned, for Earnings (D4).
 final driverEarningsTripsProvider =
-    FutureProvider.autoDispose<Result<Paginated<EarningsTripResponse>>>(
+    _driverData<Result<Paginated<EarningsTripResponse>>>(
       (ref) => ref.read(driverTripRepositoryProvider).earningsTrips(limit: 50),
     );
 
@@ -63,9 +77,10 @@ DateTime weekStart(DateTime day) {
 
 /// The passengers of one trip, in pickup order.
 final driverManifestProvider = FutureProvider.autoDispose
-    .family<Result<List<ManifestEntryResponse>>, String>(
-      (ref, tripId) => ref.read(driverTripRepositoryProvider).manifest(tripId),
-    );
+    .family<Result<List<ManifestEntryResponse>>, String>((ref, tripId) {
+      ref.watch(driverAccountProvider);
+      return ref.read(driverTripRepositoryProvider).manifest(tripId);
+    }, retry: noRetry);
 
 const _underWay = {
   TripStatus.boarding,
@@ -123,8 +138,9 @@ class DriverAvailabilityController extends AsyncNotifier<bool> {
 }
 
 final driverAvailabilityProvider =
-    AsyncNotifierProvider<DriverAvailabilityController, bool>(
+    AsyncNotifierProvider.autoDispose<DriverAvailabilityController, bool>(
       DriverAvailabilityController.new,
+      retry: noRetry,
     );
 
 // ─────────────────────────────────────────────────────── Boarding code
@@ -149,6 +165,13 @@ class BoardingCodeController extends AsyncNotifier<BoardingCodeResponse> {
     final result = await ref
         .read(driverTripRepositoryProvider)
         .boardingCode(tripId);
+    // The screen closed meanwhile: no timer for a disposed notifier.
+    if (!ref.mounted) {
+      return switch (result) {
+        Ok(:final value) => value,
+        Err(:final failure) => throw failure,
+      };
+    }
     switch (result) {
       case Ok(:final value):
         _next = Timer(
@@ -158,19 +181,31 @@ class BoardingCodeController extends AsyncNotifier<BoardingCodeResponse> {
         return value;
       case Err(:final failure):
         // Try again shortly: a dropped connection shouldn't leave the
-        // passengers with a dead code.
-        _next = Timer(const Duration(seconds: 10), refresh);
+        // passengers with a dead code. Offline or too early won't clear
+        // by itself: those wait for the driver's Retry.
+        if (!_permanent.contains(failure.code)) {
+          _next = Timer(const Duration(seconds: 10), refresh);
+        }
         throw failure;
     }
   }
 
   /// Fetches a fresh code now. Keeps the last one on screen meanwhile.
   Future<void> refresh() async {
-    state = await AsyncValue.guard(_fetch);
+    final next = await AsyncValue.guard(_fetch);
+    if (ref.mounted) state = next;
   }
+
+  static const _permanent = {
+    'DRIVER_OFFLINE',
+    'INVALID_STATE_TRANSITION',
+    'DRIVER_NOT_APPROVED',
+    'FORBIDDEN',
+  };
 }
 
 final boardingCodeProvider = AsyncNotifierProvider.autoDispose
     .family<BoardingCodeController, BoardingCodeResponse, String>(
       BoardingCodeController.new,
+      retry: noRetry,
     );

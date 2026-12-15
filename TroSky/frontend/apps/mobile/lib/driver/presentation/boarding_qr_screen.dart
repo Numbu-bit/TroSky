@@ -319,7 +319,10 @@ class _CodePanel extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(TroskyRadii.r14),
-            border: Border.all(color: TroskyColors.greenA25, width: 3),
+            border: Border.all(
+              color: TroskyColors.greenA25,
+              width: TroskyBorders.w3,
+            ),
           ),
           padding: const EdgeInsets.all(TroskySpacing.s6),
           child: QrImageView(
@@ -361,7 +364,10 @@ class _CodePanel extends StatelessWidget {
       decoration: BoxDecoration(
         color: TroskyColors.white,
         borderRadius: BorderRadius.circular(TroskyRadii.r22),
-        border: Border.all(color: TroskyColors.greenA30, width: 2),
+        border: Border.all(
+          color: TroskyColors.greenA30,
+          width: TroskyBorders.w2,
+        ),
       ),
       child: Column(
         children: [
@@ -487,7 +493,9 @@ class _RecentlyBoarded extends StatelessWidget {
           ),
         ),
         const SizedBox(height: TroskySpacing.s8),
-        if (recent.isEmpty)
+        if (manifest == null)
+          const DriverCardLoading()
+        else if (recent.isEmpty)
           Text(
             l10n.driverNobodyBoardedYet,
             style: TroskyTypography.body12Regular.copyWith(
@@ -518,7 +526,12 @@ class _RecentlyBoarded extends StatelessWidget {
                     ),
                     child: Center(
                       child: Text(
-                        p.passengerFullName.characters.first.toUpperCase(),
+                        p.passengerFullName
+                                .trim()
+                                .characters
+                                .firstOrNull
+                                ?.toUpperCase() ??
+                            '',
                         style: TroskyTypography.body13Bold.copyWith(
                           color: TroskyColors.white,
                         ),
@@ -656,7 +669,7 @@ class _TypeTicketDialogState extends State<_TypeTicketDialog> {
         ],
         decoration: InputDecoration(
           labelText: l10n.driverTicketReference,
-          hintText: 'TKT-',
+          hintText: l10n.driverTicketHint,
         ),
         onSubmitted: (_) => _submit(),
       ),

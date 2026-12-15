@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../presentation/widgets/driver_widgets.dart';
 
 /// The driver's tabs (D1's tab bar): Home, Trips, Earnings, Profile.
 class DriverShell extends StatelessWidget {
@@ -26,30 +27,37 @@ class DriverShell extends StatelessWidget {
         body: shell,
         bottomNavigationBar: AnnotatedRegion<SystemUiOverlayStyle>(
           value: TroskySystemUi.darkIcons,
-          child: TroskyTabBar(
-            items: [
-              TroskyTabItem(
-                icon: (color) => TroskyIcons.house(color: color),
-                label: l10n.tabHome,
-              ),
-              TroskyTabItem(
-                icon: (color) => TroskyIcons.map(color: color),
-                label: l10n.tabTrips,
-              ),
-              TroskyTabItem(
-                icon: (color) => TroskyIcons.banknote(color: color, size: 24),
-                label: l10n.driverTabEarnings,
-              ),
-              TroskyTabItem(
-                icon: (color) => TroskyIcons.userRound(color: color),
-                label: l10n.tabProfile,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const DriverOfflineBanner(),
+              TroskyTabBar(
+                items: [
+                  TroskyTabItem(
+                    icon: (color) => TroskyIcons.house(color: color),
+                    label: l10n.tabHome,
+                  ),
+                  TroskyTabItem(
+                    icon: (color) => TroskyIcons.map(color: color),
+                    label: l10n.tabTrips,
+                  ),
+                  TroskyTabItem(
+                    icon: (color) =>
+                        TroskyIcons.banknote(color: color, size: 24),
+                    label: l10n.driverTabEarnings,
+                  ),
+                  TroskyTabItem(
+                    icon: (color) => TroskyIcons.userRound(color: color),
+                    label: l10n.tabProfile,
+                  ),
+                ],
+                currentIndex: shell.currentIndex,
+                onSelected: (index) => shell.goBranch(
+                  index,
+                  initialLocation: index == shell.currentIndex,
+                ),
               ),
             ],
-            currentIndex: shell.currentIndex,
-            onSelected: (index) => shell.goBranch(
-              index,
-              initialLocation: index == shell.currentIndex,
-            ),
           ),
         ),
       ),
