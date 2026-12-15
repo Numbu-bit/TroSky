@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "TroSky Fleet: where vehicle owners schedule trips, assign drivers and follow their vehicles on TroSky.",
+    "description": "TroSky Fleet: where vehicle owners add their vehicles, assign drivers and follow their trips live.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
