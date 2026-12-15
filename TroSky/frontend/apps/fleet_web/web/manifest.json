@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "TroSky Fleet: where vehicle owners schedule trips, assign drivers and follow their vehicles on TroSky.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
