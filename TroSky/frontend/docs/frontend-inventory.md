@@ -169,15 +169,15 @@ and its planned screens A-01 to A-14 were removed (`design-decisions.md`, 26).
 ### 5b. Fleet owner web (`fleet_web`)
 | ID | Screen | Endpoints | API |
 |---|---|---|---|
-| F-01 | Fleet owner sign up / login | `POST /auth/register` (role `fleet_owner`), `/auth/login` | ✅ |
-| F-02 | Company profile setup | `POST/GET /fleet-owners/me` | ✅ |
-| F-03 | Fleets (create / list / edit) | `POST/GET/PATCH /fleets` | ✅ |
-| F-04 | Fleet dashboard (revenue, trips, ratings) | `GET /fleets/{id}/analytics` | ✅ |
-| F-05 | Vehicles (list, add, edit) | `/fleets/{id}/vehicles`, `/vehicles/{id}` | ✅ |
-| F-06 | Vehicle documents | `/vehicles/{id}/documents` | ✅ |
-| F-07 | Seat layout editor | `PUT/GET /vehicles/{id}/seat-layout` | ✅ |
-| F-08 | Assign / unassign driver | `GET /fleets/{fleet_id}/drivers` (search by phone) for the `driver_id`, then `/vehicles/{id}/assign-driver` | ✅ (G10 done) |
-| F-09 | Live fleet status | `GET /fleets/{fleet_id}/live-trips` | ✅ (G8 done) |
+| F-01 | Fleet owner login (sign up is in the mobile app). **Design: derived** (decision 35); built 15 Dec 2026 | `POST /auth/register` (role `fleet_owner`), `/auth/login` | ✅ |
+| F-02 | Company profile setup. **Design: derived** (decision 35); built 15 Dec 2026 | `POST/GET /fleet-owners/me` | ✅ |
+| F-03 | Fleets (create / list / edit). **Design: derived** (decision 35); built 15 Dec 2026 | `POST/GET/PATCH /fleets` | ✅ |
+| F-04 | Fleet dashboard (revenue, trips, ratings). **Design: derived** (decision 35); built 15 Dec 2026 | `GET /fleets/{id}/analytics` | ✅ |
+| F-05 | Vehicles (list, add, edit). **Design: derived** (decision 35); built 15 Dec 2026 | `/fleets/{id}/vehicles`, `/vehicles/{id}` | ✅ |
+| F-06 | Vehicle documents. **Design: derived** (decision 35); built 15 Dec 2026 | `/vehicles/{id}/documents` | ✅ |
+| F-07 | Seat layout editor. **Design: derived** (decision 35); built 15 Dec 2026 | `PUT/GET /vehicles/{id}/seat-layout` | ✅ |
+| F-08 | Assign / unassign driver. **Design: derived** (decision 35); built 15 Dec 2026 | `GET /fleets/{fleet_id}/drivers` (search by phone) for the `driver_id`, then `/vehicles/{id}/assign-driver` | ✅ (G10 done) |
+| F-09 | Live fleet status. **Design: derived** (decision 35); built 15 Dec 2026 | `GET /fleets/{fleet_id}/live-trips` | ✅ (G8 done) |
 
 ---
 
