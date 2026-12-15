@@ -14,7 +14,7 @@ import uuid
 from datetime import date, datetime
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, UniqueConstraint
+from sqlalchemy import CheckConstraint, ForeignKey, Index, UniqueConstraint, false
 from sqlalchemy import Enum as PgEnum
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import TIMESTAMP, Boolean, Date, Integer, String
@@ -127,6 +127,15 @@ class Driver(UUIDAuditBase):
         nullable=False,
         default=VerificationStatus.UNVERIFIED,
         server_default=VerificationStatus.UNVERIFIED.value,
+    )
+    # The driver's Online/Offline switch (PUT /drivers/me/availability).
+    # Starting a trip turns it on; it can't go off while a trip of theirs
+    # is under way or anyone is aboard.
+    is_online: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    online_changed_at: Mapped[datetime | None] = mapped_column(
+        TIMESTAMP(timezone=True), nullable=True
     )
 
     __table_args__ = (
