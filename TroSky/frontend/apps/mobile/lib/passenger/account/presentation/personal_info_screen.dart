@@ -74,14 +74,19 @@ class _PersonalInfoScreenState extends ConsumerState<PersonalInfoScreen> {
         .updateMe(UserProfileUpdateRequest(fullName: _name.text.trim()));
     if (!mounted) return;
     switch (result) {
-      case Ok():
+      case Ok(:final value):
         ref
             .read(telemetryProvider)
             .emit(
               TelemetryEvent('pii_edit_submitted', const {'field': 'name'}),
             );
-        // The session user is refreshed through the auth refresh cycle;
-        // for immediate P-21 freshness we'd invalidate a user provider.
+        // Feed the refreshed user into the session (and its on-device
+        // cache) so Profile, Home and the ticket show the new name at
+        // once, the same way Change email does after confirming.
+        await ref
+            .read(sessionControllerProvider.notifier)
+            .applyUpdatedUser(value);
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(AppLocalizations.of(context).piiEditSaved)),
         );
