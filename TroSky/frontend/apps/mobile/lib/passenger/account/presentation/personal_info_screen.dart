@@ -83,9 +83,15 @@ class _PersonalInfoScreenState extends ConsumerState<PersonalInfoScreen> {
         // Feed the refreshed user into the session (and its on-device
         // cache) so Profile, Home and the ticket show the new name at
         // once, the same way Change email does after confirming.
-        await ref
-            .read(sessionControllerProvider.notifier)
-            .applyUpdatedUser(value);
+        try {
+          await ref
+              .read(sessionControllerProvider.notifier)
+              .applyUpdatedUser(value);
+        } on Object {
+          // The server already has the new name; a failed on-device cache
+          // write must not leave Save spinning. The next /users/me read
+          // (cold start or token refresh) brings the session up to date.
+        }
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(AppLocalizations.of(context).piiEditSaved)),
