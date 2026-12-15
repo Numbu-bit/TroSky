@@ -90,6 +90,12 @@ abstract class BoardWithCodeRequest with _$BoardWithCodeRequest {
     @JsonKey(toJson: _sixPlaces) required double longitude,
   }) = _BoardWithCodeRequest;
 
+  const BoardWithCodeRequest._();
+
+  /// The code and the position stay out of logs and error reports.
+  @override
+  String toString() => 'BoardWithCodeRequest()';
+
   factory BoardWithCodeRequest.fromJson(Map<String, dynamic> json) =>
       _$BoardWithCodeRequestFromJson(json);
 }

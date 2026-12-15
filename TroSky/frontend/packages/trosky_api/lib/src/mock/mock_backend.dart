@@ -660,6 +660,15 @@ class MockBackend {
     if (number.length < 3 || number.length > 50) {
       return _error(422, 'VALIDATION_ERROR', 'Check the licence number.');
     }
+    if (_driverProfiles.values.any(
+      (d) => d.licenseNumber.toUpperCase() == number.toUpperCase(),
+    )) {
+      return _error(
+        409,
+        'LICENSE_ALREADY_REGISTERED',
+        "This driver's license number is already registered.",
+      );
+    }
     if (!user.roles.contains('driver')) user.roles.add('driver');
     return Ok(
       _driverProfiles[user.id] = DriverResponse(

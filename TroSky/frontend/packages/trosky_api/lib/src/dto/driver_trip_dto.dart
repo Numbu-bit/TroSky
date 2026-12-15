@@ -205,6 +205,14 @@ abstract class BoardingCodeResponse with _$BoardingCodeResponse {
     required int refreshAfterSeconds,
   }) = _BoardingCodeResponse;
 
+  const BoardingCodeResponse._();
+
+  /// The code stays out of logs and error reports.
+  @override
+  String toString() =>
+      'BoardingCodeResponse(expiresAt: $expiresAt, '
+      'refreshAfterSeconds: $refreshAfterSeconds)';
+
   factory BoardingCodeResponse.fromJson(Map<String, dynamic> json) =>
       _$BoardingCodeResponseFromJson(json);
 }
@@ -247,6 +255,14 @@ abstract class ValidateTicketRequest with _$ValidateTicketRequest {
     String? qrToken,
     String? ticketReference,
   }) = _ValidateTicketRequest;
+
+  const ValidateTicketRequest._();
+
+  /// The token stays out of logs and error reports.
+  @override
+  String toString() =>
+      'ValidateTicketRequest(scanned: ${qrToken != null}, '
+      'typed: ${ticketReference != null})';
 
   factory ValidateTicketRequest.scanned(String qrToken) =>
       ValidateTicketRequest(qrToken: qrToken);

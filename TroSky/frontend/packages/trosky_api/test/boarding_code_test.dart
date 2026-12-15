@@ -142,6 +142,48 @@ void main() {
     });
   });
 
+  test('mock: a licence already on another driver is refused', () {
+    final backend = MockBackend();
+    final token = backend
+        .login(
+          const LoginRequest(
+            identifier: MockBackend.passengerPhone,
+            password: MockBackend.seedPassword,
+          ),
+        )
+        .valueOrNull!
+        .accessToken;
+    final result = backend.registerDriver(
+      token,
+      DriverRegisterRequest(
+        licenseNumber: 'gha-dl-0482913',
+        licenseExpiry: DateTime.utc(2030),
+      ),
+    );
+    expect(result.failureOrNull?.code, 'LICENSE_ALREADY_REGISTERED');
+  });
+
+  test('bearer codes never show in toString', () {
+    final code = BoardingCodeResponse(
+      code: 'SECRET-CODE',
+      expiresAt: DateTime.utc(2026, 12, 16),
+      refreshAfterSeconds: 30,
+    );
+    expect(code.toString(), isNot(contains('SECRET-CODE')));
+    expect(
+      ValidateTicketRequest.scanned('SECRET-QR').toString(),
+      isNot(contains('SECRET-QR')),
+    );
+    expect(
+      const BoardWithCodeRequest(
+        boardingCode: 'SECRET-CODE',
+        latitude: 5.6,
+        longitude: -0.18,
+      ).toString(),
+      allOf(isNot(contains('SECRET-CODE')), isNot(contains('5.6'))),
+    );
+  });
+
   group('mock driver', () {
     late MockBackend backend;
     late _Tokens tokens;

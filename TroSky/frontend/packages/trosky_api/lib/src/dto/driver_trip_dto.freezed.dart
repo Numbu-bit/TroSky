@@ -2575,10 +2575,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,code,expiresAt,refreshAfterSeconds);
 
-@override
-String toString() {
-  return 'BoardingCodeResponse(code: $code, expiresAt: $expiresAt, refreshAfterSeconds: $refreshAfterSeconds)';
-}
 
 
 }
@@ -2750,8 +2746,8 @@ return $default(_that.code,_that.expiresAt,_that.refreshAfterSeconds);case _:
 /// @nodoc
 @JsonSerializable()
 
-class _BoardingCodeResponse implements BoardingCodeResponse {
-  const _BoardingCodeResponse({required this.code, required this.expiresAt, required this.refreshAfterSeconds});
+class _BoardingCodeResponse extends BoardingCodeResponse {
+  const _BoardingCodeResponse({required this.code, required this.expiresAt, required this.refreshAfterSeconds}): super._();
   factory _BoardingCodeResponse.fromJson(Map<String, dynamic> json) => _$BoardingCodeResponseFromJson(json);
 
 @override final  String code;
@@ -2778,10 +2774,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,code,expiresAt,refreshAfterSeconds);
 
-@override
-String toString() {
-  return 'BoardingCodeResponse(code: $code, expiresAt: $expiresAt, refreshAfterSeconds: $refreshAfterSeconds)';
-}
 
 
 }
@@ -3388,10 +3380,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,qrToken,ticketReference);
 
-@override
-String toString() {
-  return 'ValidateTicketRequest(qrToken: $qrToken, ticketReference: $ticketReference)';
-}
 
 
 }
@@ -3562,8 +3550,8 @@ return $default(_that.qrToken,_that.ticketReference);case _:
 /// @nodoc
 @JsonSerializable()
 
-class _ValidateTicketRequest implements ValidateTicketRequest {
-  const _ValidateTicketRequest({this.qrToken, this.ticketReference});
+class _ValidateTicketRequest extends ValidateTicketRequest {
+  const _ValidateTicketRequest({this.qrToken, this.ticketReference}): super._();
   factory _ValidateTicketRequest.fromJson(Map<String, dynamic> json) => _$ValidateTicketRequestFromJson(json);
 
 @override final  String? qrToken;
@@ -3589,10 +3577,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,qrToken,ticketReference);
 
-@override
-String toString() {
-  return 'ValidateTicketRequest(qrToken: $qrToken, ticketReference: $ticketReference)';
-}
 
 
 }

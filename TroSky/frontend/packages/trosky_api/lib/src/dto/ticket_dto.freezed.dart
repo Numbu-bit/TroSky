@@ -326,10 +326,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,boardingCode,latitude,longitude);
 
-@override
-String toString() {
-  return 'BoardWithCodeRequest(boardingCode: $boardingCode, latitude: $latitude, longitude: $longitude)';
-}
 
 
 }
@@ -501,8 +497,8 @@ return $default(_that.boardingCode,_that.latitude,_that.longitude);case _:
 /// @nodoc
 @JsonSerializable()
 
-class _BoardWithCodeRequest implements BoardWithCodeRequest {
-  const _BoardWithCodeRequest({required this.boardingCode, @JsonKey(toJson: _sixPlaces) required this.latitude, @JsonKey(toJson: _sixPlaces) required this.longitude});
+class _BoardWithCodeRequest extends BoardWithCodeRequest {
+  const _BoardWithCodeRequest({required this.boardingCode, @JsonKey(toJson: _sixPlaces) required this.latitude, @JsonKey(toJson: _sixPlaces) required this.longitude}): super._();
   factory _BoardWithCodeRequest.fromJson(Map<String, dynamic> json) => _$BoardWithCodeRequestFromJson(json);
 
 @override final  String boardingCode;
@@ -529,10 +525,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,boardingCode,latitude,longitude);
 
-@override
-String toString() {
-  return 'BoardWithCodeRequest(boardingCode: $boardingCode, latitude: $latitude, longitude: $longitude)';
-}
 
 
 }
