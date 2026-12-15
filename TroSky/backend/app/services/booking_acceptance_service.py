@@ -42,6 +42,7 @@ from app.models.bookings import (
     ReservationStatus,
 )
 from app.models.driver_actions import ActedAs, DriverActionKind
+from app.models.drivers import Driver
 from app.models.notifications import NotificationTopic
 from app.models.routes import Stop
 from app.models.trips import AssignmentResponse, Trip, TripStatus
@@ -102,6 +103,13 @@ class BookingAcceptanceService:
         driver = await self._trips.get_driver_for_trip(booking.trip_id)
         timeout = self._settings.BOOKING_ACCEPT_TIMEOUT_SECONDS
         expires_at = datetime.now(UTC) + timedelta(seconds=timeout)
+        if driver is not None and not self._takes_requests(driver):
+            # An offline driver isn't asked: the offer is due at once, and the
+            # next sweep of unanswered bookings moves it to another vehicle.
+            expires_at = datetime.now(UTC)
+            driver_to_ask = None
+        else:
+            driver_to_ask = driver
         offer = await self._offers.create(
             booking_id=booking.id,
             trip_id=booking.trip_id,
@@ -110,10 +118,10 @@ class BookingAcceptanceService:
         )
         booking.expires_at = expires_at
         await self._bookings.set_reservation_expiry(booking.id, expires_at)
-        if driver is not None:
+        if driver_to_ask is not None:
             seats = booking.passenger_count
             await self._notifications.notify(
-                driver.user_id,
+                driver_to_ask.user_id,
                 topic=NotificationTopic.BOOKING_UPDATES,
                 title="New booking request",
                 body=(
@@ -441,10 +449,20 @@ class BookingAcceptanceService:
             offset=0,
             with_total=False,
         )
-        return sorted(
-            (trip for trip in trips if trip.id not in tried),
-            key=lambda trip: abs(trip.scheduled_departure_at - departs),
-        )
+        candidates = []
+        for trip in trips:
+            if trip.id in tried:
+                continue
+            driver = await self._trips.get_driver_for_trip(trip.id)
+            if driver is not None and not self._takes_requests(driver):
+                continue  # offline: not offered moved bookings either
+            candidates.append(trip)
+        return sorted(candidates, key=lambda trip: abs(trip.scheduled_departure_at - departs))
+
+    def _takes_requests(self, driver: Driver) -> bool:
+        """Whether booking requests go to this driver: always, unless
+        ``DRIVER_ONLINE_REQUIRED_FOR_REQUESTS`` is on and they're offline."""
+        return driver.is_online or not self._settings.DRIVER_ONLINE_REQUIRED_FOR_REQUESTS
 
     async def _serves(self, trip: Trip, boards_at: uuid.UUID, alights_at: uuid.UUID) -> bool:
         order = (await self._geometries.for_routes([trip.route_id]))[trip.route_id].order

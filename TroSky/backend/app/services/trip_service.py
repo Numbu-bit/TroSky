@@ -54,6 +54,7 @@ from app.repositories.trip_view_repository import (
 )
 from app.repositories.vehicle_repository import VehicleRepository
 from app.services.alighting_service import AlightingService
+from app.services.driver_availability_service import DriverAvailabilityService
 from app.services.notification_service import NotificationService
 from app.utilities.phone import (
     InvalidPhoneNumberError,
@@ -337,7 +338,11 @@ class TripService:
         actor_id: uuid.UUID,
         booking_id: uuid.UUID,
         ticket_reference: str,
+        via: str = "driver_scan",
     ) -> None:
+        """``via``: ``driver_scan`` (the driver scanned or typed the ticket)
+        or ``driver_code`` (the passenger scanned the driver's code; the
+        actor is then the passenger)."""
         await self._actions.record(
             kind=DriverActionKind.TICKET_SCANNED,
             trip_id=trip_id,
@@ -345,7 +350,7 @@ class TripService:
             acted_as=ActedAs.DRIVER,
             actor_id=actor_id,
             booking_id=booking_id,
-            details={"ticket_reference": ticket_reference},
+            details={"ticket_reference": ticket_reference, "via": via},
         )
         # Passengers getting on: the trip is boarding.
         if self._settings.TRIP_AUTO_STATUS_ENABLED:
@@ -555,6 +560,8 @@ class TripService:
         if trip.status == TripStatus.SCHEDULED:  # boarding has already got passengers on
             await self._assert_driver_not_blocked(driver_id)
         await self._start(trip, _Driving(driver_id, user_id, automatic=False), reason=None)
+        # Driving a trip is being at work: the Online/Offline switch follows.
+        await DriverAvailabilityService(self._session).mark_online(driver_id)
         return trip
 
     async def pause_trip(self, trip_id: uuid.UUID, user_id: uuid.UUID, reason: str | None) -> Trip:
