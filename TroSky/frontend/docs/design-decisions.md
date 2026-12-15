@@ -572,6 +572,13 @@ Project owner, 16 Nov 2026.
    Trips tab list (D-04, rows from D4) and a first Profile tab (D-10, licence details only). No new
    tokens or icons: the lucide icons added to `TroskyIcons` (bus, banknote, QR, scan, lock, user,
    hourglass, log-out) match the emoji in the Figma Make code.
-4. **Not in the designs, left out:** "Withdraw to MoMo" on Earnings (withdrawals aren't wired in
+4. **Scan to board (P-28, derived).** Booking details shows "Scan to board" on a paid trip
+   ahead or under way. The screen is D6's dark scanner frame with the camera in place of the QR
+   (mobile_scanner, QR only). Before any request the app reads which trip the code names and
+   stops at "another trip"; everything else is the server's to check. It needs location to prove
+   the phone is at the vehicle, and says so when refused. Behind `BOARD_BY_SCAN_ENABLED`
+   (kill-switch: build without it; the button goes and the route returns to Trips). Goldens in
+   `design/P-28/derived/` (scanning, boarded, another trip, camera off).
+5. **Not in the designs, left out:** "Withdraw to MoMo" on Earnings (withdrawals aren't wired in
    the app yet) and the Daily/Weekly toggle (week view only for now).
 

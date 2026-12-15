@@ -58,6 +58,8 @@ import '../passenger/wallet/domain/wallet_args.dart';
 import '../passenger/wallet/presentation/top_up_screen.dart';
 import '../passenger/wallet/presentation/wallet_screen.dart';
 import 'placeholder_screen.dart';
+import '../passenger/boarding/application/boarding_providers.dart';
+import '../passenger/boarding/presentation/board_scan_screen.dart';
 
 part 'routes.g.dart';
 
@@ -106,6 +108,10 @@ enum AppRoute {
   /// Ticket / Boarding Pass (P-10): one QR per seat, swipeable;
   /// `extra` is a [TicketArgs]. Gated by `TICKET_QR_ENABLED`.
   ticket('/bookings/:bookingId/ticket'),
+
+  /// Board by scanning the driver's QR (decision 34). `extra` is the
+  /// [BookingResponse]. Gated by `BOARD_BY_SCAN_ENABLED`.
+  boardScan('/bookings/:bookingId/board'),
 
   /// Trip details (P-04, derived): the whole trip around a booking
   /// (route, stops, vehicle, driver, seats). `extra` is a
@@ -330,6 +336,17 @@ GoRouter router(Ref ref) {
             state.extra is TicketArgs ? null : AppRoute.trips.path,
         builder: (context, state) =>
             TicketScreen(args: state.extra! as TicketArgs),
+      ),
+      GoRoute(
+        path: AppRoute.boardScan.path,
+        name: AppRoute.boardScan.name,
+        redirect: (context, state) =>
+            ref.read(boardByScanEnabledProvider) &&
+                state.extra is BookingResponse
+            ? null
+            : AppRoute.trips.path,
+        builder: (context, state) =>
+            BoardScanScreen(booking: state.extra! as BookingResponse),
       ),
       GoRoute(
         path: AppRoute.tripDetails.path,

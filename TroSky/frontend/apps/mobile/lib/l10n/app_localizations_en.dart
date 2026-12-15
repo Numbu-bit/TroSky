@@ -3142,4 +3142,82 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get driverTripNotToday =>
       'This trip isn\'t in today\'s list. Open it from the Trips tab, or pull down to refresh.';
+
+  @override
+  String get bookingScanToBoard => 'Scan to board';
+
+  @override
+  String get boardTitle => 'Scan to board';
+
+  @override
+  String get boardCameraSemantics =>
+      'Camera. Point it at the QR code on the driver\'s phone.';
+
+  @override
+  String get boardPointCamera => 'Point at the driver\'s QR';
+
+  @override
+  String get boardPointCameraHint =>
+      'Ask the driver to show the boarding QR, then hold your phone steady over it.';
+
+  @override
+  String get boardBoarding => 'Boarding you…';
+
+  @override
+  String get boardBoardingHint =>
+      'Checking your ticket and that you\'re at the vehicle.';
+
+  @override
+  String get boardBoarded => 'You\'re on board';
+
+  @override
+  String get boardBoardedHint =>
+      'Have a good trip. Your ticket now shows as used.';
+
+  @override
+  String get boardFailedTitle => 'Couldn\'t board';
+
+  @override
+  String get boardNotACode =>
+      'That isn\'t a TroSky boarding QR. Scan the code on the driver\'s phone.';
+
+  @override
+  String get boardWrongTrip =>
+      'That QR is for another trip. Check you\'re at the right vehicle.';
+
+  @override
+  String get boardCodeInvalid =>
+      'That code has expired. Scan it again: it changes every 30 seconds.';
+
+  @override
+  String get boardTooFar =>
+      'You need to be at the vehicle to board. Move closer and scan again.';
+
+  @override
+  String get boardNotNow =>
+      'This booking can\'t board now: boarding isn\'t open, or it has already boarded.';
+
+  @override
+  String get boardLocationNeeded =>
+      'Boarding needs your location, to check you\'re at the vehicle. Allow it and scan again.';
+
+  @override
+  String get boardNoPosition =>
+      'We couldn\'t find where you are. Turn on location and scan again.';
+
+  @override
+  String get boardCameraRefused => 'The camera is off for TroSky';
+
+  @override
+  String get boardCameraHint =>
+      'Allow the camera in your phone\'s settings to scan the driver\'s QR, or show the driver your ticket.';
+
+  @override
+  String get boardScanAgain => 'Scan again';
+
+  @override
+  String get boardOpenSettings => 'Open settings';
+
+  @override
+  String get boardDone => 'Done';
 }

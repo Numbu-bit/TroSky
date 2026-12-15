@@ -7,6 +7,7 @@ import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../boarding/application/boarding_providers.dart';
 import '../../../app/routes.dart';
 import '../../../entry/auth/presentation/failure_messages.dart';
 import '../../../l10n/app_localizations.dart';
@@ -75,6 +76,14 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
       AppRoute.ticket.name,
       pathParameters: {'bookingId': booking.id},
       extra: TicketArgs(booking: booking),
+    );
+  }
+
+  void _scanToBoard(BookingResponse booking) {
+    context.pushNamed(
+      AppRoute.boardScan.name,
+      pathParameters: {'bookingId': booking.id},
+      extra: booking,
     );
   }
 
@@ -292,6 +301,9 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
   ) {
     final booking = shown.booking;
     final showTicket = ticketQrEnabled && chip.canShowTicket;
+    final canBoard =
+        ref.watch(boardByScanEnabledProvider) &&
+        (chip == BookingChip.paidUpcoming || chip == BookingChip.paidUnderWay);
     final main = chip.canPay
         ? l10n.bookingPayNow
         : chip.canViewStatus
@@ -299,7 +311,9 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
         : showTicket
         ? l10n.bookingShowTicket
         : null;
-    if (main == null && !chip.canCancel) return const SizedBox.shrink();
+    if (main == null && !chip.canCancel && !canBoard) {
+      return const SizedBox.shrink();
+    }
     return DecoratedBox(
       decoration: const BoxDecoration(
         color: TroskyColors.surface,
@@ -317,6 +331,16 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (canBoard) ...[
+                TroskyButton(
+                  label: l10n.bookingScanToBoard,
+                  variant: main == null
+                      ? TroskyButtonVariant.primary
+                      : TroskyButtonVariant.outline,
+                  onPressed: () => _scanToBoard(booking),
+                ),
+                if (main != null) const SizedBox(height: TroskySpacing.s10),
+              ],
               if (main != null)
                 TroskyButton(
                   label: main,

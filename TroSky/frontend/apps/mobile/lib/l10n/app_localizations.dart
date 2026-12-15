@@ -5525,6 +5525,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This trip isn\'t in today\'s list. Open it from the Trips tab, or pull down to refresh.'**
   String get driverTripNotToday;
+
+  /// Booking details: opens the camera to scan the driver's boarding QR.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan to board'**
+  String get bookingScanToBoard;
+
+  /// Board by scan: screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan to board'**
+  String get boardTitle;
+
+  /// Board by scan: screen reader label of the camera view.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera. Point it at the QR code on the driver\'s phone.'**
+  String get boardCameraSemantics;
+
+  /// Board by scan: while the camera looks for the code.
+  ///
+  /// In en, this message translates to:
+  /// **'Point at the driver\'s QR'**
+  String get boardPointCamera;
+
+  /// Board by scan: hint under the camera.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the driver to show the boarding QR, then hold your phone steady over it.'**
+  String get boardPointCameraHint;
+
+  /// Board by scan: while the app sends the code.
+  ///
+  /// In en, this message translates to:
+  /// **'Boarding you…'**
+  String get boardBoarding;
+
+  /// Board by scan: under 'Boarding you'.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your ticket and that you\'re at the vehicle.'**
+  String get boardBoardingHint;
+
+  /// Board by scan: success.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on board'**
+  String get boardBoarded;
+
+  /// Board by scan: under the success title.
+  ///
+  /// In en, this message translates to:
+  /// **'Have a good trip. Your ticket now shows as used.'**
+  String get boardBoardedHint;
+
+  /// Board by scan: failure title.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t board'**
+  String get boardFailedTitle;
+
+  /// Board by scan: the QR isn't a boarding code.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t a TroSky boarding QR. Scan the code on the driver\'s phone.'**
+  String get boardNotACode;
+
+  /// Board by scan: the code is for a different trip.
+  ///
+  /// In en, this message translates to:
+  /// **'That QR is for another trip. Check you\'re at the right vehicle.'**
+  String get boardWrongTrip;
+
+  /// Board by scan: the server refused the code (expired or not valid).
+  ///
+  /// In en, this message translates to:
+  /// **'That code has expired. Scan it again: it changes every 30 seconds.'**
+  String get boardCodeInvalid;
+
+  /// Board by scan: the phone is too far from the vehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'You need to be at the vehicle to board. Move closer and scan again.'**
+  String get boardTooFar;
+
+  /// Board by scan: wrong booking or trip state.
+  ///
+  /// In en, this message translates to:
+  /// **'This booking can\'t board now: boarding isn\'t open, or it has already boarded.'**
+  String get boardNotNow;
+
+  /// Board by scan: location permission refused.
+  ///
+  /// In en, this message translates to:
+  /// **'Boarding needs your location, to check you\'re at the vehicle. Allow it and scan again.'**
+  String get boardLocationNeeded;
+
+  /// Board by scan: no position fix.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t find where you are. Turn on location and scan again.'**
+  String get boardNoPosition;
+
+  /// Board by scan: camera permission refused.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera is off for TroSky'**
+  String get boardCameraRefused;
+
+  /// Board by scan: under 'The camera is off'.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow the camera in your phone\'s settings to scan the driver\'s QR, or show the driver your ticket.'**
+  String get boardCameraHint;
+
+  /// Board by scan: retry button.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan again'**
+  String get boardScanAgain;
+
+  /// Board by scan: opens the app's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get boardOpenSettings;
+
+  /// Board by scan: closes the screen after boarding.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get boardDone;
 }
 
 class _AppLocalizationsDelegate
