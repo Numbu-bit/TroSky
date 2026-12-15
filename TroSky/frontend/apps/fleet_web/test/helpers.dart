@@ -1,4 +1,5 @@
 import 'package:fleet_web/app/fleet_app.dart';
+import 'package:fleet_web/app/providers.dart';
 import 'package:fleet_web/app/telemetry.dart';
 import 'package:fleet_web/app/web_session.dart';
 import 'package:fleet_web/vehicles/document_picker.dart';
@@ -31,6 +32,9 @@ class FakePicker implements DocumentPicker {
   Future<PickedDocument?> pick() async => next;
 }
 
+/// 10:00 in Accra (UTC) on the day the fleet app was built.
+final fixedNow = DateTime.utc(2026, 12, 15, 10);
+
 const desktop = Size(1280, 800);
 const phone = Size(390, 844);
 
@@ -54,6 +58,11 @@ Future<({ProviderContainer container, FakeTelemetry telemetry})> pumpFleetApp(
     overrides: [
       ...webSessionOverrides(),
       mockLatencyProvider.overrideWithValue(Duration.zero),
+      // A fixed time, so "Today, 10:00" and the seeded trips don't move.
+      clockProvider.overrideWithValue(() => fixedNow),
+      mockBackendProvider.overrideWith(
+        (ref) => MockBackend(clock: () => fixedNow),
+      ),
       telemetryProvider.overrideWithValue(telemetry),
       ...overrides,
     ],
