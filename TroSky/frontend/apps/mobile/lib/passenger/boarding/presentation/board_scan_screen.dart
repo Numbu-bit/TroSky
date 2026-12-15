@@ -30,11 +30,19 @@ class BoardScanScreen extends ConsumerStatefulWidget {
   ConsumerState<BoardScanScreen> createState() => _BoardScanScreenState();
 }
 
-enum _Phase { scanning, boarding, boarded, failed, cameraRefused }
+enum _Phase {
+  scanning,
+  boarding,
+  boarded,
+  failed,
+  cameraRefused,
+  cameraUnavailable,
+}
 
 class _BoardScanScreenState extends ConsumerState<BoardScanScreen> {
   _Phase _phase = _Phase.scanning;
   String? _problem;
+  late final AppLifecycleListener _lifecycle;
 
   void _emit(String name, [Map<String, Object?>? params]) =>
       ref.read(telemetryProvider).emit(TelemetryEvent(name, params));
@@ -43,6 +51,22 @@ class _BoardScanScreenState extends ConsumerState<BoardScanScreen> {
   void initState() {
     super.initState();
     _emit('board_scan_opened');
+    // Back from the phone's settings: try the camera again.
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (mounted &&
+            (_phase == _Phase.cameraRefused ||
+                _phase == _Phase.cameraUnavailable)) {
+          setState(() => _phase = _Phase.scanning);
+        }
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
   }
 
   void _fail(String message, String reason) {
@@ -53,10 +77,27 @@ class _BoardScanScreenState extends ConsumerState<BoardScanScreen> {
     });
   }
 
+  void _onCameraProblem(BoardingCameraProblem problem) {
+    if (!mounted || _phase != _Phase.scanning) return;
+    _emit('board_failed', {
+      'reason': problem == BoardingCameraProblem.refused
+          ? 'camera_refused'
+          : 'camera_unavailable',
+    });
+    setState(
+      () => _phase = problem == BoardingCameraProblem.refused
+          ? _Phase.cameraRefused
+          : _Phase.cameraUnavailable,
+    );
+  }
+
   Future<void> _onCode(String code) async {
     if (_phase != _Phase.scanning) return;
     final l10n = AppLocalizations.of(context);
-    final trip = boardingCodeTripId(code);
+    final trip = boardingCodeTripId(
+      code,
+      acceptMock: ref.read(envProvider).apiMode == ApiMode.mock,
+    );
     if (trip == null) {
       return _fail(l10n.boardNotACode, 'not_a_code');
     }
@@ -64,8 +105,12 @@ class _BoardScanScreenState extends ConsumerState<BoardScanScreen> {
       return _fail(l10n.boardWrongTrip, 'wrong_trip');
     }
     setState(() => _phase = _Phase.boarding);
+    // Kept past this screen: if the passenger leaves while the request
+    // is out and the server boards them, the booking still refreshes.
+    final container = ProviderScope.containerOf(context, listen: false);
+    final bookingId = widget.booking.id;
 
-    final location = ref.read(locationServiceProvider);
+    final location = container.read(locationServiceProvider);
     var permission = await location.checkPermission();
     if (permission == LocationPermissionStatus.denied) {
       permission = await location.requestPermission();
@@ -81,27 +126,48 @@ class _BoardScanScreenState extends ConsumerState<BoardScanScreen> {
       return _fail(l10n.boardNoPosition, 'no_position');
     }
 
-    final result = await ref
-        .read(ticketRepositoryProvider)
-        .board(
-          widget.booking.id,
-          BoardWithCodeRequest(
-            boardingCode: code.trim(),
-            latitude: position.latitude,
-            longitude: position.longitude,
-          ),
-        );
-    if (!mounted) return;
+    final repository = container.read(ticketRepositoryProvider);
+    var result = await repository.board(
+      bookingId,
+      BoardWithCodeRequest(
+        boardingCode: code.trim(),
+        latitude: position.latitude,
+        longitude: position.longitude,
+      ),
+    );
+    // The answer was lost, or it says "already used": the board may have
+    // gone through (this endpoint has no idempotency key). The tickets
+    // say for sure.
+    if (result case Err(:final failure)
+        when failure is NetworkFailure ||
+            failure is TimeoutFailure ||
+            failure.code == 'INVALID_STATE_TRANSITION') {
+      final tickets = await repository.listForBooking(bookingId);
+      if (tickets case Ok(:final value)
+          when value.isNotEmpty &&
+              value.every((t) => t.status == TicketStatus.validated)) {
+        result = Ok(value);
+      }
+    }
     switch (result) {
-      case Ok():
+      case Ok(:final value):
+        await container.read(ticketCacheProvider).write(bookingId, value);
+        _refresh(container, bookingId);
+        if (!mounted) return;
         _emit('board_succeeded');
-        refreshBookings(ref, widget.booking.id);
-        ref.invalidate(bookingTicketsProvider(widget.booking.id));
         setState(() => _phase = _Phase.boarded);
       case Err(:final failure):
+        if (!mounted) return;
         _fail(_message(l10n, failure), failure.code);
     }
   }
+
+  static void _refresh(ProviderContainer container, String bookingId) =>
+      container
+        ..invalidate(tripsControllerProvider)
+        ..invalidate(bookingSummaryProvider)
+        ..invalidate(bookingDetailsProvider(bookingId))
+        ..invalidate(bookingTicketsProvider(bookingId));
 
   String _message(AppLocalizations l10n, AppFailure failure) =>
       switch (failure.code) {
@@ -112,10 +178,23 @@ class _BoardScanScreenState extends ConsumerState<BoardScanScreen> {
         _ => failureMessage(context, failure),
       };
 
-  void _again() => setState(() {
-    _phase = _Phase.scanning;
-    _problem = null;
-  });
+  void _again() {
+    _emit('board_scan_again');
+    setState(() {
+      _phase = _Phase.scanning;
+      _problem = null;
+    });
+  }
+
+  void _openSettings() {
+    _emit('board_open_settings');
+    ref.read(locationServiceProvider).openAppSettings();
+  }
+
+  void _done() {
+    _emit('board_done');
+    context.pop(true);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -197,8 +276,7 @@ class _BoardScanScreenState extends ConsumerState<BoardScanScreen> {
                             label: l10n.boardCameraSemantics,
                             child: scanner(
                               onCode: _onCode,
-                              onCameraRefused: () =>
-                                  setState(() => _phase = _Phase.cameraRefused),
+                              onCameraProblem: _onCameraProblem,
                             ),
                           ),
                           _Phase.boarding => Center(
@@ -212,13 +290,12 @@ class _BoardScanScreenState extends ConsumerState<BoardScanScreen> {
                           _Phase.boarded => Center(
                             child: TroskyIcons.checkCircle(
                               color: TroskyColors.green,
-                              size: 96,
                             ),
                           ),
                           _ => Center(
                             child: TroskyIcons.scan(
                               color: TroskyColors.whiteA50,
-                              size: 72,
+                              size: 36,
                             ),
                           ),
                         },
@@ -240,18 +317,28 @@ class _BoardScanScreenState extends ConsumerState<BoardScanScreen> {
                   _Phase.boarded => TroskyButton(
                     label: l10n.boardDone,
                     variant: TroskyButtonVariant.primary,
-                    onPressed: () => context.pop(true),
+                    onPressed: _done,
                   ),
-                  _Phase.failed => TroskyButton(
+                  _Phase.failed || _Phase.cameraUnavailable => TroskyButton(
                     label: l10n.boardScanAgain,
                     variant: TroskyButtonVariant.primary,
                     onPressed: _again,
                   ),
-                  _Phase.cameraRefused => TroskyButton(
-                    label: l10n.boardOpenSettings,
-                    variant: TroskyButtonVariant.primary,
-                    onPressed: () =>
-                        ref.read(locationServiceProvider).openAppSettings(),
+                  _Phase.cameraRefused => Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TroskyButton(
+                        label: l10n.boardOpenSettings,
+                        variant: TroskyButtonVariant.primary,
+                        onPressed: _openSettings,
+                      ),
+                      const SizedBox(height: TroskySpacing.s10),
+                      TroskyButton(
+                        label: l10n.boardScanAgain,
+                        variant: TroskyButtonVariant.outline,
+                        onPressed: _again,
+                      ),
+                    ],
                   ),
                   _ => const SizedBox.shrink(),
                 },
@@ -280,6 +367,10 @@ class _Status extends StatelessWidget {
       _Phase.boarded => (l10n.boardBoarded, l10n.boardBoardedHint),
       _Phase.failed => (l10n.boardFailedTitle, problem ?? l10n.errorGeneric),
       _Phase.cameraRefused => (l10n.boardCameraRefused, l10n.boardCameraHint),
+      _Phase.cameraUnavailable => (
+        l10n.boardCameraUnavailable,
+        l10n.boardCameraUnavailableHint,
+      ),
     };
     return Semantics(
       liveRegion: true,
@@ -289,7 +380,10 @@ class _Status extends StatelessWidget {
             title,
             textAlign: TextAlign.center,
             style: TroskyTypography.heading16ExtraBold.copyWith(
-              color: phase == _Phase.failed
+              color:
+                  phase == _Phase.failed ||
+                      phase == _Phase.cameraRefused ||
+                      phase == _Phase.cameraUnavailable
                   ? TroskyColors.amber
                   : phase == _Phase.boarded
                   ? TroskyColors.green

@@ -593,6 +593,35 @@ class MockBackend {
 
   /// `POST /bookings/{id}/board`: the passenger scanned the driver's code.
   /// Every ticket on their paid booking is used at once.
+  /// The backend's `BOARDING_OPENS_MINUTES` and
+  /// `BOARDING_MAX_DISTANCE_METERS` defaults.
+  static const int boardingOpensMinutes = 60;
+  static const int boardingMaxDistanceMeters = 200;
+
+  /// Where each trip's vehicle is, fresh, by trip id. Empty by default:
+  /// like the backend without a fresh fix, boarding then skips the
+  /// distance check. Tests set it.
+  final Map<String, ({double latitude, double longitude})>
+  boardingVehiclePositions = {};
+
+  static double _metersBetween(
+    double lat1,
+    double lng1,
+    double lat2,
+    double lng2,
+  ) {
+    const earth = 6371000.0;
+    double rad(double d) => d * math.pi / 180;
+    final dLat = rad(lat2 - lat1);
+    final dLng = rad(lng2 - lng1);
+    final a =
+        math.pow(math.sin(dLat / 2), 2) +
+        math.cos(rad(lat1)) *
+            math.cos(rad(lat2)) *
+            math.pow(math.sin(dLng / 2), 2);
+    return 2 * earth * math.asin(math.sqrt(a));
+  }
+
   Result<List<TicketResponse>> boardWithCode(
     String? accessToken,
     String bookingId,
@@ -609,13 +638,6 @@ class MockBackend {
         409,
         'INVALID_STATE_TRANSITION',
         'Only a paid booking can board.',
-      );
-    }
-    if (booking.boardedAt != null) {
-      return _error(
-        409,
-        'INVALID_STATE_TRANSITION',
-        "This booking's tickets have already been used.",
       );
     }
     final read = readMockBoardingCode(request.boardingCode, _now());
@@ -638,6 +660,46 @@ class MockBackend {
         400,
         'WRONG_VEHICLE',
         "This code is for another vehicle. Check you're boarding your own trip.",
+      );
+    }
+    // In boarding_service.py's order: open, near the vehicle, not used.
+    final trip = booking.trip;
+    final opens = trip.result.scheduledDepartureAt.subtract(
+      const Duration(minutes: boardingOpensMinutes),
+    );
+    final open = switch (trip.status) {
+      TripStatus.boarding || TripStatus.inProgress || TripStatus.paused => true,
+      TripStatus.scheduled => !_now().isBefore(opens),
+      _ => false,
+    };
+    if (!open) {
+      return _error(
+        409,
+        'INVALID_STATE_TRANSITION',
+        "Boarding isn't open for this trip.",
+      );
+    }
+    final vehicle = boardingVehiclePositions[trip.result.tripId];
+    if (vehicle != null) {
+      final meters = _metersBetween(
+        request.latitude,
+        request.longitude,
+        vehicle.latitude,
+        vehicle.longitude,
+      );
+      if (meters > boardingMaxDistanceMeters) {
+        return _error(
+          422,
+          'TOO_FAR_FROM_VEHICLE',
+          'You need to be at the vehicle to board.',
+        );
+      }
+    }
+    if (booking.boardedAt != null) {
+      return _error(
+        409,
+        'INVALID_STATE_TRANSITION',
+        "This booking's tickets have already been used.",
       );
     }
     booking.boardedAt = _now().toUtc();

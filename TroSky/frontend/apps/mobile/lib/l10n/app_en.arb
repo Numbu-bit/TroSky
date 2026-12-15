@@ -3405,7 +3405,7 @@
   "@boardNotACode": { "description": "Board by scan: the QR isn't a boarding code." },
   "boardWrongTrip": "That QR is for another trip. Check you're at the right vehicle.",
   "@boardWrongTrip": { "description": "Board by scan: the code is for a different trip." },
-  "boardCodeInvalid": "That code has expired. Scan it again: it changes every 30 seconds.",
+  "boardCodeInvalid": "That code isn't valid any more. Scan the code on the driver's phone again: it changes every 30 seconds.",
   "@boardCodeInvalid": { "description": "Board by scan: the server refused the code (expired or not valid)." },
   "boardTooFar": "You need to be at the vehicle to board. Move closer and scan again.",
   "@boardTooFar": { "description": "Board by scan: the phone is too far from the vehicle." },
@@ -3424,5 +3424,9 @@
   "boardOpenSettings": "Open settings",
   "@boardOpenSettings": { "description": "Board by scan: opens the app's settings." },
   "boardDone": "Done",
-  "@boardDone": { "description": "Board by scan: closes the screen after boarding." }
+  "@boardDone": { "description": "Board by scan: closes the screen after boarding." },
+  "boardCameraUnavailable": "The camera isn't working",
+  "@boardCameraUnavailable": { "description": "Board by scan: the camera failed to start or there is none." },
+  "boardCameraUnavailableHint": "Try again, or show the driver your ticket instead.",
+  "@boardCameraUnavailableHint": { "description": "Board by scan: under 'The camera isn't working'." }
 }

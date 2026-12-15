@@ -18,8 +18,10 @@ void main() {
     );
   });
 
-  test("reads the trip from the mock's code", () {
-    expect(boardingCodeTripId(mockBoardingCode(_trip, DateTime.now())), _trip);
+  test("reads the mock's code only when asked", () {
+    final code = mockBoardingCode(_trip.toUpperCase(), DateTime.now());
+    expect(boardingCodeTripId(code, acceptMock: true), _trip);
+    expect(boardingCodeTripId(code), isNull);
   });
 
   test('anything else is not a boarding code', () {

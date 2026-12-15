@@ -22,6 +22,8 @@ import '../entry/auth/presentation/welcome_screen.dart';
 import '../entry/onboarding/presentation/onboarding_screen.dart';
 import '../entry/splash/presentation/splash_screen.dart';
 import '../l10n/app_localizations.dart';
+import '../passenger/boarding/application/boarding_providers.dart';
+import '../passenger/boarding/presentation/board_scan_screen.dart';
 import '../passenger/booking/presentation/payment_screen.dart';
 import '../passenger/home/presentation/home_screen.dart';
 import '../passenger/search/domain/journey.dart';
@@ -58,8 +60,6 @@ import '../passenger/wallet/domain/wallet_args.dart';
 import '../passenger/wallet/presentation/top_up_screen.dart';
 import '../passenger/wallet/presentation/wallet_screen.dart';
 import 'placeholder_screen.dart';
-import '../passenger/boarding/application/boarding_providers.dart';
-import '../passenger/boarding/presentation/board_scan_screen.dart';
 
 part 'routes.g.dart';
 

@@ -8,9 +8,11 @@ import 'package:mobile/app/trosky_mobile_app.dart';
 import 'package:mobile/passenger/boarding/application/boarding_providers.dart';
 import 'package:mobile/passenger/boarding/presentation/board_scan_screen.dart';
 import 'package:mobile/passenger/home/data/location_service.dart';
+import 'package:mobile/passenger/trips/application/ticket_providers.dart';
 import 'package:trosky_api/trosky_api.dart';
 
 import '../trips/trips_helpers.dart';
+import 'boarding_helpers.dart';
 
 /// Scan to board (P-28, derived from the driver's D6 boarding screen) at
 /// the design frame, 390 x 844. Copied to `design/P-28/derived/` for the
@@ -21,11 +23,13 @@ void main() {
 
   Widget camera({
     required ValueChanged<String> onCode,
-    required VoidCallback onCameraRefused,
+    required ValueChanged<BoardingCameraProblem> onCameraProblem,
   }) {
     scan = onCode;
     if (refuse) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => onCameraRefused());
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => onCameraProblem(BoardingCameraProblem.refused),
+      );
     }
     return const SizedBox.expand();
   }
@@ -33,7 +37,7 @@ void main() {
   Future<String> open(WidgetTester tester) async {
     final world = withHistory()
       ..location.permission = LocationPermissionStatus.granted
-      ..location.position = const LatLng(5.6698, -0.1660);
+      ..location.position = const LatLng(5.6131, -0.2297);
     await openTrips(
       tester,
       world: world,
@@ -41,9 +45,10 @@ void main() {
       overrides: [
         boardByScanEnabledProvider.overrideWithValue(true),
         boardingScannerProvider.overrideWithValue(camera),
+        ticketCacheProvider.overrideWithValue(MemoryTicketCache()),
       ],
     );
-    await openBooking(tester, 'Madina', 'Circle');
+    await openBooking(tester, 'Achimota', 'Lapaz');
     await tester.tap(find.text('Scan to board'));
     await tester.pumpAndSettle();
     return tester

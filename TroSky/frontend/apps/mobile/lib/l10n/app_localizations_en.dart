@@ -3187,7 +3187,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get boardCodeInvalid =>
-      'That code has expired. Scan it again: it changes every 30 seconds.';
+      'That code isn\'t valid any more. Scan the code on the driver\'s phone again: it changes every 30 seconds.';
 
   @override
   String get boardTooFar =>
@@ -3220,4 +3220,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get boardDone => 'Done';
+
+  @override
+  String get boardCameraUnavailable => 'The camera isn\'t working';
+
+  @override
+  String get boardCameraUnavailableHint =>
+      'Try again, or show the driver your ticket instead.';
 }

@@ -13,26 +13,39 @@ const bool boardByScanEnabled = bool.fromEnvironment('BOARD_BY_SCAN_ENABLED');
 
 final boardByScanEnabledProvider = Provider<bool>((ref) => boardByScanEnabled);
 
+/// How long before departure boarding opens: the backend's
+/// `BOARDING_OPENS_MINUTES` default. Earlier, "Scan to board" stays hidden.
+const Duration boardingOpensBefore = Duration(minutes: 60);
+
+/// Why the camera can't scan.
+enum BoardingCameraProblem {
+  /// The passenger said no to the camera.
+  refused,
+
+  /// No camera, or it failed to start.
+  unavailable,
+}
+
 /// Builds the camera view that calls `onCode` with each QR it reads, and
-/// `onCameraRefused` when the camera can't be used.
+/// `onCameraProblem` when the camera can't be used.
 typedef BoardingScannerBuilder =
     Widget Function({
       required ValueChanged<String> onCode,
-      required VoidCallback onCameraRefused,
+      required ValueChanged<BoardingCameraProblem> onCameraProblem,
     });
 
 /// The phone's camera through mobile_scanner. Tests put a fake here.
 final boardingScannerProvider = Provider<BoardingScannerBuilder>(
   (ref) =>
-      ({required onCode, required onCameraRefused}) =>
-          _CameraScanner(onCode: onCode, onCameraRefused: onCameraRefused),
+      ({required onCode, required onCameraProblem}) =>
+          _CameraScanner(onCode: onCode, onCameraProblem: onCameraProblem),
 );
 
 class _CameraScanner extends StatefulWidget {
-  const _CameraScanner({required this.onCode, required this.onCameraRefused});
+  const _CameraScanner({required this.onCode, required this.onCameraProblem});
 
   final ValueChanged<String> onCode;
-  final VoidCallback onCameraRefused;
+  final ValueChanged<BoardingCameraProblem> onCameraProblem;
 
   @override
   State<_CameraScanner> createState() => _CameraScannerState();
@@ -66,11 +79,13 @@ class _CameraScannerState extends State<_CameraScanner> {
       }
     },
     errorBuilder: (context, error) {
-      if (error.errorCode == MobileScannerErrorCode.permissionDenied) {
-        WidgetsBinding.instance.addPostFrameCallback(
-          (_) => widget.onCameraRefused(),
-        );
-      }
+      // Every error ends in a state the passenger can act on.
+      final problem = error.errorCode == MobileScannerErrorCode.permissionDenied
+          ? BoardingCameraProblem.refused
+          : BoardingCameraProblem.unavailable;
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => widget.onCameraProblem(problem),
+      );
       return const SizedBox.expand();
     },
   );

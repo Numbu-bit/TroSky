@@ -572,11 +572,17 @@ Project owner, 16 Nov 2026.
    Trips tab list (D-04, rows from D4) and a first Profile tab (D-10, licence details only). No new
    tokens or icons: the lucide icons added to `TroskyIcons` (bus, banknote, QR, scan, lock, user,
    hourglass, log-out) match the emoji in the Figma Make code.
-4. **Scan to board (P-28, derived).** Booking details shows "Scan to board" on a paid trip
-   ahead or under way. The screen is D6's dark scanner frame with the camera in place of the QR
+4. **Scan to board (P-28, derived).** Booking details shows "Scan to board" on a paid booking
+   once boarding is open (trip under way, or within 60 minutes of departure, the backend's
+   `BOARDING_OPENS_MINUTES` default) and until its tickets are used. The screen is D6's dark scanner frame with the camera in place of the QR
    (mobile_scanner, QR only). Before any request the app reads which trip the code names and
    stops at "another trip"; everything else is the server's to check. It needs location to prove
-   the phone is at the vehicle, and says so when refused. Behind `BOARD_BY_SCAN_ENABLED`
+   the phone is at the vehicle, and says so when refused. Every camera error ends in a state with
+   a way out (camera off: Open settings and Scan again, rechecked on return to the app; camera not
+   working: Scan again). A lost answer is checked against the tickets before it shows as a
+   failure, since the endpoint has no idempotency key. The two icons in the frame use 36, the
+   largest icon size already in the app (`checkCircle`'s default, the clock on P-08); no new
+   sizes. Behind `BOARD_BY_SCAN_ENABLED`
    (kill-switch: build without it; the button goes and the route returns to Trips). Goldens in
    `design/P-28/derived/` (scanning, boarded, another trip, camera off).
 5. **Not in the designs, left out:** "Withdraw to MoMo" on Earnings (withdrawals aren't wired in

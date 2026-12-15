@@ -5601,7 +5601,7 @@ abstract class AppLocalizations {
   /// Board by scan: the server refused the code (expired or not valid).
   ///
   /// In en, this message translates to:
-  /// **'That code has expired. Scan it again: it changes every 30 seconds.'**
+  /// **'That code isn\'t valid any more. Scan the code on the driver\'s phone again: it changes every 30 seconds.'**
   String get boardCodeInvalid;
 
   /// Board by scan: the phone is too far from the vehicle.
@@ -5657,6 +5657,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done'**
   String get boardDone;
+
+  /// Board by scan: the camera failed to start or there is none.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera isn\'t working'**
+  String get boardCameraUnavailable;
+
+  /// Board by scan: under 'The camera isn't working'.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again, or show the driver your ticket instead.'**
+  String get boardCameraUnavailableHint;
 }
 
 class _AppLocalizationsDelegate
