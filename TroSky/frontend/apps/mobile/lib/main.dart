@@ -8,6 +8,7 @@ import 'package:trosky_ui/trosky_ui.dart';
 
 import 'app/crash_reporting.dart';
 import 'app/crash_screen.dart';
+import 'app/telemetry.dart';
 import 'app/trosky_mobile_app.dart';
 
 Future<void> main() async {
@@ -19,9 +20,21 @@ Future<void> main() async {
   await runWithCrashReporting(appRunner: _start);
 }
 
+/// One telemetry sink for the app and for the crash screen, which sits
+/// outside the app's ProviderScope.
+const TelemetryService _telemetry = ConsoleTelemetryService();
+
+/// Each start gets its own [CrashBoundary], so a second failed start counts
+/// as one.
+var _attempt = 0;
+var _starting = false;
+
 /// Prepares and runs the app. If that fails, the crash screen, whose "Try
-/// again" comes back here.
+/// again" comes back here. Taps while a start is under way do nothing.
 Future<void> _start() async {
+  if (_starting) return;
+  _starting = true;
+  final key = ValueKey(++_attempt);
   try {
     // Hive stores the encrypted boarding-ticket cache (box tickets_v1, key
     // in flutter_secure_storage). Must be initialised before any screen
@@ -37,10 +50,27 @@ Future<void> _start() async {
     );
   } on Object catch (error, stack) {
     unawaited(reportError(error, stack));
-    runApp(CrashBoundary.failedToStart(onRetry: () => unawaited(_start())));
+    runApp(
+      CrashBoundary.failedToStart(
+        key: key,
+        telemetry: _telemetry,
+        onRetry: () => unawaited(_start()),
+      ),
+    );
     return;
+  } finally {
+    _starting = false;
   }
-  runApp(const CrashBoundary(child: ProviderScope(child: TroskyMobileApp())));
+  runApp(
+    CrashBoundary(
+      key: key,
+      telemetry: _telemetry,
+      child: ProviderScope(
+        overrides: [telemetryProvider.overrideWithValue(_telemetry)],
+        child: const TroskyMobileApp(),
+      ),
+    ),
+  );
 }
 
 /// Loads [image] into the image cache. A failure is ignored: the image then

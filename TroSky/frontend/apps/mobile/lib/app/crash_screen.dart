@@ -7,7 +7,14 @@
 //   - The app fails to start (main.dart calls [CrashBoundary.failedToStart]).
 // "Try again" rebuilds the whole app from scratch, like opening it again:
 // the session comes back from secure storage, as it does after a restart.
-// Errors still reach crash reporting (crash_reporting.dart) as they did.
+// If a widget fails again within [CrashBoundary.repeatWindow] of "Try again",
+// the app stays up with Flutter's grey box where that widget was: a part
+// that breaks every time must not keep people away from SOS or their ticket.
+//
+// Not covered: an error outside a build (a failed request's Future, a tap
+// handler that throws). The app carries on and that action just fails, as
+// before. Every error, covered or not, still reaches crash reporting
+// (crash_reporting.dart).
 //
 // No Figma frame: the screen reuses the ticket screen's offline state
 // (title heading20Bold, subline body14Regular in textSecondary, an outline
@@ -16,6 +23,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 import '../l10n/app_localizations.dart';
@@ -25,10 +33,10 @@ import 'telemetry.dart';
 /// to build. Release and profile builds only, unless [always].
 void installCrashScreen({bool always = false}) {
   if (kDebugMode && !always) return;
-  ErrorWidget.builder = (details) {
-    CrashBoundary._showWhenIdle();
-    return const SizedBox.shrink();
-  };
+  final greyBox = ErrorWidget.builder;
+  ErrorWidget.builder = (details) => CrashBoundary._showWhenIdle()
+      ? const SizedBox.shrink()
+      : greyBox(details);
 }
 
 /// Holds the app, or the crash screen once something has broken.
@@ -60,16 +68,27 @@ class CrashBoundary extends StatefulWidget {
 
   final bool _failedToStart;
 
+  /// How soon after "Try again" a second failure leaves the app up instead.
+  static const repeatWindow = Duration(seconds: 30);
+
   static _CrashBoundaryState? _current;
 
   /// Shows the crash screen after the current frame: a widget's build is
-  /// not the moment to rebuild the app.
-  static void _showWhenIdle() {
+  /// not the moment to rebuild the app. False when the crash screen won't
+  /// come: no boundary, or the same trouble straight after "Try again".
+  static bool _showWhenIdle() {
     final boundary = _current;
-    if (boundary == null || boundary._crashed) return;
+    if (boundary == null) return false;
+    if (boundary._crashed) return true;
+    final retriedAt = boundary._retriedAt;
+    if (retriedAt != null &&
+        DateTime.now().difference(retriedAt) < repeatWindow) {
+      return false;
+    }
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (boundary.mounted) boundary._crash('build');
     });
+    return true;
   }
 
   @override
@@ -79,6 +98,7 @@ class CrashBoundary extends StatefulWidget {
 class _CrashBoundaryState extends State<CrashBoundary> {
   bool _crashed = false;
   int _generation = 0;
+  DateTime? _retriedAt;
 
   @override
   void initState() {
@@ -88,6 +108,16 @@ class _CrashBoundaryState extends State<CrashBoundary> {
       _crashed = true;
       _shown('start');
     }
+  }
+
+  /// main.dart swaps a failed start's boundary for the app's (or back).
+  @override
+  void didUpdateWidget(CrashBoundary oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget._failedToStart == oldWidget._failedToStart) return;
+    _crashed = widget._failedToStart;
+    _generation++;
+    if (_crashed) _shown('start');
   }
 
   @override
@@ -108,6 +138,7 @@ class _CrashBoundaryState extends State<CrashBoundary> {
 
   void _retry() {
     widget.telemetry.emit(TelemetryEvent('crash_screen_retry_tapped'));
+    _retriedAt = DateTime.now();
     if (widget.onRetry case final retry?) {
       retry();
       return;
@@ -122,6 +153,7 @@ class _CrashBoundaryState extends State<CrashBoundary> {
   Widget build(BuildContext context) {
     if (_crashed) {
       return MaterialApp(
+        title: 'TroSky',
         debugShowCheckedModeBanner: false,
         theme: TroskyTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -143,39 +175,43 @@ class CrashScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(TroskySpacing.s24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    l10n.crashTitle,
-                    textAlign: TextAlign.center,
-                    style: TroskyTypography.heading20Bold.copyWith(
-                      color: TroskyColors.textPrimary,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // White screen: dark status bar icons, whatever the broken screen had.
+      value: TroskySystemUi.darkIcons,
+      child: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(TroskySpacing.s24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      l10n.crashTitle,
+                      textAlign: TextAlign.center,
+                      style: TroskyTypography.heading20Bold.copyWith(
+                        color: TroskyColors.textPrimary,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: TroskySpacing.s8),
-                Text(
-                  l10n.crashSubline,
-                  textAlign: TextAlign.center,
-                  style: TroskyTypography.body14Regular.copyWith(
-                    color: TroskyColors.textSecondary,
+                  const SizedBox(height: TroskySpacing.s8),
+                  Text(
+                    l10n.crashSubline,
+                    textAlign: TextAlign.center,
+                    style: TroskyTypography.body14Regular.copyWith(
+                      color: TroskyColors.textSecondary,
+                    ),
                   ),
-                ),
-                const SizedBox(height: TroskySpacing.s16),
-                TroskyButton(
-                  label: l10n.crashTryAgain,
-                  variant: TroskyButtonVariant.outline,
-                  onPressed: onRetry,
-                ),
-              ],
+                  const SizedBox(height: TroskySpacing.s16),
+                  TroskyButton(
+                    label: l10n.crashTryAgain,
+                    variant: TroskyButtonVariant.outline,
+                    onPressed: onRetry,
+                  ),
+                ],
+              ),
             ),
           ),
         ),

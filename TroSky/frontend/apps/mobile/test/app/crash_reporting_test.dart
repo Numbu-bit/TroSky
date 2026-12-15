@@ -25,6 +25,12 @@ void main() {
       expect(options.enableUserInteractionTracing, isFalse);
       expect(options.enableAutoPerformanceTracing, isFalse);
       expect(options.captureFailedRequests, isFalse);
+      expect(options.enablePrintBreadcrumbs, isFalse);
+      // Native crashes would skip scrubEvent.
+      expect(options.enableNativeCrashHandling, isFalse);
+      expect(options.anrEnabled, isFalse);
+      expect(options.enableAppHangTracking, isFalse);
+      expect(options.enableWatchdogTerminationTracking, isFalse);
       expect(options.replay.sessionSampleRate, 0);
       expect(options.replay.onErrorSampleRate, 0);
       expect(options.beforeSend, isNotNull);
@@ -56,7 +62,21 @@ void main() {
         ),
         Breadcrumb(category: 'ui.click', message: 'Pay'),
       ],
-      contexts: Contexts(device: SentryDevice(name: "Ama's Galaxy A16")),
+      tags: {'note': 'from 0241234567'},
+      contexts:
+          Contexts(
+              // What the native scope adds: a name and per-install IDs.
+              device: SentryDevice.fromJson({
+                'name': "Ama's Galaxy A16",
+                'id': 'install-1234',
+                'device_unique_identifier': 'install-5678',
+                'model': 'SM-A165F',
+              }),
+              app: SentryApp(deviceAppHash: 'hash-1234', name: 'TroSky'),
+            )
+            ..['flutter_error_details'] = {
+              'information': 'The widget showing "Ama Mensah, seat 4" failed',
+            },
     );
 
     test('removes who the user is and their device name', () {
@@ -66,6 +86,44 @@ void main() {
       expect(scrubbed.request, isNull);
       expect(scrubbed.serverName, isNull);
       expect(scrubbed.contexts.device?.name, isNull);
+    });
+
+    test('drops the IDs that would link one phone\'s crashes', () {
+      final scrubbed = scrubEvent(event(), Hint())!;
+      final device = scrubbed.contexts.device!.toJson();
+
+      expect(device.containsKey('id'), isFalse);
+      expect(device.containsKey('device_unique_identifier'), isFalse);
+      expect(device['model'], 'SM-A165F');
+      expect(scrubbed.contexts.app!.deviceAppHash, isNull);
+      expect(scrubbed.contexts.app!.name, 'TroSky');
+    });
+
+    test('redacts tags and plugin error data, and drops attachments', () {
+      final hint = Hint()
+        ..attachments.add(SentryAttachment.fromIntList([1], 'screen.png'));
+      final withPlugin = event()
+        ..exceptions!.single.mechanism = (Mechanism(type: 'flutter')
+          ..data = {
+            'message': 'tel:0241234567',
+            'nested': {
+              'to': ['ama@example.com'],
+            },
+          });
+
+      final scrubbed = scrubEvent(withPlugin, hint)!;
+      final data = scrubbed.exceptions!.single.mechanism!.data;
+
+      expect(scrubbed.tags!['note'], isNot(contains('0241234567')));
+      expect(data['message'], isNot(contains('0241234567')));
+      expect('${data['nested']}', isNot(contains('ama@example.com')));
+      expect(hint.attachments, isEmpty);
+    });
+
+    test("drops Flutter's description of the widget that failed", () {
+      final scrubbed = scrubEvent(event(), Hint())!;
+
+      expect(scrubbed.contexts.containsKey('flutter_error_details'), isFalse);
     });
 
     test('blanks phone numbers, emails and coordinates in the error', () {
@@ -89,15 +147,65 @@ void main() {
     });
   });
 
+  group('redactCrashText', () {
+    test('blanks URL query strings', () {
+      final text = redactCrashText(
+        'GET https://api.example.com/stops/nearby?latitude=5.6037&'
+        'longitude=-0.1870 failed',
+      );
+
+      expect(
+        text,
+        'GET https://api.example.com/stops/nearby?<query-redacted> '
+        'failed',
+      );
+    });
+
+    test('blanks sensitive values in a path without a host', () {
+      final text = redactCrashText(
+        '/stops/nearby?latitude=5.6037&longitude=-0.1870&code=ABC123',
+      );
+
+      expect(text, isNot(contains('5.6037')));
+      expect(text, isNot(contains('-0.1870')));
+      expect(text, isNot(contains('ABC123')));
+    });
+
+    test('blanks phone numbers written with spaces or dashes', () {
+      for (final phone in [
+        '024 123 4567',
+        '024-123-4567',
+        '+233 24 123 4567',
+        '233 24 123 4567',
+      ]) {
+        expect(redactCrashText('call $phone now'), 'call <phone-redacted> now');
+      }
+    });
+
+    test('leaves ordinary text alone', () {
+      expect(redactCrashText('Seat 4 on trip 12'), 'Seat 4 on trip 12');
+    });
+  });
+
   group('scrubBreadcrumb', () {
-    test('redacts text in its data', () {
+    test('redacts text in its data, also inside maps and lists', () {
       final crumb = scrubBreadcrumb(
-        Breadcrumb(category: 'app', data: {'note': 'call 0241234567', 'n': 3}),
+        Breadcrumb(
+          category: 'app',
+          data: {
+            'note': 'call 0241234567',
+            'n': 3,
+            'args': {
+              'emails': ['ama@example.com'],
+            },
+          },
+        ),
         Hint(),
       )!;
 
       expect(crumb.data!['note'], isNot(contains('0241234567')));
       expect(crumb.data!['n'], 3);
+      expect('${crumb.data!['args']}', isNot(contains('ama@example.com')));
     });
 
     test('drops HTTP and tap breadcrumbs', () {

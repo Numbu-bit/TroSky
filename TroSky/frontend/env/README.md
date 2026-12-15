@@ -14,6 +14,22 @@ Each app reads these compile-time defines:
 | `BUILD_DATE` | ISO-8601 UTC timestamp shown in the tester menu's Build info. Pass `--dart-define=BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)` at build time | unset |
 | `SENTRY_DSN` | The Sentry project's DSN for crash reports (`apps/mobile/lib/app/crash_reporting.dart`). Empty sends nothing. Put the real one only in your own `env/*.json`, never in a template | empty (off) |
 
+**Before a real `SENTRY_DSN` goes into any env file**, set up the Sentry
+project so it keeps nothing personal even if the app misses something:
+
+- Security & Privacy: turn on **Data Scrubber**, **Use Default Scrubbers** and
+  **Prevent Storing of IP Addresses**.
+- Add the Play Store **Data safety** entry for crash logs and diagnostics (and
+  the App Store privacy label when iOS ships).
+
+The app already strips users, device IDs, screenshots, taps and network
+traffic, and redacts phone numbers, emails, coordinates and tokens
+(`crash_reporting.dart`). Crashes in Android's or iOS's own code are not
+reported, because they would skip that filter. To turn them on later, first
+add Advanced Data Scrubbing rules in Sentry that remove `$user.id`,
+`contexts.device.id` and `contexts.app.device_app_hash`, and mask Ghana phone
+numbers (`(\+?233|0)[2-5]\d{8}`) in every string.
+
 **OpenStreetMap's public tiles are for development only.** Their tile usage
 policy doesn't allow an app's production traffic, so staging and prod need a
 tile provider's URL before launch (frontend `docs/design-decisions.md`,
