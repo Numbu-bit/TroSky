@@ -22,7 +22,7 @@ from app.api.dependencies import (
     TrackingServiceDep,
     TripServiceDep,
 )
-from app.api.tracking_dependencies import TripAutopilotDep
+from app.api.tracking_dependencies import BoardingServiceDep, TripAutopilotDep
 from app.api.trip_dependencies import AlightingServiceDep, BookingAcceptanceServiceDep
 from app.api.v1.views import booking_responses
 from app.core.permissions import SystemRole, require_roles
@@ -40,6 +40,7 @@ from app.schemas.acceptance import (
 from app.schemas.booking import BookingResponse
 from app.schemas.common import MessageResponse, PaginatedResponse
 from app.schemas.driver import (
+    BoardingCodeResponse,
     ChannelTotalResponse,
     SeatReceiptResponse,
     TripPaymentsResponse,
@@ -353,6 +354,27 @@ async def validate_ticket(
         expires_at=ticket.expires_at,
         validated_at=ticket.validated_at,
         qr_token=tickets.get_qr_token(ticket),
+    )
+
+
+@router.get(
+    "/{trip_id}/boarding-code",
+    response_model=BoardingCodeResponse,
+    dependencies=[Depends(rate_limit("tickets:boarding_code"))],
+)
+async def get_boarding_code(
+    trip_id: uuid.UUID, principal: CurrentPrincipal, boarding: BoardingServiceDep
+) -> BoardingCodeResponse:
+    """The code passengers scan to board (``POST /bookings/{id}/board``).
+    Only the trip's active driver, online, from ``BOARDING_OPENS_MINUTES``
+    before departure until the trip ends. It changes every
+    ``BOARDING_CODE_ROTATE_SECONDS``: fetch a new one after
+    ``refresh_after_seconds``. Never cache or log it."""
+    issued = await boarding.issue(trip_id, principal.user_id)
+    return BoardingCodeResponse(
+        code=issued.code,
+        expires_at=issued.expires_at,
+        refresh_after_seconds=issued.refresh_after_seconds,
     )
 
 
