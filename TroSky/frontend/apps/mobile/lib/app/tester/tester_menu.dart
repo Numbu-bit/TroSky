@@ -210,6 +210,20 @@ class _TesterMenuSheetState extends ConsumerState<TesterMenuSheet> {
     router.goNamed(AppRoute.onboarding.name);
   }
 
+  /// Opens a screen that fails to build. A release build then shows the
+  /// crash screen and, with a SENTRY_DSN, reports the error; a debug build
+  /// shows Flutter's red error screen.
+  Future<void> _testCrashScreen() async {
+    final navigator = Navigator.of(context)..pop();
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => throw StateError('Tester menu: crash screen test'),
+        ),
+      ),
+    );
+  }
+
   Future<void> _signOutAndWipe() async {
     final router = GoRouter.of(context);
     await ref.read(sessionControllerProvider.notifier).signOut();
@@ -301,6 +315,10 @@ class _TesterMenuSheetState extends ConsumerState<TesterMenuSheet> {
             _ActionRow(
               label: l10n.testerMenuShowOnboarding,
               onPressed: _showOnboarding,
+            ),
+            _ActionRow(
+              label: l10n.testerMenuCrashTest,
+              onPressed: _testCrashScreen,
             ),
             _ActionRow(
               label: l10n.testerMenuSignOut,

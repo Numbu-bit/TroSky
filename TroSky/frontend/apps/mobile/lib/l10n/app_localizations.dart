@@ -2666,6 +2666,12 @@ abstract class AppLocalizations {
   /// **'Sign out & clear data'**
   String get testerMenuSignOut;
 
+  /// Tester menu action: opens a screen that fails to build, to check the crash screen and crash reporting.
+  ///
+  /// In en, this message translates to:
+  /// **'Test the crash screen'**
+  String get testerMenuCrashTest;
+
   /// Overline above the route headline on the Ticket screen.
   ///
   /// In en, this message translates to:
@@ -4925,6 +4931,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Favourite, {label}'**
   String searchFavouriteChipSemantics(String label);
+
+  /// Crash screen title, shown when a screen fails to build or the app fails to start.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get crashTitle;
+
+  /// Crash screen text under the title.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorry about that. Try again, and if it keeps happening, close TroSky and open it again.'**
+  String get crashSubline;
+
+  /// Crash screen button: starts the app again from the beginning.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get crashTryAgain;
 }
 
 class _AppLocalizationsDelegate

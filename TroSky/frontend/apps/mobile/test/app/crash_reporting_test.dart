@@ -1,0 +1,118 @@
+// Crash reports carry nothing personal (lib/app/crash_reporting.dart).
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/app/crash_reporting.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
+
+void main() {
+  group('configureCrashReporting', () {
+    test('turns off everything that could identify someone', () {
+      final options = SentryFlutterOptions();
+
+      configureCrashReporting(
+        options,
+        dsn: 'https://key@example.ingest.sentry.io/1',
+        environment: 'staging',
+      );
+
+      expect(options.dsn, 'https://key@example.ingest.sentry.io/1');
+      expect(options.environment, 'staging');
+      expect(options.sendDefaultPii, isFalse);
+      expect(options.enableAutoSessionTracking, isFalse);
+      expect(options.attachScreenshot, isFalse);
+      expect(options.attachViewHierarchy, isFalse);
+      expect(options.enableUserInteractionBreadcrumbs, isFalse);
+      expect(options.enableUserInteractionTracing, isFalse);
+      expect(options.enableAutoPerformanceTracing, isFalse);
+      expect(options.captureFailedRequests, isFalse);
+      expect(options.replay.sessionSampleRate, 0);
+      expect(options.replay.onErrorSampleRate, 0);
+      expect(options.beforeSend, isNotNull);
+      expect(options.beforeBreadcrumb, isNotNull);
+    });
+  });
+
+  group('scrubEvent', () {
+    SentryEvent event() => SentryEvent(
+      user: SentryUser(id: 'u-1', email: 'ama@example.com'),
+      request: SentryRequest(url: 'https://api.example.com/me?token=abc'),
+      serverName: "Ama's phone",
+      exceptions: [
+        SentryException(
+          type: 'StateError',
+          value:
+              'No booking for 0241234567 (ama@example.com) at 5.6037, -0.1870',
+        ),
+      ],
+      message: SentryMessage('Sent to +233241234567'),
+      breadcrumbs: [
+        Breadcrumb(
+          category: 'navigation',
+          message: 'Opened by ama@example.com',
+        ),
+        Breadcrumb.http(
+          url: Uri.parse('https://api.example.com/me'),
+          method: 'GET',
+        ),
+        Breadcrumb(category: 'ui.click', message: 'Pay'),
+      ],
+      contexts: Contexts(device: SentryDevice(name: "Ama's Galaxy A16")),
+    );
+
+    test('removes who the user is and their device name', () {
+      final scrubbed = scrubEvent(event(), Hint())!;
+
+      expect(scrubbed.user, isNull);
+      expect(scrubbed.request, isNull);
+      expect(scrubbed.serverName, isNull);
+      expect(scrubbed.contexts.device?.name, isNull);
+    });
+
+    test('blanks phone numbers, emails and coordinates in the error', () {
+      final scrubbed = scrubEvent(event(), Hint())!;
+      final value = scrubbed.exceptions!.single.value!;
+
+      expect(value, isNot(contains('0241234567')));
+      expect(value, isNot(contains('ama@example.com')));
+      expect(value, isNot(contains('5.6037')));
+      expect(value, startsWith('No booking for'));
+      expect(scrubbed.exceptions!.single.type, 'StateError');
+      expect(scrubbed.message!.formatted, isNot(contains('241234567')));
+    });
+
+    test('keeps only redacted, non-network breadcrumbs', () {
+      final crumbs = scrubEvent(event(), Hint())!.breadcrumbs!;
+
+      expect(crumbs, hasLength(1));
+      expect(crumbs.single.category, 'navigation');
+      expect(crumbs.single.message, isNot(contains('ama@example.com')));
+    });
+  });
+
+  group('scrubBreadcrumb', () {
+    test('redacts text in its data', () {
+      final crumb = scrubBreadcrumb(
+        Breadcrumb(category: 'app', data: {'note': 'call 0241234567', 'n': 3}),
+        Hint(),
+      )!;
+
+      expect(crumb.data!['note'], isNot(contains('0241234567')));
+      expect(crumb.data!['n'], 3);
+    });
+
+    test('drops HTTP and tap breadcrumbs', () {
+      expect(scrubBreadcrumb(Breadcrumb(type: 'http'), Hint()), isNull);
+      expect(scrubBreadcrumb(Breadcrumb(category: 'ui.tap'), Hint()), isNull);
+      expect(scrubBreadcrumb(null, Hint()), isNull);
+    });
+  });
+
+  test('without a DSN the app runs and nothing is sent', () async {
+    var ran = false;
+
+    await runWithCrashReporting(dsn: '', appRunner: () => ran = true);
+
+    expect(ran, isTrue);
+    expect(Sentry.isEnabled, isFalse);
+  });
+}

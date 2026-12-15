@@ -6,23 +6,41 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import 'app/crash_reporting.dart';
+import 'app/crash_screen.dart';
 import 'app/trosky_mobile_app.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Hive stores the encrypted boarding-ticket cache (box tickets_v1, key
-  // in flutter_secure_storage). Must be initialised before any screen
-  // reads it.
-  await Hive.initFlutter();
-  // Draw behind the status and navigation bars; each screen picks the
-  // icon colour.
-  unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
-  // Decode the splash logo while the native launch screen is still up, so
-  // the logo card never draws empty.
-  await _precache(
-    const AssetImage(TroskyLogo.brightAsset, package: TroskyLogo.package),
-  );
-  runApp(const ProviderScope(child: TroskyMobileApp()));
+  // A widget that fails to build shows "Something went wrong" instead of a
+  // grey box (release builds), and errors go to crash reporting when the
+  // build has a SENTRY_DSN.
+  installCrashScreen();
+  await runWithCrashReporting(appRunner: _start);
+}
+
+/// Prepares and runs the app. If that fails, the crash screen, whose "Try
+/// again" comes back here.
+Future<void> _start() async {
+  try {
+    // Hive stores the encrypted boarding-ticket cache (box tickets_v1, key
+    // in flutter_secure_storage). Must be initialised before any screen
+    // reads it.
+    await Hive.initFlutter();
+    // Draw behind the status and navigation bars; each screen picks the
+    // icon colour.
+    unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+    // Decode the splash logo while the native launch screen is still up,
+    // so the logo card never draws empty.
+    await _precache(
+      const AssetImage(TroskyLogo.brightAsset, package: TroskyLogo.package),
+    );
+  } on Object catch (error, stack) {
+    unawaited(reportError(error, stack));
+    runApp(CrashBoundary.failedToStart(onRetry: () => unawaited(_start())));
+    return;
+  }
+  runApp(const CrashBoundary(child: ProviderScope(child: TroskyMobileApp())));
 }
 
 /// Loads [image] into the image cache. A failure is ignored: the image then

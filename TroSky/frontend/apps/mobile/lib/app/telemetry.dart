@@ -154,6 +154,10 @@ TelemetryService telemetry(Ref ref) => const ConsoleTelemetryService();
 /// here too (as empty entries in [_droppedEventNames]) so future reviews
 /// catch regressions where a drop becomes a leak.
 const Map<String, Set<String>> _telemetrySchema = {
+  // App. `cause` is `build` (a widget failed to build) or `start` (the app
+  // failed to start); never the error itself.
+  'crash_screen_shown': {'cause'},
+  'crash_screen_retry_tapped': {},
   // Account
   'account_delete_opened': {},
   'account_delete_confirmed': {},

@@ -12,6 +12,7 @@ Each app reads these compile-time defines:
 | `TESTER_MENU` | `true` wires the hidden tester menu (7 taps on the Home greeting). Set on staging and demo only; absent on real release builds | unset |
 | `GIT_COMMIT` | Short SHA shown in the tester menu's Build info. Pass `--dart-define=GIT_COMMIT=$(git rev-parse --short HEAD)` at build time | unset |
 | `BUILD_DATE` | ISO-8601 UTC timestamp shown in the tester menu's Build info. Pass `--dart-define=BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)` at build time | unset |
+| `SENTRY_DSN` | The Sentry project's DSN for crash reports (`apps/mobile/lib/app/crash_reporting.dart`). Empty sends nothing. Put the real one only in your own `env/*.json`, never in a template | empty (off) |
 
 **OpenStreetMap's public tiles are for development only.** Their tile usage
 policy doesn't allow an app's production traffic, so staging and prod need a

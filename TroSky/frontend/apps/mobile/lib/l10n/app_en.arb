@@ -2183,6 +2183,10 @@
   "@testerMenuSignOut": {
     "description": "Tester menu action button (destructive)."
   },
+  "testerMenuCrashTest": "Test the crash screen",
+  "@testerMenuCrashTest": {
+    "description": "Tester menu action: opens a screen that fails to build, to check the crash screen and crash reporting."
+  },
   "ticketBoardingPass": "BOARDING PASS",
   "@ticketBoardingPass": {
     "description": "Overline above the route headline on the Ticket screen."
@@ -3138,5 +3142,17 @@
   "@searchFavouriteChipSemantics": {
     "description": "Semantics for a favourite chip on Search.",
     "placeholders": { "label": { "type": "String", "example": "Madina to Circle" } }
+  },
+  "crashTitle": "Something went wrong",
+  "@crashTitle": {
+    "description": "Crash screen title, shown when a screen fails to build or the app fails to start."
+  },
+  "crashSubline": "Sorry about that. Try again, and if it keeps happening, close TroSky and open it again.",
+  "@crashSubline": {
+    "description": "Crash screen text under the title."
+  },
+  "crashTryAgain": "Try again",
+  "@crashTryAgain": {
+    "description": "Crash screen button: starts the app again from the beginning."
   }
 }

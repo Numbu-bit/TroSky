@@ -1531,6 +1531,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get testerMenuSignOut => 'Sign out & clear data';
 
   @override
+  String get testerMenuCrashTest => 'Test the crash screen';
+
+  @override
   String get ticketBoardingPass => 'BOARDING PASS';
 
   @override
@@ -2777,4 +2780,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String searchFavouriteChipSemantics(String label) {
     return 'Favourite, $label';
   }
+
+  @override
+  String get crashTitle => 'Something went wrong';
+
+  @override
+  String get crashSubline =>
+      'Sorry about that. Try again, and if it keeps happening, close TroSky and open it again.';
+
+  @override
+  String get crashTryAgain => 'Try again';
 }
