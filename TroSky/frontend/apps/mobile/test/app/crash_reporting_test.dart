@@ -196,6 +196,26 @@ void main() {
       expect(text, contains('latitude: <redacted>'));
     });
 
+    test("blanks secrets in a data class's toString()", () {
+      final text = redactCrashText(
+        'ResetPasswordRequest(phone: 0241234567, code: 482913, '
+        'newPassword: hunter2-Secret) '
+        'RefreshRequest(refreshToken: k3Y_abc-DEF) pushToken: fcm:xyz',
+      );
+
+      for (final secret in [
+        '0241234567',
+        '482913',
+        'hunter2-Secret',
+        'k3Y_abc-DEF',
+        'fcm:xyz',
+      ]) {
+        expect(text, isNot(contains(secret)));
+      }
+      expect(text, contains('newPassword: <redacted>'));
+      expect(text, contains('code: <redacted>'));
+    });
+
     test('keeps status codes readable', () {
       expect(
         redactCrashText('status code: 404, statusCode=500'),

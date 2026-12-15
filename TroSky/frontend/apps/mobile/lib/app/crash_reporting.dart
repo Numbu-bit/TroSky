@@ -168,16 +168,26 @@ Breadcrumb? scrubBreadcrumb(Breadcrumb? crumb, Hint hint) {
 }
 
 final RegExp _urlQuery = RegExp(r'((?:https?|wss?)://[^\s?#]+)\?[^\s#]*');
+// Keys whose value is personal or secret. Password, token, otp, phone and
+// email also inside longer names, as data classes print them: refreshToken,
+// newPassword, pushToken, phoneNumber.
+const String _sensitiveKey =
+    r'(?:lat|latitude|lng|lon|longitude|'
+    r'\w*(?:password|token|otp|phone|email)\w*)';
 final RegExp _sensitiveParam = RegExp(
-  r'\b(lat|latitude|lng|lon|longitude|token|access_token|refresh_token|'
-  r'code|otp|password|phone|email)=[^\s&#]+',
+  '\\b($_sensitiveKey|code)=[^\\s&#]+',
   caseSensitive: false,
 );
-// The same values in a Dart map or JSON: `latitude: 5.6`, `"phone": "024…"`.
-// Not `code`, so `status code: 404` stays readable.
+// The same values in a Dart map, JSON or a data class's toString():
+// `latitude: 5.6`, `"phone": "024…"`, `refreshToken: abc`.
 final RegExp _sensitiveField = RegExp(
-  r'(\b(?:lat|latitude|lng|lon|longitude|token|access_token|refresh_token|'
-  r'otp|password|phone|email)"?\s*:\s*)"?[^\s,}\]"]+"?',
+  '(\\b$_sensitiveKey"?\\s*:\\s*)"?[^\\s,})\\]"]+"?',
+  caseSensitive: false,
+);
+// A reset or sign-in code, `code: 482913`. Only 4 to 10 digits, so
+// `status code: 404` stays readable.
+final RegExp _numericCode = RegExp(
+  r'(\bcode"?\s*:\s*"?)\d{4,10}\b',
   caseSensitive: false,
 );
 final RegExp _spacedPhone = RegExp(
@@ -186,7 +196,7 @@ final RegExp _spacedPhone = RegExp(
 
 /// Crash-report text with the personal bits blanked: LogRedactor's rules,
 /// then URL query strings, sensitive `key=value` and `key: value` pairs, and
-/// phone numbers written with spaces or dashes. (These three could move into
+/// phone numbers written with spaces or dashes. (These rules could move into
 /// LogRedactor so the dev log gets them too.)
 @visibleForTesting
 String redactCrashText(String text) => troskyRedactor
@@ -195,7 +205,8 @@ String redactCrashText(String text) => troskyRedactor
     .replaceAll(_spacedPhone, '<phone-redacted>')
     .replaceAllMapped(_urlQuery, (m) => '${m[1]}?<query-redacted>')
     .replaceAllMapped(_sensitiveParam, (m) => '${m[1]}=<redacted>')
-    .replaceAllMapped(_sensitiveField, (m) => '${m[1]}<redacted>');
+    .replaceAllMapped(_sensitiveField, (m) => '${m[1]}<redacted>')
+    .replaceAllMapped(_numericCode, (m) => '${m[1]}<redacted>');
 
 String? _redactOrNull(String? text) =>
     text == null ? null : redactCrashText(text);
