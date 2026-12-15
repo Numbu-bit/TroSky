@@ -10,6 +10,7 @@ import '../dto/payment_dto.dart';
 import '../dto/route_dto.dart';
 import '../dto/ticket_dto.dart';
 import '../dto/tracking_dto.dart';
+import 'mock_fleet_world.dart';
 import '../dto/user_dto.dart';
 import '../repositories/booking_repository.dart';
 import '../repositories/route_repository.dart';
@@ -75,6 +76,10 @@ class MockBackend {
   /// Same policy as [seedPassword] — never a real phone on production.
   static const String passengerPhone = '+233241234567';
   static const String driverPhone = '+233201234567';
+  static const String fleetOwnerPhone = '+233271234567';
+
+  /// The seeded fleet owner's user id (Yaw Asante, Asante Transport Ltd).
+  static const String fleetOwnerUserId = 'b7e3a1c4-5d2f-4e8a-9b6c-1f3d5a7c9e20';
 
   // Backend defaults.
   static const int pickupMaxWalkMeters = 1000;
@@ -203,6 +208,17 @@ class MockBackend {
           roles: ['driver'],
           createdAt: created,
         )..phoneVerifiedAt = created,
+      )
+      ..add(
+        _User(
+          id: fleetOwnerUserId,
+          phone: fleetOwnerPhone,
+          email: 'yaw.asante@asantetransport.com.gh',
+          password: seedPassword,
+          fullName: 'Yaw Asante',
+          roles: ['fleet_owner'],
+          createdAt: created,
+        )..phoneVerifiedAt = created,
       );
     _driverProfiles['8c4d2a91-3b7e-4f60-a2d5-9e1b6c7f0a28'] = DriverResponse(
       id: '5a1e9c37-2d4b-4c8f-9e60-1b7d3f2a8c94',
@@ -212,6 +228,11 @@ class MockBackend {
       licenseClass: 'C',
       yearsOfExperience: 9,
       status: ApprovalStatus.approved,
+      createdAt: created,
+    );
+    fleets.seed(
+      ownerUserId: fleetOwnerUserId,
+      driver: _fleetDriver('8c4d2a91-3b7e-4f60-a2d5-9e1b6c7f0a28')!,
       createdAt: created,
     );
     _wallets['2f6b1c0e-7d3a-4b8e-9c1a-5e2f7a9b3c41'] = 128.50;
@@ -2412,6 +2433,48 @@ class MockBackend {
       expiresIn: accessTokenTtlSeconds,
       sessionId: sessionId,
     );
+  }
+
+  /// The fleet owner's side: fleets, vehicles, assignments.
+  late final MockFleetWorld fleets = MockFleetWorld(
+    now: _now,
+    uuid: _uuid,
+    findDriverByPhone: (phone) =>
+        _fleetDriver(_users.where((u) => u.phone == phone).firstOrNull?.id),
+    findDriverById: (driverId) => _fleetDriver(
+      _driverProfiles.values.where((d) => d.id == driverId).firstOrNull?.userId,
+    ),
+    grantRole: (userId) {
+      final user = _users.firstWhere((u) => u.id == userId);
+      if (!user.roles.contains('fleet_owner')) user.roles.add('fleet_owner');
+    },
+  );
+
+  MockFleetDriver? _fleetDriver(String? userId) {
+    if (userId == null) return null;
+    final profile = _driverProfiles[userId];
+    if (profile == null) return null;
+    final user = _users.firstWhere((u) => u.id == userId);
+    return (
+      driverId: profile.id,
+      fullName: user.fullName,
+      phone: user.phone,
+      status: profile.status,
+    );
+  }
+
+  /// Who is calling a fleet endpoint: their user id, or 401, or 403
+  /// `FORBIDDEN` without the `fleet_owner` role (except [onboarding],
+  /// `POST /fleet-owners/me`, which any account may call).
+  Result<String> fleetCaller(String? accessToken, {bool onboarding = false}) {
+    final auth = _authenticate(accessToken);
+    if (auth case Err(:final failure)) return Err(failure);
+    final userId = auth.valueOrNull!.userId;
+    final user = _users.firstWhere((u) => u.id == userId);
+    if (!onboarding && !user.roles.contains('fleet_owner')) {
+      return _error(403, 'FORBIDDEN', 'You do not have access to this.');
+    }
+    return Ok(userId);
   }
 
   /// `resolve_principal`.
