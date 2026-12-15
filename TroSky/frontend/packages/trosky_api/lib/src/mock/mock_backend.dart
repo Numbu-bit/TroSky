@@ -591,8 +591,6 @@ class MockBackend {
     return _worldFor(me.id).setOnline(online, me.status);
   }
 
-  /// `POST /bookings/{id}/board`: the passenger scanned the driver's code.
-  /// Every ticket on their paid booking is used at once.
   /// The backend's `BOARDING_OPENS_MINUTES` and
   /// `BOARDING_MAX_DISTANCE_METERS` defaults.
   static const int boardingOpensMinutes = 60;
@@ -622,6 +620,8 @@ class MockBackend {
     return 2 * earth * math.asin(math.sqrt(a));
   }
 
+  /// `POST /bookings/{id}/board`: the passenger scanned the driver's code.
+  /// Every ticket on their paid booking is used at once.
   Result<List<TicketResponse>> boardWithCode(
     String? accessToken,
     String bookingId,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -44,6 +46,9 @@ class _BoardScanScreenState extends ConsumerState<BoardScanScreen> {
   String? _problem;
   late final AppLifecycleListener _lifecycle;
 
+  /// Sent to the phone's settings: check the camera again on return.
+  bool _inSettings = false;
+
   void _emit(String name, [Map<String, Object?>? params]) =>
       ref.read(telemetryProvider).emit(TelemetryEvent(name, params));
 
@@ -54,6 +59,8 @@ class _BoardScanScreenState extends ConsumerState<BoardScanScreen> {
     // Back from the phone's settings: try the camera again.
     _lifecycle = AppLifecycleListener(
       onResume: () {
+        if (!_inSettings) return;
+        _inSettings = false;
         if (mounted &&
             (_phase == _Phase.cameraRefused ||
                 _phase == _Phase.cameraUnavailable)) {
@@ -150,9 +157,9 @@ class _BoardScanScreenState extends ConsumerState<BoardScanScreen> {
       }
     }
     switch (result) {
-      case Ok(:final value):
-        await container.read(ticketCacheProvider).write(bookingId, value);
+      case Ok():
         _refresh(container, bookingId);
+        unawaited(_saveTickets(container, repository, bookingId));
         if (!mounted) return;
         _emit('board_succeeded');
         setState(() => _phase = _Phase.boarded);
@@ -166,8 +173,27 @@ class _BoardScanScreenState extends ConsumerState<BoardScanScreen> {
       container
         ..invalidate(tripsControllerProvider)
         ..invalidate(bookingSummaryProvider)
-        ..invalidate(bookingDetailsProvider(bookingId))
-        ..invalidate(bookingTicketsProvider(bookingId));
+        ..invalidate(bookingDetailsProvider(bookingId));
+
+  /// The offline ticket cache, from the whole list: the board answer holds
+  /// only the tickets it just used. A failure here never holds up the
+  /// passenger, who is already on board; the cache refreshes on its own.
+  static Future<void> _saveTickets(
+    ProviderContainer container,
+    TicketRepository repository,
+    String bookingId,
+  ) async {
+    try {
+      final all = await repository.listForBooking(bookingId);
+      if (all case Ok(:final value)) {
+        await container.read(ticketCacheProvider).write(bookingId, value);
+      }
+    } on Object {
+      // The cache is a convenience; the server has the truth.
+    } finally {
+      container.invalidate(bookingTicketsProvider(bookingId));
+    }
+  }
 
   String _message(AppLocalizations l10n, AppFailure failure) =>
       switch (failure.code) {
@@ -188,6 +214,7 @@ class _BoardScanScreenState extends ConsumerState<BoardScanScreen> {
 
   void _openSettings() {
     _emit('board_open_settings');
+    _inSettings = true;
     ref.read(locationServiceProvider).openAppSettings();
   }
 

@@ -11,7 +11,6 @@ import 'package:mobile/passenger/boarding/application/boarding_providers.dart';
 import 'package:mobile/passenger/boarding/presentation/board_scan_screen.dart';
 import 'package:mobile/passenger/home/data/location_service.dart';
 import 'package:mobile/passenger/trips/application/ticket_providers.dart';
-
 import 'package:mobile/passenger/trips/presentation/booking_details_screen.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
@@ -400,6 +399,24 @@ void main() {
       await openDetails(tester);
       await openScanner(tester);
       await scan(tester, codeFor(_otherTrip));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the longest refusal', (tester) async {
+      await at13(tester);
+      await openDetails(tester);
+      final trip = await openScanner(tester);
+      await scan(tester, codeFor(trip, ago: const Duration(minutes: 5)));
+      expect(find.textContaining("isn't valid any more"), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('camera not working', (tester) async {
+      await at13(tester);
+      camera.problem = BoardingCameraProblem.unavailable;
+      await openDetails(tester);
+      await openScanner(tester);
+      expect(find.text("The camera isn't working"), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
