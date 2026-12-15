@@ -1,0 +1,177 @@
+// The driver screens on the mock backend: Home's Online/Offline switch
+// (locked while a trip runs), the boarding QR, the trip, Earnings, and the
+// sign-up and approval screens.
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mobile/driver/presentation/active_trip_screen.dart';
+import 'package:mobile/driver/presentation/awaiting_approval_screen.dart';
+import 'package:mobile/driver/presentation/boarding_qr_screen.dart';
+import 'package:mobile/driver/presentation/driver_home_screen.dart';
+import 'package:mobile/driver/presentation/driver_onboarding_screen.dart';
+import 'package:mobile/driver/presentation/earnings_screen.dart';
+import 'package:mobile/entry/splash/presentation/launch_destination_provider.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:trosky_api/trosky_api.dart';
+import 'package:trosky_auth/trosky_auth.dart';
+
+import '../helpers/fakes.dart';
+
+/// The app restored as the seeded driver: Driver Home.
+Future<TestWorld> openDriverHome(
+  WidgetTester tester, {
+  Size size = const Size(360, 806),
+  DateTime? now,
+}) async {
+  setScreenSize(tester, size);
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+  final w = TestWorld(mode: AppMode.driver);
+  if (now != null) w.now = now;
+  w.tokens.token = w.backend
+      .login(
+        const LoginRequest(
+          identifier: MockBackend.driverPhone,
+          password: MockBackend.seedPassword,
+        ),
+      )
+      .valueOrNull!
+      .refreshToken;
+  await tester.pumpWidget(testApp(world: w));
+  await tester.pump(splashMinimumDuration);
+  await tester.pumpAndSettle();
+  return w;
+}
+
+Future<void> settle(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+void main() {
+  testWidgets('Home: offline at first; Go Online turns the switch on and '
+      'shows the boarding card', (tester) async {
+    await openDriverHome(tester);
+    expect(find.byType(DriverHomeScreen), findsOneWidget);
+    expect(find.text('Driver Dashboard'), findsOneWidget);
+    expect(find.text('Offline'), findsOneWidget);
+    expect(find.text("Today's Trips"), findsOneWidget);
+
+    await tester.tap(find.text('Go Online'));
+    await settle(tester);
+    expect(find.text('Online'), findsOneWidget);
+    expect(find.text('Go Offline'), findsOneWidget);
+    expect(find.text('QR Boarding Active'), findsOneWidget);
+  });
+
+  testWidgets('the boarding QR shows a code; screenshots are blocked', (
+    tester,
+  ) async {
+    await openDriverHome(tester);
+    await tester.tap(find.text('Go Online'));
+    await settle(tester);
+    await tester.tap(find.text('QR Boarding Active'));
+    await settle(tester);
+
+    expect(find.byType(BoardingQrScreen), findsOneWidget);
+    expect(find.text('Your Boarding QR'), findsOneWidget);
+    expect(find.byType(QrImageView), findsOneWidget);
+    expect(find.text('Code changes every 30 seconds'), findsOneWidget);
+
+    // Back to Home: the refresh timers stop with the screen.
+    await tester.tap(find.byTooltip('Back'));
+    await settle(tester);
+    expect(find.byType(BoardingQrScreen), findsNothing);
+  });
+
+  testWidgets('once the trip starts, Go Offline is locked: drop off '
+      'passengers first', (tester) async {
+    await openDriverHome(tester);
+    await tester.tap(find.text('Go Online'));
+    await settle(tester);
+    await tester.tap(find.text('QR Boarding Active'));
+    await settle(tester);
+    await tester.tap(find.textContaining('Start trip'));
+    await settle(tester);
+
+    expect(find.byType(DriverHomeScreen), findsOneWidget);
+    expect(find.text('Drop off passengers first'), findsOneWidget);
+    // Tapping the locked button does nothing: still online.
+    await tester.tap(find.text('Go Offline'), warnIfMissed: false);
+    await settle(tester);
+    expect(find.text('Online'), findsOneWidget);
+  });
+
+  testWidgets('the trip screen lists the manifest and completes the trip', (
+    tester,
+  ) async {
+    await openDriverHome(tester);
+    await tester.tap(find.text('Go Online'));
+    await settle(tester);
+    await tester.tap(find.text('Open'));
+    await settle(tester);
+
+    expect(find.byType(ActiveTripScreen), findsOneWidget);
+    expect(find.text('Passenger Manifest'), findsOneWidget);
+    await tester.tap(find.text('Start Trip'));
+    await settle(tester);
+    expect(find.text('Complete Trip'), findsOneWidget);
+
+    await tester.tap(find.text('Complete Trip'));
+    await settle(tester);
+    // The confirmation dialog.
+    await tester.tap(find.text('Complete Trip').last);
+    await settle(tester);
+    expect(find.text('Trip completed.'), findsWidgets);
+  });
+
+  testWidgets('Earnings: the week card, the chart and today\'s trips', (
+    tester,
+  ) async {
+    await openDriverHome(tester);
+    await tester.tap(find.text('Earnings').last);
+    await settle(tester);
+    expect(find.byType(EarningsScreen), findsOneWidget);
+    expect(find.text('This Week'), findsWidgets);
+    expect(find.textContaining('₵'), findsWidgets);
+  });
+
+  testWidgets('sign-up asks for the licence number and expiry', (tester) async {
+    await openDriverHome(tester);
+    final router =
+        tester.widget<MaterialApp>(find.byType(MaterialApp)).routerConfig!
+            as GoRouter;
+    router.go('/driver/onboarding');
+    await settle(tester);
+    expect(find.byType(DriverOnboardingScreen), findsOneWidget);
+
+    await tester.tap(find.text('Send for approval'));
+    await settle(tester);
+    expect(find.text('Enter your licence number.'), findsOneWidget);
+    expect(find.text("Pick your licence's expiry date."), findsOneWidget);
+  });
+
+  testWidgets('waiting for approval says so and offers Check again', (
+    tester,
+  ) async {
+    final w = await openDriverHome(tester);
+    w.backend.setDriverStatus(MockBackend.driverPhone, ApprovalStatus.pending);
+    final router =
+        tester.widget<MaterialApp>(find.byType(MaterialApp)).routerConfig!
+            as GoRouter;
+    router.go('/driver/awaiting-approval');
+    await settle(tester);
+    expect(find.byType(AwaitingApprovalScreen), findsOneWidget);
+    expect(find.text('Waiting for approval'), findsOneWidget);
+    expect(find.text('Check again'), findsOneWidget);
+
+    // Approved meanwhile: Check again opens Driver Home.
+    w.backend.setDriverStatus(MockBackend.driverPhone, ApprovalStatus.approved);
+    await tester.tap(find.text('Check again'));
+    await settle(tester);
+    expect(find.byType(DriverHomeScreen), findsOneWidget);
+  });
+}

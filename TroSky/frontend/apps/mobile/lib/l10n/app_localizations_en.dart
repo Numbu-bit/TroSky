@@ -2777,4 +2777,352 @@ class AppLocalizationsEn extends AppLocalizations {
   String searchFavouriteChipSemantics(String label) {
     return 'Favourite, $label';
   }
+
+  @override
+  String get driverDashboard => 'Driver Dashboard';
+
+  @override
+  String get driverFallbackName => 'Driver';
+
+  @override
+  String get driverOnline => 'Online';
+
+  @override
+  String get driverOffline => 'Offline';
+
+  @override
+  String get driverGoOnline => 'Go Online';
+
+  @override
+  String get driverGoOffline => 'Go Offline';
+
+  @override
+  String get driverDropOffFirst => 'Drop off passengers first';
+
+  @override
+  String get driverOfflineRefused =>
+      'You can\'t go offline while passengers are aboard or a trip is under way. Drop everyone off and complete the trip first.';
+
+  @override
+  String get driverNotApprovedYet =>
+      'Your driver account hasn\'t been approved yet.';
+
+  @override
+  String get driverBlocked =>
+      'Your driver account is blocked. Contact TroSky support.';
+
+  @override
+  String get driverGoOnlineForCode => 'Go online to show your boarding QR.';
+
+  @override
+  String get driverActionNotNow =>
+      'That can\'t be done at this point of the trip.';
+
+  @override
+  String get driverNotYourTrip => 'This trip isn\'t assigned to you.';
+
+  @override
+  String get driverLoading => 'Loading';
+
+  @override
+  String get driverStatTrips => 'Today\'s Trips';
+
+  @override
+  String get driverStatEarnings => 'Earnings';
+
+  @override
+  String get driverStatRating => 'Rating';
+
+  @override
+  String get driverRatingNone => 'New';
+
+  @override
+  String get driverNoTripToday => 'No trips assigned to you today.';
+
+  @override
+  String get driverGoOnlineHint =>
+      'Go online to show your boarding QR and take passengers.';
+
+  @override
+  String driverRouteArrow(String from, String to) {
+    return '$from → $to';
+  }
+
+  @override
+  String driverNextTripLine(String time, String route) {
+    return 'Next trip $time · $route';
+  }
+
+  @override
+  String driverOnBoardLine(int count, String route) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count passengers on board',
+      one: '1 passenger on board',
+    );
+    return '$_temp0 · $route';
+  }
+
+  @override
+  String get driverOpenTrip => 'Open';
+
+  @override
+  String get driverQrBoardingActive => 'QR Boarding Active';
+
+  @override
+  String get driverQrBoardingHint =>
+      'New passengers scan your QR code to board';
+
+  @override
+  String get driverYourBoardingQr => 'Your Boarding QR';
+
+  @override
+  String driverOnBoardCount(int boarded, int capacity) {
+    return '$boarded of $capacity on board';
+  }
+
+  @override
+  String get driverOnBoardCaps => 'ON BOARD';
+
+  @override
+  String get driverShowToPassengers => 'SHOW THIS TO BOARDING PASSENGERS';
+
+  @override
+  String get driverQrSemantics => 'Boarding QR code for passengers to scan';
+
+  @override
+  String get driverCodeChanges => 'Code changes every 30 seconds';
+
+  @override
+  String get driverScanToBoardHint =>
+      'Passengers scan this with the TroSky app to confirm boarding';
+
+  @override
+  String get driverBoarded => 'Boarded';
+
+  @override
+  String get driverWaiting => 'Waiting';
+
+  @override
+  String get driverCapacity => 'Capacity';
+
+  @override
+  String get driverRecentlyBoarded => 'RECENTLY BOARDED';
+
+  @override
+  String get driverNobodyBoardedYet => 'Nobody has boarded yet.';
+
+  @override
+  String driverNameSeat(String name, String seat) {
+    return '$name · Seat $seat';
+  }
+
+  @override
+  String driverBoardedAt(String time) {
+    return 'Boarded $time';
+  }
+
+  @override
+  String get driverTypeTicket => 'Type a ticket';
+
+  @override
+  String get driverTicketReference => 'Ticket reference';
+
+  @override
+  String get driverBoardTicket => 'Board';
+
+  @override
+  String get driverTicketBoarded => 'Passenger boarded.';
+
+  @override
+  String get driverTicketNotValid => 'That ticket isn\'t valid for this trip.';
+
+  @override
+  String driverStartTripBoarded(int count) {
+    return 'Start trip ($count aboard)';
+  }
+
+  @override
+  String get driverActiveRoute => 'Active Route';
+
+  @override
+  String driverRouteAndAboard(String route, int count) {
+    return '$route · $count aboard';
+  }
+
+  @override
+  String get driverShowQr => 'Show QR';
+
+  @override
+  String get driverManifest => 'Passenger Manifest';
+
+  @override
+  String get driverManifestEmpty => 'No passengers booked on this trip yet.';
+
+  @override
+  String driverSeatJourney(String seat, String from, String to) {
+    return 'Seat $seat · $from → $to';
+  }
+
+  @override
+  String get driverDropOff => 'Drop Off';
+
+  @override
+  String driverDropOffNamed(String name) {
+    return 'Drop off $name';
+  }
+
+  @override
+  String get driverDroppedOff => 'Dropped off';
+
+  @override
+  String get driverChipBoarded => 'Boarded';
+
+  @override
+  String get driverChipWaiting => 'Waiting';
+
+  @override
+  String get driverStartTrip => 'Start Trip';
+
+  @override
+  String get driverPauseTrip => 'Pause';
+
+  @override
+  String get driverResumeTrip => 'Resume Trip';
+
+  @override
+  String get driverCompleteTrip => 'Complete Trip';
+
+  @override
+  String get driverCompleteTripTitle => 'Complete this trip?';
+
+  @override
+  String get driverCompleteTripBody =>
+      'Anyone still aboard is dropped off at the last stop.';
+
+  @override
+  String get driverTripCompleted => 'Trip completed.';
+
+  @override
+  String get driverEarnings => 'Earnings';
+
+  @override
+  String get driverTabEarnings => 'Earnings';
+
+  @override
+  String get driverThisWeek => 'This Week';
+
+  @override
+  String driverWeekTrips(int count, String range) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count trips',
+      one: '1 trip',
+    );
+    return '$_temp0 · $range';
+  }
+
+  @override
+  String get driverToday => 'Today';
+
+  @override
+  String driverTodayTrips(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count trips',
+      one: '1 trip',
+    );
+    return 'Today · $_temp0';
+  }
+
+  @override
+  String get driverNoEarningsToday => 'No earnings yet today.';
+
+  @override
+  String driverTimePassengers(String time, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count passengers',
+      one: '1 passenger',
+    );
+    return '$time · $_temp0';
+  }
+
+  @override
+  String get driverTodaysTrips => 'Today\'s Trips';
+
+  @override
+  String driverTimeSeats(String time, int booked, int total) {
+    return '$time · $booked of $total seats booked';
+  }
+
+  @override
+  String get driverTripDone => 'Done';
+
+  @override
+  String get driverTripCancelled => 'Cancelled';
+
+  @override
+  String get driverTripScheduled => 'Scheduled';
+
+  @override
+  String get driverTripUnderWay => 'Under way';
+
+  @override
+  String get driverOnboardingTitle => 'Become a driver';
+
+  @override
+  String get driverOnboardingSubtitle => 'Your licence details, for approval';
+
+  @override
+  String get driverLicenceNumber => 'Licence number';
+
+  @override
+  String get driverLicenceNumberError => 'Enter your licence number.';
+
+  @override
+  String get driverLicenceExpiry => 'Licence expiry';
+
+  @override
+  String get driverLicenceExpiryPick => 'Pick a date';
+
+  @override
+  String get driverLicenceExpiryError => 'Pick your licence\'s expiry date.';
+
+  @override
+  String get driverLicenceClass => 'Licence class (optional)';
+
+  @override
+  String get driverYearsDriving => 'Years driving (optional)';
+
+  @override
+  String get driverOnboardingSubmit => 'Send for approval';
+
+  @override
+  String get driverAwaitingTitle => 'Waiting for approval';
+
+  @override
+  String get driverAwaitingBody =>
+      'TroSky checks your licence before you can drive. This usually takes a day. We\'ll let you know when you\'re approved.';
+
+  @override
+  String get driverRejectedTitle => 'Not approved';
+
+  @override
+  String get driverRejectedBody =>
+      'Your driver application wasn\'t approved. Contact TroSky support to find out why.';
+
+  @override
+  String get driverSuspendedTitle => 'Account on hold';
+
+  @override
+  String get driverSuspendedBody =>
+      'Your driver account is on hold. Contact TroSky support to drive again.';
+
+  @override
+  String get driverCheckAgain => 'Check again';
 }

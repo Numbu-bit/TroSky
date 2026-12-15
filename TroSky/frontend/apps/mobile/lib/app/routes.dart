@@ -1,9 +1,19 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:trosky_api/trosky_api.dart';
 
 import '../debug/design_gallery.dart';
+import '../driver/presentation/active_trip_screen.dart';
+import '../driver/presentation/awaiting_approval_screen.dart';
+import '../driver/presentation/boarding_qr_screen.dart';
+import '../driver/presentation/driver_home_screen.dart';
+import '../driver/presentation/driver_onboarding_screen.dart';
+import '../driver/presentation/driver_profile_screen.dart';
+import '../driver/presentation/driver_trips_screen.dart';
+import '../driver/presentation/earnings_screen.dart';
+import '../driver/shell/driver_shell.dart';
 import '../entry/auth/domain/auth_inputs.dart';
 import '../entry/auth/presentation/details_screen.dart';
 import '../entry/auth/presentation/sign_in_screen.dart';
@@ -166,10 +176,23 @@ enum AppRoute {
   subscribe('/subscribe'),
   sos('/sos'),
 
-  /// D-01, driver registration (placeholder).
+  /// D-01, driver registration.
   driverOnboarding('/driver/onboarding'),
+
+  /// D-03, waiting for an admin to approve the driver.
   driverAwaitingApproval('/driver/awaiting-approval'),
+
+  /// The driver's tabs (D1, trips, D4, profile).
   driverHome('/driver/home'),
+  driverTrips('/driver/trips'),
+  driverEarnings('/driver/earnings'),
+  driverProfile('/driver/profile'),
+
+  /// D3, one trip: manifest, start, drop off, complete.
+  driverTrip('/driver/trip/:tripId'),
+
+  /// D6, the rotating boarding QR passengers scan.
+  driverBoardingQr('/driver/trip/:tripId/boarding-qr'),
 
   /// Debug builds only: every trosky_ui token and component. Open it with
   /// `flutter run --route /_gallery`.
@@ -460,16 +483,38 @@ GoRouter router(Ref ref) {
           (context, state) =>
               PushedPlaceholder(title: title(AppLocalizations.of(context))),
         ),
-      // Placeholders until these screens are built.
-      for (final signedIn in [
+      route(
         AppRoute.driverOnboarding,
+        (context, state) => const DriverOnboardingScreen(),
+      ),
+      route(
         AppRoute.driverAwaitingApproval,
-        AppRoute.driverHome,
-      ])
-        route(
-          signedIn,
-          (context, state) => SignedInPlaceholder(routeName: signedIn.name),
-        ),
+        (context, state) => const AwaitingApprovalScreen(),
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => DriverShell(shell: shell),
+        branches: [
+          for (final (tab, screen) in <(AppRoute, Widget)>[
+            (AppRoute.driverHome, const DriverHomeScreen()),
+            (AppRoute.driverTrips, const DriverTripsScreen()),
+            (AppRoute.driverEarnings, const EarningsScreen()),
+            (AppRoute.driverProfile, const DriverProfileScreen()),
+          ])
+            StatefulShellBranch(
+              routes: [route(tab, (context, state) => screen)],
+            ),
+        ],
+      ),
+      route(
+        AppRoute.driverTrip,
+        (context, state) =>
+            ActiveTripScreen(tripId: state.pathParameters['tripId']!),
+      ),
+      route(
+        AppRoute.driverBoardingQr,
+        (context, state) =>
+            BoardingQrScreen(tripId: state.pathParameters['tripId']!),
+      ),
       if (kDebugMode)
         route(AppRoute.gallery, (context, state) => const DesignGallery()),
     ],

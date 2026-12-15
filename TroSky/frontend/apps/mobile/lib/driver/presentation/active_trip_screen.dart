@@ -1,0 +1,567 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:trosky_api/trosky_api.dart';
+import 'package:trosky_auth/trosky_auth.dart';
+import 'package:trosky_core/trosky_core.dart';
+import 'package:trosky_ui/trosky_ui.dart';
+
+import '../../app/routes.dart';
+import '../../app/telemetry.dart';
+import '../../l10n/app_localizations.dart';
+import '../../passenger/home/application/home_providers.dart';
+import '../application/driver_providers.dart';
+import 'widgets/driver_map.dart';
+import 'widgets/driver_widgets.dart';
+
+/// One trip (D3): the manifest, who has boarded and who is still aboard,
+/// and the trip's next step: Start, Pause / Complete, or Resume. "Show
+/// QR" opens the boarding code (D6).
+class ActiveTripScreen extends ConsumerStatefulWidget {
+  const ActiveTripScreen({super.key, required this.tripId});
+
+  final String tripId;
+
+  @override
+  ConsumerState<ActiveTripScreen> createState() => _ActiveTripScreenState();
+}
+
+enum _Step { start, pause, resume, end }
+
+class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
+  _Step? _running;
+  String? _alighting;
+
+  void _say(String message) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+
+  Future<void> _do(_Step step) async {
+    final l10n = AppLocalizations.of(context);
+    if (step == _Step.end) {
+      final sure = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l10n.driverCompleteTripTitle),
+          content: Text(l10n.driverCompleteTripBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(l10n.driverCompleteTrip),
+            ),
+          ],
+        ),
+      );
+      if (sure != true || !mounted) return;
+    }
+    setState(() => _running = step);
+    final trips = ref.read(driverTripRepositoryProvider);
+    final position = ref.read(locationControllerProvider).position;
+    final result = await switch (step) {
+      _Step.start => trips.start(widget.tripId),
+      _Step.pause => trips.pause(widget.tripId),
+      _Step.resume => trips.resume(widget.tripId),
+      _Step.end => trips.end(
+        widget.tripId,
+        position == null
+            ? const EndTripRequest()
+            : EndTripRequest(
+                latitude: position.latitude,
+                longitude: position.longitude,
+              ),
+      ),
+    };
+    if (!mounted) return;
+    setState(() => _running = null);
+    ref
+        .read(telemetryProvider)
+        .emit(
+          TelemetryEvent('driver_trip_step', {
+            'step': step.name,
+            'ok': result.failureOrNull == null,
+          }),
+        );
+    switch (result) {
+      case Ok():
+        ref
+          ..invalidate(driverTodayTripsProvider)
+          ..invalidate(driverManifestProvider(widget.tripId))
+          ..invalidate(driverProfileProvider)
+          ..invalidate(driverEarningsTodayProvider);
+        if (step == _Step.end) _say(l10n.driverTripCompleted);
+      case Err(:final failure):
+        _say(driverFailureMessage(context, failure));
+    }
+  }
+
+  Future<void> _alight(ManifestEntryResponse passenger) async {
+    setState(() => _alighting = passenger.bookingPassengerId);
+    final result = await ref
+        .read(driverTripRepositoryProvider)
+        .alight(widget.tripId, passenger.bookingPassengerId);
+    if (!mounted) return;
+    setState(() => _alighting = null);
+    ref
+        .read(telemetryProvider)
+        .emit(
+          TelemetryEvent('driver_passenger_dropped', {
+            'ok': result.failureOrNull == null,
+          }),
+        );
+    switch (result) {
+      case Ok():
+        ref
+          ..invalidate(driverManifestProvider(widget.tripId))
+          ..invalidate(driverTodayTripsProvider);
+      case Err(:final failure):
+        _say(driverFailureMessage(context, failure));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final trip = ref
+        .watch(driverTodayTripsProvider)
+        .value
+        ?.valueOrNull
+        ?.items
+        .where((t) => t.tripId == widget.tripId)
+        .firstOrNull;
+    final manifest = ref.watch(driverManifestProvider(widget.tripId));
+    final status = trip?.status;
+    final aboard = manifest.value?.valueOrNull
+        ?.where((p) => p.boarded && p.alightedAt == null)
+        .length;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: TroskySystemUi.lightIcons,
+      child: Scaffold(
+        backgroundColor: TroskyColors.background,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Header(trip: trip, aboard: aboard, tripId: widget.tripId),
+            Expanded(
+              child: RefreshIndicator(
+                color: TroskyColors.green,
+                onRefresh: () async {
+                  ref
+                    ..invalidate(driverManifestProvider(widget.tripId))
+                    ..invalidate(driverTodayTripsProvider);
+                  await ref.read(driverManifestProvider(widget.tripId).future);
+                },
+                child: ListView(
+                  padding: EdgeInsets.zero,
+                  children: [
+                    const DriverMap(height: 180),
+                    Padding(
+                      padding: const EdgeInsets.all(TroskySpacing.s14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          DriverCard(
+                            padding: const EdgeInsets.all(TroskySpacing.s12),
+                            shadow: TroskyShadows.tripActiveCard,
+                            child: _Manifest(
+                              manifest: manifest,
+                              canDropOff:
+                                  status == TripStatus.inProgress ||
+                                  status == TripStatus.paused,
+                              alighting: _alighting,
+                              onDropOff: _alight,
+                              onRetry: () => ref.invalidate(
+                                driverManifestProvider(widget.tripId),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: TroskySpacing.s12),
+                          _Steps(
+                            status: status,
+                            running: _running,
+                            onStep: _do,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.trip,
+    required this.aboard,
+    required this.tripId,
+  });
+
+  final DriverTripSummary? trip;
+  final int? aboard;
+  final String tripId;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final trip = this.trip;
+    return Container(
+      color: TroskyColors.navy,
+      padding: EdgeInsets.fromLTRB(
+        TroskySpacing.s4,
+        MediaQuery.paddingOf(context).top + TroskySpacing.s4,
+        TroskySpacing.s18,
+        TroskySpacing.s14,
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            onPressed: () => context.pop(),
+            icon: TroskyIcons.back(color: TroskyColors.white),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.driverActiveRoute,
+                    style: TroskyTypography.heading17Bold.copyWith(
+                      color: TroskyColors.white,
+                    ),
+                  ),
+                ),
+                if (trip != null)
+                  Text(
+                    l10n.driverRouteAndAboard(
+                      l10n.driverRouteArrow(
+                        trip.originStopName,
+                        trip.destinationStopName,
+                      ),
+                      aboard ?? trip.boardedCount,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TroskyTypography.body11Regular.copyWith(
+                      color: TroskyColors.whiteA50,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: TroskySpacing.s8),
+          Semantics(
+            button: true,
+            label: l10n.driverShowQr,
+            excludeSemantics: true,
+            child: Material(
+              color: TroskyColors.amber,
+              borderRadius: BorderRadius.circular(TroskyRadii.r20),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(TroskyRadii.r20),
+                onTap: () => context.pushNamed(
+                  AppRoute.driverBoardingQr.name,
+                  pathParameters: {'tripId': tripId},
+                ),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: TroskySpacing.s14,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TroskyIcons.qrCode(color: TroskyColors.ink, size: 16),
+                      const SizedBox(width: TroskySpacing.s6),
+                      Text(
+                        l10n.driverShowQr,
+                        style: TroskyTypography.body12Bold.copyWith(
+                          color: TroskyColors.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Passenger Manifest" (D3).
+class _Manifest extends StatelessWidget {
+  const _Manifest({
+    required this.manifest,
+    required this.canDropOff,
+    required this.alighting,
+    required this.onDropOff,
+    required this.onRetry,
+  });
+
+  final AsyncValue<Result<List<ManifestEntryResponse>>> manifest;
+  final bool canDropOff;
+  final String? alighting;
+  final ValueChanged<ManifestEntryResponse> onDropOff;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final Widget body;
+    final result = manifest.value;
+    if (manifest.isLoading && result == null) {
+      body = const DriverCardLoading();
+    } else if (result == null || result.failureOrNull != null) {
+      body = DriverCardError(failure: result?.failureOrNull, onRetry: onRetry);
+    } else if (result.valueOrNull!.isEmpty) {
+      body = Padding(
+        padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s8),
+        child: Text(
+          l10n.driverManifestEmpty,
+          style: TroskyTypography.body13Regular.copyWith(
+            color: TroskyColors.textSecondary,
+          ),
+        ),
+      );
+    } else {
+      final people = result.valueOrNull!;
+      body = Column(
+        children: [
+          for (var i = 0; i < people.length; i++)
+            _ManifestRow(
+              passenger: people[i],
+              first: i == 0,
+              canDropOff: canDropOff,
+              busy: alighting == people[i].bookingPassengerId,
+              onDropOff: () => onDropOff(people[i]),
+            ),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: TroskySpacing.s2),
+          child: DriverCardTitle(l10n.driverManifest),
+        ),
+        const SizedBox(height: TroskySpacing.s10),
+        body,
+      ],
+    );
+  }
+}
+
+class _ManifestRow extends StatelessWidget {
+  const _ManifestRow({
+    required this.passenger,
+    required this.first,
+    required this.canDropOff,
+    required this.busy,
+    required this.onDropOff,
+  });
+
+  final ManifestEntryResponse passenger;
+  final bool first;
+  final bool canDropOff;
+  final bool busy;
+  final VoidCallback onDropOff;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final p = passenger;
+    final off = p.alightedAt != null;
+    final (chip, color) = off
+        ? (l10n.driverDroppedOff, TroskyChipColor.gray)
+        : p.boarded
+        ? (l10n.driverChipBoarded, TroskyChipColor.green)
+        : (l10n.driverChipWaiting, TroskyChipColor.amber);
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s9),
+      decoration: BoxDecoration(
+        border: first
+            ? null
+            : const Border(top: BorderSide(color: TroskyColors.border)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: p.boarded ? TroskyColors.greenA10 : TroskyColors.amberA10,
+            ),
+            child: Center(
+              child: TroskyIcons.user(
+                color: p.boarded ? TroskyColors.green : TroskyColors.goldText,
+              ),
+            ),
+          ),
+          const SizedBox(width: TroskySpacing.s8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  p.passengerFullName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TroskyTypography.body12SemiBold.copyWith(
+                    color: TroskyColors.textPrimary,
+                  ),
+                ),
+                Text(
+                  l10n.driverSeatJourney(
+                    p.seatLabel,
+                    p.pickupStopName,
+                    p.dropoffStopName,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TroskyTypography.body10RegularH140.copyWith(
+                    color: TroskyColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: TroskySpacing.s6),
+          if (canDropOff && p.boarded && !off)
+            TextButton(
+              onPressed: busy ? null : onDropOff,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                foregroundColor: TroskyColors.green,
+              ),
+              child: busy
+                  ? const SizedBox.square(
+                      dimension: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(
+                      l10n.driverDropOff,
+                      semanticsLabel: l10n.driverDropOffNamed(
+                        p.passengerFullName,
+                      ),
+                    ),
+            )
+          else
+            TroskyChip(label: chip, color: color),
+        ],
+      ),
+    );
+  }
+}
+
+/// The trip's next step, as D3's two buttons.
+class _Steps extends StatelessWidget {
+  const _Steps({
+    required this.status,
+    required this.running,
+    required this.onStep,
+  });
+
+  final TripStatus? status;
+  final _Step? running;
+  final ValueChanged<_Step> onStep;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final steps = switch (status) {
+      TripStatus.scheduled ||
+      TripStatus.boarding => [(_Step.start, l10n.driverStartTrip, true)],
+      TripStatus.inProgress => [
+        (_Step.pause, l10n.driverPauseTrip, false),
+        (_Step.end, l10n.driverCompleteTrip, true),
+      ],
+      TripStatus.paused => [(_Step.resume, l10n.driverResumeTrip, true)],
+      _ => <(_Step, String, bool)>[],
+    };
+    if (steps.isEmpty) {
+      return status == TripStatus.completed
+          ? DriverCard(
+              child: Text(
+                l10n.driverTripCompleted,
+                style: TroskyTypography.body13Regular.copyWith(
+                  color: TroskyColors.textSecondary,
+                ),
+              ),
+            )
+          : const SizedBox.shrink();
+    }
+    return Row(
+      children: [
+        for (final (i, (step, label, filled)) in steps.indexed) ...[
+          if (i > 0) const SizedBox(width: TroskySpacing.s10),
+          Expanded(
+            child: Semantics(
+              button: true,
+              label: label,
+              excludeSemantics: true,
+              child: Material(
+                color: filled ? TroskyColors.green : TroskyColors.greenA08,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(TroskyRadii.r25),
+                  side: filled
+                      ? BorderSide.none
+                      : const BorderSide(
+                          color: TroskyColors.greenA25,
+                          width: 1.5,
+                        ),
+                ),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(TroskyRadii.r25),
+                  onTap: running == null ? () => onStep(step) : null,
+                  child: SizedBox(
+                    height: 50,
+                    child: Center(
+                      child: running == step
+                          ? SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: filled
+                                    ? TroskyColors.white
+                                    : TroskyColors.green,
+                              ),
+                            )
+                          : Text(
+                              label,
+                              style:
+                                  (filled
+                                          ? TroskyTypography.heading13Bold
+                                          : TroskyTypography.body13Bold)
+                                      .copyWith(
+                                        color: filled
+                                            ? TroskyColors.white
+                                            : TroskyColors.green,
+                                      ),
+                            ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
