@@ -16,7 +16,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$DriverResponse {
 
- String get id; String get userId; String get licenseNumber; DateTime get licenseExpiry; String? get licenseClass; int? get yearsOfExperience; ApprovalStatus get status; DateTime get createdAt;
+ String get id; String get userId;/// The account's name and phone (PII: never log).
+ String? get fullName; String? get phoneNumber; String get licenseNumber; DateTime get licenseExpiry; String? get licenseClass; int? get yearsOfExperience; ApprovalStatus get status; DateTime get createdAt;
 /// Create a copy of DriverResponse
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -29,16 +30,16 @@ $DriverResponseCopyWith<DriverResponse> get copyWith => _$DriverResponseCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DriverResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.licenseNumber, licenseNumber) || other.licenseNumber == licenseNumber)&&(identical(other.licenseExpiry, licenseExpiry) || other.licenseExpiry == licenseExpiry)&&(identical(other.licenseClass, licenseClass) || other.licenseClass == licenseClass)&&(identical(other.yearsOfExperience, yearsOfExperience) || other.yearsOfExperience == yearsOfExperience)&&(identical(other.status, status) || other.status == status)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DriverResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.phoneNumber, phoneNumber) || other.phoneNumber == phoneNumber)&&(identical(other.licenseNumber, licenseNumber) || other.licenseNumber == licenseNumber)&&(identical(other.licenseExpiry, licenseExpiry) || other.licenseExpiry == licenseExpiry)&&(identical(other.licenseClass, licenseClass) || other.licenseClass == licenseClass)&&(identical(other.yearsOfExperience, yearsOfExperience) || other.yearsOfExperience == yearsOfExperience)&&(identical(other.status, status) || other.status == status)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,userId,licenseNumber,licenseExpiry,licenseClass,yearsOfExperience,status,createdAt);
+int get hashCode => Object.hash(runtimeType,id,userId,fullName,phoneNumber,licenseNumber,licenseExpiry,licenseClass,yearsOfExperience,status,createdAt);
 
 @override
 String toString() {
-  return 'DriverResponse(id: $id, userId: $userId, licenseNumber: $licenseNumber, licenseExpiry: $licenseExpiry, licenseClass: $licenseClass, yearsOfExperience: $yearsOfExperience, status: $status, createdAt: $createdAt)';
+  return 'DriverResponse(id: $id, userId: $userId, fullName: $fullName, phoneNumber: $phoneNumber, licenseNumber: $licenseNumber, licenseExpiry: $licenseExpiry, licenseClass: $licenseClass, yearsOfExperience: $yearsOfExperience, status: $status, createdAt: $createdAt)';
 }
 
 
@@ -49,7 +50,7 @@ abstract mixin class $DriverResponseCopyWith<$Res>  {
   factory $DriverResponseCopyWith(DriverResponse value, $Res Function(DriverResponse) _then) = _$DriverResponseCopyWithImpl;
 @useResult
 $Res call({
- String id, String userId, String licenseNumber, DateTime licenseExpiry, String? licenseClass, int? yearsOfExperience, ApprovalStatus status, DateTime createdAt
+ String id, String userId, String? fullName, String? phoneNumber, String licenseNumber, DateTime licenseExpiry, String? licenseClass, int? yearsOfExperience, ApprovalStatus status, DateTime createdAt
 });
 
 
@@ -66,11 +67,13 @@ class _$DriverResponseCopyWithImpl<$Res>
 
 /// Create a copy of DriverResponse
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? userId = null,Object? licenseNumber = null,Object? licenseExpiry = null,Object? licenseClass = freezed,Object? yearsOfExperience = freezed,Object? status = null,Object? createdAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? userId = null,Object? fullName = freezed,Object? phoneNumber = freezed,Object? licenseNumber = null,Object? licenseExpiry = null,Object? licenseClass = freezed,Object? yearsOfExperience = freezed,Object? status = null,Object? createdAt = null,}) {
   return _then(DriverResponse(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,userId: null == userId ? _self.userId : userId // ignore: cast_nullable_to_non_nullable
-as String,licenseNumber: null == licenseNumber ? _self.licenseNumber : licenseNumber // ignore: cast_nullable_to_non_nullable
+as String,fullName: freezed == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
+as String?,phoneNumber: freezed == phoneNumber ? _self.phoneNumber : phoneNumber // ignore: cast_nullable_to_non_nullable
+as String?,licenseNumber: null == licenseNumber ? _self.licenseNumber : licenseNumber // ignore: cast_nullable_to_non_nullable
 as String,licenseExpiry: null == licenseExpiry ? _self.licenseExpiry : licenseExpiry // ignore: cast_nullable_to_non_nullable
 as DateTime,licenseClass: freezed == licenseClass ? _self.licenseClass : licenseClass // ignore: cast_nullable_to_non_nullable
 as String?,yearsOfExperience: freezed == yearsOfExperience ? _self.yearsOfExperience : yearsOfExperience // ignore: cast_nullable_to_non_nullable
@@ -161,10 +164,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String userId,  String licenseNumber,  DateTime licenseExpiry,  String? licenseClass,  int? yearsOfExperience,  ApprovalStatus status,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String userId,  String? fullName,  String? phoneNumber,  String licenseNumber,  DateTime licenseExpiry,  String? licenseClass,  int? yearsOfExperience,  ApprovalStatus status,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _DriverResponse() when $default != null:
-return $default(_that.id,_that.userId,_that.licenseNumber,_that.licenseExpiry,_that.licenseClass,_that.yearsOfExperience,_that.status,_that.createdAt);case _:
+return $default(_that.id,_that.userId,_that.fullName,_that.phoneNumber,_that.licenseNumber,_that.licenseExpiry,_that.licenseClass,_that.yearsOfExperience,_that.status,_that.createdAt);case _:
   return orElse();
 
 }
@@ -182,10 +185,10 @@ return $default(_that.id,_that.userId,_that.licenseNumber,_that.licenseExpiry,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String userId,  String licenseNumber,  DateTime licenseExpiry,  String? licenseClass,  int? yearsOfExperience,  ApprovalStatus status,  DateTime createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String userId,  String? fullName,  String? phoneNumber,  String licenseNumber,  DateTime licenseExpiry,  String? licenseClass,  int? yearsOfExperience,  ApprovalStatus status,  DateTime createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _DriverResponse():
-return $default(_that.id,_that.userId,_that.licenseNumber,_that.licenseExpiry,_that.licenseClass,_that.yearsOfExperience,_that.status,_that.createdAt);case _:
+return $default(_that.id,_that.userId,_that.fullName,_that.phoneNumber,_that.licenseNumber,_that.licenseExpiry,_that.licenseClass,_that.yearsOfExperience,_that.status,_that.createdAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -202,10 +205,10 @@ return $default(_that.id,_that.userId,_that.licenseNumber,_that.licenseExpiry,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String userId,  String licenseNumber,  DateTime licenseExpiry,  String? licenseClass,  int? yearsOfExperience,  ApprovalStatus status,  DateTime createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String userId,  String? fullName,  String? phoneNumber,  String licenseNumber,  DateTime licenseExpiry,  String? licenseClass,  int? yearsOfExperience,  ApprovalStatus status,  DateTime createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _DriverResponse() when $default != null:
-return $default(_that.id,_that.userId,_that.licenseNumber,_that.licenseExpiry,_that.licenseClass,_that.yearsOfExperience,_that.status,_that.createdAt);case _:
+return $default(_that.id,_that.userId,_that.fullName,_that.phoneNumber,_that.licenseNumber,_that.licenseExpiry,_that.licenseClass,_that.yearsOfExperience,_that.status,_that.createdAt);case _:
   return null;
 
 }
@@ -217,11 +220,14 @@ return $default(_that.id,_that.userId,_that.licenseNumber,_that.licenseExpiry,_t
 @JsonSerializable()
 
 class _DriverResponse implements DriverResponse {
-  const _DriverResponse({required this.id, required this.userId, required this.licenseNumber, required this.licenseExpiry, this.licenseClass, this.yearsOfExperience, required this.status, required this.createdAt});
+  const _DriverResponse({required this.id, required this.userId, this.fullName, this.phoneNumber, required this.licenseNumber, required this.licenseExpiry, this.licenseClass, this.yearsOfExperience, required this.status, required this.createdAt});
   factory _DriverResponse.fromJson(Map<String, dynamic> json) => _$DriverResponseFromJson(json);
 
 @override final  String id;
 @override final  String userId;
+/// The account's name and phone (PII: never log).
+@override final  String? fullName;
+@override final  String? phoneNumber;
 @override final  String licenseNumber;
 @override final  DateTime licenseExpiry;
 @override final  String? licenseClass;
@@ -242,16 +248,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DriverResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.licenseNumber, licenseNumber) || other.licenseNumber == licenseNumber)&&(identical(other.licenseExpiry, licenseExpiry) || other.licenseExpiry == licenseExpiry)&&(identical(other.licenseClass, licenseClass) || other.licenseClass == licenseClass)&&(identical(other.yearsOfExperience, yearsOfExperience) || other.yearsOfExperience == yearsOfExperience)&&(identical(other.status, status) || other.status == status)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DriverResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.phoneNumber, phoneNumber) || other.phoneNumber == phoneNumber)&&(identical(other.licenseNumber, licenseNumber) || other.licenseNumber == licenseNumber)&&(identical(other.licenseExpiry, licenseExpiry) || other.licenseExpiry == licenseExpiry)&&(identical(other.licenseClass, licenseClass) || other.licenseClass == licenseClass)&&(identical(other.yearsOfExperience, yearsOfExperience) || other.yearsOfExperience == yearsOfExperience)&&(identical(other.status, status) || other.status == status)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,userId,licenseNumber,licenseExpiry,licenseClass,yearsOfExperience,status,createdAt);
+int get hashCode => Object.hash(runtimeType,id,userId,fullName,phoneNumber,licenseNumber,licenseExpiry,licenseClass,yearsOfExperience,status,createdAt);
 
 @override
 String toString() {
-  return 'DriverResponse(id: $id, userId: $userId, licenseNumber: $licenseNumber, licenseExpiry: $licenseExpiry, licenseClass: $licenseClass, yearsOfExperience: $yearsOfExperience, status: $status, createdAt: $createdAt)';
+  return 'DriverResponse(id: $id, userId: $userId, fullName: $fullName, phoneNumber: $phoneNumber, licenseNumber: $licenseNumber, licenseExpiry: $licenseExpiry, licenseClass: $licenseClass, yearsOfExperience: $yearsOfExperience, status: $status, createdAt: $createdAt)';
 }
 
 
@@ -262,7 +268,7 @@ abstract mixin class _$DriverResponseCopyWith<$Res> implements $DriverResponseCo
   factory _$DriverResponseCopyWith(_DriverResponse value, $Res Function(_DriverResponse) _then) = __$DriverResponseCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String userId, String licenseNumber, DateTime licenseExpiry, String? licenseClass, int? yearsOfExperience, ApprovalStatus status, DateTime createdAt
+ String id, String userId, String? fullName, String? phoneNumber, String licenseNumber, DateTime licenseExpiry, String? licenseClass, int? yearsOfExperience, ApprovalStatus status, DateTime createdAt
 });
 
 
@@ -279,11 +285,13 @@ class __$DriverResponseCopyWithImpl<$Res>
 
 /// Create a copy of DriverResponse
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? userId = null,Object? licenseNumber = null,Object? licenseExpiry = null,Object? licenseClass = freezed,Object? yearsOfExperience = freezed,Object? status = null,Object? createdAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? userId = null,Object? fullName = freezed,Object? phoneNumber = freezed,Object? licenseNumber = null,Object? licenseExpiry = null,Object? licenseClass = freezed,Object? yearsOfExperience = freezed,Object? status = null,Object? createdAt = null,}) {
   return _then(_DriverResponse(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,userId: null == userId ? _self.userId : userId // ignore: cast_nullable_to_non_nullable
-as String,licenseNumber: null == licenseNumber ? _self.licenseNumber : licenseNumber // ignore: cast_nullable_to_non_nullable
+as String,fullName: freezed == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
+as String?,phoneNumber: freezed == phoneNumber ? _self.phoneNumber : phoneNumber // ignore: cast_nullable_to_non_nullable
+as String?,licenseNumber: null == licenseNumber ? _self.licenseNumber : licenseNumber // ignore: cast_nullable_to_non_nullable
 as String,licenseExpiry: null == licenseExpiry ? _self.licenseExpiry : licenseExpiry // ignore: cast_nullable_to_non_nullable
 as DateTime,licenseClass: freezed == licenseClass ? _self.licenseClass : licenseClass // ignore: cast_nullable_to_non_nullable
 as String?,yearsOfExperience: freezed == yearsOfExperience ? _self.yearsOfExperience : yearsOfExperience // ignore: cast_nullable_to_non_nullable

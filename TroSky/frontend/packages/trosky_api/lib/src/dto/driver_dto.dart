@@ -23,6 +23,10 @@ abstract class DriverResponse with _$DriverResponse {
   const factory DriverResponse({
     required String id,
     required String userId,
+
+    /// The account's name and phone (PII: never log).
+    String? fullName,
+    String? phoneNumber,
     required String licenseNumber,
     required DateTime licenseExpiry,
     String? licenseClass,

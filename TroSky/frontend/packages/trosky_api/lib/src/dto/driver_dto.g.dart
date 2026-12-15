@@ -10,6 +10,8 @@ _DriverResponse _$DriverResponseFromJson(Map<String, dynamic> json) =>
     _DriverResponse(
       id: json['id'] as String,
       userId: json['user_id'] as String,
+      fullName: json['full_name'] as String?,
+      phoneNumber: json['phone_number'] as String?,
       licenseNumber: json['license_number'] as String,
       licenseExpiry: DateTime.parse(json['license_expiry'] as String),
       licenseClass: json['license_class'] as String?,
@@ -22,6 +24,8 @@ Map<String, dynamic> _$DriverResponseToJson(_DriverResponse instance) =>
     <String, dynamic>{
       'id': instance.id,
       'user_id': instance.userId,
+      'full_name': ?instance.fullName,
+      'phone_number': ?instance.phoneNumber,
       'license_number': instance.licenseNumber,
       'license_expiry': instance.licenseExpiry.toIso8601String(),
       'license_class': ?instance.licenseClass,

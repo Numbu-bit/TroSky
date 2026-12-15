@@ -130,6 +130,18 @@ DriverRepository driverRepository(Ref ref) =>
       ),
     };
 
+/// The driver's trips, booking requests, boarding and earnings.
+@Riverpod(keepAlive: true)
+DriverTripRepository driverTripRepository(Ref ref) =>
+    switch (ref.watch(envProvider).apiMode) {
+      ApiMode.live => LiveDriverTripRepository(ref.watch(apiClientProvider)),
+      ApiMode.mock => MockDriverTripRepository(
+        ref.watch(mockBackendProvider),
+        tokens: () => ref.read(tokenManagerProvider),
+        latency: ref.watch(mockLatencyProvider),
+      ),
+    };
+
 /// Stops and routes. The mock answers from fixed Accra stops.
 @Riverpod(keepAlive: true)
 RouteRepository routeRepository(Ref ref) =>

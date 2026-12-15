@@ -1,0 +1,720 @@
+// The driver's day for `API_MODE=mock`: assigned trips, booking requests,
+// manifests and earnings for the seeded driver, following the rules in
+// backend/app/services/{trip,ticket,booking_acceptance}_service.py and the
+// error codes in backend/app/core/exceptions.py. Sample data only.
+
+import 'package:trosky_core/trosky_core.dart';
+
+import '../dto/booking_dto.dart' show BookingStatus;
+import '../dto/driver_trip_dto.dart';
+import '../dto/paginated.dart';
+import '../dto/route_dto.dart' show TripStatus;
+import '../dto/ticket_dto.dart';
+import '../dto/tracking_dto.dart';
+
+/// The trip-status moves the backend allows (`_ALLOWED_TRANSITIONS`).
+const Map<TripStatus, Set<TripStatus>> _allowed = {
+  TripStatus.scheduled: {
+    TripStatus.boarding,
+    TripStatus.inProgress,
+    TripStatus.cancelled,
+  },
+  TripStatus.boarding: {TripStatus.inProgress, TripStatus.cancelled},
+  TripStatus.inProgress: {
+    TripStatus.paused,
+    TripStatus.completed,
+    TripStatus.cancelled,
+  },
+  TripStatus.paused: {TripStatus.inProgress, TripStatus.cancelled},
+  TripStatus.completed: {},
+  TripStatus.cancelled: {},
+};
+
+/// The share of each fare a driver earns in the mock (the backend's
+/// `DRIVER_EARNINGS_SHARE_PERCENT` default is 80).
+const double _driverShare = 0.80;
+
+class MockDriverWorld {
+  MockDriverWorld(this._now, {required this.driverId}) {
+    _seed();
+  }
+
+  /// A driver with nothing assigned yet.
+  MockDriverWorld.empty() : _now = DateTime.now, driverId = '';
+
+  final DateTime Function() _now;
+
+  /// The seeded driver's profile id: the only driver with trips.
+  final String driverId;
+
+  final List<_Trip> _trips = [];
+  final List<_Request> _requests = [];
+  final List<EarningsTripResponse> _earned = [];
+  int _counter = 0;
+
+  // ---- reads ----------------------------------------------------------
+
+  Result<Paginated<DriverTripSummary>> myTrips({
+    List<TripStatus>? statuses,
+    DateTime? day,
+    int limit = 20,
+    int offset = 0,
+  }) {
+    final matches = [
+      for (final trip in _trips)
+        if ((statuses == null ||
+                statuses.isEmpty ||
+                statuses.contains(trip.status)) &&
+            (day == null || _sameDay(trip.departure, day)))
+          trip,
+    ]..sort((a, b) => a.departure.compareTo(b.departure));
+    return Ok(_page(matches.map((t) => t.summary()).toList(), limit, offset));
+  }
+
+  Result<Paginated<BookingRequestResponse>> bookingRequests({
+    String? tripId,
+    int limit = 20,
+    int offset = 0,
+  }) {
+    final now = _now();
+    _requests.removeWhere((r) => !r.expiresAt.isAfter(now));
+    final open = [
+      for (final r in _requests)
+        if (tripId == null || r.trip.id == tripId) r,
+    ]..sort((a, b) => a.expiresAt.compareTo(b.expiresAt));
+    return Ok(_page(open.map((r) => r.response(now)).toList(), limit, offset));
+  }
+
+  Result<List<ManifestEntryResponse>> manifest(String tripId) =>
+      _assigned(tripId).map((t) => [for (final p in t.passengers) p.entry()]);
+
+  Result<EarningsSummaryResponse> earnings({
+    EarningsPeriod period = EarningsPeriod.week,
+  }) {
+    final today = _day(_now());
+    final start = switch (period) {
+      EarningsPeriod.day => today,
+      EarningsPeriod.week => today.subtract(Duration(days: today.weekday - 1)),
+      EarningsPeriod.month => DateTime(today.year, today.month),
+    };
+    final buckets = <EarningsBucketResponse>[];
+    var total = 0.0;
+    var trips = 0;
+    var cursor = start;
+    while (!cursor.isAfter(today)) {
+      final next = switch (period) {
+        EarningsPeriod.day => cursor.add(const Duration(days: 1)),
+        EarningsPeriod.week => cursor.add(const Duration(days: 7)),
+        EarningsPeriod.month => DateTime(cursor.year, cursor.month + 1),
+      };
+      final inBucket = [
+        for (final e in _earned)
+          if (!e.departureAt.isBefore(cursor) && e.departureAt.isBefore(next))
+            e,
+      ];
+      final sum = inBucket.fold(0.0, (s, e) => s + double.parse(e.amount));
+      buckets.add(
+        EarningsBucketResponse(
+          start: cursor,
+          total: sum.toStringAsFixed(2),
+          tripsCount: inBucket.length,
+        ),
+      );
+      total += sum;
+      trips += inBucket.length;
+      cursor = next;
+    }
+    return Ok(
+      EarningsSummaryResponse(
+        period: period,
+        currency: 'GHS',
+        total: total.toStringAsFixed(2),
+        tripsCount: trips,
+        pendingWithdrawalsTotal: '0.00',
+        buckets: buckets,
+      ),
+    );
+  }
+
+  Result<Paginated<EarningsTripResponse>> earningsTrips({
+    DateTime? from,
+    DateTime? to,
+    int limit = 20,
+    int offset = 0,
+  }) {
+    final end = _day(to ?? _now()).add(const Duration(days: 1));
+    final start = _day(from ?? _now());
+    final rows = [
+      for (final e in _earned)
+        if (!e.departureAt.isBefore(start) && e.departureAt.isBefore(end)) e,
+    ]..sort((a, b) => b.departureAt.compareTo(a.departureAt));
+    return Ok(_page(rows, limit, offset));
+  }
+
+  /// The typed references of [tripId]'s tickets not yet boarded, for
+  /// tests (a driver only ever sees them on the passenger's phone).
+  List<String> debugTicketReferences(String tripId) => [
+    for (final trip in _trips)
+      if (trip.id == tripId)
+        for (final p in trip.passengers)
+          if (p.boardedAt == null) p.ticketReference,
+  ];
+
+  // ---- answers --------------------------------------------------------
+
+  Result<TripAnswerResponse> answerTrip(
+    String tripId, {
+    required bool accept,
+    String? reason,
+  }) {
+    final found = _assigned(tripId);
+    if (found case Err(:final failure)) return Err(failure);
+    final trip = found.valueOrNull!;
+    if (!accept && trip.status != TripStatus.scheduled) {
+      return _fail(409, 'INVALID_STATE_TRANSITION', 'The trip has started.');
+    }
+    if (!accept && (reason == null || reason.trim().length < 3)) {
+      return _fail(422, 'VALIDATION_ERROR', 'Give a reason.');
+    }
+    trip
+      ..answer = accept ? TripAnswer.accepted : TripAnswer.declined
+      ..answeredAt = _now().toUtc()
+      ..answerReason = reason;
+    if (!accept) _trips.remove(trip);
+    return Ok(
+      TripAnswerResponse(
+        tripId: trip.id,
+        driverId: driverId,
+        response: trip.answer!,
+        respondedAt: trip.answeredAt,
+        responseReason: reason,
+        isActive: accept,
+      ),
+    );
+  }
+
+  /// Accepting adds the passengers to the manifest, as paying would.
+  Result<BookingStatus> answerBooking(
+    String tripId,
+    String bookingId, {
+    required bool accept,
+    String? reason,
+  }) {
+    final found = _assigned(tripId);
+    if (found case Err(:final failure)) return Err(failure);
+    final index = _requests.indexWhere(
+      (r) => r.bookingId == bookingId && r.trip.id == tripId,
+    );
+    if (index < 0) {
+      return _fail(404, 'NOT_FOUND', 'Booking request not found.');
+    }
+    if (!accept && (reason == null || reason.trim().length < 3)) {
+      return _fail(422, 'VALIDATION_ERROR', 'Give a reason.');
+    }
+    final request = _requests.removeAt(index);
+    if (!accept) return const Ok(BookingStatus.cancelled);
+    final trip = request.trip..answer = TripAnswer.accepted;
+    for (final seat in request.seats) {
+      trip.passengers.add(
+        _Passenger(
+          this,
+          name: request.passengerName,
+          phone: '+23324•••${1000 + _counter}',
+          seat: seat,
+          pickup: request.from,
+          dropoff: request.to,
+          reference: request.reference,
+        ),
+      );
+    }
+    return const Ok(BookingStatus.pending);
+  }
+
+  // ---- the trip -------------------------------------------------------
+
+  Result<TripStateResponse> move(String tripId, TripStatus to) {
+    final found = _assigned(tripId);
+    if (found case Err(:final failure)) return Err(failure);
+    final trip = found.valueOrNull!;
+    // start and end are idempotent for the same driver.
+    if (trip.status == to &&
+        (to == TripStatus.inProgress || to == TripStatus.completed)) {
+      return Ok(trip.state());
+    }
+    if (!_allowed[trip.status]!.contains(to)) {
+      return _fail(
+        409,
+        'INVALID_STATE_TRANSITION',
+        'Cannot move a ${trip.status.name} trip to ${to.name}.',
+      );
+    }
+    final now = _now().toUtc();
+    if (to == TripStatus.inProgress) {
+      trip
+        ..answer = TripAnswer.accepted
+        ..actualDeparture ??= now;
+    }
+    if (to == TripStatus.completed) {
+      trip.actualArrival = now;
+      final riders = trip.passengers.where((p) => p.boardedAt != null).length;
+      if (riders > 0) {
+        _earned.add(
+          EarningsTripResponse(
+            tripId: trip.id,
+            routeName: trip.routeName,
+            originStopName: trip.from,
+            destinationStopName: trip.to,
+            departureAt: trip.departure,
+            passengers: riders,
+            amount: (riders * double.parse(trip.fare) * _driverShare)
+                .toStringAsFixed(2),
+          ),
+        );
+      }
+      for (final p in trip.passengers) {
+        if (p.boardedAt != null) p.alightedAt ??= now;
+      }
+    }
+    trip.status = to;
+    return Ok(trip.state());
+  }
+
+  Result<LiveLocationResponse> ping(
+    String tripId,
+    LocationPingRequest request,
+  ) {
+    final found = _assigned(tripId);
+    if (found case Err(:final failure)) return Err(failure);
+    final trip = found.valueOrNull!;
+    return Ok(
+      LiveLocationResponse(
+        tripId: trip.id,
+        latitude: request.latitude,
+        longitude: request.longitude,
+        speedKmh: request.speedKmh,
+        headingDegrees: request.headingDegrees,
+        recordedAt: (request.recordedAt ?? _now()).toUtc(),
+        isStale: false,
+        tripStatus: trip.status,
+      ),
+    );
+  }
+
+  Result<TicketResponse> validate(
+    String tripId,
+    ValidateTicketRequest request,
+  ) {
+    final found = _assigned(tripId);
+    if (found case Err(:final failure)) return Err(failure);
+    _Passenger? match;
+    for (final trip in _trips) {
+      for (final p in trip.passengers) {
+        final byToken = request.qrToken != null && p.qrToken == request.qrToken;
+        final byRef =
+            request.ticketReference != null &&
+            _normaliseRef(request.ticketReference!) == p.ticketReference;
+        if (byToken || byRef) match = p;
+      }
+    }
+    if (match == null) {
+      return _fail(
+        400,
+        'TICKET_VALIDATION_FAILED',
+        request.qrToken != null
+            ? 'Invalid or tampered ticket code.'
+            : 'Ticket not found.',
+      );
+    }
+    final owner = _trips.firstWhere((t) => t.passengers.contains(match));
+    if (owner.id != tripId) {
+      return _fail(
+        400,
+        'TICKET_VALIDATION_FAILED',
+        'This ticket is not for this trip.',
+      );
+    }
+    if (match.boardedAt != null) {
+      return _fail(
+        409,
+        'INVALID_STATE_TRANSITION',
+        'This ticket has already been used to board.',
+      );
+    }
+    match.boardedAt = _now().toUtc();
+    return Ok(match.ticket(owner));
+  }
+
+  Result<AlightResponse> alight(String tripId, String bookingPassengerId) {
+    final found = _assigned(tripId);
+    if (found case Err(:final failure)) return Err(failure);
+    final trip = found.valueOrNull!;
+    final passenger = trip.passengers
+        .where((p) => p.id == bookingPassengerId)
+        .firstOrNull;
+    if (passenger == null) {
+      return _fail(404, 'NOT_FOUND', 'Passenger not found.');
+    }
+    if (passenger.boardedAt == null) {
+      return _fail(
+        409,
+        'INVALID_STATE_TRANSITION',
+        'This passenger has not boarded.',
+      );
+    }
+    passenger.alightedAt ??= _now().toUtc();
+    final everyoneOff = trip.passengers
+        .where((p) => p.reference == passenger.reference)
+        .every((p) => p.alightedAt != null);
+    return Ok(
+      AlightResponse(
+        bookingPassengerId: passenger.id,
+        bookingId: passenger.bookingId,
+        alightedAt: passenger.alightedAt,
+        alightedHow: AlightedHow.driver,
+        bookingStatus: everyoneOff
+            ? BookingStatus.completed
+            : BookingStatus.confirmed,
+      ),
+    );
+  }
+
+  // ---- helpers --------------------------------------------------------
+
+  Result<_Trip> _assigned(String tripId) {
+    final trip = _trips.where((t) => t.id == tripId).firstOrNull;
+    if (trip == null) {
+      // The backend answers 403 for a trip that isn't yours.
+      return _fail(
+        403,
+        'FORBIDDEN',
+        'You are not the assigned driver for this trip.',
+      );
+    }
+    return Ok(trip);
+  }
+
+  static Result<T> _fail<T>(int status, String code, String message) => Err(
+    AppFailure.fromResponse(
+      statusCode: status,
+      body: {
+        'error': {
+          'code': code,
+          'message': message,
+          'details': const <String, Object?>{},
+          'request_id': 'mock-driver',
+        },
+      },
+    ),
+  );
+
+  String _id() {
+    final n = (++_counter).toRadixString(16).padLeft(12, '0');
+    return 'd0000000-0000-4000-8000-$n';
+  }
+
+  static String _normaliseRef(String raw) {
+    final bare = raw.toUpperCase().replaceAll(RegExp(r'[\s-]'), '');
+    return 'TKT-${bare.startsWith('TKT') ? bare.substring(3) : bare}';
+  }
+
+  static DateTime _day(DateTime t) => DateTime(t.year, t.month, t.day);
+
+  static bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  static Paginated<T> _page<T>(List<T> all, int limit, int offset) => Paginated(
+    items: all.skip(offset).take(limit).toList(),
+    total: all.length,
+    limit: limit,
+    offset: offset,
+  );
+
+  void _seed() {
+    final now = _now();
+    final morning = _Trip(
+      this,
+      routeName: 'Kaneshie – Kasoa',
+      from: 'Kaneshie Station',
+      to: 'Kasoa Toll Booth',
+      departure: now.subtract(const Duration(hours: 3)),
+      fare: '12.00',
+      status: TripStatus.completed,
+      answer: TripAnswer.accepted,
+    );
+    final next = _Trip(
+      this,
+      routeName: 'Madina – Accra Central',
+      from: 'Madina Zongo Junction',
+      to: 'Accra Central (Circle)',
+      departure: now.add(const Duration(minutes: 20)),
+      fare: '14.00',
+      status: TripStatus.scheduled,
+      answer: TripAnswer.accepted,
+    );
+    final evening = _Trip(
+      this,
+      routeName: 'Accra Central – Madina',
+      from: 'Accra Central (Circle)',
+      to: 'Madina Zongo Junction',
+      departure: now.add(const Duration(hours: 5)),
+      fare: '14.00',
+      status: TripStatus.scheduled,
+      answer: TripAnswer.pending,
+    );
+    _trips.addAll([morning, next, evening]);
+    const riders = [
+      ('Ama Owusu', '3', 'Madina Zongo Junction', 'Accra Central (Circle)'),
+      ('Kwabena Asante', '4', 'Madina Zongo Junction', 'Legon Junction'),
+      ('Efua Mensah', '7', 'Atomic Junction', 'Accra Central (Circle)'),
+      ('Yaw Darko', '8', 'Atomic Junction', 'Accra Central (Circle)'),
+    ];
+    for (final (name, seat, pickup, dropoff) in riders) {
+      next.passengers.add(
+        _Passenger(
+          this,
+          name: name,
+          phone: '+23324•••${4000 + _counter}',
+          seat: seat,
+          pickup: pickup,
+          dropoff: dropoff,
+          reference: 'TSK-${7000 + _counter}',
+        ),
+      );
+    }
+    for (final (i, name) in [
+      'Akua Boadu',
+      'Kojo Amoah',
+      'Abena Ofori',
+    ].indexed) {
+      morning.passengers.add(
+        _Passenger(
+            this,
+            name: name,
+            phone: '+23320•••${5000 + i}',
+            seat: '${i + 1}',
+            pickup: morning.from,
+            dropoff: morning.to,
+            reference: 'TSK-${6000 + i}',
+          )
+          ..boardedAt = morning.departure
+          ..alightedAt = morning.departure.add(const Duration(minutes: 50)),
+      );
+    }
+    morning
+      ..actualDeparture = morning.departure
+      ..actualArrival = morning.departure.add(const Duration(minutes: 55));
+    _earned.add(
+      EarningsTripResponse(
+        tripId: morning.id,
+        routeName: morning.routeName,
+        originStopName: morning.from,
+        destinationStopName: morning.to,
+        departureAt: morning.departure,
+        passengers: 3,
+        amount: (3 * 12 * _driverShare).toStringAsFixed(2),
+      ),
+    );
+    for (var d = 1; d <= 9; d++) {
+      _earned.add(
+        EarningsTripResponse(
+          tripId: _id(),
+          routeName: 'Madina – Accra Central',
+          originStopName: 'Madina Zongo Junction',
+          destinationStopName: 'Accra Central (Circle)',
+          departureAt: now.subtract(Duration(days: d, hours: 2)),
+          passengers: 6 + d % 5,
+          amount: ((6 + d % 5) * 14 * _driverShare).toStringAsFixed(2),
+        ),
+      );
+    }
+    _requests.add(
+      _Request(
+        bookingId: _id(),
+        offerId: _id(),
+        reference: 'TSK-${8000 + _counter}',
+        trip: next,
+        passengerName: 'Adwoa Nyarko',
+        seats: const ['10', '11'],
+        from: 'Atomic Junction',
+        to: 'Accra Central (Circle)',
+        expiresAt: now.add(const Duration(seconds: 120)),
+      ),
+    );
+  }
+}
+
+class _Trip {
+  _Trip(
+    MockDriverWorld world, {
+    required this.routeName,
+    required this.from,
+    required this.to,
+    required this.departure,
+    required this.fare,
+    required this.status,
+    this.answer,
+  }) : id = world._id(),
+       routeId = world._id(),
+       vehicleId = world._id(),
+       createdAt = departure.subtract(const Duration(days: 1)).toUtc();
+
+  final String id;
+  final String routeId;
+  final String vehicleId;
+  final String routeName;
+  final String from;
+  final String to;
+  final DateTime departure;
+  final String fare;
+  final DateTime createdAt;
+  TripStatus status;
+  TripAnswer? answer;
+  DateTime? answeredAt;
+  String? answerReason;
+  DateTime? actualDeparture;
+  DateTime? actualArrival;
+  final List<_Passenger> passengers = [];
+
+  static const int seats = 14;
+
+  DriverTripSummary summary() => DriverTripSummary(
+    tripId: id,
+    routeId: routeId,
+    routeName: routeName,
+    originStopName: from,
+    destinationStopName: to,
+    scheduledDepartureAt: departure.toUtc(),
+    scheduledArrivalAt: departure.add(const Duration(minutes: 55)).toUtc(),
+    status: status,
+    vehicleId: vehicleId,
+    vehicleRegistrationNumber: 'GT 4821-24',
+    seatsTotal: seats,
+    seatsBooked: passengers.length,
+    boardedCount: passengers.where((p) => p.boardedAt != null).length,
+    driverResponse: answer,
+  );
+
+  TripStateResponse state() => TripStateResponse(
+    id: id,
+    routeId: routeId,
+    scheduledDepartureAt: departure.toUtc(),
+    scheduledArrivalAt: departure.add(const Duration(minutes: 55)).toUtc(),
+    actualDepartureAt: actualDeparture?.toUtc(),
+    actualArrivalAt: actualArrival?.toUtc(),
+    status: status,
+    fareAmount: fare,
+    createdAt: createdAt,
+  );
+}
+
+class _Passenger {
+  _Passenger(
+    MockDriverWorld world, {
+    required this.name,
+    required this.phone,
+    required this.seat,
+    required this.pickup,
+    required this.dropoff,
+    required this.reference,
+  }) : id = world._id(),
+       bookingId = world._id(),
+       ticketId = world._id(),
+       seatId = world._id(),
+       issuedAt = world._now().toUtc() {
+    final code = ticketId.substring(ticketId.length - 8).toUpperCase();
+    ticketReference = 'TKT-$code';
+    // Fake, unsigned: only the mock accepts it.
+    qrToken = 'mock-qr.$ticketId';
+  }
+
+  final String id;
+  final String bookingId;
+  final String ticketId;
+  final String seatId;
+  final String name;
+  final String phone;
+  final String seat;
+  final String pickup;
+  final String dropoff;
+  final String reference;
+  final DateTime issuedAt;
+  late final String ticketReference;
+  late final String qrToken;
+  DateTime? boardedAt;
+  DateTime? alightedAt;
+
+  ManifestEntryResponse entry() => ManifestEntryResponse(
+    ticketId: ticketId,
+    bookingPassengerId: id,
+    bookingReference: reference,
+    seatId: seatId,
+    seatLabel: seat,
+    passengerFullName: name,
+    phoneNumber: phone,
+    pickupStopName: pickup,
+    dropoffStopName: dropoff,
+    boarded: boardedAt != null,
+    boardedAt: boardedAt,
+    alightedAt: alightedAt,
+  );
+
+  TicketResponse ticket(_Trip trip) => TicketResponse(
+    id: ticketId,
+    ticketReference: ticketReference,
+    bookingId: bookingId,
+    bookingPassengerId: id,
+    tripId: trip.id,
+    status: TicketStatus.validated,
+    issuedAt: issuedAt,
+    expiresAt: trip.departure.add(const Duration(hours: 6)).toUtc(),
+    validatedAt: boardedAt,
+    qrToken: qrToken,
+  );
+}
+
+class _Request {
+  _Request({
+    required this.bookingId,
+    required this.offerId,
+    required this.reference,
+    required this.trip,
+    required this.passengerName,
+    required this.seats,
+    required this.from,
+    required this.to,
+    required this.expiresAt,
+  });
+
+  final String bookingId;
+  final String offerId;
+  final String reference;
+  final _Trip trip;
+  final String passengerName;
+  final List<String> seats;
+  final String from;
+  final String to;
+  final DateTime expiresAt;
+
+  BookingRequestResponse response(DateTime now) {
+    final fare = double.parse(trip.fare) * seats.length;
+    return BookingRequestResponse(
+      offerId: offerId,
+      bookingId: bookingId,
+      bookingReference: reference,
+      tripId: trip.id,
+      tripDepartureAt: trip.departure.toUtc(),
+      expiresAt: expiresAt.toUtc(),
+      secondsLeft: expiresAt.difference(now).inSeconds.clamp(0, 1 << 30),
+      passengerCount: seats.length,
+      passengerName: passengerName,
+      seatNumbers: seats,
+      originStopName: from,
+      destinationStopName: to,
+      fareAmount: fare.toStringAsFixed(2),
+      attempt: 1,
+      driverEarning: (fare * _driverShare).toStringAsFixed(2),
+      distanceKm: '9.40',
+      durationMinutes: 35,
+    );
+  }
+}

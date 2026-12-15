@@ -8,6 +8,15 @@ import 'support.dart';
 class _FailingDrivers implements DriverRepository {
   @override
   Future<Result<DriverResponse>> getMe() async => const Err(NetworkFailure());
+
+  @override
+  Future<Result<DriverResponse>> register(
+    DriverRegisterRequest request,
+  ) async => const Err(NetworkFailure());
+
+  @override
+  Future<Result<DriverRatingSummaryResponse>> ratingSummary() async =>
+      const Err(NetworkFailure());
 }
 
 void main() {

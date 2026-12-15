@@ -5,6 +5,7 @@ import 'package:trosky_core/trosky_core.dart';
 import '../dto/auth_dto.dart';
 import '../dto/booking_dto.dart';
 import '../dto/driver_dto.dart';
+import '../dto/driver_trip_dto.dart';
 import '../dto/paginated.dart';
 import '../dto/payment_dto.dart';
 import '../dto/route_dto.dart';
@@ -13,6 +14,7 @@ import '../dto/tracking_dto.dart';
 import '../dto/user_dto.dart';
 import '../repositories/booking_repository.dart';
 import '../repositories/route_repository.dart';
+import 'mock_driver_world.dart';
 import 'mock_regions.dart';
 
 /// An in-memory stand-in for the backend's auth and user endpoints, for
@@ -569,6 +571,78 @@ class MockBackend {
       );
     }
     return Ok(profile);
+  }
+
+  /// `POST /drivers/me`: any signed-in account; adds the driver role and a
+  /// `pending` profile. 409 when one exists.
+  Result<DriverResponse> registerDriver(
+    String? accessToken,
+    DriverRegisterRequest request,
+  ) {
+    final auth = _authenticate(accessToken);
+    if (auth case Err(:final failure)) return Err(failure);
+    final user = _users.firstWhere((u) => u.id == auth.valueOrNull!.userId);
+    if (_driverProfiles.containsKey(user.id)) {
+      return _error(409, 'CONFLICT', 'A driver profile already exists.');
+    }
+    final number = request.licenseNumber.trim();
+    if (number.length < 3 || number.length > 50) {
+      return _error(422, 'VALIDATION_ERROR', 'Check the licence number.');
+    }
+    if (!user.roles.contains('driver')) user.roles.add('driver');
+    return Ok(
+      _driverProfiles[user.id] = DriverResponse(
+        id: _uuid(),
+        userId: user.id,
+        fullName: user.fullName,
+        phoneNumber: user.phone,
+        licenseNumber: number,
+        licenseExpiry: request.licenseExpiry,
+        licenseClass: request.licenseClass,
+        yearsOfExperience: request.yearsOfExperience,
+        status: ApprovalStatus.pending,
+        createdAt: _now().toUtc(),
+      ),
+    );
+  }
+
+  /// `GET /drivers/me/rating-summary`.
+  Result<DriverRatingSummaryResponse> driverRatingSummary(
+    String? accessToken,
+  ) => asDriver(
+    accessToken,
+    (_, driverId) => Ok(
+      DriverRatingSummaryResponse(
+        driverId: driverId,
+        averageScore: driverId == _seedDriverId ? '4.80' : null,
+        ratingCount: driverId == _seedDriverId ? 126 : 0,
+      ),
+    ),
+  );
+
+  static const String _seedDriverId = '5a1e9c37-2d4b-4c8f-9e60-1b7d3f2a8c94';
+
+  /// The seeded driver's trips, requests and earnings. Other drivers have
+  /// none, as a newly approved driver wouldn't.
+  late final MockDriverWorld _driverWorld = MockDriverWorld(
+    _now,
+    driverId: _seedDriverId,
+  );
+  final MockDriverWorld _emptyDriverWorld = MockDriverWorld.empty();
+
+  /// Runs [call] for a signed-in account with the driver role and a
+  /// profile, as `/driver-trips/*` and `/drivers/me/*` require.
+  Result<T> asDriver<T>(
+    String? accessToken,
+    Result<T> Function(MockDriverWorld world, String driverId) call,
+  ) {
+    final profile = getDriverMe(accessToken);
+    if (profile case Err(:final failure)) return Err(failure);
+    final driverId = profile.valueOrNull!.id;
+    return call(
+      driverId == _seedDriverId ? _driverWorld : _emptyDriverWorld,
+      driverId,
+    );
   }
 
   /// `GET /stops/nearby` (public): stops within [radiusM], nearest first.
