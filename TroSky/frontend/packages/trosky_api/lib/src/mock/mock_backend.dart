@@ -571,7 +571,13 @@ class MockBackend {
         'No driver profile exists for this account.',
       );
     }
-    return Ok(profile.copyWith(isOnline: _worldFor(profile.id).online));
+    // The backend fills the name in from the account (DriverResponse).
+    return Ok(
+      profile.copyWith(
+        fullName: user.fullName,
+        isOnline: _worldFor(profile.id).online,
+      ),
+    );
   }
 
   /// `PUT /drivers/me/availability`.
