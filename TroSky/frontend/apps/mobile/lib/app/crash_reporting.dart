@@ -8,9 +8,9 @@
 // the deploy environment, the OS and device model, and breadcrumbs such as
 // "app went to background". What never does:
 //   - who the user is: no user, no IP address (sendDefaultPii off), no
-//     session tracking, and none of the IDs Sentry makes for each install
-//     (user id, device id, app hash), so one phone's crashes can't be
-//     linked;
+//     session tracking, none of the IDs Sentry makes for each install
+//     (user id, device id, app hash) and not the phone's boot time, so no
+//     ID ties one phone's crashes together;
 //   - what was on screen: no screenshots, no view hierarchy, no session
 //     replay, no tap breadcrumbs, and not Flutter's description of the
 //     widget that failed (it can quote text from the screen);
@@ -23,11 +23,13 @@
 // email values, phone numbers (also with spaces), emails, coordinates and
 // tokens (LogRedactor plus [redactCrashText]).
 //
-// Only errors in Dart code are reported. Crashes and freezes inside
-// Android's or iOS's own code (rare in a Flutter app) would be sent by
-// Sentry's native SDKs without passing through [scrubEvent], so they are
-// off. Turn them on only after the Sentry project's own scrubbing is set
-// up (env/README.md).
+// Crashes and freezes inside Android's or iOS's own code (rare in a Flutter
+// app) are sent by Sentry's native SDKs without passing through
+// [scrubEvent]. Java crashes, Android freezes (ANRs) and everything native
+// on iOS are off. Android's C/C++ crash handler stays on: switching it off
+// would also cost readable Dart stack traces in obfuscated store builds.
+// Its reports carry an install ID, which is why the Sentry project's own
+// scrubbing rules must be in place before a DSN is (env/README.md).
 //
 // Anyone adding tracing (tracesSampleRate), a navigator observer or an
 // HTTP integration must scrub those too: [scrubEvent] doesn't see them.
@@ -99,7 +101,10 @@ void configureCrashReporting(
 /// Removes anything personal from [event] before it is sent.
 @visibleForTesting
 SentryEvent? scrubEvent(SentryEvent event, Hint hint) {
-  hint.attachments.clear();
+  hint
+    ..attachments.clear()
+    ..screenshot = null
+    ..viewHierarchy = null;
   event
     ..user = null
     ..request = null
@@ -123,7 +128,8 @@ SentryEvent? scrubEvent(SentryEvent event, Hint hint) {
       device.toJson()
         ..remove('name')
         ..remove('id')
-        ..remove('device_unique_identifier'),
+        ..remove('device_unique_identifier')
+        ..remove('boot_time'),
     );
   }
   for (final exception in event.exceptions ?? const <SentryException>[]) {
@@ -167,20 +173,29 @@ final RegExp _sensitiveParam = RegExp(
   r'code|otp|password|phone|email)=[^\s&#]+',
   caseSensitive: false,
 );
+// The same values in a Dart map or JSON: `latitude: 5.6`, `"phone": "024…"`.
+// Not `code`, so `status code: 404` stays readable.
+final RegExp _sensitiveField = RegExp(
+  r'(\b(?:lat|latitude|lng|lon|longitude|token|access_token|refresh_token|'
+  r'otp|password|phone|email)"?\s*:\s*)"?[^\s,}\]"]+"?',
+  caseSensitive: false,
+);
 final RegExp _spacedPhone = RegExp(
   r'(?:\+233|\b233|\b0)[\s-]?[2-5]\d[\s-]?\d{3}[\s-]?\d{4}\b',
 );
 
 /// Crash-report text with the personal bits blanked: LogRedactor's rules,
-/// plus URL query strings, sensitive `key=value` pairs and phone numbers
-/// written with spaces or dashes.
+/// then URL query strings, sensitive `key=value` and `key: value` pairs, and
+/// phone numbers written with spaces or dashes. (These three could move into
+/// LogRedactor so the dev log gets them too.)
 @visibleForTesting
-String redactCrashText(String text) => troskyRedactor.redactString(
-  text
-      .replaceAllMapped(_urlQuery, (m) => '${m[1]}?<query-redacted>')
-      .replaceAllMapped(_sensitiveParam, (m) => '${m[1]}=<redacted>')
-      .replaceAll(_spacedPhone, '<phone-redacted>'),
-);
+String redactCrashText(String text) => troskyRedactor
+    .redactString(text)
+    // Before the key rules, which stop at a space.
+    .replaceAll(_spacedPhone, '<phone-redacted>')
+    .replaceAllMapped(_urlQuery, (m) => '${m[1]}?<query-redacted>')
+    .replaceAllMapped(_sensitiveParam, (m) => '${m[1]}=<redacted>')
+    .replaceAllMapped(_sensitiveField, (m) => '${m[1]}<redacted>');
 
 String? _redactOrNull(String? text) =>
     text == null ? null : redactCrashText(text);

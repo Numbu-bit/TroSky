@@ -70,6 +70,7 @@ void main() {
                 'name': "Ama's Galaxy A16",
                 'id': 'install-1234',
                 'device_unique_identifier': 'install-5678',
+                'boot_time': '2026-12-15T06:12:09.123Z',
                 'model': 'SM-A165F',
               }),
               app: SentryApp(deviceAppHash: 'hash-1234', name: 'TroSky'),
@@ -94,6 +95,7 @@ void main() {
 
       expect(device.containsKey('id'), isFalse);
       expect(device.containsKey('device_unique_identifier'), isFalse);
+      expect(device.containsKey('boot_time'), isFalse);
       expect(device['model'], 'SM-A165F');
       expect(scrubbed.contexts.app!.deviceAppHash, isNull);
       expect(scrubbed.contexts.app!.name, 'TroSky');
@@ -101,7 +103,9 @@ void main() {
 
     test('redacts tags and plugin error data, and drops attachments', () {
       final hint = Hint()
-        ..attachments.add(SentryAttachment.fromIntList([1], 'screen.png'));
+        ..attachments.add(SentryAttachment.fromIntList([1], 'screen.png'))
+        ..screenshot = SentryAttachment.fromIntList([1], 'shot.png')
+        ..viewHierarchy = SentryAttachment.fromIntList([1], 'tree.json');
       final withPlugin = event()
         ..exceptions!.single.mechanism = (Mechanism(type: 'flutter')
           ..data = {
@@ -118,6 +122,8 @@ void main() {
       expect(data['message'], isNot(contains('0241234567')));
       expect('${data['nested']}', isNot(contains('ama@example.com')));
       expect(hint.attachments, isEmpty);
+      expect(hint.screenshot, isNull);
+      expect(hint.viewHierarchy, isNull);
     });
 
     test("drops Flutter's description of the widget that failed", () {
@@ -169,6 +175,32 @@ void main() {
       expect(text, isNot(contains('5.6037')));
       expect(text, isNot(contains('-0.1870')));
       expect(text, isNot(contains('ABC123')));
+    });
+
+    test('blanks values written as a Dart map or JSON', () {
+      final text = redactCrashText(
+        '{latitude: 5.6037, longitude: -0.1870} {"phone": "024 123 4567", '
+        '"token": "abc.def", "otp": 123456}',
+      );
+
+      for (final secret in [
+        '5.6037',
+        '-0.1870',
+        '024 123 4567',
+        '123 4567',
+        'abc.def',
+        '123456',
+      ]) {
+        expect(text, isNot(contains(secret)));
+      }
+      expect(text, contains('latitude: <redacted>'));
+    });
+
+    test('keeps status codes readable', () {
+      expect(
+        redactCrashText('status code: 404, statusCode=500'),
+        'status code: 404, statusCode=500',
+      );
     });
 
     test('blanks phone numbers written with spaces or dashes', () {

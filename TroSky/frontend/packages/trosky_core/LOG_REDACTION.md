@@ -16,10 +16,10 @@ from `package:trosky_core/trosky_core.dart` as the const
 
 ## What this does **not** do
 
-- It is **not** a drop-in Sentry/Crashlytics integration. No crash
-  SDK is installed yet; H5 ships the sanitiser so a future SDK
-  wiring can plug the redactor into its `beforeSend` /
-  `beforeBreadcrumb` hook and have one list to maintain.
+- It is **not** a drop-in Sentry/Crashlytics integration. The mobile
+  app's Sentry wiring (`apps/mobile/lib/app/crash_reporting.dart`)
+  calls `redactString` from its `beforeSend` / `beforeBreadcrumb`
+  hooks.
 - It is **not** the primary analytics guard. C5's per-event
   telemetry schema in `apps/mobile/lib/app/telemetry.dart` is the
   primary gate. The redactor runs below that, for free-form text
@@ -34,6 +34,11 @@ from `package:trosky_core/trosky_core.dart` as the const
 
 ## Where it's used today
 
+- `apps/mobile/lib/app/crash_reporting.dart` — every piece of text in
+  a crash report goes through `redactString`, then three more rules
+  of its own: URL query strings, sensitive `key=value` / `key: value`
+  pairs, and phone numbers written with spaces or dashes. Those three
+  could move here so the dev log gets them too.
 - `apps/mobile/lib/passenger/tracking/data/trip_tracking_service.dart` —
   on `ws_connect_failed`, the error is `troskyRedactor.redactString`'d
   before `developer.log`, so a deprecated `?token=` WS URL cannot
@@ -41,9 +46,9 @@ from `package:trosky_core/trosky_core.dart` as the const
 
 ## Where it must be wired next (follow-ups)
 
-- When Sentry / Crashlytics ships, call `redactHeaders` on any
-  captured HTTP header map, `redactUri` on any captured URL, and
-  `redactString` on any captured exception message / breadcrumb.
+- Sentry ships with HTTP breadcrumbs and request capture off. If
+  they are ever turned on, call `redactHeaders` on any captured HTTP
+  header map and `redactUri` on any captured URL.
 - When the next Dio interceptor that logs error details lands,
   call `redactString` on `err.message` and `redactUri` on
   `err.requestOptions.uri`.

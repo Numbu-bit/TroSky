@@ -146,6 +146,45 @@ void main() {
       });
     });
 
+    testWidgets('after that, the app stays up for good, even minutes later', (
+      tester,
+    ) async {
+      final start = DateTime(2026, 12, 15, 9);
+      var now = start;
+      CrashBoundary.clock = () => now;
+      addTearDown(() => CrashBoundary.clock = DateTime.now);
+
+      await _withCrashScreen(() async {
+        final events = _Events();
+        final builds = <int>[];
+        Widget app() => CrashBoundary(
+          telemetry: events,
+          child: _Flaky(builds, failures: 3),
+        );
+
+        await tester.pumpWidget(app());
+        expect(tester.takeException(), isA<StateError>());
+        await tester.pump();
+        await tester.tap(find.text('Try again'));
+        await tester.pump();
+        expect(tester.takeException(), isA<StateError>());
+
+        // Well past the 30 s window, the broken part is built again.
+        now = start.add(const Duration(minutes: 5));
+        await tester.pumpWidget(app());
+        expect(tester.takeException(), isA<StateError>());
+        await tester.pump();
+
+        expect(builds, hasLength(3));
+        expect(find.text('Something went wrong'), findsNothing);
+        expect(find.byType(ErrorWidget), findsOneWidget);
+        expect(
+          events.names.where((name) => name == 'crash_screen_shown'),
+          hasLength(1),
+        );
+      });
+    });
+
     testWidgets('when the app failed to start, Try again starts it again', (
       tester,
     ) async {

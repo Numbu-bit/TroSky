@@ -8,7 +8,6 @@ import 'package:trosky_ui/trosky_ui.dart';
 
 import 'app/crash_reporting.dart';
 import 'app/crash_screen.dart';
-import 'app/telemetry.dart';
 import 'app/trosky_mobile_app.dart';
 
 Future<void> main() async {
@@ -19,10 +18,6 @@ Future<void> main() async {
   installCrashScreen();
   await runWithCrashReporting(appRunner: _start);
 }
-
-/// One telemetry sink for the app and for the crash screen, which sits
-/// outside the app's ProviderScope.
-const TelemetryService _telemetry = ConsoleTelemetryService();
 
 /// Each start gets its own [CrashBoundary], so a second failed start counts
 /// as one.
@@ -51,11 +46,7 @@ Future<void> _start() async {
   } on Object catch (error, stack) {
     unawaited(reportError(error, stack));
     runApp(
-      CrashBoundary.failedToStart(
-        key: key,
-        telemetry: _telemetry,
-        onRetry: () => unawaited(_start()),
-      ),
+      CrashBoundary.failedToStart(key: key, onRetry: () => unawaited(_start())),
     );
     return;
   } finally {
@@ -64,11 +55,7 @@ Future<void> _start() async {
   runApp(
     CrashBoundary(
       key: key,
-      telemetry: _telemetry,
-      child: ProviderScope(
-        overrides: [telemetryProvider.overrideWithValue(_telemetry)],
-        child: const TroskyMobileApp(),
-      ),
+      child: const ProviderScope(child: TroskyMobileApp()),
     ),
   );
 }

@@ -137,8 +137,13 @@ class ConsoleTelemetryService implements TelemetryService {
   }
 }
 
+/// The app's telemetry sink. Swap it here: the provider below returns it,
+/// and the crash screen, which sits outside the ProviderScope, uses it
+/// directly.
+const TelemetryService appTelemetry = ConsoleTelemetryService();
+
 @Riverpod(keepAlive: true)
-TelemetryService telemetry(Ref ref) => const ConsoleTelemetryService();
+TelemetryService telemetry(Ref ref) => appTelemetry;
 
 /// The canonical list of analytics events the passenger app may emit.
 /// Keep alphabetical within each section. Adding a new emit site means

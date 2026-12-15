@@ -19,16 +19,19 @@ project so it keeps nothing personal even if the app misses something:
 
 - Security & Privacy: turn on **Data Scrubber**, **Use Default Scrubbers** and
   **Prevent Storing of IP Addresses**.
+- Security & Privacy, **Advanced Data Scrubbing**: add rules that remove
+  `$user.id`, `contexts.device.id` and `contexts.app.device_app_hash`, and
+  mask Ghana phone numbers (`(\+?233|0)[2-5]\d{8}`) in every string.
 - Add the Play Store **Data safety** entry for crash logs and diagnostics (and
   the App Store privacy label when iOS ships).
 
-The app already strips users, device IDs, screenshots, taps and network
-traffic, and redacts phone numbers, emails, coordinates and tokens
-(`crash_reporting.dart`). Crashes in Android's or iOS's own code are not
-reported, because they would skip that filter. To turn them on later, first
-add Advanced Data Scrubbing rules in Sentry that remove `$user.id`,
-`contexts.device.id` and `contexts.app.device_app_hash`, and mask Ghana phone
-numbers (`(\+?233|0)[2-5]\d{8}`) in every string.
+Why the rules matter: the app strips users, device IDs, screenshots, taps and
+network traffic from Dart errors, and redacts phone numbers, emails,
+coordinates and tokens (`crash_reporting.dart`). But a C/C++ crash on Android
+(in the Flutter engine or a plugin) is sent by Sentry's Android SDK, which
+skips that filter and adds an install ID. It stays on because switching it off
+would also cost readable Dart stack traces in store builds. Java crashes,
+Android freezes and everything native on iOS are off.
 
 **OpenStreetMap's public tiles are for development only.** Their tile usage
 policy doesn't allow an app's production traffic, so staging and prod need a

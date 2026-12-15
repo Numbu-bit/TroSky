@@ -8,7 +8,8 @@
 // "Try again" rebuilds the whole app from scratch, like opening it again:
 // the session comes back from secure storage, as it does after a restart.
 // If a widget fails again within [CrashBoundary.repeatWindow] of "Try again",
-// the app stays up with Flutter's grey box where that widget was: a part
+// the app stays up with Flutter's grey box where that widget was, and keeps
+// doing so for every later failure until the app is next opened: a part
 // that breaks every time must not keep people away from SOS or their ticket.
 //
 // Not covered: an error outside a build (a failed request's Future, a tap
@@ -44,7 +45,7 @@ class CrashBoundary extends StatefulWidget {
   const CrashBoundary({
     required this.child,
     this.onRetry,
-    this.telemetry = const ConsoleTelemetryService(),
+    this.telemetry = appTelemetry,
     super.key,
   }) : _failedToStart = false;
 
@@ -52,7 +53,7 @@ class CrashBoundary extends StatefulWidget {
   /// calls [onRetry], which starts the app again.
   const CrashBoundary.failedToStart({
     required VoidCallback this.onRetry,
-    this.telemetry = const ConsoleTelemetryService(),
+    this.telemetry = appTelemetry,
     super.key,
   }) : child = const SizedBox.shrink(),
        _failedToStart = true;
@@ -63,7 +64,8 @@ class CrashBoundary extends StatefulWidget {
   /// Replaces the default "Try again" (rebuilding [child]).
   final VoidCallback? onRetry;
 
-  /// Outside the app's ProviderScope, so it can't use the provider.
+  /// Outside the app's ProviderScope, so it can't use the provider; the
+  /// default is the provider's sink.
   final TelemetryService telemetry;
 
   final bool _failedToStart;
@@ -71,18 +73,24 @@ class CrashBoundary extends StatefulWidget {
   /// How soon after "Try again" a second failure leaves the app up instead.
   static const repeatWindow = Duration(seconds: 30);
 
+  /// The time, replaceable in tests.
+  @visibleForTesting
+  static DateTime Function() clock = DateTime.now;
+
   static _CrashBoundaryState? _current;
 
   /// Shows the crash screen after the current frame: a widget's build is
   /// not the moment to rebuild the app. False when the crash screen won't
-  /// come: no boundary, or the same trouble straight after "Try again".
+  /// come: no boundary, or trouble straight after "Try again", from which
+  /// point the app stays up for good.
   static bool _showWhenIdle() {
     final boundary = _current;
     if (boundary == null) return false;
     if (boundary._crashed) return true;
+    if (boundary._stayUp) return false;
     final retriedAt = boundary._retriedAt;
-    if (retriedAt != null &&
-        DateTime.now().difference(retriedAt) < repeatWindow) {
+    if (retriedAt != null && clock().difference(retriedAt) < repeatWindow) {
+      boundary._stayUp = true;
       return false;
     }
     SchedulerBinding.instance.addPostFrameCallback((_) {
@@ -99,6 +107,10 @@ class _CrashBoundaryState extends State<CrashBoundary> {
   bool _crashed = false;
   int _generation = 0;
   DateTime? _retriedAt;
+
+  /// Set once a failure follows "Try again" too soon: later failures leave
+  /// the app up too.
+  bool _stayUp = false;
 
   @override
   void initState() {
@@ -138,7 +150,7 @@ class _CrashBoundaryState extends State<CrashBoundary> {
 
   void _retry() {
     widget.telemetry.emit(TelemetryEvent('crash_screen_retry_tapped'));
-    _retriedAt = DateTime.now();
+    _retriedAt = CrashBoundary.clock();
     if (widget.onRetry case final retry?) {
       retry();
       return;
