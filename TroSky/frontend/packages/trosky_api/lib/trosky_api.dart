@@ -18,6 +18,7 @@ export 'src/dto/safety_dto.dart';
 export 'src/dto/ticket_dto.dart';
 export 'src/dto/tracking_dto.dart';
 export 'src/dto/user_dto.dart';
+export 'src/boarding_code.dart';
 export 'src/mock/mock_boarding_code.dart';
 export 'src/mock/mock_backend.dart';
 export 'src/mock/mock_repositories.dart';
