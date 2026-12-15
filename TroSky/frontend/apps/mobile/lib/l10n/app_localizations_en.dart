@@ -3138,4 +3138,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get driverLicenceClassHint => 'C';
+
+  @override
+  String get driverTripNotToday =>
+      'This trip isn\'t in today\'s list. Open it from the Trips tab, or pull down to refresh.';
 }

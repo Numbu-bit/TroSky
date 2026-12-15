@@ -12,6 +12,9 @@ import 'package:mobile/driver/presentation/boarding_qr_screen.dart';
 import 'package:mobile/driver/presentation/driver_home_screen.dart';
 import 'package:mobile/driver/presentation/driver_onboarding_screen.dart';
 import 'package:mobile/driver/presentation/earnings_screen.dart';
+import 'package:mobile/app/offline_banner.dart';
+import 'package:mobile/driver/presentation/widgets/driver_widgets.dart';
+import 'package:mobile/l10n/app_localizations.dart';
 import 'package:mobile/entry/splash/presentation/launch_destination_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:trosky_api/trosky_api.dart';
@@ -199,5 +202,119 @@ void main() {
     await tester.tap(find.text('Go Online'));
     await settle(tester);
     expect(tester.takeException(), isNull);
+  });
+
+  group('states', () {
+    const someTrip = '3f2a9c1e-7b4d-4e8a-9c60-1d2e3f4a5b6c';
+
+    Future<void> go(WidgetTester tester, String location) async {
+      (tester.widget<MaterialApp>(find.byType(MaterialApp)).routerConfig!
+              as GoRouter)
+          .go(location);
+      await settle(tester);
+    }
+
+    testWidgets('a failed profile shows on Home with Retry', (tester) async {
+      await openDriverHome(
+        tester,
+        overrides: [
+          driverProfileProvider.overrideWith(
+            (ref) async => const Err<DriverResponse>(NetworkFailure()),
+          ),
+        ],
+      );
+      expect(find.text('Retry'), findsOneWidget);
+    });
+
+    testWidgets('server unreachable: the offline banner over the tabs', (
+      tester,
+    ) async {
+      await openDriverHome(
+        tester,
+        overrides: [
+          serverStatusProvider.overrideWith(
+            () => FixedServerStatus(ServerState.unreachable),
+          ),
+        ],
+      );
+      expect(find.byType(OfflineBanner), findsOneWidget);
+    });
+
+    testWidgets('a trip link that is not a trip id goes home', (tester) async {
+      await openDriverHome(tester);
+      await go(tester, '/driver/trip/not-a-trip');
+      expect(find.byType(ActiveTripScreen), findsNothing);
+      expect(find.byType(DriverHomeScreen), findsOneWidget);
+    });
+
+    testWidgets("a trip that isn't today's says so", (tester) async {
+      await openDriverHome(tester);
+      await go(tester, '/driver/trip/$someTrip');
+      expect(find.byType(ActiveTripScreen), findsOneWidget);
+      expect(find.textContaining("isn't in today's list"), findsOneWidget);
+    });
+
+    testWidgets("today's trips failing: the trip screen offers Retry", (
+      tester,
+    ) async {
+      await openDriverHome(
+        tester,
+        overrides: [
+          driverTodayTripsProvider.overrideWith(
+            (ref) async =>
+                const Err<Paginated<DriverTripSummary>>(NetworkFailure()),
+          ),
+        ],
+      );
+      await go(tester, '/driver/trip/$someTrip');
+      expect(find.byType(ActiveTripScreen), findsOneWidget);
+      expect(find.text('Retry'), findsWidgets);
+    });
+
+    testWidgets('the QR screen shows a failed passenger list with Retry', (
+      tester,
+    ) async {
+      await openDriverHome(
+        tester,
+        overrides: [
+          driverManifestProvider.overrideWith(
+            (ref, tripId) async =>
+                const Err<List<ManifestEntryResponse>>(NetworkFailure()),
+          ),
+        ],
+      );
+      await tester.tap(find.text('Go Online'));
+      await settle(tester);
+      await tester.tap(find.text('QR Boarding Active'));
+      await settle(tester);
+      expect(find.text('Retry'), findsOneWidget);
+      expect(find.byType(QrImageView), findsOneWidget);
+      await tester.tap(find.byTooltip('Back'));
+      await settle(tester);
+    });
+
+    testWidgets('a licence already registered gets its own message', (
+      tester,
+    ) async {
+      late String message;
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Builder(
+            builder: (context) {
+              message = driverFailureMessage(
+                context,
+                const ConflictFailure(
+                  code: 'LICENSE_ALREADY_REGISTERED',
+                  message: 'taken',
+                ),
+              );
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      expect(message, contains('already registered to another driver'));
+    });
   });
 }

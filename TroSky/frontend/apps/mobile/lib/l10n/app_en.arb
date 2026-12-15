@@ -3378,5 +3378,7 @@
   "driverLicenceNumberHint": "GHA-DL-0000000",
   "@driverLicenceNumberHint": { "description": "Driver screens: the format of a Ghana licence number, as a hint." },
   "driverLicenceClassHint": "C",
-  "@driverLicenceClassHint": { "description": "Driver screens: an example licence class, as a hint." }
+  "@driverLicenceClassHint": { "description": "Driver screens: an example licence class, as a hint." },
+  "driverTripNotToday": "This trip isn't in today's list. Open it from the Trips tab, or pull down to refresh.",
+  "@driverTripNotToday": { "description": "Driver screens: the trip screen can't find the trip among today's." }
 }

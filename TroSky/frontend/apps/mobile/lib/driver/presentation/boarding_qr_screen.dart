@@ -112,10 +112,8 @@ class _BoardingQrScreenState extends ConsumerState<BoardingQrScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final code = ref.watch(boardingCodeProvider(widget.tripId));
-    final manifest = ref
-        .watch(driverManifestProvider(widget.tripId))
-        .value
-        ?.valueOrNull;
+    final manifestResult = ref.watch(driverManifestProvider(widget.tripId));
+    final manifest = manifestResult.value?.valueOrNull;
     final trip = ref
         .watch(driverTodayTripsProvider)
         .value
@@ -139,6 +137,7 @@ class _BoardingQrScreenState extends ConsumerState<BoardingQrScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _Header(trip: trip, boarded: boarded, capacity: capacity),
+                const DriverOfflineBanner(),
                 Expanded(
                   child: ListView(
                     padding: const EdgeInsets.symmetric(
@@ -160,7 +159,13 @@ class _BoardingQrScreenState extends ConsumerState<BoardingQrScreen> {
                         capacity: capacity,
                       ),
                       const SizedBox(height: TroskySpacing.s12),
-                      _RecentlyBoarded(manifest: manifest),
+                      _RecentlyBoarded(
+                        manifest: manifest,
+                        failure: manifestResult.value?.failureOrNull,
+                        onRetry: () => ref.invalidate(
+                          driverManifestProvider(widget.tripId),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -474,9 +479,15 @@ class _Counts extends StatelessWidget {
 
 /// "RECENTLY BOARDED": the last three who scanned (D6).
 class _RecentlyBoarded extends StatelessWidget {
-  const _RecentlyBoarded({required this.manifest});
+  const _RecentlyBoarded({
+    required this.manifest,
+    required this.failure,
+    required this.onRetry,
+  });
 
   final List<ManifestEntryResponse>? manifest;
+  final AppFailure? failure;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -493,7 +504,9 @@ class _RecentlyBoarded extends StatelessWidget {
           ),
         ),
         const SizedBox(height: TroskySpacing.s8),
-        if (manifest == null)
+        if (failure != null)
+          DriverCardError(failure: failure, onRetry: onRetry, dark: true)
+        else if (manifest == null)
           const DriverCardLoading()
         else if (recent.isEmpty)
           Text(

@@ -156,7 +156,7 @@ void main() {
     final result = backend.registerDriver(
       token,
       DriverRegisterRequest(
-        licenseNumber: 'gha-dl-0482913',
+        licenseNumber: ' GHA-DL-0482913 ',
         licenseExpiry: DateTime.utc(2030),
       ),
     );

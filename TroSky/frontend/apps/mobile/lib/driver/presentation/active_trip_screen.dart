@@ -125,6 +125,7 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final trip = ref
         .watch(driverTodayTripsProvider)
         .value
@@ -146,6 +147,7 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _Header(trip: trip, aboard: aboard, tripId: widget.tripId),
+            const DriverOfflineBanner(),
             Expanded(
               child: RefreshIndicator(
                 color: TroskyColors.green,
@@ -183,14 +185,23 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                           if (trip == null &&
                               !ref.watch(driverTodayTripsProvider).isLoading)
                             DriverCard(
-                              child: DriverCardError(
-                                failure: ref
-                                    .watch(driverTodayTripsProvider)
-                                    .value
-                                    ?.failureOrNull,
-                                onRetry: () =>
-                                    ref.invalidate(driverTodayTripsProvider),
-                              ),
+                              child: switch (ref
+                                  .watch(driverTodayTripsProvider)
+                                  .value
+                                  ?.failureOrNull) {
+                                final AppFailure failure => DriverCardError(
+                                  failure: failure,
+                                  onRetry: () =>
+                                      ref.invalidate(driverTodayTripsProvider),
+                                ),
+                                null => Text(
+                                  l10n.driverTripNotToday,
+                                  style: TroskyTypography.body13Regular
+                                      .copyWith(
+                                        color: TroskyColors.textSecondary,
+                                      ),
+                                ),
+                              },
                             )
                           else
                             _Steps(

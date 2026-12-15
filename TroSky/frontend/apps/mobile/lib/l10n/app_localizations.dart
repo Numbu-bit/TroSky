@@ -5519,6 +5519,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'C'**
   String get driverLicenceClassHint;
+
+  /// Driver screens: the trip screen can't find the trip among today's.
+  ///
+  /// In en, this message translates to:
+  /// **'This trip isn\'t in today\'s list. Open it from the Trips tab, or pull down to refresh.'**
+  String get driverTripNotToday;
 }
 
 class _AppLocalizationsDelegate

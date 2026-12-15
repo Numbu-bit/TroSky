@@ -126,6 +126,8 @@ class DriverAvailabilityController extends AsyncNotifier<bool> {
     final result = await ref
         .read(driverRepositoryProvider)
         .setAvailability(online: online);
+    // Signed out or refreshed meanwhile: the answer belongs to no one.
+    if (!ref.mounted) return result.failureOrNull;
     switch (result) {
       case Ok(:final value):
         state = AsyncData(value.online);

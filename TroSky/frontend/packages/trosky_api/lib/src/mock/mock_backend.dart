@@ -660,9 +660,8 @@ class MockBackend {
     if (number.length < 3 || number.length > 50) {
       return _error(422, 'VALIDATION_ERROR', 'Check the licence number.');
     }
-    if (_driverProfiles.values.any(
-      (d) => d.licenseNumber.toUpperCase() == number.toUpperCase(),
-    )) {
+    // Exact, as the backend compares (DriverRepository.get_by_license_number).
+    if (_driverProfiles.values.any((d) => d.licenseNumber == number)) {
       return _error(
         409,
         'LICENSE_ALREADY_REGISTERED',
