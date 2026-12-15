@@ -120,6 +120,43 @@ abstract final class TroskyIcons {
   static Widget bell({required Color color, double size = 20}) =>
       _lucide(LucideIcons.bell, color, size);
 
+  // Driver screens (D1–D6): the design draws these as emoji; lucide
+  // glyphs replace them, as the passenger tabs did (decision 30).
+
+  /// Today's trips tile (D1): lucide "bus", 20 px.
+  static Widget busLarge({required Color color, double size = 20}) =>
+      _lucide(LucideIcons.bus, color, size);
+
+  /// Earnings tab and tile (D1, D4): lucide "banknote", 20 px.
+  static Widget banknote({required Color color, double size = 20}) =>
+      _lucide(LucideIcons.banknote, color, size);
+
+  /// The boarding QR (D1, D6) and the passenger's scan button: lucide
+  /// "qr-code", 20 px.
+  static Widget qrCode({required Color color, double size = 20}) =>
+      _lucide(LucideIcons.qrCode, color, size);
+
+  /// Scanning the driver's code: lucide "scan-line", 20 px.
+  static Widget scan({required Color color, double size = 20}) =>
+      _lucide(LucideIcons.scanLine, color, size);
+
+  /// "Drop off passengers first" and "no new requests" (D1, D2): lucide
+  /// "lock", 12 px.
+  static Widget lock({required Color color, double size = 12}) =>
+      _lucide(LucideIcons.lock, color, size);
+
+  /// A passenger on the manifest (D3): lucide "user", 14 px.
+  static Widget user({required Color color, double size = 14}) =>
+      _lucide(LucideIcons.user, color, size);
+
+  /// Waiting for approval (D-02): lucide "hourglass", 42 px.
+  static Widget hourglass({required Color color, double size = 42}) =>
+      _lucide(LucideIcons.hourglass, color, size);
+
+  /// Signing out: lucide "log-out", 18 px.
+  static Widget logOut({required Color color, double size = 18}) =>
+      _lucide(LucideIcons.logOut, color, size);
+
   static Widget _lucide(IconData icon, Color color, double size) =>
       ExcludeSemantics(
         child: Icon(icon, color: color, size: size),
