@@ -143,16 +143,16 @@ Use the **Screen ID** as the screenshot filename (e.g. `S-04.png`). "Figma" is t
 ### 4c. Driver
 | ID | Screen | Endpoints | API |
 |---|---|---|---|
-| D-01 | Driver onboarding (licence details) | `POST /drivers/me` | ✅ |
+| D-01 | Driver onboarding (licence details). **Design: derived** (S-06 form, P-07 header), built Dec 2026 | `POST /drivers/me` | ✅ |
 | D-02 | Upload documents (licence, insurance, photo…) | `POST/GET /drivers/me/documents` | ✅ |
-| D-03 | Awaiting approval / rejected | `GET /drivers/me` (approval status) | ✅ |
-| D-04 | Driver dashboard (today's trips) | `GET /drivers/me/trips` | ✅ (G2 done) |
-| D-05 | Active trip (start / pause / resume / end + map) | `/driver-trips/{id}/start, pause, resume, end`, `/location` (GPS every 5–10 s) | ✅ |
+| D-03 | Awaiting approval / rejected. **Design: derived** (P-07 waiting state), built Dec 2026 | `GET /drivers/me` (approval status) | ✅ |
+| D-04 | Driver dashboard (today's trips). Home built from Figma D1 with the Online/Offline switch; the Trips tab list is **Design: derived** | `GET /drivers/me/trips` | ✅ (G2 done) |
+| D-05 | Active trip (start / pause / resume / end + map). Built from Figma D3 | `/driver-trips/{id}/start, pause, resume, end`, `/location` (GPS every 5–10 s) | ✅ |
 | D-06 | Passenger list (manifest) | `GET /driver-trips/{trip_id}/passengers` (with drop-off, G33) | ✅ (G3 done) |
-| D-07 | QR scanner + result | `POST /driver-trips/{id}/tickets/validate` | ✅ |
-| D-08 | Earnings (daily / weekly / monthly) | `GET /drivers/me/earnings?period=day\|week\|month` | ✅ (G7 done) |
+| D-07 | QR scanner + result. **Replaced Dec 2026:** passengers scan the driver's rotating boarding QR (Figma D6, `GET /driver-trips/{id}/boarding-code`, `POST /bookings/{id}/board`); the driver keeps "Type a ticket" as a fallback | `POST /driver-trips/{id}/tickets/validate` | ✅ |
+| D-08 | Earnings (daily / weekly / monthly). Built from Figma D4 (week view; withdraw not yet) | `GET /drivers/me/earnings?period=day\|week\|month` | ✅ (G7 done) |
 | D-09 | Wallet + withdraw | `GET /wallet`, `POST/GET /wallet/withdrawals` | ✅ |
-| D-10 | Driver profile + vehicle | `GET/PATCH /drivers/me`, `GET /drivers/me/assignments` | ✅ |
+| D-10 | Driver profile + vehicle. First cut **Design: derived** (licence only; ratings, documents and vehicle from Figma D5 to come) | `GET/PATCH /drivers/me`, `GET /drivers/me/assignments` | ✅ |
 | D-11 | Driver SOS / incident | `POST /trips/{id}/sos`, `/incidents` | ✅ |
 | D-12 | Driver settings / notifications | same as P-20, P-23, P-25 | ✅ |
 | D-13 | **Booking requests: accept or decline** (Figma D2 "Ride request"). Added 20 Oct 2026: since backend 0.20.0 a new booking waits up to 120 s for its trip's driver (decision E2's "no ride requests" predates it) | `GET /driver-trips/booking-requests`; `POST /driver-trips/{trip_id}/bookings/{booking_id}/accept` or `/decline` | ✅ |

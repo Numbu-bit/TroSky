@@ -554,3 +554,24 @@ Project owner, 16 Nov 2026.
    {from, to}`, `ticket_saved {seat_index}`, `ticket_shared {seat_index}`, `ticket_fetch_failed
    {reason}` where reason is `network | timeout | server_5xx | server_4xx | decode`.
    Payload sanitiser drops any key matching `/token|phone|name|email|lat|lng|coord|address/i`.
+
+## 34. Driver app: passengers scan the driver's QR; Online/Offline (Dec 2026)
+
+1. **Who scans.** The owner chose (15 Dec 2026) that passengers scan the driver, not the other way
+   round, so the driver isn't scanning a whole bus. The driver shows a boarding QR (Figma D6) that
+   the backend signs for one trip and changes every 30 seconds (`GET
+   /driver-trips/{id}/boarding-code`). A passenger's app sends it with their position to `POST
+   /bookings/{id}/board`; the server checks the signature, the trip, the paid booking and the
+   distance to the vehicle. The QR screen blocks screenshots (`TroskySecureScreen`). "Type a
+   ticket" stays as the driver's fallback for a phone that can't scan.
+2. **Online/Offline.** The switch on Driver Home (Figma D1) is `PUT /drivers/me/availability`.
+   The server refuses Offline while a trip is under way or anyone is aboard (`PASSENGERS_ON_BOARD`);
+   the app shows the button greyed with "Drop off passengers first" before it would ask.
+3. **Derived screens** (goldens in `design/<ID>/derived/`, for the owner to approve): D-01 sign-up
+   (S-06 form fields under the P-07 header), D-03 waiting for approval (P-07 waiting state), the
+   Trips tab list (D-04, rows from D4) and a first Profile tab (D-10, licence details only). No new
+   tokens or icons: the lucide icons added to `TroskyIcons` (bus, banknote, QR, scan, lock, user,
+   hourglass, log-out) match the emoji in the Figma Make code.
+4. **Not in the designs, left out:** "Withdraw to MoMo" on Earnings (withdrawals aren't wired in
+   the app yet) and the Daily/Weekly toggle (week view only for now).
+
