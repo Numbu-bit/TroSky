@@ -19,6 +19,10 @@ from app.models.trips import Trip, TripDriverAssignment
 from app.models.vehicles import VehicleSeat
 from app.repositories.route_geometry import RouteGeometry, RouteGeometryRepository
 
+# The pending offer of a booking whose trip's driver was offline: due at
+# once, never shown to them, and moved on by the next sweep.
+DRIVER_OFFLINE_REASON = "Driver offline"
+
 
 @dataclass(frozen=True, slots=True)
 class BookingRequest:
@@ -68,6 +72,7 @@ class BookingOfferRepository:
         trip_id: uuid.UUID,
         driver_id: uuid.UUID | None,
         expires_at: datetime,
+        reason: str | None = None,
     ) -> BookingOffer:
         offer = BookingOffer(
             # The moment it was made, not the transaction's start (``now()``):
@@ -78,6 +83,7 @@ class BookingOfferRepository:
             driver_id=driver_id,
             status=OfferStatus.PENDING,
             expires_at=expires_at,
+            reason=reason,
         )
         self._session.add(offer)
         await self._session.flush()
@@ -146,7 +152,11 @@ class BookingOfferRepository:
         ``driver_id``: only those on trips that driver is assigned to now."""
         origin = aliased(Stop)
         destination = aliased(Stop)
-        conditions = [BookingOffer.status == OfferStatus.PENDING]
+        conditions = [
+            BookingOffer.status == OfferStatus.PENDING,
+            # Not put to the driver (they were offline): not a request of theirs.
+            BookingOffer.reason.is_distinct_from(DRIVER_OFFLINE_REASON),
+        ]
         if trip_id is not None:
             conditions.append(BookingOffer.trip_id == trip_id)
         if driver_id is not None:

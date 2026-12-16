@@ -130,6 +130,18 @@ DriverRepository driverRepository(Ref ref) =>
       ),
     };
 
+/// The driver's trips, booking requests, boarding and earnings.
+@Riverpod(keepAlive: true)
+DriverTripRepository driverTripRepository(Ref ref) =>
+    switch (ref.watch(envProvider).apiMode) {
+      ApiMode.live => LiveDriverTripRepository(ref.watch(apiClientProvider)),
+      ApiMode.mock => MockDriverTripRepository(
+        ref.watch(mockBackendProvider),
+        tokens: () => ref.read(tokenManagerProvider),
+        latency: ref.watch(mockLatencyProvider),
+      ),
+    };
+
 /// Stops and routes. The mock answers from fixed Accra stops.
 @Riverpod(keepAlive: true)
 RouteRepository routeRepository(Ref ref) =>
@@ -171,6 +183,19 @@ TicketRepository ticketRepository(Ref ref) =>
     switch (ref.watch(envProvider).apiMode) {
       ApiMode.live => LiveTicketRepository(ref.watch(apiClientProvider)),
       ApiMode.mock => MockTicketRepository(
+        ref.watch(mockBackendProvider),
+        tokens: () => ref.read(tokenManagerProvider),
+        latency: ref.watch(mockLatencyProvider),
+      ),
+    };
+
+/// The fleet owner's fleets, vehicles, documents, seat layouts and drivers
+/// (the fleet web app).
+@Riverpod(keepAlive: true)
+FleetRepository fleetRepository(Ref ref) =>
+    switch (ref.watch(envProvider).apiMode) {
+      ApiMode.live => LiveFleetRepository(ref.watch(apiClientProvider)),
+      ApiMode.mock => MockFleetRepository(
         ref.watch(mockBackendProvider),
         tokens: () => ref.read(tokenManagerProvider),
         latency: ref.watch(mockLatencyProvider),

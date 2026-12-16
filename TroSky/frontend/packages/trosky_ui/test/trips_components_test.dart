@@ -6,6 +6,42 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 void main() {
+  testWidgets('beside the longest status chip the title stays on one line, '
+      'on a 360 px phone at text scale 1.3', (tester) async {
+    tester.view.physicalSize = const Size(360, 400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TroskyTheme.light(),
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(360, 400),
+            textScaler: TextScaler.linear(1.3),
+          ),
+          child: Material(
+            child: TroskyPageHeader(
+              title: 'Booking details',
+              subtitle: 'TRK-6VJF55ME',
+              onBack: () {},
+              trailing: const TroskyStatusChip(
+                label: 'Waiting for driver',
+                tone: TroskyTagTone.amber,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final title = tester.renderObject<RenderParagraph>(
+      find.text('Booking details'),
+    );
+    expect(title.maxLines, 1);
+    expect(title.didExceedMaxLines, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'a long booking reference stays on one line, full size, with a chip, '
     'on a 360 px phone at text scale 1.15',

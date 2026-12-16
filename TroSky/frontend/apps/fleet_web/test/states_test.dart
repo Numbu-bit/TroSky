@@ -1,0 +1,197 @@
+import 'dart:async';
+
+import 'package:fleet_web/app/routes.dart';
+import 'package:fleet_web/common/fleet_widgets.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:trosky_api/trosky_api.dart';
+import 'package:trosky_auth/trosky_auth.dart';
+import 'package:trosky_core/trosky_core.dart';
+
+import 'helpers.dart';
+
+const _offline = Err<Never>(
+  NetworkFailure(code: 'NETWORK_ERROR', message: 'offline'),
+);
+const _offlineCopy = "Can't reach TroSky. Check your connection and try again.";
+
+/// The mock, with calls that fail while their name is in [failing], and
+/// the totals held back while [hold] is open.
+class _Flaky extends MockFleetRepository {
+  _Flaky(super.backend, {required super.tokens});
+
+  final Set<String> failing = {};
+  Completer<void>? hold;
+  bool loseCreateAnswer = false;
+
+  @override
+  Future<Result<FleetResponse>> createFleet(FleetCreateRequest request) async {
+    final made = await super.createFleet(request);
+    return loseCreateAnswer ? _offline : made;
+  }
+
+  @override
+  Future<Result<FleetSummaryResponse>> fleetAnalytics(String fleetId) async {
+    await hold?.future;
+    return super.fleetAnalytics(fleetId);
+  }
+
+  @override
+  Future<Result<List<VehicleResponse>>> listVehicles(String fleetId) async =>
+      failing.contains('vehicles') ? _offline : super.listVehicles(fleetId);
+
+  @override
+  Future<Result<List<FleetDriverResponse>>> fleetDrivers(
+    String fleetId,
+  ) async =>
+      failing.contains('drivers') ? _offline : super.fleetDrivers(fleetId);
+
+  @override
+  Future<Result<List<VehicleDocumentResponse>>> listVehicleDocuments(
+    String vehicleId,
+  ) async => failing.contains('documents')
+      ? _offline
+      : super.listVehicleDocuments(vehicleId);
+
+  @override
+  Future<Result<SeatLayoutResponse>> getSeatLayout(String vehicleId) async =>
+      failing.contains('seats') ? _offline : super.getSeatLayout(vehicleId);
+}
+
+/// The app's repository, once the app has built it.
+late _Flaky _repo;
+
+Future<({_Flaky Function() repo, FakeTelemetry telemetry})> _pump(
+  WidgetTester tester, {
+  String signInAs = MockBackend.fleetOwnerPhone,
+  Set<String> failing = const {},
+  Completer<void>? hold,
+}) async {
+  final app = await pumpFleetApp(
+    tester,
+    signInAs: signInAs,
+    overrides: [
+      fleetRepositoryProvider.overrideWith((ref) {
+        return _repo =
+            _Flaky(
+                ref.watch(mockBackendProvider),
+                tokens: () => ref.read(tokenManagerProvider),
+              )
+              ..failing.addAll(failing)
+              ..hold = hold;
+      }),
+    ],
+  );
+  return (repo: () => _repo, telemetry: app.telemetry);
+}
+
+/// A new owner with one empty fleet.
+Future<void> _emptyFleet(WidgetTester tester) async {
+  await tester.enterText(find.byType(TextField).first, 'Mensah Shuttles');
+  await tapText(tester, 'Continue');
+  await tapText(tester, 'New fleet');
+  await tester.enterText(find.byType(TextField).first, 'Kumasi Express');
+  await tapText(tester, 'Create fleet');
+}
+
+void main() {
+  testWidgets('loading: the overview shows skeletons, never a bare spinner', (
+    tester,
+  ) async {
+    final hold = Completer<void>();
+    await _pump(tester, hold: hold);
+    expect(find.byType(FleetLoadingRows), findsWidgets);
+    expect(find.text('₵86,420.50'), findsNothing);
+    hold.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('₵86,420.50'), findsOneWidget);
+  });
+
+  testWidgets('empty: a new fleet has no vehicles and no drivers', (
+    tester,
+  ) async {
+    await _pump(tester, signInAs: MockBackend.passengerPhone);
+    await _emptyFleet(tester);
+    await openPage(tester, 'Vehicles');
+    expect(find.text('No vehicles yet'), findsOneWidget);
+    await openPage(tester, 'Drivers');
+    expect(find.text('No drivers yet'), findsOneWidget);
+    expect(
+      find.text('Add a vehicle first, then assign drivers to it.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('error: the vehicle list offline, then Try again', (
+    tester,
+  ) async {
+    final app = await _pump(tester, failing: {'vehicles'});
+    await openPage(tester, 'Vehicles');
+    expect(find.text(_offlineCopy), findsOneWidget);
+    app.repo().failing.clear();
+    await tapText(tester, 'Try again');
+    expect(find.text('GR 4821-22'), findsOneWidget);
+    expect(app.telemetry.names, contains('fleet_retry'));
+  });
+
+  testWidgets('error: the driver list offline, then Try again', (tester) async {
+    final app = await _pump(tester, failing: {'drivers'});
+    await openPage(tester, 'Drivers');
+    expect(find.text(_offlineCopy), findsOneWidget);
+    app.repo().failing.clear();
+    await tapText(tester, 'Try again');
+    expect(find.text('Kofi Boateng'), findsOneWidget);
+  });
+
+  testWidgets('error: documents and seats fail on their own cards', (
+    tester,
+  ) async {
+    final app = await _pump(tester, failing: {'documents', 'seats'});
+    await openPage(tester, 'Vehicles');
+    await tapText(tester, 'GR 4821-22');
+    // The rest of the page still shows.
+    expect(find.text('Toyota'), findsOneWidget);
+    expect(find.text(_offlineCopy), findsNWidgets(2));
+    app.repo().failing.clear();
+    await tapText(tester, 'Try again');
+    await tapText(tester, 'Try again');
+    expect(find.text('Insurance'), findsOneWidget);
+    expect(find.text('14 seats in 5 rows of 3 · Hiace 14'), findsOneWidget);
+  });
+
+  testWidgets('a vehicle that is not the owner\'s: not found, no retry', (
+    tester,
+  ) async {
+    await _pump(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(FleetPageTitle).first),
+    );
+    container
+        .read(routerProvider)
+        .go('/vehicles/00000000-0000-4000-8000-000000000000');
+    await tester.pumpAndSettle();
+    expect(
+      find.text("We couldn't find that. It may have been removed."),
+      findsOneWidget,
+    );
+    expect(find.text('Try again'), findsNothing);
+  });
+
+  testWidgets('a lost answer to New fleet does not make a second fleet', (
+    tester,
+  ) async {
+    final app = await _pump(tester, signInAs: MockBackend.passengerPhone);
+    await tester.enterText(find.byType(TextField).first, 'Mensah Shuttles');
+    await tapText(tester, 'Continue');
+    app.repo().loseCreateAnswer = true;
+    await tapText(tester, 'New fleet');
+    await tester.enterText(find.byType(TextField).first, 'Kumasi Express');
+    await tapText(tester, 'Create fleet');
+    // Made once, found again, and opened: no error to press again on.
+    expect(find.text('On the road now'), findsOneWidget);
+    expect(app.telemetry.names, contains('fleet_created'));
+    final fleets = await app.repo().listFleets();
+    expect(fleets.valueOrNull, hasLength(1));
+  });
+}

@@ -16,6 +16,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -148,10 +149,15 @@ class _TroskySecureScreenState extends ConsumerState<TroskySecureScreen> {
 
 /// Shell-level privacy cover. Mount this at the app root inside the
 /// Navigator so it paints on top of every route when the app is
-/// backgrounding AND at least one [TroskySecureScreen] is mounted. On
-/// iOS this hides sensitive content in the app-switcher snapshot. On
-/// Android the FLAG_SECURE blackout already covers it; the overlay is
-/// a harmless second belt.
+/// backgrounding AND at least one [TroskySecureScreen] is mounted.
+///
+/// iOS only. There it hides sensitive content in the app-switcher
+/// snapshot. Android never needs it: FLAG_SECURE makes the OS blank
+/// the thumbnail, screenshots and recordings itself. And it was not
+/// harmless there: some Android phones (seen on a TECNO) report a
+/// stray `inactive` while FLAG_SECURE reconfigures the window, which
+/// left this navy cover over a foreground screen (Change password,
+/// bug-hunt Dec 2026 Bug #2).
 class TroskyPrivacyCover extends ConsumerStatefulWidget {
   const TroskyPrivacyCover({
     super.key,
@@ -193,13 +199,17 @@ class _TroskyPrivacyCoverState extends ConsumerState<TroskyPrivacyCover>
       _lifecycle == AppLifecycleState.paused ||
       _lifecycle == AppLifecycleState.hidden;
 
+  /// Snapshot masking is the iOS mitigation; Android has FLAG_SECURE.
+  static bool get _platformNeedsCover =>
+      defaultTargetPlatform == TargetPlatform.iOS;
+
   @override
   Widget build(BuildContext context) {
     final sensitive = ref.watch(secureWindowControllerProvider) > 0;
     return Stack(
       children: [
         widget.child,
-        if (sensitive && _backgrounding)
+        if (_platformNeedsCover && sensitive && _backgrounding)
           Positioned.fill(
             child: IgnorePointer(child: ColoredBox(color: widget.coverColor)),
           ),

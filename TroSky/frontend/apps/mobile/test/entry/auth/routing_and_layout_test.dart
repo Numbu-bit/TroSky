@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/driver/presentation/awaiting_approval_screen.dart';
+import 'package:mobile/driver/presentation/driver_home_screen.dart';
+import 'package:mobile/driver/presentation/driver_onboarding_screen.dart';
 import 'package:mobile/entry/auth/presentation/details_screen.dart';
 import 'package:mobile/entry/auth/presentation/sign_in_screen.dart';
 import 'package:mobile/entry/auth/presentation/verify_code_screen.dart';
@@ -67,7 +70,7 @@ void main() {
 
       await tapVisible(tester, find.text('Switch to driver mode'));
       expect(world.modes.mode, AppMode.driver);
-      expect(find.text('driverHome'), findsOneWidget);
+      expect(find.byType(DriverHomeScreen), findsOneWidget);
     });
 
     testWidgets('driver account in passenger mode → use another account', (
@@ -90,7 +93,7 @@ void main() {
         findsOneWidget,
       );
       await tapVisible(tester, find.text('Become a driver'));
-      expect(find.text('driverOnboarding'), findsOneWidget);
+      expect(find.byType(DriverOnboardingScreen), findsOneWidget);
     });
 
     testWidgets('S-10 → continue as passenger', (tester) async {
@@ -107,7 +110,7 @@ void main() {
       world.backend.setDriverStatus('0201234567', ApprovalStatus.pending);
       await openSignIn(tester, world: world);
       await signIn(tester, phone: '0201234567');
-      expect(find.text('driverAwaitingApproval'), findsOneWidget);
+      expect(find.byType(AwaitingApprovalScreen), findsOneWidget);
     });
 
     testWidgets('driver sign-up → D-01', (tester) async {
@@ -127,7 +130,7 @@ void main() {
       await tester.enterText(input, MockBackend.otpCode);
       await tester.pumpAndSettle();
 
-      expect(find.text('driverOnboarding'), findsOneWidget);
+      expect(find.byType(DriverOnboardingScreen), findsOneWidget);
       expect(world.cache.user?.roles, ['driver']);
     });
   });

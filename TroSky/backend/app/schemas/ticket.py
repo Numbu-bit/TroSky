@@ -44,3 +44,12 @@ class ValidateTicketRequest(RequestModel):
         if (self.qr_token is None) == (self.ticket_reference is None):
             raise ValueError("Send either qr_token or ticket_reference.")
         return self
+
+
+class BoardWithCodeRequest(RequestModel):
+    """The driver's boarding code as scanned, and where the phone is: it
+    must be at the vehicle."""
+
+    boarding_code: str = Field(..., min_length=1, max_length=512)
+    latitude: float = Field(..., ge=-90, le=90)
+    longitude: float = Field(..., ge=-180, le=180)
