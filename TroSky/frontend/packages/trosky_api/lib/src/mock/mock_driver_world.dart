@@ -533,12 +533,24 @@ class MockDriverWorld {
 
   void _seed() {
     final now = _now();
+    // All three trips are today's, even near midnight: 20 min or 5 h from
+    // 23:45 would be tomorrow, and 3 h before 01:00 yesterday, and the
+    // driver Home and its tests read today's trips.
+    final dayStart = DateTime(now.year, now.month, now.day);
+    final dayEnd = dayStart
+        .add(const Duration(days: 1))
+        .subtract(const Duration(minutes: 1));
+    DateTime today(DateTime t) => t.isBefore(dayStart)
+        ? dayStart
+        : t.isAfter(dayEnd)
+        ? dayEnd
+        : t;
     final morning = _Trip(
       this,
       routeName: 'Kaneshie – Kasoa',
       from: 'Kaneshie Station',
       to: 'Kasoa Toll Booth',
-      departure: now.subtract(const Duration(hours: 3)),
+      departure: today(now.subtract(const Duration(hours: 3))),
       fare: '12.00',
       status: TripStatus.completed,
       answer: TripAnswer.accepted,
@@ -548,7 +560,7 @@ class MockDriverWorld {
       routeName: 'Madina – Accra Central',
       from: 'Madina Zongo Junction',
       to: 'Accra Central (Circle)',
-      departure: now.add(const Duration(minutes: 20)),
+      departure: today(now.add(const Duration(minutes: 20))),
       fare: '14.00',
       status: TripStatus.scheduled,
       answer: TripAnswer.accepted,
@@ -558,7 +570,7 @@ class MockDriverWorld {
       routeName: 'Accra Central – Madina',
       from: 'Accra Central (Circle)',
       to: 'Madina Zongo Junction',
-      departure: now.add(const Duration(hours: 5)),
+      departure: today(now.add(const Duration(hours: 5))),
       fare: '14.00',
       status: TripStatus.scheduled,
       answer: TripAnswer.pending,

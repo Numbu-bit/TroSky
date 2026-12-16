@@ -126,6 +126,34 @@ void main() {
     });
   });
 
+  group('Mock driver near midnight', () {
+    // CI went red at 23:27 UTC on 16 Dec 2026: the seeded "next" trip
+    // (20 min ahead) fell on tomorrow and the driver Home had none.
+    for (final clock in [
+      DateTime(2026, 12, 16, 23, 50),
+      DateTime(2026, 12, 17, 0, 30),
+    ]) {
+      test(
+        'at ${clock.hour}:${clock.minute}: all three trips are today',
+        () async {
+          final backend = MockBackend(clock: () => clock);
+          final tokens = _Tokens();
+          final auth = MockAuthRepository(backend, tokens: () => tokens);
+          final pair = await auth.login(
+            const LoginRequest(
+              identifier: MockBackend.driverPhone,
+              password: MockBackend.seedPassword,
+            ),
+          );
+          tokens.accessToken = pair.valueOrNull!.accessToken;
+          final trips = MockDriverTripRepository(backend, tokens: () => tokens);
+          final page = await trips.myTrips(day: clock);
+          expect(page.valueOrNull!.items, hasLength(3));
+        },
+      );
+    }
+  });
+
   group('Mock driver', () {
     late MockBackend backend;
     late _Tokens tokens;
