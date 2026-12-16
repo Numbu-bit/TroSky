@@ -204,6 +204,13 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   topic are both on. Safety and account notifications still always go out, and the in-app inbox
   still gets everything.
 
+### Added
+
+- **`WS_TRACK_MAX_SOCKETS_PER_USER` (default 5).** One account may hold at most this many open
+  `/ws/trips/{id}/track` sockets across all workers (a Redis counter, cleared by a 6 h TTL if a
+  worker dies). A socket past the cap is closed with 1008 before `accept()`; the app then falls
+  back to polling.
+
 ### Fixed
 
 - **Live tracking no longer runs Redis out of connections.** Each `/ws/trips/{id}/track` socket

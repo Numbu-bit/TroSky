@@ -43,3 +43,12 @@ async def test_a_stuck_count_expires(require_redis: None) -> None:
     user = uuid.uuid4()
     assert await claim_tracking_socket(user)
     assert await get_redis_client().ttl(f"ws:track:open:{user}") > 0
+
+
+async def test_another_socket_does_not_push_the_expiry_back(require_redis: None) -> None:
+    user = uuid.uuid4()
+    key = f"ws:track:open:{user}"
+    assert await claim_tracking_socket(user)
+    await get_redis_client().expire(key, 100)
+    assert await claim_tracking_socket(user)
+    assert 0 < await get_redis_client().ttl(key) <= 100

@@ -183,8 +183,13 @@ async def claim_tracking_socket(user_id: uuid.UUID) -> bool:
     past ``WS_TRACK_MAX_SOCKETS_PER_USER``."""
     redis = get_redis_client()
     key = _open_sockets_key(user_id)
-    count = int(await redis.incr(key))
-    await redis.expire(key, _OPEN_SOCKETS_TTL_SECONDS)
+    # The TTL is set once, with the first socket, and in the same round
+    # trip as the count: a count leaked by a killed worker then clears
+    # within the TTL even for someone who keeps reconnecting.
+    async with redis.pipeline(transaction=True) as pipe:
+        pipe.incr(key)
+        pipe.expire(key, _OPEN_SOCKETS_TTL_SECONDS, nx=True)
+        count = int((await pipe.execute())[0])
     if count > get_settings().WS_TRACK_MAX_SOCKETS_PER_USER:
         await release_tracking_socket(user_id)
         return False
