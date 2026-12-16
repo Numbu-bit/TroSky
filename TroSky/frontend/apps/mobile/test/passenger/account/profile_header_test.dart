@@ -12,8 +12,11 @@ import 'package:trosky_ui/trosky_ui.dart';
 
 import '../../helpers/fakes.dart';
 
-Future<void> _openProfile(WidgetTester tester) async {
-  setScreenSize(tester, const Size(390, 844));
+Future<void> _openProfile(
+  WidgetTester tester, {
+  Size size = const Size(390, 844),
+}) async {
+  setScreenSize(tester, size);
   tester.view.padding = const FakeViewPadding(top: 24);
   addTearDown(tester.view.resetPadding);
 
@@ -38,14 +41,24 @@ Future<void> _openProfile(WidgetTester tester) async {
 void main() {
   testWidgets('the navy header fills the status bar', (tester) async {
     await _openProfile(tester);
-    final header = find
-        .byWidgetPredicate(
-          (w) => w is Container && w.color == TroskyColors.navyDeep,
-        )
-        .first;
+    final header = find.byKey(const Key('profileHeader'));
     expect(tester.getTopLeft(header).dy, 0);
     // The avatar sits below the status bar, not under it.
     expect(tester.getTopLeft(find.byType(CircleAvatar)).dy, greaterThan(24));
+  });
+
+  testWidgets('scrolled, nothing light slides under the status bar', (
+    tester,
+  ) async {
+    await _openProfile(tester, size: const Size(360, 640));
+    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+
+    final header = find.byKey(const Key('profileHeader'));
+    expect(tester.getTopLeft(header).dy, 0);
+    final listTop = tester.getTopLeft(find.byType(ListView)).dy;
+    expect(listTop, tester.getBottomLeft(header).dy);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Profile, 390 px with a status bar', tags: ['golden'], (

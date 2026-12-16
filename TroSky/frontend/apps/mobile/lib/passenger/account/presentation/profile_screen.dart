@@ -106,149 +106,178 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         // bar, as on the driver Profile, and pads itself below it.
         body: user == null
             ? const Center(child: CircularProgressIndicator())
-            : ListView(
-                padding: EdgeInsets.zero,
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _Header(user: user),
-                  const SizedBox(height: TroskySpacing.s16),
-                  _Section(
-                    title: l10n.profileSectionAccount,
-                    rows: [
-                      _Row(
-                        icon: Icons.person_outline,
-                        title: l10n.profileRowPersonalInfo,
-                        onTap: () {
-                          _trackSection(ProfileSection.personalInfo);
-                          context.pushNamed(AppRoute.personalInfo.name);
-                        },
+                  // Pinned like the driver Profile's, so nothing light
+                  // ever scrolls under the status bar.
+                  _Header(key: const Key('profileHeader'), user: user),
+                  Expanded(
+                    // The header bleeds to the edges; the rows keep clear
+                    // of a side cutout in landscape.
+                    child: SafeArea(
+                      top: false,
+                      bottom: false,
+                      child: ListView(
+                        padding: EdgeInsets.zero,
+                        children: [
+                          const SizedBox(height: TroskySpacing.s16),
+                          _Section(
+                            title: l10n.profileSectionAccount,
+                            rows: [
+                              _Row(
+                                icon: Icons.person_outline,
+                                title: l10n.profileRowPersonalInfo,
+                                onTap: () {
+                                  _trackSection(ProfileSection.personalInfo);
+                                  context.pushNamed(AppRoute.personalInfo.name);
+                                },
+                              ),
+                              _Row(
+                                icon: Icons.lock_outline,
+                                title: l10n.profileRowChangePassword,
+                                onTap: () {
+                                  _trackSection(ProfileSection.changePassword);
+                                  context.pushNamed(
+                                    AppRoute.changePassword.name,
+                                  );
+                                },
+                              ),
+                              _Row(
+                                icon: Icons.email_outlined,
+                                title: l10n.profileRowChangeEmail,
+                                onTap: () {
+                                  _trackSection(ProfileSection.changeEmail);
+                                  context.pushNamed(AppRoute.changeEmail.name);
+                                },
+                              ),
+                              // A Change-phone row belongs here when the
+                              // backend ships G-change-phone. Hidden until
+                              // then to keep the section honest.
+                            ],
+                          ),
+                          _Section(
+                            title: l10n.profileSectionPreferences,
+                            rows: [
+                              _Row(
+                                icon: Icons.notifications_outlined,
+                                title: l10n.profileRowNotifications,
+                                subtitle: notificationsEnabled
+                                    ? null
+                                    : l10n.profileComingSoon,
+                                onTap: notificationsEnabled
+                                    ? () {
+                                        _trackSection(
+                                          ProfileSection.notifications,
+                                        );
+                                        context.pushNamed(
+                                          AppRoute.notifications.name,
+                                        );
+                                      }
+                                    : null,
+                              ),
+                              _Row(
+                                icon: Icons.favorite_outline,
+                                title: l10n.profileRowFavourites,
+                                subtitle: favouritesEnabled
+                                    ? null
+                                    : l10n.profileComingSoon,
+                                onTap: favouritesEnabled
+                                    ? () {
+                                        _trackSection(
+                                          ProfileSection.favourites,
+                                        );
+                                        context.pushNamed(
+                                          AppRoute.favouriteRoutes.name,
+                                        );
+                                      }
+                                    : null,
+                              ),
+                              _Row(
+                                icon: Icons.language_outlined,
+                                title: l10n.profileRowLanguage,
+                                onTap: () {
+                                  _trackSection(ProfileSection.language);
+                                  context.pushNamed(AppRoute.language.name);
+                                },
+                              ),
+                            ],
+                          ),
+                          _Section(
+                            title: l10n.profileSectionPayments,
+                            rows: [
+                              _Row(
+                                icon: Icons.account_balance_wallet_outlined,
+                                title: l10n.profileRowPaymentMethods,
+                                onTap: () {
+                                  _trackSection(ProfileSection.paymentMethods);
+                                  context.goNamed(AppRoute.wallet.name);
+                                },
+                              ),
+                              _Row(
+                                icon: Icons.receipt_long_outlined,
+                                title: l10n.profileRowTransactions,
+                                onTap: () {
+                                  _trackSection(ProfileSection.transactions);
+                                  context.goNamed(AppRoute.wallet.name);
+                                },
+                              ),
+                            ],
+                          ),
+                          _Section(
+                            title: l10n.profileSectionSupport,
+                            rows: [
+                              _Row(
+                                icon: Icons.help_outline,
+                                title: l10n.profileRowHelpCentre,
+                                onTap: () async {
+                                  _trackSection(ProfileSection.helpCentre);
+                                  await launchUrl(
+                                    Uri.parse(
+                                      ref.read(envProvider).helpCentreUrl,
+                                    ),
+                                  );
+                                },
+                              ),
+                              _Row(
+                                icon: Icons.flag_outlined,
+                                title: l10n.profileRowReportProblem,
+                                onTap: () {
+                                  _trackSection(ProfileSection.reportProblem);
+                                  ref
+                                      .read(telemetryProvider)
+                                      .emit(
+                                        TelemetryEvent(
+                                          'profile_report_problem_opened',
+                                        ),
+                                      );
+                                  context.pushNamed(
+                                    AppRoute.reportGeneral.name,
+                                  );
+                                },
+                              ),
+                              _Row(
+                                icon: Icons.info_outline,
+                                title: l10n.profileRowAbout,
+                                onTap: () {
+                                  _trackSection(ProfileSection.about);
+                                  context.pushNamed(AppRoute.about.name);
+                                },
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: TroskySpacing.s16),
+                          _DangerZone(
+                            onSignOut: _confirmSignOut,
+                            onDeleteAccount: () {
+                              context.pushNamed(AppRoute.deleteAccount.name);
+                            },
+                          ),
+                          const SizedBox(height: TroskySpacing.s24),
+                        ],
                       ),
-                      _Row(
-                        icon: Icons.lock_outline,
-                        title: l10n.profileRowChangePassword,
-                        onTap: () {
-                          _trackSection(ProfileSection.changePassword);
-                          context.pushNamed(AppRoute.changePassword.name);
-                        },
-                      ),
-                      _Row(
-                        icon: Icons.email_outlined,
-                        title: l10n.profileRowChangeEmail,
-                        onTap: () {
-                          _trackSection(ProfileSection.changeEmail);
-                          context.pushNamed(AppRoute.changeEmail.name);
-                        },
-                      ),
-                      // A Change-phone row belongs here when the
-                      // backend ships G-change-phone. Hidden until
-                      // then to keep the section honest.
-                    ],
+                    ),
                   ),
-                  _Section(
-                    title: l10n.profileSectionPreferences,
-                    rows: [
-                      _Row(
-                        icon: Icons.notifications_outlined,
-                        title: l10n.profileRowNotifications,
-                        subtitle: notificationsEnabled
-                            ? null
-                            : l10n.profileComingSoon,
-                        onTap: notificationsEnabled
-                            ? () {
-                                _trackSection(ProfileSection.notifications);
-                                context.pushNamed(AppRoute.notifications.name);
-                              }
-                            : null,
-                      ),
-                      _Row(
-                        icon: Icons.favorite_outline,
-                        title: l10n.profileRowFavourites,
-                        subtitle: favouritesEnabled
-                            ? null
-                            : l10n.profileComingSoon,
-                        onTap: favouritesEnabled
-                            ? () {
-                                _trackSection(ProfileSection.favourites);
-                                context.pushNamed(
-                                  AppRoute.favouriteRoutes.name,
-                                );
-                              }
-                            : null,
-                      ),
-                      _Row(
-                        icon: Icons.language_outlined,
-                        title: l10n.profileRowLanguage,
-                        onTap: () {
-                          _trackSection(ProfileSection.language);
-                          context.pushNamed(AppRoute.language.name);
-                        },
-                      ),
-                    ],
-                  ),
-                  _Section(
-                    title: l10n.profileSectionPayments,
-                    rows: [
-                      _Row(
-                        icon: Icons.account_balance_wallet_outlined,
-                        title: l10n.profileRowPaymentMethods,
-                        onTap: () {
-                          _trackSection(ProfileSection.paymentMethods);
-                          context.goNamed(AppRoute.wallet.name);
-                        },
-                      ),
-                      _Row(
-                        icon: Icons.receipt_long_outlined,
-                        title: l10n.profileRowTransactions,
-                        onTap: () {
-                          _trackSection(ProfileSection.transactions);
-                          context.goNamed(AppRoute.wallet.name);
-                        },
-                      ),
-                    ],
-                  ),
-                  _Section(
-                    title: l10n.profileSectionSupport,
-                    rows: [
-                      _Row(
-                        icon: Icons.help_outline,
-                        title: l10n.profileRowHelpCentre,
-                        onTap: () async {
-                          _trackSection(ProfileSection.helpCentre);
-                          await launchUrl(
-                            Uri.parse(ref.read(envProvider).helpCentreUrl),
-                          );
-                        },
-                      ),
-                      _Row(
-                        icon: Icons.flag_outlined,
-                        title: l10n.profileRowReportProblem,
-                        onTap: () {
-                          _trackSection(ProfileSection.reportProblem);
-                          ref
-                              .read(telemetryProvider)
-                              .emit(
-                                TelemetryEvent('profile_report_problem_opened'),
-                              );
-                          context.pushNamed(AppRoute.reportGeneral.name);
-                        },
-                      ),
-                      _Row(
-                        icon: Icons.info_outline,
-                        title: l10n.profileRowAbout,
-                        onTap: () {
-                          _trackSection(ProfileSection.about);
-                          context.pushNamed(AppRoute.about.name);
-                        },
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: TroskySpacing.s16),
-                  _DangerZone(
-                    onSignOut: _confirmSignOut,
-                    onDeleteAccount: () {
-                      context.pushNamed(AppRoute.deleteAccount.name);
-                    },
-                  ),
-                  const SizedBox(height: TroskySpacing.s24),
                 ],
               ),
       ),
@@ -257,7 +286,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.user});
+  const _Header({super.key, required this.user});
   final UserResponse user;
 
   @override
