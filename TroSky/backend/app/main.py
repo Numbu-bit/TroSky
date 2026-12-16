@@ -29,6 +29,7 @@ from app.core.database import dispose_engine, get_engine
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging, get_logger
 from app.core.permissions import get_current_principal as placeholder_get_current_principal
+from app.core.pubsub_hub import close_hub
 from app.core.redis import close_redis, get_redis_client
 from app.core.telemetry import configure_telemetry
 from app.middleware.request_context import (
@@ -70,6 +71,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         with contextlib.suppress(asyncio.CancelledError):
             await warm_smtp
     await dispose_engine()
+    await close_hub()
     await close_redis()
 
 

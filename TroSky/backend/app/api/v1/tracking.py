@@ -14,7 +14,7 @@ import asyncio
 import time
 import uuid
 from collections.abc import Awaitable, Callable
-from typing import Annotated
+from typing import Annotated, Any, Protocol
 
 from fastapi import (
     APIRouter,
@@ -25,7 +25,6 @@ from fastapi import (
     WebSocketException,
     status,
 )
-from redis.asyncio.client import PubSub
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.auth_dependencies import principal_for_session
@@ -35,8 +34,9 @@ from app.core.database import get_session_factory
 from app.core.exceptions import AppError, ForbiddenError, NotFoundError
 from app.core.logging import get_logger
 from app.core.permissions import Principal
+from app.core.pubsub_hub import get_hub
 from app.core.ratelimit import rate_limit
-from app.core.redis import close_pubsub, get_redis_client
+from app.core.redis import get_redis_client
 from app.core.telemetry import ACTIVE_WEBSOCKET_CONNECTIONS
 from app.core.ws_tickets import TicketHolder, redeem_ticket
 from app.schemas.tracking import EtaResponse, LiveLocationResponse, NearbyVehicleResponse
@@ -166,9 +166,20 @@ async def authorize_handshake(
     return lambda: authorize_trip_watcher(token, trip_id)
 
 
+class MessageSource(Protocol):
+    """What the relay reads from: a hub subscription, or a redis-py
+    ``PubSub``."""
+
+    async def get_message(
+        self,
+        ignore_subscribe_messages: bool = ...,
+        timeout: float = ...,  # noqa: ASYNC109 - redis-py's PubSub.get_message signature
+    ) -> dict[str, Any] | None: ...
+
+
 async def relay_while_authorized(
     websocket: WebSocket,
-    pubsub: PubSub,
+    pubsub: MessageSource,
     *,
     reauthorize: Callable[[], Awaitable[object]],
     recheck_seconds: float,
@@ -227,15 +238,15 @@ async def track_trip(websocket: WebSocket, trip_id: uuid.UUID) -> None:
     """
     reauthorize = await authorize_handshake(websocket, trip_id)
 
-    redis = get_redis_client()
     await websocket.accept()
     ACTIVE_WEBSOCKET_CONNECTIONS.labels(event="connected").inc()
-    pubsub = redis.pubsub()
+    # One shared subscriber per process, not a pooled connection per socket
+    # (app.core.pubsub_hub).
+    subscription = await get_hub().subscribe(channel_name(trip_id))
     try:
-        await pubsub.subscribe(channel_name(trip_id))
         await relay_while_authorized(
             websocket,
-            pubsub,
+            subscription,
             reauthorize=reauthorize,
             recheck_seconds=get_settings().WS_AUTH_RECHECK_SECONDS,
         )
@@ -243,7 +254,7 @@ async def track_trip(websocket: WebSocket, trip_id: uuid.UUID) -> None:
         pass
     finally:
         ACTIVE_WEBSOCKET_CONNECTIONS.labels(event="disconnected").inc()
-        await close_pubsub(pubsub)
+        await subscription.aclose()
 
 
 @vehicles_router.get(

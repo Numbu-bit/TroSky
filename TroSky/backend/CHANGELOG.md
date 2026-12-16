@@ -185,6 +185,11 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Live tracking no longer runs Redis out of connections.** Each `/ws/trips/{id}/track` socket
+  held a pooled Redis connection for its whole life, so past `REDIS_MAX_CONNECTIONS` (50) watchers
+  on one worker every Redis call there failed (rate limits, OTPs, seat-hold locks). Sockets now
+  share one subscriber per process (`app/core/pubsub_hub.py`), outside the shared pool; a slow
+  phone keeps only the latest positions. See `docs/scale-review-dec-2026.md`.
 - **Flaky tests: trip history and booking offers read back in a fixed order.** Rows written in one
   transaction share its `created_at` (Postgres `now()` is the transaction's start), so sorting by
   it could return them in any order: `test_quiet_on_the_road_is_paused_and_quiet_at_the_end_is_arrived`
