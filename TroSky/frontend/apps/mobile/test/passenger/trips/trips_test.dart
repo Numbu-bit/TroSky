@@ -204,6 +204,44 @@ void main() {
       expect(tester.getTopLeft(firstRow.first).dy, isNot(rowBefore));
     });
 
+    testWidgets('switching tabs starts the new tab at its first trip', (
+      tester,
+    ) async {
+      final world = withHistory();
+      final bookings = ScriptedBookings(world);
+      await openTrips(
+        tester,
+        world: world,
+        overrides: [bookings.provider],
+        size: const Size(360, 640),
+      );
+      await showPast(tester);
+      await tester.drag(find.byType(ListView), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Upcoming'));
+      await tester.pumpAndSettle();
+      final list = tester.widget<ListView>(find.byType(ListView));
+      expect(list.controller!.offset, 0);
+    });
+
+    for (final (name, size, scale) in [
+      ('a phone on its side', const Size(800, 360), 1.0),
+      ('text scale 2.0', const Size(360, 640), 2.0),
+    ]) {
+      testWidgets('$name: everything scrolls together, no overflow', (
+        tester,
+      ) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await openTrips(tester, size: size);
+        await showPast(tester);
+        expect(find.byKey(const Key('tripsPinnedTop')), findsNothing);
+        await tester.drag(find.byType(ListView), const Offset(0, -300));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('pull to refresh reads the tab and the card again', (
       tester,
     ) async {
