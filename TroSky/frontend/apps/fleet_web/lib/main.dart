@@ -1,17 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'app/fleet_app.dart';
+import 'app/web_session.dart';
 
 void main() {
-  runApp(const TroskyFleetApp());
-}
-
-/// Placeholder until the design system and first screens land.
-class TroskyFleetApp extends StatelessWidget {
-  const TroskyFleetApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
-      home: Scaffold(body: Center(child: Text('TroSky Fleet — setup OK'))),
-    );
-  }
+  runApp(
+    ProviderScope(overrides: webSessionOverrides(), child: const FleetApp()),
+  );
 }
