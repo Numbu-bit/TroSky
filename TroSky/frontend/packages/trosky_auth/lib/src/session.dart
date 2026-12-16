@@ -46,9 +46,6 @@ final class SessionExpired extends SessionState {
 /// can move on and offer [SessionController.restore].
 Duration? _noRetry(int retryCount, Object error) => null;
 
-/// The longest sign-out waits for the server to revoke the session.
-const Duration logoutTimeout = Duration(seconds: 5);
-
 /// The session: restores it on app start and signs in and out.
 ///
 /// On start, a saved refresh token is exchanged for a new pair and the user
