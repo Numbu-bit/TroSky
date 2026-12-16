@@ -43,6 +43,13 @@ class TroskyPageHeader extends StatelessWidget {
     final subtitleStyle = TroskyTypography.body13Regular.copyWith(
       color: TroskyColors.whiteA55,
     );
+    final titleText = Text(
+      title,
+      maxLines: trailing == null ? null : 1,
+      style: TroskyTypography.heading22ExtraBold.copyWith(
+        color: TroskyColors.white,
+      ),
+    );
     final top = math.max(
       TroskyAuthHeader.statusBarHeight,
       MediaQuery.viewPaddingOf(context).top,
@@ -83,12 +90,16 @@ class TroskyPageHeader extends StatelessWidget {
                       Expanded(
                         child: Semantics(
                           header: true,
-                          child: Text(
-                            title,
-                            style: TroskyTypography.heading22ExtraBold.copyWith(
-                              color: TroskyColors.white,
-                            ),
-                          ),
+                          // Beside a chip the title stays on one line, a
+                          // little smaller when it must: a long status
+                          // ("Waiting for driver") used to push it onto two.
+                          child: trailing == null
+                              ? titleText
+                              : FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: titleText,
+                                ),
                         ),
                       ),
                       if (trailing case final trailing?) ...[
