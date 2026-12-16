@@ -302,4 +302,265 @@ as String,
 
 }
 
+
+/// @nodoc
+mixin _$BoardWithCodeRequest {
+
+ String get boardingCode;@JsonKey(toJson: _sixPlaces) double get latitude;@JsonKey(toJson: _sixPlaces) double get longitude;
+/// Create a copy of BoardWithCodeRequest
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$BoardWithCodeRequestCopyWith<BoardWithCodeRequest> get copyWith => _$BoardWithCodeRequestCopyWithImpl<BoardWithCodeRequest>(this as BoardWithCodeRequest, _$identity);
+
+  /// Serializes this BoardWithCodeRequest to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is BoardWithCodeRequest&&(identical(other.boardingCode, boardingCode) || other.boardingCode == boardingCode)&&(identical(other.latitude, latitude) || other.latitude == latitude)&&(identical(other.longitude, longitude) || other.longitude == longitude));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,boardingCode,latitude,longitude);
+
+
+
+}
+
+/// @nodoc
+abstract mixin class $BoardWithCodeRequestCopyWith<$Res>  {
+  factory $BoardWithCodeRequestCopyWith(BoardWithCodeRequest value, $Res Function(BoardWithCodeRequest) _then) = _$BoardWithCodeRequestCopyWithImpl;
+@useResult
+$Res call({
+ String boardingCode,@JsonKey(toJson: _sixPlaces) double latitude,@JsonKey(toJson: _sixPlaces) double longitude
+});
+
+
+
+
+}
+/// @nodoc
+class _$BoardWithCodeRequestCopyWithImpl<$Res>
+    implements $BoardWithCodeRequestCopyWith<$Res> {
+  _$BoardWithCodeRequestCopyWithImpl(this._self, this._then);
+
+  final BoardWithCodeRequest _self;
+  final $Res Function(BoardWithCodeRequest) _then;
+
+/// Create a copy of BoardWithCodeRequest
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? boardingCode = null,Object? latitude = null,Object? longitude = null,}) {
+  return _then(BoardWithCodeRequest(
+boardingCode: null == boardingCode ? _self.boardingCode : boardingCode // ignore: cast_nullable_to_non_nullable
+as String,latitude: null == latitude ? _self.latitude : latitude // ignore: cast_nullable_to_non_nullable
+as double,longitude: null == longitude ? _self.longitude : longitude // ignore: cast_nullable_to_non_nullable
+as double,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [BoardWithCodeRequest].
+extension BoardWithCodeRequestPatterns on BoardWithCodeRequest {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _BoardWithCodeRequest value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _BoardWithCodeRequest() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _BoardWithCodeRequest value)  $default,){
+final _that = this;
+switch (_that) {
+case _BoardWithCodeRequest():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _BoardWithCodeRequest value)?  $default,){
+final _that = this;
+switch (_that) {
+case _BoardWithCodeRequest() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String boardingCode, @JsonKey(toJson: _sixPlaces)  double latitude, @JsonKey(toJson: _sixPlaces)  double longitude)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _BoardWithCodeRequest() when $default != null:
+return $default(_that.boardingCode,_that.latitude,_that.longitude);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String boardingCode, @JsonKey(toJson: _sixPlaces)  double latitude, @JsonKey(toJson: _sixPlaces)  double longitude)  $default,) {final _that = this;
+switch (_that) {
+case _BoardWithCodeRequest():
+return $default(_that.boardingCode,_that.latitude,_that.longitude);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String boardingCode, @JsonKey(toJson: _sixPlaces)  double latitude, @JsonKey(toJson: _sixPlaces)  double longitude)?  $default,) {final _that = this;
+switch (_that) {
+case _BoardWithCodeRequest() when $default != null:
+return $default(_that.boardingCode,_that.latitude,_that.longitude);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _BoardWithCodeRequest extends BoardWithCodeRequest {
+  const _BoardWithCodeRequest({required this.boardingCode, @JsonKey(toJson: _sixPlaces) required this.latitude, @JsonKey(toJson: _sixPlaces) required this.longitude}): super._();
+  factory _BoardWithCodeRequest.fromJson(Map<String, dynamic> json) => _$BoardWithCodeRequestFromJson(json);
+
+@override final  String boardingCode;
+@override@JsonKey(toJson: _sixPlaces) final  double latitude;
+@override@JsonKey(toJson: _sixPlaces) final  double longitude;
+
+/// Create a copy of BoardWithCodeRequest
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$BoardWithCodeRequestCopyWith<_BoardWithCodeRequest> get copyWith => __$BoardWithCodeRequestCopyWithImpl<_BoardWithCodeRequest>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$BoardWithCodeRequestToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _BoardWithCodeRequest&&(identical(other.boardingCode, boardingCode) || other.boardingCode == boardingCode)&&(identical(other.latitude, latitude) || other.latitude == latitude)&&(identical(other.longitude, longitude) || other.longitude == longitude));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,boardingCode,latitude,longitude);
+
+
+
+}
+
+/// @nodoc
+abstract mixin class _$BoardWithCodeRequestCopyWith<$Res> implements $BoardWithCodeRequestCopyWith<$Res> {
+  factory _$BoardWithCodeRequestCopyWith(_BoardWithCodeRequest value, $Res Function(_BoardWithCodeRequest) _then) = __$BoardWithCodeRequestCopyWithImpl;
+@override @useResult
+$Res call({
+ String boardingCode,@JsonKey(toJson: _sixPlaces) double latitude,@JsonKey(toJson: _sixPlaces) double longitude
+});
+
+
+
+
+}
+/// @nodoc
+class __$BoardWithCodeRequestCopyWithImpl<$Res>
+    implements _$BoardWithCodeRequestCopyWith<$Res> {
+  __$BoardWithCodeRequestCopyWithImpl(this._self, this._then);
+
+  final _BoardWithCodeRequest _self;
+  final $Res Function(_BoardWithCodeRequest) _then;
+
+/// Create a copy of BoardWithCodeRequest
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? boardingCode = null,Object? latitude = null,Object? longitude = null,}) {
+  return _then(_BoardWithCodeRequest(
+boardingCode: null == boardingCode ? _self.boardingCode : boardingCode // ignore: cast_nullable_to_non_nullable
+as String,latitude: null == latitude ? _self.latitude : latitude // ignore: cast_nullable_to_non_nullable
+as double,longitude: null == longitude ? _self.longitude : longitude // ignore: cast_nullable_to_non_nullable
+as double,
+  ));
+}
+
+
+}
+
 // dart format on

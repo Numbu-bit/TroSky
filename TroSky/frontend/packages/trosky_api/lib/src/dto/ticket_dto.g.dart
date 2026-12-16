@@ -46,3 +46,19 @@ const _$TicketStatusEnumMap = {
   TicketStatus.expired: 'expired',
   TicketStatus.revoked: 'revoked',
 };
+
+_BoardWithCodeRequest _$BoardWithCodeRequestFromJson(
+  Map<String, dynamic> json,
+) => _BoardWithCodeRequest(
+  boardingCode: json['boarding_code'] as String,
+  latitude: (json['latitude'] as num).toDouble(),
+  longitude: (json['longitude'] as num).toDouble(),
+);
+
+Map<String, dynamic> _$BoardWithCodeRequestToJson(
+  _BoardWithCodeRequest instance,
+) => <String, dynamic>{
+  'boarding_code': instance.boardingCode,
+  'latitude': _sixPlaces(instance.latitude),
+  'longitude': _sixPlaces(instance.longitude),
+};

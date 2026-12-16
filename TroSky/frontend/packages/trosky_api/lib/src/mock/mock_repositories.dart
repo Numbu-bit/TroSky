@@ -4,6 +4,7 @@ import '../client/interceptors.dart';
 import '../dto/auth_dto.dart';
 import '../dto/booking_dto.dart';
 import '../dto/driver_dto.dart';
+import '../dto/driver_trip_dto.dart';
 import '../dto/favourite_place_dto.dart';
 import '../dto/fleet_dto.dart';
 import '../dto/notification_dto.dart';
@@ -25,6 +26,7 @@ import '../repositories/ticket_repository.dart';
 import '../repositories/tracking_repository.dart';
 import '../repositories/user_repository.dart';
 import 'mock_backend.dart';
+import 'mock_driver_world.dart';
 import 'mock_fleet_world.dart';
 
 /// Runs an authenticated [MockBackend] call the way the live client does:
@@ -297,6 +299,169 @@ class MockDriverRepository implements DriverRepository {
   @override
   Future<Result<DriverResponse>> getMe() =>
       _authenticated(_tokens(), latency, _backend.getDriverMe);
+
+  @override
+  Future<Result<DriverResponse>> register(DriverRegisterRequest request) =>
+      _authenticated(
+        _tokens(),
+        latency,
+        (token) => _backend.registerDriver(token, request),
+      );
+
+  @override
+  Future<Result<DriverRatingSummaryResponse>> ratingSummary() =>
+      _authenticated(_tokens(), latency, _backend.driverRatingSummary);
+
+  @override
+  Future<Result<DriverAvailabilityResponse>> setAvailability({
+    required bool online,
+  }) => _authenticated(
+    _tokens(),
+    latency,
+    (token) => _backend.setDriverAvailability(token, online: online),
+  );
+}
+
+/// [DriverTripRepository] on a [MockBackend] (`API_MODE=mock`): the seeded
+/// driver's day (see mock_driver_world.dart).
+class MockDriverTripRepository implements DriverTripRepository {
+  MockDriverTripRepository(
+    this._backend, {
+    required this._tokens,
+    this.latency = Duration.zero,
+  });
+
+  final MockBackend _backend;
+  final SessionTokens Function() _tokens;
+  final Duration latency;
+
+  Future<Result<T>> _run<T>(Result<T> Function(MockDriverWorld world) call) =>
+      _authenticated(
+        _tokens(),
+        latency,
+        (token) => _backend.asDriver(token, (world, _) => call(world)),
+      );
+
+  @override
+  Future<Result<Paginated<DriverTripSummary>>> myTrips({
+    List<TripStatus>? statuses,
+    DateTime? day,
+    int limit = 20,
+    int offset = 0,
+  }) => _run(
+    (w) =>
+        w.myTrips(statuses: statuses, day: day, limit: limit, offset: offset),
+  );
+
+  @override
+  Future<Result<Paginated<BookingRequestResponse>>> bookingRequests({
+    String? tripId,
+    int limit = 20,
+    int offset = 0,
+  }) => _run(
+    (w) => w.bookingRequests(tripId: tripId, limit: limit, offset: offset),
+  );
+
+  @override
+  Future<Result<TripAnswerResponse>> acceptTrip(String tripId) =>
+      _run((w) => w.answerTrip(tripId, accept: true));
+
+  @override
+  Future<Result<TripAnswerResponse>> declineTrip(
+    String tripId,
+    DeclineRequest request,
+  ) => _run((w) => w.answerTrip(tripId, accept: false, reason: request.reason));
+
+  @override
+  Future<Result<BookingStatus>> acceptBooking(
+    String tripId,
+    String bookingId,
+  ) => _run((w) => w.answerBooking(tripId, bookingId, accept: true));
+
+  @override
+  Future<Result<void>> declineBooking(
+    String tripId,
+    String bookingId,
+    DeclineRequest request,
+  ) async {
+    final answered = await _run(
+      (w) => w.answerBooking(
+        tripId,
+        bookingId,
+        accept: false,
+        reason: request.reason,
+      ),
+    );
+    return answered.map((_) {});
+  }
+
+  @override
+  Future<Result<TripStateResponse>> start(String tripId) =>
+      _run((w) => w.move(tripId, TripStatus.inProgress));
+
+  @override
+  Future<Result<TripStateResponse>> pause(
+    String tripId, [
+    PauseTripRequest request = const PauseTripRequest(),
+  ]) => _run((w) => w.move(tripId, TripStatus.paused));
+
+  @override
+  Future<Result<TripStateResponse>> resume(String tripId) =>
+      _run((w) => w.move(tripId, TripStatus.inProgress));
+
+  @override
+  Future<Result<TripStateResponse>> end(
+    String tripId, [
+    EndTripRequest request = const EndTripRequest(),
+  ]) => _run((w) => w.move(tripId, TripStatus.completed));
+
+  @override
+  Future<Result<LiveLocationResponse>> reportLocation(
+    String tripId,
+    LocationPingRequest request,
+  ) => _run((w) => w.ping(tripId, request));
+
+  @override
+  Future<Result<TicketResponse>> validateTicket(
+    String tripId,
+    ValidateTicketRequest request,
+  ) {
+    if ((request.qrToken == null) == (request.ticketReference == null)) {
+      throw ArgumentError('Send either qrToken or ticketReference.');
+    }
+    return _run((w) => w.validate(tripId, request));
+  }
+
+  @override
+  Future<Result<BoardingCodeResponse>> boardingCode(String tripId) =>
+      _run((world) => world.boardingCode(tripId));
+
+  @override
+  Future<Result<List<ManifestEntryResponse>>> manifest(String tripId) =>
+      _run((w) => w.manifest(tripId));
+
+  @override
+  Future<Result<AlightResponse>> alight(
+    String tripId,
+    String bookingPassengerId,
+  ) => _run((w) => w.alight(tripId, bookingPassengerId));
+
+  @override
+  Future<Result<EarningsSummaryResponse>> earnings({
+    EarningsPeriod period = EarningsPeriod.week,
+    DateTime? from,
+    DateTime? to,
+  }) => _run((w) => w.earnings(period: period));
+
+  @override
+  Future<Result<Paginated<EarningsTripResponse>>> earningsTrips({
+    DateTime? from,
+    DateTime? to,
+    int limit = 20,
+    int offset = 0,
+  }) => _run(
+    (w) => w.earningsTrips(from: from, to: to, limit: limit, offset: offset),
+  );
 }
 
 /// [RouteRepository] on a [MockBackend] (`API_MODE=mock`).
@@ -727,6 +892,16 @@ class MockTicketRepository implements TicketRepository {
         latency,
         (token) => _backend.listTicketsForBooking(token, bookingId),
       );
+
+  @override
+  Future<Result<List<TicketResponse>>> board(
+    String bookingId,
+    BoardWithCodeRequest request,
+  ) => _authenticated(
+    _tokens(),
+    latency,
+    (token) => _backend.boardWithCode(token, bookingId, request),
+  );
 }
 
 /// [FleetRepository] on a [MockBackend] (`API_MODE=mock`): the seeded
