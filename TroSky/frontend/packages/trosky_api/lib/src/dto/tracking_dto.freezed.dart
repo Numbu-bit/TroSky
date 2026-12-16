@@ -40,10 +40,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,tripId,latitude,longitude,speedKmh,headingDegrees,recordedAt,isStale,tripStatus,liveFarePerSeat,ridersCount);
 
-@override
-String toString() {
-  return 'LiveLocationResponse(tripId: $tripId, latitude: $latitude, longitude: $longitude, speedKmh: $speedKmh, headingDegrees: $headingDegrees, recordedAt: $recordedAt, isStale: $isStale, tripStatus: $tripStatus, liveFarePerSeat: $liveFarePerSeat, ridersCount: $ridersCount)';
-}
 
 
 }
@@ -261,10 +257,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,tripId,latitude,longitude,speedKmh,headingDegrees,recordedAt,isStale,tripStatus,liveFarePerSeat,ridersCount);
 
-@override
-String toString() {
-  return 'LiveLocationResponse(tripId: $tripId, latitude: $latitude, longitude: $longitude, speedKmh: $speedKmh, headingDegrees: $headingDegrees, recordedAt: $recordedAt, isStale: $isStale, tripStatus: $tripStatus, liveFarePerSeat: $liveFarePerSeat, ridersCount: $ridersCount)';
-}
 
 
 }
@@ -334,10 +326,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,distanceKm,durationMinutes,etaAt);
 
-@override
-String toString() {
-  return 'EtaResponse(distanceKm: $distanceKm, durationMinutes: $durationMinutes, etaAt: $etaAt)';
-}
 
 
 }
@@ -537,10 +525,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,distanceKm,durationMinutes,etaAt);
 
-@override
-String toString() {
-  return 'EtaResponse(distanceKm: $distanceKm, durationMinutes: $durationMinutes, etaAt: $etaAt)';
-}
 
 
 }
@@ -604,10 +588,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,tripId,vehicleId,vehicleRegistrationNumber,vehicleType,routeId,routeName,latitude,longitude,heading,distanceM,availableSeats,updatedAt);
 
-@override
-String toString() {
-  return 'NearbyVehicleResponse(tripId: $tripId, vehicleId: $vehicleId, vehicleRegistrationNumber: $vehicleRegistrationNumber, vehicleType: $vehicleType, routeId: $routeId, routeName: $routeName, latitude: $latitude, longitude: $longitude, heading: $heading, distanceM: $distanceM, availableSeats: $availableSeats, updatedAt: $updatedAt)';
-}
 
 
 }
@@ -826,10 +806,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,tripId,vehicleId,vehicleRegistrationNumber,vehicleType,routeId,routeName,latitude,longitude,heading,distanceM,availableSeats,updatedAt);
 
-@override
-String toString() {
-  return 'NearbyVehicleResponse(tripId: $tripId, vehicleId: $vehicleId, vehicleRegistrationNumber: $vehicleRegistrationNumber, vehicleType: $vehicleType, routeId: $routeId, routeName: $routeName, latitude: $latitude, longitude: $longitude, heading: $heading, distanceM: $distanceM, availableSeats: $availableSeats, updatedAt: $updatedAt)';
-}
 
 
 }

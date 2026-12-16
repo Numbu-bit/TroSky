@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show Text;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/entry/auth/presentation/sign_in_screen.dart';
 import 'package:mobile/passenger/home/data/home_store.dart';
@@ -102,10 +103,26 @@ void main() {
         ..position = nearMadina;
       await openHome(tester, world: world);
 
-      expect(find.text('Madina, Accra'), findsOneWidget);
+      // At 360 px the chip has room for the stop only; the city follows
+      // when it fits. Screen readers always hear both.
+      expect(find.text('Madina'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Madina, Accra')), findsOneWidget);
       expect(find.byType(TroskyLocationDot), findsOneWidget);
       // Low data: the answer is kept for next time.
       expect(world.home.nearbyStop?.stop?.name, 'Madina');
+    });
+
+    testWidgets('on a wider phone the chip names the city too, one line', (
+      tester,
+    ) async {
+      final world = TestWorld();
+      world.location
+        ..permission = LocationPermissionStatus.granted
+        ..position = nearMadina;
+      await openHome(tester, world: world, size: const Size(412, 915));
+
+      final chip = tester.widget<Text>(find.text('Madina, Accra'));
+      expect(chip.maxLines, 1);
     });
 
     testWidgets('on, but no stop near: "Accra"', (tester) async {
@@ -192,7 +209,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(world.location.dialogs, 1);
-      expect(find.text('Madina, Accra'), findsOneWidget);
+      expect(find.text('Madina'), findsOneWidget);
       expect(find.byType(TroskyLocationDot), findsOneWidget);
     });
 
@@ -218,7 +235,7 @@ void main() {
 
       await tapLabel(tester, 'My location');
       expect(world.location.dialogs, 1);
-      expect(find.text('Madina, Accra'), findsOneWidget);
+      expect(find.text('Madina'), findsOneWidget);
     });
 
     testWidgets('refused for good: my-location points to Settings', (

@@ -44,8 +44,10 @@ final class Ok<T> extends Result<T> {
   @override
   int get hashCode => value.hashCode;
 
+  // Only the type: the value can be a bearer token (TokenManager.refresh)
+  // or personal data, and a Result is easy to drop into a log line.
   @override
-  String toString() => 'Ok($value)';
+  String toString() => 'Ok<$T>()';
 }
 
 final class Err<T> extends Result<T> {
