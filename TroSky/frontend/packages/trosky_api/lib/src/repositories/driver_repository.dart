@@ -5,6 +5,7 @@ import '../client/api_client.dart';
 import '../dto/booking_dto.dart';
 import '../dto/driver_dto.dart';
 import '../dto/driver_trip_dto.dart';
+import '../dto/fleet_dto.dart' show VehicleDocumentResponse;
 import '../dto/paginated.dart';
 import '../dto/route_dto.dart' show TripStatus;
 import '../dto/ticket_dto.dart';
@@ -24,6 +25,14 @@ abstract interface class DriverRepository {
 
   /// The driver's rating, for the dashboard.
   Future<Result<DriverRatingSummaryResponse>> ratingSummary();
+
+  /// D-10: the driver's uploaded documents and their review status
+  /// (`GET /drivers/me/documents`, the same shape as a vehicle's).
+  Future<Result<List<VehicleDocumentResponse>>> myDocuments();
+
+  /// D-10: the vehicles the driver is assigned to, active first
+  /// (`GET /drivers/me/assignments`).
+  Future<Result<List<DriverAssignmentResponse>>> myAssignments();
 
   /// The Online/Offline switch. Online needs an approved driver (403
   /// `DRIVER_NOT_APPROVED`, or `DRIVER_BLOCKED` when suspended); offline
@@ -158,6 +167,24 @@ class LiveDriverRepository implements DriverRepository {
   Future<Result<DriverRatingSummaryResponse>> ratingSummary() => apiCall(
     () => _dio.get<Object?>('/drivers/me/rating-summary'),
     (data) => DriverRatingSummaryResponse.fromJson(jsonObject(data)),
+  );
+
+  @override
+  Future<Result<List<VehicleDocumentResponse>>> myDocuments() => apiCall(
+    () => _dio.get<Object?>('/drivers/me/documents'),
+    (data) => [
+      for (final item in data! as List)
+        VehicleDocumentResponse.fromJson(jsonObject(item)),
+    ],
+  );
+
+  @override
+  Future<Result<List<DriverAssignmentResponse>>> myAssignments() => apiCall(
+    () => _dio.get<Object?>('/drivers/me/assignments'),
+    (data) => [
+      for (final item in data! as List)
+        DriverAssignmentResponse.fromJson(jsonObject(item)),
+    ],
   );
 
   @override

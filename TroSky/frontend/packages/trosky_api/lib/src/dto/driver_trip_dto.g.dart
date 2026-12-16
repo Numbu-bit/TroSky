@@ -472,6 +472,10 @@ _DriverRatingSummaryResponse _$DriverRatingSummaryResponseFromJson(
   driverId: json['driver_id'] as String,
   averageScore: decimalStringOrNull(json['average_score']),
   ratingCount: (json['rating_count'] as num).toInt(),
+  safetyAverage: decimalStringOrNull(json['safety_average']),
+  cleanlinessAverage: decimalStringOrNull(json['cleanliness_average']),
+  professionalismAverage: decimalStringOrNull(json['professionalism_average']),
+  timelinessAverage: decimalStringOrNull(json['timeliness_average']),
 );
 
 Map<String, dynamic> _$DriverRatingSummaryResponseToJson(
@@ -480,4 +484,8 @@ Map<String, dynamic> _$DriverRatingSummaryResponseToJson(
   'driver_id': instance.driverId,
   'average_score': ?instance.averageScore,
   'rating_count': instance.ratingCount,
+  'safety_average': ?instance.safetyAverage,
+  'cleanliness_average': ?instance.cleanlinessAverage,
+  'professionalism_average': ?instance.professionalismAverage,
+  'timeliness_average': ?instance.timelinessAverage,
 };

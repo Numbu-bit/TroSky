@@ -569,7 +569,8 @@ Project owner, 16 Nov 2026.
    the app shows the button greyed with "Drop off passengers first" before it would ask.
 3. **Derived screens** (goldens in `design/<ID>/derived/`, for the owner to approve): D-01 sign-up
    (S-06 form fields under the P-07 header), D-03 waiting for approval (P-07 waiting state), the
-   Trips tab list (D-04, rows from D4) and a first Profile tab (D-10, licence details only). No new
+   Trips tab list (D-04, rows from D4) and a first Profile tab (D-10, licence details only; since
+   16 Dec built from Figma D5, see point 6). No new
    tokens or icons: the lucide icons added to `TroskyIcons` (bus, banknote, QR, scan, lock, user,
    hourglass, log-out) match the emoji in the Figma Make code.
 4. **Scan to board (P-28, derived).** Booking details shows "Scan to board" on a paid booking
@@ -587,6 +588,14 @@ Project owner, 16 Nov 2026.
    `design/P-28/derived/` (scanning, boarded, another trip, camera off).
 5. **Not in the designs, left out:** "Withdraw to MoMo" on Earnings (withdrawals aren't wired in
    the app yet) and the Daily/Weekly toggle (week view only for now).
+
+6. **Profile tab from Figma D5 (16 Dec 2026).** D-10 now follows D5: the avatar (the initial, as
+   Profile P11 does, for D5's emoji) with a green tick and "Verified driver" once approved; Driver
+   ratings with the overall score and one bar per aspect the backend rates (safety, cleanliness,
+   professionalism and timeliness; D5 draws three, the fourth uses the same bar); the licence;
+   Documents with each one's review status (`GET /drivers/me/documents`); and the active vehicle
+   (`GET /drivers/me/assignments`). Each card loads and fails on its own. The document glyph is
+   lucide "file-text" for D5's emoji. The derived first cut's screenshot is retired.
 
 ## 35. The fleet owner web app (F-01 to F-09)
 

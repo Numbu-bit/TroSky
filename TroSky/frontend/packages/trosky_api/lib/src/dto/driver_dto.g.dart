@@ -44,3 +44,61 @@ const _$ApprovalStatusEnumMap = {
   ApprovalStatus.suspended: 'suspended',
   ApprovalStatus.expired: 'expired',
 };
+
+_AssignedVehicleResponse _$AssignedVehicleResponseFromJson(
+  Map<String, dynamic> json,
+) => _AssignedVehicleResponse(
+  id: json['id'] as String,
+  registrationNumber: json['registration_number'] as String,
+  vehicleType: $enumDecode(_$VehicleTypeEnumMap, json['vehicle_type']),
+  makeModel: json['make_model'] as String?,
+  capacity: (json['capacity'] as num).toInt(),
+  status: $enumDecode(_$ApprovalStatusEnumMap, json['status']),
+);
+
+Map<String, dynamic> _$AssignedVehicleResponseToJson(
+  _AssignedVehicleResponse instance,
+) => <String, dynamic>{
+  'id': instance.id,
+  'registration_number': instance.registrationNumber,
+  'vehicle_type': _$VehicleTypeEnumMap[instance.vehicleType]!,
+  'make_model': ?instance.makeModel,
+  'capacity': instance.capacity,
+  'status': _$ApprovalStatusEnumMap[instance.status]!,
+};
+
+const _$VehicleTypeEnumMap = {
+  VehicleType.bus: 'bus',
+  VehicleType.minibus: 'minibus',
+  VehicleType.shuttle: 'shuttle',
+  VehicleType.sedan: 'sedan',
+  VehicleType.other: 'other',
+};
+
+_DriverAssignmentResponse _$DriverAssignmentResponseFromJson(
+  Map<String, dynamic> json,
+) => _DriverAssignmentResponse(
+  id: json['id'] as String,
+  driverId: json['driver_id'] as String,
+  vehicleId: json['vehicle_id'] as String,
+  fleetId: json['fleet_id'] as String,
+  isActive: json['is_active'] as bool,
+  assignedAt: DateTime.parse(json['assigned_at'] as String),
+  vehicle: json['vehicle'] == null
+      ? null
+      : AssignedVehicleResponse.fromJson(
+          json['vehicle'] as Map<String, dynamic>,
+        ),
+);
+
+Map<String, dynamic> _$DriverAssignmentResponseToJson(
+  _DriverAssignmentResponse instance,
+) => <String, dynamic>{
+  'id': instance.id,
+  'driver_id': instance.driverId,
+  'vehicle_id': instance.vehicleId,
+  'fleet_id': instance.fleetId,
+  'is_active': instance.isActive,
+  'assigned_at': instance.assignedAt.toIso8601String(),
+  'vehicle': ?instance.vehicle?.toJson(),
+};

@@ -204,6 +204,86 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  group('Profile (D5)', () {
+    Future<void> openProfile(
+      WidgetTester tester, {
+      List<Object> overrides = const [],
+    }) async {
+      await openDriverHome(tester, overrides: overrides);
+      await tester.tap(find.text('Profile'));
+      await settle(tester);
+    }
+
+    testWidgets('ratings, licence, documents and vehicle', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await openProfile(tester);
+      expect(find.text('Verified driver'), findsOneWidget);
+      expect(find.text('4.8'), findsWidgets);
+      expect(find.text('126 ratings'), findsOneWidget);
+      // Screen readers hear each bar as one phrase.
+      expect(
+        tester.getSemantics(find.text('Driver ratings')).toStringDeep(),
+        contains('Safety: 4.9 out of 5'),
+      );
+      expect(find.text('GHA-DL-0482913'), findsOneWidget);
+      expect(find.text('Police clearance'), findsOneWidget);
+      expect(find.text('Pending'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('GT 4821-24'), 200);
+      expect(find.text('14 passengers'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Sign out'), 200);
+      expect(find.text('Sign out'), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets('a new driver: no ratings, documents or vehicle yet', (
+      tester,
+    ) async {
+      await openProfile(
+        tester,
+        overrides: [
+          driverRatingProvider.overrideWith(
+            (ref) async => const Ok(
+              DriverRatingSummaryResponse(driverId: 'd', ratingCount: 0),
+            ),
+          ),
+          driverDocumentsProvider.overrideWith(
+            (ref) async => const Ok(<VehicleDocumentResponse>[]),
+          ),
+          driverAssignmentsProvider.overrideWith(
+            (ref) async => const Ok(<DriverAssignmentResponse>[]),
+          ),
+        ],
+      );
+      expect(find.textContaining('No ratings yet'), findsOneWidget);
+      expect(find.text('No documents uploaded yet.'), findsOneWidget);
+      await tester.scrollUntilVisible(find.textContaining('No vehicle'), 200);
+      expect(find.textContaining('No vehicle assigned yet'), findsOneWidget);
+    });
+
+    testWidgets('one card failing keeps the others, with Retry', (
+      tester,
+    ) async {
+      await openProfile(
+        tester,
+        overrides: [
+          driverDocumentsProvider.overrideWith(
+            (ref) async =>
+                const Err<List<VehicleDocumentResponse>>(NetworkFailure()),
+          ),
+        ],
+      );
+      expect(find.text('Retry'), findsOneWidget);
+      expect(find.text('GHA-DL-0482913'), findsOneWidget);
+    });
+
+    testWidgets('fits at 1.3x text on a 360 px phone', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await openProfile(tester);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('states', () {
     const someTrip = '3f2a9c1e-7b4d-4e8a-9c60-1d2e3f4a5b6c';
 

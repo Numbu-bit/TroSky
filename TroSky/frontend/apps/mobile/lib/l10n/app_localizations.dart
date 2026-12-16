@@ -5669,6 +5669,234 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again, or show the driver your ticket instead.'**
   String get boardCameraUnavailableHint;
+
+  /// Driver profile (D5): chip under the name once approved.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified driver'**
+  String get driverProfileVerified;
+
+  /// Driver profile (D5): ratings card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver ratings'**
+  String get driverProfileRatings;
+
+  /// Driver profile (D5): under the big average.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall'**
+  String get driverProfileOverall;
+
+  /// Driver profile (D5): how many passengers rated.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 rating} other{{count} ratings}}'**
+  String driverProfileRatingCount(int count);
+
+  /// Driver profile (D5): ratings card before the first rating.
+  ///
+  /// In en, this message translates to:
+  /// **'No ratings yet. Passengers rate you after a trip.'**
+  String get driverProfileNoRatings;
+
+  /// Driver profile (D5): rating aspect.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety'**
+  String get driverProfileSafety;
+
+  /// Driver profile (D5): rating aspect.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleanliness'**
+  String get driverProfileCleanliness;
+
+  /// Driver profile (D5): rating aspect.
+  ///
+  /// In en, this message translates to:
+  /// **'Professionalism'**
+  String get driverProfileProfessionalism;
+
+  /// Driver profile (D5): rating aspect.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeliness'**
+  String get driverProfileTimeliness;
+
+  /// Driver profile (D5): screen reader label for one rating bar.
+  ///
+  /// In en, this message translates to:
+  /// **'{aspect}: {score} out of 5'**
+  String driverProfileRatingBar(String aspect, String score);
+
+  /// Driver profile (D5): licence card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Licence'**
+  String get driverProfileLicence;
+
+  /// Driver profile (D5): documents card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents'**
+  String get driverProfileDocuments;
+
+  /// Driver profile (D5): documents card when empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No documents uploaded yet.'**
+  String get driverProfileNoDocuments;
+
+  /// Driver document type.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver\'s licence'**
+  String get driverDocLicence;
+
+  /// Driver document type.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile photo'**
+  String get driverDocPhoto;
+
+  /// Driver document type.
+  ///
+  /// In en, this message translates to:
+  /// **'Ghana Card'**
+  String get driverDocGhanaCard;
+
+  /// Driver document type.
+  ///
+  /// In en, this message translates to:
+  /// **'Police clearance'**
+  String get driverDocPolice;
+
+  /// Driver document type.
+  ///
+  /// In en, this message translates to:
+  /// **'Insurance certificate'**
+  String get driverDocInsurance;
+
+  /// Driver document type.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle registration'**
+  String get driverDocRegistration;
+
+  /// Driver document type.
+  ///
+  /// In en, this message translates to:
+  /// **'Roadworthiness certificate'**
+  String get driverDocRoadworthy;
+
+  /// Driver document type.
+  ///
+  /// In en, this message translates to:
+  /// **'Other document'**
+  String get driverDocOther;
+
+  /// Driver document status chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get driverDocApproved;
+
+  /// Driver document status chip (pending or under review).
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get driverDocPending;
+
+  /// Driver document status chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get driverDocRejected;
+
+  /// Driver document status chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get driverDocExpired;
+
+  /// Driver profile (D5): vehicle card title, and its first row's label.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get driverProfileVehicle;
+
+  /// Driver profile (D5): vehicle card when empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No vehicle assigned yet. Your fleet owner assigns one.'**
+  String get driverProfileNoVehicle;
+
+  /// Driver profile (D5): vehicle row.
+  ///
+  /// In en, this message translates to:
+  /// **'Plate'**
+  String get driverProfilePlate;
+
+  /// Driver profile (D5): vehicle row.
+  ///
+  /// In en, this message translates to:
+  /// **'Capacity'**
+  String get driverProfileCapacity;
+
+  /// Driver profile (D5): vehicle capacity.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 passenger} other{{count} passengers}}'**
+  String driverProfileCapacityValue(int count);
+
+  /// Driver profile (D5): vehicle row.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get driverProfileStatus;
+
+  /// Vehicle type.
+  ///
+  /// In en, this message translates to:
+  /// **'Bus'**
+  String get driverVehicleBus;
+
+  /// Vehicle type.
+  ///
+  /// In en, this message translates to:
+  /// **'Minibus'**
+  String get driverVehicleMinibus;
+
+  /// Vehicle type.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuttle'**
+  String get driverVehicleShuttle;
+
+  /// Vehicle type.
+  ///
+  /// In en, this message translates to:
+  /// **'Saloon car'**
+  String get driverVehicleSedan;
+
+  /// Vehicle type.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get driverVehicleOther;
+
+  /// Driver profile (D5): vehicle status chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspended'**
+  String get driverVehicleSuspended;
+
+  /// Driver profile (D5): licence card row.
+  ///
+  /// In en, this message translates to:
+  /// **'Licence class'**
+  String get driverProfileLicenceClass;
 }
 
 class _AppLocalizationsDelegate
