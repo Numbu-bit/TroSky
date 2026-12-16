@@ -177,6 +177,33 @@ void main() {
       expect(bookings.offsets, [0, 20]);
     });
 
+    testWidgets('scrolling moves only the trips; the card and tabs stay', (
+      tester,
+    ) async {
+      // Owner's phone test, 16 Dec 2026: they scrolled away with the list.
+      final world = withHistory();
+      final bookings = ScriptedBookings(world);
+      await openTrips(
+        tester,
+        world: world,
+        overrides: [bookings.provider],
+        size: const Size(360, 640),
+      );
+      await showPast(tester);
+      final top = find.byKey(const Key('tripsPinnedTop'));
+      final before = tester.getRect(top);
+      final firstRow = find.byType(TroskyBookingRow);
+      final rowBefore = tester.getTopLeft(firstRow.first).dy;
+
+      await tester.drag(find.byType(ListView), const Offset(0, -300));
+      await tester.pumpAndSettle();
+
+      expect(tester.getRect(top), before);
+      expect(find.text('Upcoming'), findsOneWidget);
+      expect(find.text('Past'), findsOneWidget);
+      expect(tester.getTopLeft(firstRow.first).dy, isNot(rowBefore));
+    });
+
     testWidgets('pull to refresh reads the tab and the card again', (
       tester,
     ) async {

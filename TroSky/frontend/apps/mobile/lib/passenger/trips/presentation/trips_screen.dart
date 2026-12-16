@@ -145,44 +145,57 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
                 ),
               ),
             ),
-            Positioned.fill(
-              top: headerHeight - _overlap,
-              child: RefreshIndicator(
-                color: TroskyColors.green,
-                onRefresh: _refresh,
-                child: _list(l10n),
-              ),
-            ),
+            Positioned.fill(top: headerHeight - _overlap, child: _body(l10n)),
           ],
         ),
       ),
     );
   }
 
-  Widget _list(AppLocalizations l10n) {
+  /// The spending card and the Upcoming/Past tabs stay put; only the
+  /// trips scroll under them (owner's phone test, 16 Dec 2026).
+  Widget _body(AppLocalizations l10n) {
     final summary = ref.watch(bookingSummaryProvider);
     final page = ref.watch(_page);
     final now = ref.watch(clockProvider)();
-    return ListView(
-      controller: _scroll,
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(
-        TroskySpacing.s16,
-        0,
-        TroskySpacing.s16,
-        TroskySpacing.s24,
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _summary(l10n, summary),
-        // The tabs carry 4 px of extra touch area above and below.
-        const SizedBox(height: TroskySpacing.s12),
-        TroskySegmentedTabs(
-          labels: [l10n.tripsTabUpcoming, l10n.tripsTabPast],
-          selected: _tab.index,
-          onSelected: (i) => setState(() => _tab = TripsTab.values[i]),
+        Padding(
+          key: const Key('tripsPinnedTop'),
+          padding: const EdgeInsets.symmetric(horizontal: TroskySpacing.s16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _summary(l10n, summary),
+              // The tabs carry 4 px of extra touch area above and below.
+              const SizedBox(height: TroskySpacing.s12),
+              TroskySegmentedTabs(
+                labels: [l10n.tripsTabUpcoming, l10n.tripsTabPast],
+                selected: _tab.index,
+                onSelected: (i) => setState(() => _tab = TripsTab.values[i]),
+              ),
+              const SizedBox(height: TroskySpacing.s12),
+            ],
+          ),
         ),
-        const SizedBox(height: TroskySpacing.s12),
-        ..._rows(l10n, page, now),
+        Expanded(
+          child: RefreshIndicator(
+            color: TroskyColors.green,
+            onRefresh: _refresh,
+            child: ListView(
+              controller: _scroll,
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(
+                TroskySpacing.s16,
+                0,
+                TroskySpacing.s16,
+                TroskySpacing.s24,
+              ),
+              children: _rows(l10n, page, now),
+            ),
+          ),
+        ),
       ],
     );
   }
