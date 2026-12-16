@@ -50,7 +50,11 @@ _AssignedVehicleResponse _$AssignedVehicleResponseFromJson(
 ) => _AssignedVehicleResponse(
   id: json['id'] as String,
   registrationNumber: json['registration_number'] as String,
-  vehicleType: $enumDecode(_$VehicleTypeEnumMap, json['vehicle_type']),
+  vehicleType: $enumDecode(
+    _$VehicleTypeEnumMap,
+    json['vehicle_type'],
+    unknownValue: VehicleType.other,
+  ),
   makeModel: json['make_model'] as String?,
   capacity: (json['capacity'] as num).toInt(),
   status: $enumDecode(_$ApprovalStatusEnumMap, json['status']),

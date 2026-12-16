@@ -2,6 +2,8 @@
 // (locked while a trip runs), the boarding QR, the trip, Earnings, and the
 // sign-up and approval screens.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -276,11 +278,30 @@ void main() {
       expect(find.text('GHA-DL-0482913'), findsOneWidget);
     });
 
-    testWidgets('fits at 1.3x text on a 360 px phone', (tester) async {
+    testWidgets('fits at 1.3x text on a 360 px phone, every card', (
+      tester,
+    ) async {
       tester.platformDispatcher.textScaleFactorTestValue = 1.3;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await openProfile(tester);
+      expect(find.text('+233201234567'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Sign out'), 200);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('cards still loading show a progress line each', (
+      tester,
+    ) async {
+      final never = Completer<Never>();
+      await openProfile(
+        tester,
+        overrides: [
+          driverDocumentsProvider.overrideWith((ref) => never.future),
+          driverAssignmentsProvider.overrideWith((ref) => never.future),
+        ],
+      );
+      await tester.scrollUntilVisible(find.text('Sign out'), 200);
+      expect(find.byType(DriverCardLoading), findsNWidgets(2));
     });
   });
 

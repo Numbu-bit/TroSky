@@ -313,7 +313,7 @@ as DateTime,
 /// @nodoc
 mixin _$AssignedVehicleResponse {
 
- String get id; String get registrationNumber; VehicleType get vehicleType; String? get makeModel; int get capacity; ApprovalStatus get status;
+ String get id; String get registrationNumber;@JsonKey(unknownEnumValue: VehicleType.other) VehicleType get vehicleType; String? get makeModel; int get capacity; ApprovalStatus get status;
 /// Create a copy of AssignedVehicleResponse
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -346,7 +346,7 @@ abstract mixin class $AssignedVehicleResponseCopyWith<$Res>  {
   factory $AssignedVehicleResponseCopyWith(AssignedVehicleResponse value, $Res Function(AssignedVehicleResponse) _then) = _$AssignedVehicleResponseCopyWithImpl;
 @useResult
 $Res call({
- String id, String registrationNumber, VehicleType vehicleType, String? makeModel, int capacity, ApprovalStatus status
+ String id, String registrationNumber,@JsonKey(unknownEnumValue: VehicleType.other) VehicleType vehicleType, String? makeModel, int capacity, ApprovalStatus status
 });
 
 
@@ -456,7 +456,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String registrationNumber,  VehicleType vehicleType,  String? makeModel,  int capacity,  ApprovalStatus status)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String registrationNumber, @JsonKey(unknownEnumValue: VehicleType.other)  VehicleType vehicleType,  String? makeModel,  int capacity,  ApprovalStatus status)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AssignedVehicleResponse() when $default != null:
 return $default(_that.id,_that.registrationNumber,_that.vehicleType,_that.makeModel,_that.capacity,_that.status);case _:
@@ -477,7 +477,7 @@ return $default(_that.id,_that.registrationNumber,_that.vehicleType,_that.makeMo
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String registrationNumber,  VehicleType vehicleType,  String? makeModel,  int capacity,  ApprovalStatus status)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String registrationNumber, @JsonKey(unknownEnumValue: VehicleType.other)  VehicleType vehicleType,  String? makeModel,  int capacity,  ApprovalStatus status)  $default,) {final _that = this;
 switch (_that) {
 case _AssignedVehicleResponse():
 return $default(_that.id,_that.registrationNumber,_that.vehicleType,_that.makeModel,_that.capacity,_that.status);case _:
@@ -497,7 +497,7 @@ return $default(_that.id,_that.registrationNumber,_that.vehicleType,_that.makeMo
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String registrationNumber,  VehicleType vehicleType,  String? makeModel,  int capacity,  ApprovalStatus status)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String registrationNumber, @JsonKey(unknownEnumValue: VehicleType.other)  VehicleType vehicleType,  String? makeModel,  int capacity,  ApprovalStatus status)?  $default,) {final _that = this;
 switch (_that) {
 case _AssignedVehicleResponse() when $default != null:
 return $default(_that.id,_that.registrationNumber,_that.vehicleType,_that.makeModel,_that.capacity,_that.status);case _:
@@ -512,12 +512,12 @@ return $default(_that.id,_that.registrationNumber,_that.vehicleType,_that.makeMo
 @JsonSerializable()
 
 class _AssignedVehicleResponse implements AssignedVehicleResponse {
-  const _AssignedVehicleResponse({required this.id, required this.registrationNumber, required this.vehicleType, this.makeModel, required this.capacity, required this.status});
+  const _AssignedVehicleResponse({required this.id, required this.registrationNumber, @JsonKey(unknownEnumValue: VehicleType.other) required this.vehicleType, this.makeModel, required this.capacity, required this.status});
   factory _AssignedVehicleResponse.fromJson(Map<String, dynamic> json) => _$AssignedVehicleResponseFromJson(json);
 
 @override final  String id;
 @override final  String registrationNumber;
-@override final  VehicleType vehicleType;
+@override@JsonKey(unknownEnumValue: VehicleType.other) final  VehicleType vehicleType;
 @override final  String? makeModel;
 @override final  int capacity;
 @override final  ApprovalStatus status;
@@ -555,7 +555,7 @@ abstract mixin class _$AssignedVehicleResponseCopyWith<$Res> implements $Assigne
   factory _$AssignedVehicleResponseCopyWith(_AssignedVehicleResponse value, $Res Function(_AssignedVehicleResponse) _then) = __$AssignedVehicleResponseCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String registrationNumber, VehicleType vehicleType, String? makeModel, int capacity, ApprovalStatus status
+ String id, String registrationNumber,@JsonKey(unknownEnumValue: VehicleType.other) VehicleType vehicleType, String? makeModel, int capacity, ApprovalStatus status
 });
 
 

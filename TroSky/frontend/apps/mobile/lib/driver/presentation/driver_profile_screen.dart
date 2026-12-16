@@ -107,7 +107,7 @@ class _Header extends StatelessWidget {
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: TroskyColors.whiteA20,
-                          width: 2,
+                          width: TroskyBorders.w2,
                         ),
                       ),
                       child: Text(
@@ -130,10 +130,13 @@ class _Header extends StatelessWidget {
                             shape: BoxShape.circle,
                             border: Border.all(
                               color: TroskyColors.white,
-                              width: 2,
+                              width: TroskyBorders.w2,
                             ),
                           ),
-                          child: TroskyIcons.check(color: TroskyColors.white),
+                          child: TroskyIcons.check(
+                            color: TroskyColors.white,
+                            size: 10,
+                          ),
                         ),
                       ),
                   ],
@@ -321,7 +324,7 @@ class _RatingBar extends StatelessWidget {
           Expanded(
             flex: 6,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(TroskyRadii.r4),
+              borderRadius: BorderRadius.circular(TroskyRadii.r3),
               child: SizedBox(
                 height: 6,
                 child: Stack(

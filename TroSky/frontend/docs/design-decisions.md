@@ -594,7 +594,8 @@ Project owner, 16 Nov 2026.
    ratings with the overall score and one bar per aspect the backend rates (safety, cleanliness,
    professionalism and timeliness; D5 draws three, the fourth uses the same bar); the licence;
    Documents with each one's review status (`GET /drivers/me/documents`); and the active vehicle
-   (`GET /drivers/me/assignments`). Each card loads and fails on its own. The document glyph is
+   (`GET /drivers/me/assignments`). Under the overall score the app adds how many passengers rated
+   ("126 ratings"), so a 5.0 from one trip reads as such. Each card loads and fails on its own. The document glyph is
    lucide "file-text" for D5's emoji. The derived first cut's screenshot is retired.
 
 ## 35. The fleet owner web app (F-01 to F-09)

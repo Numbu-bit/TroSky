@@ -594,10 +594,12 @@ class MockBackend {
         'No driver profile exists for this account.',
       );
     }
-    // The backend fills the name in from the account (DriverResponse).
+    // The backend fills the name and phone in from the account
+    // (DriverResponse).
     return Ok(
       profile.copyWith(
         fullName: user.fullName,
+        phoneNumber: user.phone,
         isOnline: _worldFor(profile.id).online,
       ),
     );

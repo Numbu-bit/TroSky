@@ -50,6 +50,8 @@ abstract class AssignedVehicleResponse with _$AssignedVehicleResponse {
   const factory AssignedVehicleResponse({
     required String id,
     required String registrationNumber,
+    // A type added later reads as `other`, not a failed parse.
+    @JsonKey(unknownEnumValue: VehicleType.other)
     required VehicleType vehicleType,
     String? makeModel,
     required int capacity,
