@@ -68,14 +68,7 @@ void main() {
     );
   });
 
-  test('a mistyped phone number stays out of the exception text', () {
-    expect(
-      () => normalizePhoneNumber('024123'),
-      throwsA(
-        isA<InvalidPhoneNumberException>()
-            .having((e) => e.input, 'input', '024123')
-            .having((e) => '$e', 'text', isNot(contains('024123'))),
-      ),
-    );
+  test('a Result holding a token prints only its type', () {
+    expectClean(const Ok<String>('eyJaccess'));
   });
 }

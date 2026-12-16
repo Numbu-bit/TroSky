@@ -12,9 +12,10 @@ targets:
       # No generated toString on any DTO: freezed's would print every
       # field, so a stray log line, an exception message or a crash
       # report could carry passwords, tokens, OTPs, phone numbers, names,
-      # licence numbers or coordinates. Objects print as their type only;
-      # a DTO that needs a log-safe form writes its own toString with the
-      # harmless fields (DocumentDownloadUrlResponse, BoardWithCodeRequest).
+      # licence numbers or coordinates. Objects print as Dart's default
+      # ("Instance of '_LoginRequest'"); a DTO that needs a log-safe form
+      # writes its own toString with the harmless fields only (e.g.
+      # BoardingCodeResponse, DocumentDownloadUrlResponse).
       freezed:
         options:
           to_string_override: false
