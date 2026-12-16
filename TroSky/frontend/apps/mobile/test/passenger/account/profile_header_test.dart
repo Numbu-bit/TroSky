@@ -1,0 +1,60 @@
+// The passenger Profile's navy header runs up behind the status bar, as
+// the driver Profile's does (owner's phone test, 16 Dec 2026: a light
+// strip showed above it).
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/l10n/app_localizations.dart';
+import 'package:mobile/passenger/account/presentation/profile_screen.dart';
+import 'package:trosky_auth/trosky_auth.dart';
+import 'package:trosky_ui/trosky_ui.dart';
+
+import '../../helpers/fakes.dart';
+
+Future<void> _openProfile(WidgetTester tester) async {
+  setScreenSize(tester, const Size(390, 844));
+  tester.view.padding = const FakeViewPadding(top: 24);
+  addTearDown(tester.view.resetPadding);
+
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        sessionControllerProvider.overrideWith(
+          () => FakeSessionController(signedIn: true),
+        ),
+      ],
+      child: MaterialApp(
+        theme: TroskyTheme.light(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const ProfileScreen(),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('the navy header fills the status bar', (tester) async {
+    await _openProfile(tester);
+    final header = find
+        .byWidgetPredicate(
+          (w) => w is Container && w.color == TroskyColors.navyDeep,
+        )
+        .first;
+    expect(tester.getTopLeft(header).dy, 0);
+    // The avatar sits below the status bar, not under it.
+    expect(tester.getTopLeft(find.byType(CircleAvatar)).dy, greaterThan(24));
+  });
+
+  testWidgets('Profile, 390 px with a status bar', tags: ['golden'], (
+    tester,
+  ) async {
+    await _openProfile(tester);
+    await expectLater(
+      find.byType(ProfileScreen),
+      matchesGoldenFile('goldens/profile_header_390.png'),
+    );
+  });
+}
