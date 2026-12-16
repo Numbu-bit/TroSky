@@ -1,10 +1,14 @@
 name: Tester APKs
 
-# Builds the two APKs testers install: "TroSky" on the Render staging
-# server and "TroSky Demo" on mock data (TroSky/frontend/env/README.md).
-# Both are release builds signed with the debug key: for testers, not the
-# Play Store. Run it from the Actions tab (Run workflow) on main; the APKs
-# are the run's artifact. It also runs on a PR that changes this file.
+# Builds stand-in tester APKs when the owner's machine can't: "TroSky" on
+# the Render staging server and "TroSky Demo" on mock data
+# (TroSky/frontend/env/README.md). They are DEBUG builds: the real tester
+# APKs are release builds signed with the upload key, which never leaves
+# the owner's machine (android/SIGNING.md), so a release build can't run
+# here. A debug APK is slower and has a different signature, so it only
+# installs after uninstalling the release app. Run it from the Actions tab
+# (Run workflow) on main; the APKs are the run's artifact. It also runs on
+# a PR that changes this file.
 
 on:
   workflow_dispatch:
@@ -24,7 +28,7 @@ env:
 
 jobs:
   build:
-    name: Build staging + demo APKs
+    name: Build staging + demo debug APKs
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -48,12 +52,12 @@ jobs:
       - name: Staging APK (Render server)
         run: |
           set -euo pipefail
-          flutter build apk --release --no-pub \
+          flutter build apk --debug --no-pub \
             --dart-define-from-file=../../env/staging.example.json \
             --dart-define=GIT_COMMIT=$(git rev-parse --short HEAD) \
             --dart-define=BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           mkdir -p "$RUNNER_TEMP/apks"
-          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/apks/TroSky-staging.apk"
+          cp build/app/outputs/flutter-apk/app-debug.apk "$RUNNER_TEMP/apks/TroSky-staging-debug.apk"
       - name: Demo APK (mock data, installs beside staging)
         run: |
           set -euo pipefail
@@ -61,11 +65,11 @@ jobs:
           # parsing"): the staging file with the mock backend switched on.
           jq '.API_MODE = "mock" | .MOCK_DRIVER = "rotate"' \
             ../../env/staging.example.json > "$RUNNER_TEMP/demo.json"
-          flutter build apk --release --no-pub -P demo=true \
+          flutter build apk --debug --no-pub -P demo=true \
             --dart-define-from-file="$RUNNER_TEMP/demo.json" \
             --dart-define=GIT_COMMIT=$(git rev-parse --short HEAD) \
             --dart-define=BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/apks/TroSky-demo.apk"
+          cp build/app/outputs/flutter-apk/app-debug.apk "$RUNNER_TEMP/apks/TroSky-demo-debug.apk"
       - name: Checksums
         working-directory: ${{ runner.temp }}/apks
         run: sha256sum *.apk | tee SHA256SUMS.txt
