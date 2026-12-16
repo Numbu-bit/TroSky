@@ -1,0 +1,73 @@
+name: Tester APKs
+
+# Builds the two APKs testers install: "TroSky" on the Render staging
+# server and "TroSky Demo" on mock data (TroSky/frontend/env/README.md).
+# Both are release builds signed with the debug key: for testers, not the
+# Play Store. Run it from the Actions tab (Run workflow) on main; the APKs
+# are the run's artifact. It also runs on a PR that changes this file.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/tester-apks.yml"
+
+concurrency:
+  group: tester-apks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: "3.44.2"
+
+jobs:
+  build:
+    name: Build staging + demo APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: TroSky/frontend/apps/mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          pub-cache: true
+      - run: flutter pub get
+        working-directory: TroSky/frontend
+      - name: Staging APK (Render server)
+        run: |
+          set -euo pipefail
+          flutter build apk --release --no-pub \
+            --dart-define-from-file=../../env/staging.example.json \
+            --dart-define=GIT_COMMIT=$(git rev-parse --short HEAD) \
+            --dart-define=BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          mkdir -p "$RUNNER_TEMP/apks"
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/apks/TroSky-staging.apk"
+      - name: Demo APK (mock data, installs beside staging)
+        run: |
+          set -euo pipefail
+          flutter build apk --release --no-pub -P demo=true \
+            --dart-define=API_MODE=mock --dart-define=MOCK_DRIVER=rotate \
+            --dart-define=TESTER_MENU=true \
+            --dart-define=GIT_COMMIT=$(git rev-parse --short HEAD) \
+            --dart-define=BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/apks/TroSky-demo.apk"
+      - name: Checksums
+        working-directory: ${{ runner.temp }}/apks
+        run: sha256sum *.apk | tee SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tester-apks-${{ github.sha }}
+          path: ${{ runner.temp }}/apks
+          retention-days: 14
