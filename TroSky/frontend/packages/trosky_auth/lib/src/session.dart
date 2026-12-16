@@ -46,6 +46,9 @@ final class SessionExpired extends SessionState {
 /// can move on and offer [SessionController.restore].
 Duration? _noRetry(int retryCount, Object error) => null;
 
+/// The longest sign-out waits for the server to revoke the session.
+const Duration logoutTimeout = Duration(seconds: 5);
+
 /// The session: restores it on app start and signs in and out.
 ///
 /// On start, a saved refresh token is exchanged for a new pair and the user
@@ -223,10 +226,15 @@ class SessionController extends _$SessionController {
   /// The saved refresh token is deleted first: once the backend has
   /// revoked the session it would treat that token as stolen if it were
   /// ever used, and revoke every session of the account. The logout call
-  /// is best-effort; offline, the session simply expires on the server.
+  /// is best-effort and bounded by [logoutTimeout]: offline, or with the
+  /// server still waking, the session simply expires on the server and
+  /// the phone signs out anyway.
   Future<void> signOut() async {
     await _tokens.forgetRefreshToken();
-    await _auth.logout();
+    await _auth.logout().timeout(
+      logoutTimeout,
+      onTimeout: () => const Ok<void>(null),
+    );
     await _tokens.clear();
     await _cache.clear();
     state = const AsyncData(SessionUnauthenticated());

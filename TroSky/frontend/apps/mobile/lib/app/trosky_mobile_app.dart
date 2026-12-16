@@ -41,10 +41,11 @@ class _TroskyMobileAppState extends ConsumerState<TroskyMobileApp> {
 
   @override
   Widget build(BuildContext context) {
-    // Sensitive ticket cache: wipe + rotate the encryption key as soon
-    // as the session transitions to unauthenticated. Covers manual sign
-    // out, tester-menu "Sign out & clear data", and token-forced
-    // invalidation.
+    // On the move from signed in to signed out: wipe + rotate the
+    // sensitive ticket cache's key, and leave the signed-in screens for
+    // Sign in. Covers every way out: Profile's Sign out, deleting the
+    // account, the driver screens, the tester menu (which then moves on
+    // to Welcome) and a session the server ended.
     ref.listen<AsyncValue<SessionState>>(sessionControllerProvider, (
       prev,
       next,
@@ -53,6 +54,7 @@ class _TroskyMobileAppState extends ConsumerState<TroskyMobileApp> {
       final nowSignedOut = next.value is SessionUnauthenticated;
       if (wasSignedIn && nowSignedOut) {
         unawaited(ref.read(ticketCacheProvider).wipeAndRotate());
+        ref.read(routerProvider).goNamed(AppRoute.signIn.name);
       }
     });
     return MaterialApp.router(

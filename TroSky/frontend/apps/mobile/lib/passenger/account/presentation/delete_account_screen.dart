@@ -63,8 +63,8 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
             .emit(TelemetryEvent('account_delete_confirmed'));
         // Session sign-out + local store wipe is handled by the session
         // controller's signOut, which clears secure storage and the
-        // token store. Routing to Welcome falls out naturally from the
-        // router's auth-aware redirect.
+        // token store. The app then leaves for Sign in
+        // (TroskyMobileApp's session listener).
         await ref.read(sessionControllerProvider.notifier).signOut();
       case Err(:final failure):
         ref
