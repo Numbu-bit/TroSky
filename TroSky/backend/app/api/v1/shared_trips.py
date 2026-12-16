@@ -5,14 +5,22 @@ small page that shows it in any browser, for people without the app: a
 live map, the ETA and the trip. Both answer 404 for a link that was never
 valid, and 410 once it has stopped (``details.reason`` says why: expired,
 stopped by the passenger, arrived, ended or cancelled).
+
+Messaging apps (WhatsApp, Telegram, X) turn a ``/share`` link into a preview
+card from the page's Open Graph and Twitter tags. Every trip gets the same
+card, the picture at ``/share/link-preview.png`` and generic words, never a
+name, route or place: anyone the link is forwarded to sees it. ``noindex``
+keeps search engines out.
 """
 
 from __future__ import annotations
 
+import html
+import pathlib
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path
-from fastapi.responses import HTMLResponse
+from fastapi import APIRouter, Depends, Path, Request
+from fastapi.responses import FileResponse, HTMLResponse
 
 from app.api.common_dependencies import DbSession, RedisClient
 from app.core.config import get_settings
@@ -29,6 +37,11 @@ router = APIRouter()
 page_router = APIRouter(include_in_schema=False)
 
 Token = Annotated[str, Path(min_length=20, max_length=80, pattern=r"^[A-Za-z0-9_-]+$")]
+
+# The preview card's picture, 1200 x 630, the same for every trip. Apps keep
+# a copy for days, so a changed picture needs a new file name, here and in
+# the route below.
+_PREVIEW_IMAGE = pathlib.Path(__file__).resolve().parents[2] / "static" / "share-link-preview.png"
 
 
 def get_trip_share_service(db: DbSession, redis: RedisClient) -> TripShareService:
@@ -86,13 +99,41 @@ async def get_shared_trip(token: Token, service: TripShareServiceDep) -> SharedT
     )
 
 
+# Before /share/{token}, which would otherwise take the file name for a token
+# and answer 422.
+@page_router.get("/share/link-preview.png", name="shared_trip_preview_image")
+async def shared_trip_preview_image() -> FileResponse:
+    """The picture on a shared link's preview card."""
+    return FileResponse(
+        _PREVIEW_IMAGE,
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=604800"},
+    )
+
+
 @page_router.get("/share/{token}", response_class=HTMLResponse)
-async def shared_trip_page(token: Token) -> HTMLResponse:
+async def shared_trip_page(token: Token, request: Request) -> HTMLResponse:
     # The token only reaches the page through the regex-checked path
     # parameter above, so it is safe to embed; everything shown is fetched
-    # by the page and written with textContent, never as HTML.
-    page = _PAGE.replace("__API__", get_settings().API_PREFIX).replace("__TOKEN__", token)
+    # by the page and written with textContent, never as HTML. The token
+    # goes in last, so nothing in it is taken for another placeholder.
+    page = (
+        _PAGE.replace("__API__", get_settings().API_PREFIX)
+        .replace("__IMAGE__", html.escape(_preview_image_url(request)))
+        .replace("__TOKEN__", token)
+    )
     return HTMLResponse(page)
+
+
+def _preview_image_url(request: Request) -> str:
+    """The picture's full address, which preview cards need. Behind Render's
+    proxy the app sees plain HTTP (Uvicorn trusts no forwarded headers
+    there), so the scheme comes from X-Forwarded-Proto. A client that fakes
+    it only changes the address in its own copy of the page."""
+    url = request.url_for("shared_trip_preview_image")
+    if request.headers.get("x-forwarded-proto") == "https":
+        url = url.replace(scheme="https")
+    return str(url)
 
 
 _PAGE = """<!doctype html>
@@ -102,6 +143,27 @@ _PAGE = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>TroSky live trip</title>
+<meta name="description"
+      content="Follow this trip live: where the vehicle is and roughly when it reaches the stop.">
+<!-- The link's preview card: the same for every trip, no name, route or place. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TroSky">
+<meta property="og:title" content="TroSky live trip">
+<meta property="og:description"
+      content="Follow this trip live: where the vehicle is and roughly when it reaches the stop.">
+<meta property="og:image" content="__IMAGE__">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt"
+      content="The TroSky logo, the words Follow this trip live, and a vehicle on a line of stops.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="TroSky live trip">
+<meta name="twitter:description"
+      content="Follow this trip live: where the vehicle is and roughly when it reaches the stop.">
+<meta name="twitter:image" content="__IMAGE__">
+<meta name="twitter:image:alt"
+      content="The TroSky logo, the words Follow this trip live, and a vehicle on a line of stops.">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
       integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H"
       crossorigin="anonymous">

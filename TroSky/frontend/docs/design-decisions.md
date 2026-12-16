@@ -588,3 +588,48 @@ Project owner, 16 Nov 2026.
 5. **Not in the designs, left out:** "Withdraw to MoMo" on Earnings (withdrawals aren't wired in
    the app yet) and the Daily/Weekly toggle (week view only for now).
 
+## 35. The fleet owner web app (F-01 to F-09)
+
+**Date:** 15 Dec 2026. **Status:** built, waiting for the owner's approval of the screenshots.
+
+There are no Figma frames for the fleet app, so every F screen is **Design: derived**. They copy
+the admin dashboard design (the A:Login, A:Shell, A:Overview and A:Fleet frames of the Figma
+Make file, the only web layouts in it) and use only `trosky_ui` tokens and components: the
+`adminLogin` gradient and the white form card for sign in and company setup, the navy sidebar,
+white cards with the `adminCard` shadow, upper-case table headers, `TroskyStatusChip` for every
+status, `TroskySeat` and the P7 cab for the seat editor, lucide icons already in use (house, bus,
+user, map, wallet, star). Screenshots: `design/F-01/derived/` to `design/F-08/derived/` (F-09 is
+the table on the F-04 overview).
+
+1. **Contrast.** The design's 35–50 % white sidebar labels fail AA on navy; they use `whiteA70`
+   (as decision 30 did for the chips).
+2. **New layout numbers (flagged).** Sidebar 240 px, form card 420 px, sidebar becomes the D1 tab
+   bar below 900 px, totals 4 across from 880 px and 2 from 440 px, tables scroll sideways below
+   640 px. They are widths, not new colours, sizes or radii.
+3. **Session in memory only.** The web app keeps the access and refresh tokens in memory, never in
+   `localStorage`, `sessionStorage` or cookies, so a script injected into the page later can't
+   read a stored token. A reload or a new tab signs out. The cost is signing in again; the fix if
+   owners mind is an httpOnly refresh cookie, which needs backend work.
+4. **No sign up on the web.** An account is made in the TroSky app (phone and OTP). Signing in
+   with an account that lacks the `fleet_owner` role leads to company setup
+   (`POST /fleet-owners/me`), which grants it; every other page needs the role, checked in the
+   router on every navigation, and the backend checks it again.
+5. **Documents.** Only PDF, JPEG and PNG up to 10 MB, checked before the file is read (as the
+   backend checks). A document opens only if its URL is http(s), in a new tab.
+6. **Drivers.** Found by phone number only; the result shows the number masked as the backend
+   sends it (`+23320•••4567`).
+7. **Seats.** Places are numbered across each row, front to back, when saved; the driver's
+   place starts empty.
+8. **Analytics.** Events and keys are in `apps/fleet_web/lib/app/telemetry.dart`; keys matching
+   `token|phone|email|lat|lng|coord|address|password|otp|secret|name|file` are dropped before
+   emit, and no event carries a registration number, a name or a phone number.
+9. **Lost answers.** The fleet routes take no `Idempotency-Key` (gap G37). When the answer to
+   New fleet is lost (offline or timed out), the app lists the fleets again and opens the new one
+   if it was made, instead of asking the owner to press again. A document upload can still be
+   sent twice; the admin sees both and rejects one.
+10. **Offline.** The web app keeps no cache, so offline is the page's error card ("Can't reach
+    TroSky…", Try again) rather than decision 9's banner over old data. Each card fails on its
+    own: a vehicle page whose documents fail still shows its details and seats.
+11. **Document links.** Opened in a new tab only if `https`, or `http` outside production (local
+    MinIO), and only with a host.
+

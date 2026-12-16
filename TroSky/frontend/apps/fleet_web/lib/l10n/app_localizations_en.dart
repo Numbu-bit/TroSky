@@ -1,0 +1,692 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'TroSky Fleet';
+
+  @override
+  String get brand => 'TroSky';
+
+  @override
+  String get consoleLabel => 'Fleet console';
+
+  @override
+  String get loading => 'Loading';
+
+  @override
+  String get dash => '—';
+
+  @override
+  String get optional => 'Optional';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get retry => 'Try again';
+
+  @override
+  String get refresh => 'Refresh';
+
+  @override
+  String get signOut => 'Sign out';
+
+  @override
+  String priceCedis(String amount) {
+    return '₵$amount';
+  }
+
+  @override
+  String todayAt(String time) {
+    return 'Today, $time';
+  }
+
+  @override
+  String dayAt(String day, String time) {
+    return '$day, $time';
+  }
+
+  @override
+  String sizeMb(String size) {
+    return '$size MB';
+  }
+
+  @override
+  String sizeKb(int size) {
+    return '$size KB';
+  }
+
+  @override
+  String get errorOffline =>
+      'Can\'t reach TroSky. Check your connection and try again.';
+
+  @override
+  String get errorRateLimited => 'Too many tries. Wait a minute and try again.';
+
+  @override
+  String get errorForbidden => 'This account can\'t do that.';
+
+  @override
+  String get errorNotFound =>
+      'We couldn\'t find that. It may have been removed.';
+
+  @override
+  String get errorVehicleTaken =>
+      'A vehicle with this registration number is already on TroSky.';
+
+  @override
+  String get errorSeatsOverCapacity =>
+      'There are more seats than the vehicle carries. Take some out, or change its capacity.';
+
+  @override
+  String get errorConflict =>
+      'That has changed since you opened it. Reload and try again.';
+
+  @override
+  String get errorValidation =>
+      'Some details aren\'t right. Check them and try again.';
+
+  @override
+  String get errorGeneric => 'Something went wrong. Try again.';
+
+  @override
+  String get signInTitle => 'Fleet Console';
+
+  @override
+  String get signInSubtitle => 'Sign in to manage your vehicles and drivers';
+
+  @override
+  String get signInIdentifier => 'Phone number or email';
+
+  @override
+  String get signInIdentifierHint => '024 123 4567';
+
+  @override
+  String get signInPassword => 'Password';
+
+  @override
+  String get signInShowPassword => 'Show';
+
+  @override
+  String get signInHidePassword => 'Hide';
+
+  @override
+  String get signInButton => 'Sign in';
+
+  @override
+  String get signInMissing =>
+      'Enter your phone number or email, and your password.';
+
+  @override
+  String get signInWrong =>
+      'That phone number or email and password don\'t match.';
+
+  @override
+  String get signInLocked =>
+      'Too many wrong tries. This account is locked for a while.';
+
+  @override
+  String get signInSuspended =>
+      'This account is suspended. Contact TroSky support.';
+
+  @override
+  String get signInNoAccount =>
+      'New to TroSky? Create your account in the TroSky app, then sign in here.';
+
+  @override
+  String get companyTitle => 'Set up your company';
+
+  @override
+  String get companySubtitle =>
+      'Your business name is shown to TroSky when we check your vehicles';
+
+  @override
+  String get companyName => 'Business name';
+
+  @override
+  String get companyNameHint => 'Asante Transport Ltd';
+
+  @override
+  String get companyNameInvalid =>
+      'Enter your business name (2 to 200 characters).';
+
+  @override
+  String get companyRegistration => 'Registration number';
+
+  @override
+  String get companyRegistrationHint => 'CS123456789';
+
+  @override
+  String get companyRegistrationInvalid =>
+      'The registration number can be up to 50 characters.';
+
+  @override
+  String get companyButton => 'Continue';
+
+  @override
+  String get navOverview => 'Overview';
+
+  @override
+  String get navVehicles => 'Vehicles';
+
+  @override
+  String get navDrivers => 'Drivers';
+
+  @override
+  String get fleetLabel => 'Fleet';
+
+  @override
+  String get fleetNone => 'No fleet yet';
+
+  @override
+  String get fleetPickerHint => 'Switch fleet';
+
+  @override
+  String get fleetNew => 'New fleet';
+
+  @override
+  String get fleetNewTitle => 'New fleet';
+
+  @override
+  String get fleetName => 'Fleet name';
+
+  @override
+  String get fleetNameHint => 'Madina – Circle Express';
+
+  @override
+  String get fleetNameInvalid => 'Enter a fleet name (2 to 200 characters).';
+
+  @override
+  String get fleetDescription => 'Description';
+
+  @override
+  String get fleetDescriptionHint => 'The routes or area it serves';
+
+  @override
+  String get fleetCreate => 'Create fleet';
+
+  @override
+  String get fleetFirstTitle => 'Welcome to TroSky Fleet';
+
+  @override
+  String get fleetFirstBody =>
+      'Create your first fleet to add vehicles and drivers.';
+
+  @override
+  String get kpiVehicles => 'Vehicles';
+
+  @override
+  String kpiTrips(String total) {
+    return 'Trips completed of $total';
+  }
+
+  @override
+  String get kpiRevenue => 'Revenue, all time';
+
+  @override
+  String kpiRating(String count) {
+    return 'Average rating, $count ratings';
+  }
+
+  @override
+  String get kpiNoRating => 'No ratings yet';
+
+  @override
+  String get liveTitle => 'On the road now';
+
+  @override
+  String get liveEmpty => 'No trips on the road';
+
+  @override
+  String get liveEmptyBody =>
+      'Trips show here while they are boarding or driving.';
+
+  @override
+  String get noDriver => 'No driver';
+
+  @override
+  String get tripScheduled => 'Scheduled';
+
+  @override
+  String get tripBoarding => 'Boarding';
+
+  @override
+  String get tripOnTheRoad => 'On the road';
+
+  @override
+  String get tripPaused => 'Paused';
+
+  @override
+  String get tripCompleted => 'Completed';
+
+  @override
+  String get tripCancelled => 'Cancelled';
+
+  @override
+  String get tripNoSignal => 'No signal';
+
+  @override
+  String get colVehicle => 'Vehicle';
+
+  @override
+  String get colDriver => 'Driver';
+
+  @override
+  String get colRoute => 'Route';
+
+  @override
+  String get colStatus => 'Status';
+
+  @override
+  String get colLastSeen => 'Last seen';
+
+  @override
+  String get colRegistration => 'Registration';
+
+  @override
+  String get colType => 'Type';
+
+  @override
+  String get colMakeModel => 'Make and model';
+
+  @override
+  String get colSeats => 'Seats';
+
+  @override
+  String get colDocument => 'Document';
+
+  @override
+  String get colExpires => 'Expires';
+
+  @override
+  String get colUploaded => 'Uploaded';
+
+  @override
+  String get colPhone => 'Phone';
+
+  @override
+  String get colVehicles => 'Vehicles';
+
+  @override
+  String get statusPending => 'Pending';
+
+  @override
+  String get statusUnderReview => 'Under review';
+
+  @override
+  String get statusApproved => 'Approved';
+
+  @override
+  String get statusRejected => 'Rejected';
+
+  @override
+  String get statusSuspended => 'Suspended';
+
+  @override
+  String get statusExpired => 'Expired';
+
+  @override
+  String vehiclesCount(int all, int approved) {
+    String _temp0 = intl.Intl.pluralLogic(
+      all,
+      locale: localeName,
+      other: '$all vehicles',
+      one: '1 vehicle',
+    );
+    return '$_temp0 · $approved approved';
+  }
+
+  @override
+  String get vehiclesEmpty => 'No vehicles yet';
+
+  @override
+  String get vehiclesEmptyBody =>
+      'Add a vehicle. TroSky checks it and its documents before it can run trips.';
+
+  @override
+  String vehicleRowLabel(String registration, String status) {
+    return '$registration, $status. Open';
+  }
+
+  @override
+  String get vehicleAdd => 'Add vehicle';
+
+  @override
+  String get vehicleAddTitle => 'Add a vehicle';
+
+  @override
+  String get vehicleRegistration => 'Registration number';
+
+  @override
+  String get vehicleRegistrationHint => 'GR 4821-22';
+
+  @override
+  String get vehicleRegistrationInvalid =>
+      'Enter the registration number (3 to 20 characters).';
+
+  @override
+  String get vehicleType => 'Type';
+
+  @override
+  String get vehicleCapacity => 'Passenger seats';
+
+  @override
+  String get vehicleCapacityHint => '14';
+
+  @override
+  String get vehicleCapacityInvalid =>
+      'Enter the number of passenger seats (1 to 200).';
+
+  @override
+  String get vehicleMake => 'Make';
+
+  @override
+  String get vehicleMakeHint => 'Toyota';
+
+  @override
+  String get vehicleModel => 'Model';
+
+  @override
+  String get vehicleModelHint => 'Hiace';
+
+  @override
+  String get vehicleYear => 'Year';
+
+  @override
+  String get vehicleYearHint => '2019';
+
+  @override
+  String get vehicleYearInvalid => 'Enter a year from 1970.';
+
+  @override
+  String get vehicleAdded => 'Added';
+
+  @override
+  String get vehicleDetails => 'Details';
+
+  @override
+  String vehicleSubtitle(String type, String makeModel) {
+    return '$type · $makeModel';
+  }
+
+  @override
+  String get vehicleNotApproved =>
+      'TroSky checks this vehicle and its documents before it can run trips. Upload its registration, insurance and roadworthiness certificate below.';
+
+  @override
+  String get vehicleNoDrivers => 'No drivers on this vehicle';
+
+  @override
+  String get vehicleNoDriversPending =>
+      'You can assign drivers now; they can drive it once it\'s approved.';
+
+  @override
+  String get backToVehicles => 'Back to vehicles';
+
+  @override
+  String get vehicleTypeBus => 'Bus';
+
+  @override
+  String get vehicleTypeMinibus => 'Minibus (trotro)';
+
+  @override
+  String get vehicleTypeShuttle => 'Shuttle';
+
+  @override
+  String get vehicleTypeSedan => 'Car';
+
+  @override
+  String get vehicleTypeOther => 'Other';
+
+  @override
+  String get docTitle => 'Documents';
+
+  @override
+  String get docEmpty => 'No documents yet';
+
+  @override
+  String get docEmptyBody =>
+      'Upload the registration, insurance and roadworthiness certificate.';
+
+  @override
+  String docRowLabel(String type, String status) {
+    return '$type, $status. Open';
+  }
+
+  @override
+  String get docUpload => 'Upload';
+
+  @override
+  String get docUploadTitle => 'Upload a document';
+
+  @override
+  String get docType => 'Document';
+
+  @override
+  String get docExpiry => 'Expires on';
+
+  @override
+  String get docExpiryChoose => 'Choose date';
+
+  @override
+  String get docNoExpiry => 'No expiry date';
+
+  @override
+  String get docFile => 'File';
+
+  @override
+  String get docFileHint => 'PDF, JPG or PNG, up to 10 MB';
+
+  @override
+  String get docFileChoose => 'Choose file';
+
+  @override
+  String docFileChosen(String name, String size) {
+    return '$name ($size)';
+  }
+
+  @override
+  String get docChooseFirst => 'Choose the file to upload.';
+
+  @override
+  String get docWrongType => 'Upload a PDF, JPG or PNG.';
+
+  @override
+  String get docTooLarge => 'The file must be 10 MB or smaller.';
+
+  @override
+  String get docUnreadable => 'We couldn\'t read that file. Choose it again.';
+
+  @override
+  String get docOpenFailed => 'The document couldn\'t be opened. Try again.';
+
+  @override
+  String get docInsurance => 'Insurance';
+
+  @override
+  String get docRegistration => 'Vehicle registration';
+
+  @override
+  String get docRoadworthy => 'Roadworthiness certificate';
+
+  @override
+  String get docDriverLicense => 'Driver\'s licence';
+
+  @override
+  String get docProfilePhoto => 'Profile photo';
+
+  @override
+  String get docGhanaCard => 'Ghana Card';
+
+  @override
+  String get docPoliceReport => 'Police report';
+
+  @override
+  String get docOther => 'Other';
+
+  @override
+  String get seatsTitle => 'Seat layout';
+
+  @override
+  String get seatsEmpty => 'No seat layout yet';
+
+  @override
+  String get seatsEmptyBody =>
+      'Passengers pick their seat from it when they book.';
+
+  @override
+  String get seatsSetUp => 'Set up';
+
+  @override
+  String get seatsEdit => 'Edit';
+
+  @override
+  String seatsEditTitle(String registration) {
+    return 'Seats in $registration';
+  }
+
+  @override
+  String seatsSummary(int seats, int rows, int columns, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seats,
+      locale: localeName,
+      other: '$seats seats',
+      one: '1 seat',
+    );
+    String _temp1 = intl.Intl.selectLogic(name, {
+      'other': ' · $name',
+      'empty': '',
+    });
+    return '$_temp0 in $rows rows of $columns$_temp1';
+  }
+
+  @override
+  String get seatsName => 'Layout name';
+
+  @override
+  String get seatsNameHint => 'Hiace 14';
+
+  @override
+  String get seatsRows => 'Rows';
+
+  @override
+  String get seatsColumns => 'Seats across';
+
+  @override
+  String get seatsBrush => 'Tap a place to make it';
+
+  @override
+  String seatsCount(int count, int capacity) {
+    return '$count of $capacity seats';
+  }
+
+  @override
+  String get seatsNone => 'Add at least one seat.';
+
+  @override
+  String get seatNone => 'No seat';
+
+  @override
+  String get seatStandard => 'Seat';
+
+  @override
+  String get seatWindow => 'Window';
+
+  @override
+  String get seatAisle => 'Aisle';
+
+  @override
+  String get seatVip => 'VIP';
+
+  @override
+  String placeEmpty(int row, int column) {
+    return 'Row $row, place $column: no seat';
+  }
+
+  @override
+  String placeSeat(String number, String type, int row, int column) {
+    return 'Seat $number, $type, row $row, place $column';
+  }
+
+  @override
+  String get driversTitle => 'Drivers';
+
+  @override
+  String get driversEmpty => 'No drivers yet';
+
+  @override
+  String get driversEmptyBody =>
+      'Assign a driver to a vehicle by their phone number.';
+
+  @override
+  String get driversEmptyNoVehicles =>
+      'Add a vehicle first, then assign drivers to it.';
+
+  @override
+  String get driverAssign => 'Assign driver';
+
+  @override
+  String get driverAssignTitle => 'Assign a driver';
+
+  @override
+  String driverAssignTo(String registration) {
+    return 'Assign a driver to $registration';
+  }
+
+  @override
+  String get driverPhone => 'Driver\'s phone number';
+
+  @override
+  String get driverPhoneHint => '020 123 4567';
+
+  @override
+  String get driverPhoneHelp => 'The number they signed up to TroSky with';
+
+  @override
+  String get driverPhoneInvalid =>
+      'Enter a Ghana phone number, like 020 123 4567.';
+
+  @override
+  String get driverFind => 'Find driver';
+
+  @override
+  String get driverNotFound => 'No approved TroSky driver uses this number.';
+
+  @override
+  String get driverVehicle => 'Vehicle';
+
+  @override
+  String get driverNoVehicle => 'Choose a vehicle.';
+
+  @override
+  String get driverNoName => 'Driver';
+
+  @override
+  String get driverAlreadyAssigned => 'This driver is already on this vehicle.';
+
+  @override
+  String get unassign => 'Remove';
+
+  @override
+  String unassignLabel(String name) {
+    return 'Remove $name from this vehicle';
+  }
+
+  @override
+  String get unassignTitle => 'Remove driver?';
+
+  @override
+  String unassignBody(String name, String registration) {
+    return '$name won\'t drive $registration any more. You can assign them again later.';
+  }
+}

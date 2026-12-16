@@ -170,15 +170,15 @@ and its planned screens A-01 to A-14 were removed (`design-decisions.md`, 26).
 ### 5b. Fleet owner web (`fleet_web`)
 | ID | Screen | Endpoints | API |
 |---|---|---|---|
-| F-01 | Fleet owner sign up / login | `POST /auth/register` (role `fleet_owner`), `/auth/login` | ✅ |
-| F-02 | Company profile setup | `POST/GET /fleet-owners/me` | ✅ |
-| F-03 | Fleets (create / list / edit) | `POST/GET/PATCH /fleets` | ✅ |
-| F-04 | Fleet dashboard (revenue, trips, ratings) | `GET /fleets/{id}/analytics` | ✅ |
-| F-05 | Vehicles (list, add, edit) | `/fleets/{id}/vehicles`, `/vehicles/{id}` | ✅ |
-| F-06 | Vehicle documents | `/vehicles/{id}/documents` | ✅ |
-| F-07 | Seat layout editor | `PUT/GET /vehicles/{id}/seat-layout` | ✅ |
-| F-08 | Assign / unassign driver | `GET /fleets/{fleet_id}/drivers` (search by phone) for the `driver_id`, then `/vehicles/{id}/assign-driver` | ✅ (G10 done) |
-| F-09 | Live fleet status | `GET /fleets/{fleet_id}/live-trips` | ✅ (G8 done) |
+| F-01 | Fleet owner login (sign up is in the mobile app). **Design: derived** (decision 35); built 15 Dec 2026 | `POST /auth/login` (accounts are made in the mobile app) | ✅ |
+| F-02 | Company profile setup. **Design: derived** (decision 35); built 15 Dec 2026 | `POST/GET /fleet-owners/me` | ✅ |
+| F-03 | Fleets (create / list; rename not built yet). **Design: derived** (decision 35); built 15 Dec 2026 | `POST/GET/PATCH /fleets` | ✅ |
+| F-04 | Fleet dashboard (revenue, trips, ratings). **Design: derived** (decision 35); built 15 Dec 2026 | `GET /fleets/{id}/analytics` | ✅ |
+| F-05 | Vehicles (list, add; edit not built yet). **Design: derived** (decision 35); built 15 Dec 2026 | `/fleets/{id}/vehicles`, `/vehicles/{id}` | ✅ |
+| F-06 | Vehicle documents. **Design: derived** (decision 35); built 15 Dec 2026 | `/vehicles/{id}/documents` | ✅ |
+| F-07 | Seat layout editor. **Design: derived** (decision 35); built 15 Dec 2026 | `PUT/GET /vehicles/{id}/seat-layout` | ✅ |
+| F-08 | Assign / unassign driver. **Design: derived** (decision 35); built 15 Dec 2026 | `GET /fleets/driver-lookup?phone=` for the `driver_id`, `GET /fleets/{fleet_id}/drivers`, then `/vehicles/{id}/assign-driver` | ✅ (G10 done) |
+| F-09 | Live fleet status. **Design: derived** (decision 35); built 15 Dec 2026 | `GET /fleets/{fleet_id}/live-trips` | ✅ (G8 done) |
 
 ---
 
@@ -204,6 +204,7 @@ Ranked by how badly each blocks the frontend. Most are small additions to router
 | ✅ G13 | **Done (backend 0.12.0).** The rating is a single score. The SRS asked for safety, cleanliness, professionalism and timeliness | P-14 (only if the Figma "Rate Driver" screen shows categories) | Optional category scores |
 | G19 (done, 0.13.0) | An SOS needs a trip (`POST /trips/{trip_id}/sos`), but Home shows SOS at all times | P-01's SOS button, P-12 outside a trip | `POST /sos` with an optional `trip_id` (decision 18) |
 | G34 | A booking doesn't say how long a driver has to answer, or why it moved | P-07 (the app works them out; decision 28) | `accept_timeout_seconds` and `last_move_reason` on `BookingResponse` (backend-requests.md) |
+| G37 | The fleet creates (`POST /fleet-owners/me`, `/fleets`, `/fleets/{id}/vehicles`, `/vehicles/{id}/documents`) take no `Idempotency-Key`, so a lost answer and a second press can make a second fleet or upload a document twice. Vehicles (409 on the registration number) and the owner profile (409) are safe; the web app looks for the new fleet before showing an error (decision 35.9) | F-03, F-06 | Accept `Idempotency-Key` on these routes, as bookings and payments do |
 | G35 | A passenger can't see a cancel waiting for review or a refund's way back; "Past" takes two filters | P-15, P-16 (decision 30) | `cancellation` and `payment_channel` on `BookingResponse`, `?history=true` (backend-requests.md) |
 
 ### Gaps the Figma design creates (it shows features the backend doesn't have)

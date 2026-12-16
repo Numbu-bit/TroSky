@@ -796,6 +796,56 @@ final class TicketRepositoryProvider
 
 String _$ticketRepositoryHash() => r'28a1fe7ff544343d7c28b937b5456868d4843533';
 
+/// The fleet owner's fleets, vehicles, documents, seat layouts and drivers
+/// (the fleet web app).
+
+@ProviderFor(fleetRepository)
+final fleetRepositoryProvider = FleetRepositoryProvider._();
+
+/// The fleet owner's fleets, vehicles, documents, seat layouts and drivers
+/// (the fleet web app).
+
+final class FleetRepositoryProvider
+    extends
+        $FunctionalProvider<FleetRepository, FleetRepository, FleetRepository>
+    with $Provider<FleetRepository> {
+  /// The fleet owner's fleets, vehicles, documents, seat layouts and drivers
+  /// (the fleet web app).
+  FleetRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'fleetRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$fleetRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<FleetRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  FleetRepository create(Ref ref) {
+    return fleetRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(FleetRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<FleetRepository>(value),
+    );
+  }
+}
+
+String _$fleetRepositoryHash() => r'732f6b9ae02d08865b5327f55fb6112f2a12c441';
+
 /// Paying for bookings, the wallet and saved mobile money numbers.
 
 @ProviderFor(paymentRepository)

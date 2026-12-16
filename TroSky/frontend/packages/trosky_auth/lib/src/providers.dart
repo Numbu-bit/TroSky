@@ -189,6 +189,19 @@ TicketRepository ticketRepository(Ref ref) =>
       ),
     };
 
+/// The fleet owner's fleets, vehicles, documents, seat layouts and drivers
+/// (the fleet web app).
+@Riverpod(keepAlive: true)
+FleetRepository fleetRepository(Ref ref) =>
+    switch (ref.watch(envProvider).apiMode) {
+      ApiMode.live => LiveFleetRepository(ref.watch(apiClientProvider)),
+      ApiMode.mock => MockFleetRepository(
+        ref.watch(mockBackendProvider),
+        tokens: () => ref.read(tokenManagerProvider),
+        latency: ref.watch(mockLatencyProvider),
+      ),
+    };
+
 /// Paying for bookings, the wallet and saved mobile money numbers.
 @Riverpod(keepAlive: true)
 PaymentRepository paymentRepository(Ref ref) =>
