@@ -5,6 +5,7 @@ import '../dto/auth_dto.dart';
 import '../dto/booking_dto.dart';
 import '../dto/driver_dto.dart';
 import '../dto/favourite_place_dto.dart';
+import '../dto/fleet_dto.dart';
 import '../dto/notification_dto.dart';
 import '../dto/paginated.dart';
 import '../dto/payment_dto.dart';
@@ -16,6 +17,7 @@ import '../dto/user_dto.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/booking_repository.dart';
 import '../repositories/driver_repository.dart';
+import '../repositories/fleet_repository.dart';
 import '../repositories/payment_repository.dart';
 import '../repositories/route_repository.dart';
 import '../repositories/safety_repository.dart';
@@ -23,6 +25,7 @@ import '../repositories/ticket_repository.dart';
 import '../repositories/tracking_repository.dart';
 import '../repositories/user_repository.dart';
 import 'mock_backend.dart';
+import 'mock_fleet_world.dart';
 
 /// Runs an authenticated [MockBackend] call the way the live client does:
 /// with the current access token, refreshing once on an expired token.
@@ -724,4 +727,143 @@ class MockTicketRepository implements TicketRepository {
         latency,
         (token) => _backend.listTicketsForBooking(token, bookingId),
       );
+}
+
+/// [FleetRepository] on a [MockBackend] (`API_MODE=mock`): the seeded
+/// fleet owner is [MockBackend.fleetOwnerPhone].
+class MockFleetRepository implements FleetRepository {
+  MockFleetRepository(
+    this._backend, {
+    required this._tokens,
+    this.latency = Duration.zero,
+  });
+
+  final MockBackend _backend;
+  final SessionTokens Function() _tokens;
+  final Duration latency;
+
+  /// Signs the call in as the backend does, then runs [body] with the
+  /// caller's user id.
+  Future<Result<T>> _call<T>(
+    Result<T> Function(MockFleetWorld fleets, String userId) body, {
+    bool onboarding = false,
+  }) => _authenticated(_tokens(), latency, (token) {
+    final caller = _backend.fleetCaller(token, onboarding: onboarding);
+    return switch (caller) {
+      Err(:final failure) => Err(failure),
+      Ok(:final value) => body(_backend.fleets, value),
+    };
+  });
+
+  @override
+  Future<Result<FleetOwnerResponse>> registerOwner(
+    FleetOwnerRegisterRequest request,
+  ) => _call((f, u) => f.registerOwner(u, request), onboarding: true);
+
+  @override
+  Future<Result<FleetOwnerResponse>> getOwner() =>
+      _call((f, u) => f.getOwner(u));
+
+  @override
+  Future<Result<FleetResponse>> createFleet(FleetCreateRequest request) =>
+      _call((f, u) => f.createFleet(u, request));
+
+  @override
+  Future<Result<List<FleetResponse>>> listFleets() =>
+      _call((f, u) => f.listFleets(u));
+
+  @override
+  Future<Result<FleetResponse>> getFleet(String fleetId) =>
+      _call((f, u) => f.getFleet(u, fleetId));
+
+  @override
+  Future<Result<FleetResponse>> updateFleet(
+    String fleetId,
+    FleetUpdateRequest request,
+  ) => _call((f, u) => f.updateFleet(u, fleetId, request));
+
+  @override
+  Future<Result<FleetSummaryResponse>> fleetAnalytics(String fleetId) =>
+      _call((f, u) => f.analytics(u, fleetId));
+
+  @override
+  Future<Result<List<LiveTripResponse>>> liveTrips(String fleetId) =>
+      _call((f, u) => f.liveTrips(u, fleetId));
+
+  @override
+  Future<Result<List<FleetDriverResponse>>> fleetDrivers(String fleetId) =>
+      _call((f, u) => f.fleetDrivers(u, fleetId));
+
+  @override
+  Future<Result<DriverLookupResponse>> lookupDriver(String phone) =>
+      _call((f, u) => f.lookupDriver(phone));
+
+  @override
+  Future<Result<VehicleResponse>> createVehicle(
+    String fleetId,
+    VehicleCreateRequest request,
+  ) => _call((f, u) => f.createVehicle(u, fleetId, request));
+
+  @override
+  Future<Result<List<VehicleResponse>>> listVehicles(String fleetId) =>
+      _call((f, u) => f.listVehicles(u, fleetId));
+
+  @override
+  Future<Result<VehicleResponse>> getVehicle(String vehicleId) =>
+      _call((f, u) => f.getVehicle(u, vehicleId));
+
+  @override
+  Future<Result<VehicleResponse>> updateVehicle(
+    String vehicleId,
+    VehicleUpdateRequest request,
+  ) => _call((f, u) => f.updateVehicle(u, vehicleId, request));
+
+  @override
+  Future<Result<List<VehicleDocumentResponse>>> listVehicleDocuments(
+    String vehicleId,
+  ) => _call((f, u) => f.listDocuments(u, vehicleId));
+
+  @override
+  Future<Result<VehicleDocumentResponse>> uploadVehicleDocument(
+    String vehicleId, {
+    required DocumentType documentType,
+    required List<int> bytes,
+    required String filename,
+    required String contentType,
+    DateTime? expiryDate,
+  }) => _call(
+    (f, u) => f.uploadDocument(
+      u,
+      vehicleId,
+      documentType: documentType,
+      size: bytes.length,
+      filename: filename,
+      contentType: contentType,
+      expiryDate: expiryDate,
+    ),
+  );
+
+  @override
+  Future<Result<DocumentDownloadUrlResponse>> vehicleDocumentDownloadUrl(
+    String vehicleId,
+    String documentId,
+  ) => _call((f, u) => f.downloadUrl(u, vehicleId, documentId));
+
+  @override
+  Future<Result<SeatLayoutResponse>> getSeatLayout(String vehicleId) =>
+      _call((f, u) => f.getLayout(u, vehicleId));
+
+  @override
+  Future<Result<SeatLayoutResponse>> setSeatLayout(
+    String vehicleId,
+    SeatLayoutRequest request,
+  ) => _call((f, u) => f.setLayout(u, vehicleId, request));
+
+  @override
+  Future<Result<void>> assignDriver(String vehicleId, String driverId) =>
+      _call((f, u) => f.assignDriver(u, vehicleId, driverId));
+
+  @override
+  Future<Result<void>> unassignDriver(String vehicleId, String driverId) =>
+      _call((f, u) => f.unassignDriver(u, vehicleId, driverId));
 }

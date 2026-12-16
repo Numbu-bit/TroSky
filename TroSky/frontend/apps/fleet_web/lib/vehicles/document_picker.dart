@@ -1,0 +1,47 @@
+import 'dart:typed_data';
+
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import 'document_picker_stub.dart'
+    if (dart.library.js_interop) 'document_picker_web.dart'
+    as platform;
+
+part 'document_picker.g.dart';
+
+/// A file the owner chose, not read yet: its size and type are checked
+/// first.
+class PickedDocument {
+  const PickedDocument({
+    required this.filename,
+    required this.contentType,
+    required this.size,
+    required this.read,
+  });
+
+  final String filename;
+  final String contentType;
+  final int size;
+  final Future<Uint8List> Function() read;
+
+  /// The backend's limits (`ALLOWED_UPLOAD_MIME_TYPES`, `MAX_UPLOAD_SIZE_BYTES`: 10 MB).
+  static const int maxBytes = 10 * 1024 * 1024;
+  static const Set<String> types = {
+    'application/pdf',
+    'image/jpeg',
+    'image/png',
+  };
+
+  /// What the browser's chooser offers.
+  static const String accept = '.pdf,.jpg,.jpeg,.png';
+
+  bool get tooLarge => size <= 0 || size > maxBytes;
+  bool get wrongType => !types.contains(contentType);
+}
+
+/// Opens the browser's file chooser; null when the owner cancels.
+abstract interface class DocumentPicker {
+  Future<PickedDocument?> pick();
+}
+
+@Riverpod(keepAlive: true)
+DocumentPicker documentPicker(Ref ref) => platform.BrowserDocumentPicker();
