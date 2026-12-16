@@ -26,6 +26,7 @@ from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
+from sqlalchemy.exc import DataError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.admin_events import announce
@@ -370,12 +371,17 @@ class PaymentService:
         # Anyone can post here: a body that isn't a callback is the sender's
         # mistake (400), not a server error.
         try:
-            if b"\\u0000" in raw_body:
-                # Postgres can't store NUL in the JSONB copy of the payload.
-                raise ValueError("the payload holds a NUL character")
-            payload = json.loads(raw_body)
+            # UTF-8 only: json.loads would also take UTF-16 and UTF-32.
+            payload = json.loads(raw_body.decode("utf-8"))
             if not isinstance(payload, dict):
                 raise TypeError("the payload is not an object")
+            # What Postgres's JSONB copy of it can't hold, each a ValueError:
+            # NaN or Infinity (allow_nan), a lone surrogate (UnicodeEncodeError)
+            # or a NUL, however it was written (json.dumps writes it \u0000).
+            stored = json.dumps(payload, allow_nan=False, ensure_ascii=False)
+            stored.encode("utf-8")
+            if "\\u0000" in stored:
+                raise ValueError("the payload holds a NUL character")
             event = provider.parse_webhook_event(headers, payload)
             if not 0 < len(event.provider_reference) <= _MAX_CALLBACK_REFERENCE:
                 # Empty, or longer than any reference of ours: it can't name a
@@ -387,13 +393,21 @@ class PaymentService:
             )
             raise InvalidWebhookPayloadError() from error
 
-        webhook_event, is_new = await self._payments.record_webhook_event(
-            channel=channel,
-            provider_reference=event.provider_reference,
-            event_status=event.status.value,
-            signature_valid=signature_valid,
-            raw_payload=payload,
-        )
+        try:
+            webhook_event, is_new = await self._payments.record_webhook_event(
+                channel=channel,
+                provider_reference=event.provider_reference,
+                event_status=event.status.value,
+                signature_valid=signature_valid,
+                raw_payload=payload,
+            )
+        except DataError as error:
+            # Something above let through a value the database can't store:
+            # still the sender's body, not a server error.
+            logger.warning(
+                "payment_webhook_unstorable", channel=channel.value, error=type(error).__name__
+            )
+            raise InvalidWebhookPayloadError() from error
         # A repeat of a callback whose content is believed changes nothing.
         # One that only names a payment to check (MTN MoMo) is checked again
         # while the payment is open: an earlier, forged copy saying the same

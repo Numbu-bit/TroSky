@@ -16,6 +16,7 @@ import pytest
 import yaml
 from fakeredis import FakeAsyncRedis
 from pydantic import SecretStr
+from sqlalchemy.exc import DataError
 from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import PlainTextResponse
@@ -426,8 +427,24 @@ class TestPaymentCallbacks:
             b"[" * 100_000,  # json.loads gives up with RecursionError
             b'{"status": "pending", "reference": "' + b"r" * 41 + b'"}',  # longer than ours
             b'{"status": "pending", "reference": "r\\u0000"}',  # Postgres can't store NUL
+            '{"status": "pending", "reference": "r\\u0000"}'.encode("utf-16"),  # UTF-8 only
+            b'{"status": "pending", "reference": "r", "n": "\\ud800"}',  # a lone surrogate
+            b'{"status": "pending", "reference": "r", "n": NaN}',  # not JSON to Postgres
+            b'{"status": "pending", "reference": "r", "n": 1e999}',  # infinity
         ],
-        ids=["junk", "empty", "list", "bad-status", "deep", "long-reference", "nul"],
+        ids=[
+            "junk",
+            "empty",
+            "list",
+            "bad-status",
+            "deep",
+            "long-reference",
+            "nul",
+            "utf-16",
+            "lone-surrogate",
+            "nan",
+            "infinity",
+        ],
     )
     async def test_a_body_that_isnt_a_callback_is_a_400(self, body: bytes) -> None:
         settings = get_settings().model_copy(
@@ -437,6 +454,21 @@ class TestPaymentCallbacks:
 
         with pytest.raises(InvalidWebhookPayloadError):
             await service.process_webhook(PaymentChannel.MTN_MOMO, {}, body)
+
+    async def test_a_value_the_database_refuses_is_a_400_too(self) -> None:
+        async def refuse(**_: Any) -> Any:
+            raise DataError("INSERT ...", {}, Exception("invalid byte sequence"))
+
+        settings = get_settings().model_copy(
+            update={"PAYMENTS_ACTIVE_PROVIDER": PaymentProviderName.SANDBOX}
+        )
+        service = PaymentService(SimpleNamespace(), settings=settings)  # type: ignore[arg-type]
+        service._payments = SimpleNamespace(record_webhook_event=refuse)  # type: ignore[assignment]
+
+        with pytest.raises(InvalidWebhookPayloadError):
+            await service.process_webhook(
+                PaymentChannel.MTN_MOMO, {}, b'{"status": "pending", "reference": "r"}'
+            )
 
 
 class TestWiring:
