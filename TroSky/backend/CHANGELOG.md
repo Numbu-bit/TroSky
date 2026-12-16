@@ -207,6 +207,10 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Booking and ticket references are easier to read out and type.** New `TRK-` and `TKT-`
+  references leave out 0, O, 1 and I, which people mix up on a screen or over the phone
+  (`app/utilities/references.py`: 2-9 and A-Z without I and O). References made before still work:
+  lookups compare the whole reference as stored, and nothing rewrites an old one.
 - **A shared trip link ends when the passenger arrives,** or the trip ends, rather than showing
   "arrived" until it expires. Every 410 from `GET /shared-trips/{token}` now says why in
   `details.reason`: `expired`, `stopped`, `arrived`, `ended` or `cancelled`.

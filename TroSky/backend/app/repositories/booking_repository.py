@@ -10,8 +10,6 @@ the (possibly multi-seat) booking transaction.
 
 from __future__ import annotations
 
-import secrets
-import string
 import uuid
 from collections.abc import Collection
 from datetime import UTC, datetime
@@ -34,8 +32,7 @@ from app.models.bookings import (
 from app.models.trips import Trip
 from app.repositories.seat_holds import booking_aboard, lapsed_hold, seat_taken
 from app.repositories.trip_view_repository import ACTIVE_TRIP_STATUSES
-
-_REFERENCE_ALPHABET = string.ascii_uppercase + string.digits
+from app.utilities.references import readable_code
 
 
 class SeatAlreadyReservedError(Exception):
@@ -49,8 +46,7 @@ class BookingRepository:
         self._session = session
 
     def generate_booking_reference(self) -> str:
-        suffix = "".join(secrets.choice(_REFERENCE_ALPHABET) for _ in range(8))
-        return f"TRK-{suffix}"
+        return f"TRK-{readable_code()}"
 
     async def create_booking(
         self,
