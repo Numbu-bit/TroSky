@@ -28,7 +28,11 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   booking for an offline driver's trip isn't put to them but moved at the next sweep, and moves
   skip offline drivers. Migration `20261215_0029` adds `drivers.is_online` and
   `drivers.online_changed_at`.
-
+- **Shared trip links get a preview card on WhatsApp and other apps.** `GET /share/{token}` now
+  has Open Graph and Twitter tags and a 1200 x 630 TroSky picture (`GET /share/link-preview.png`,
+  kept by apps for up to a week), so a shared link no longer shows as a bare address. The card is
+  the same for every trip: "TroSky live trip" and a generic line, no name, route or place. The
+  page still tells search engines not to index it.
 - **Driver enquiries say whether they have a vehicle: `vehicle_access`.** The website's driver
   sign-up asks whether they own a vehicle (`owns_vehicle`), drive a fleet owner's
   (`drives_for_owner`) or need one (`needs_vehicle`); it is required for `kind: "driver"` and
