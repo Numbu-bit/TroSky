@@ -36,10 +36,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,id,seatNumber,rowNumber,columnNumber,seatType,isAvailable);
 
-@override
-String toString() {
-  return 'TripSeatResponse(id: $id, seatNumber: $seatNumber, rowNumber: $rowNumber, columnNumber: $columnNumber, seatType: $seatType, isAvailable: $isAvailable)';
-}
 
 
 }
@@ -245,10 +241,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,id,seatNumber,rowNumber,columnNumber,seatType,isAvailable);
 
-@override
-String toString() {
-  return 'TripSeatResponse(id: $id, seatNumber: $seatNumber, rowNumber: $rowNumber, columnNumber: $columnNumber, seatType: $seatType, isAvailable: $isAvailable)';
-}
 
 
 }
@@ -314,10 +306,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,tripId,vehicleId,totalSeats,availableSeats,const DeepCollectionEquality().hash(seats));
 
-@override
-String toString() {
-  return 'TripSeatsResponse(tripId: $tripId, vehicleId: $vehicleId, totalSeats: $totalSeats, availableSeats: $availableSeats, seats: $seats)';
-}
 
 
 }
@@ -527,10 +515,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,tripId,vehicleId,totalSeats,availableSeats,const DeepCollectionEquality().hash(_seats));
 
-@override
-String toString() {
-  return 'TripSeatsResponse(tripId: $tripId, vehicleId: $vehicleId, totalSeats: $totalSeats, availableSeats: $availableSeats, seats: $seats)';
-}
 
 
 }
@@ -595,10 +579,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,seatId,fullName,phoneNumber);
 
-@override
-String toString() {
-  return 'PassengerInput(seatId: $seatId, fullName: $fullName, phoneNumber: $phoneNumber)';
-}
 
 
 }
@@ -798,10 +778,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,seatId,fullName,phoneNumber);
 
-@override
-String toString() {
-  return 'PassengerInput(seatId: $seatId, fullName: $fullName, phoneNumber: $phoneNumber)';
-}
 
 
 }
@@ -864,10 +840,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,tripId,const DeepCollectionEquality().hash(passengers),originStopId,destinationStopId,pickupLatitude,pickupLongitude);
 
-@override
-String toString() {
-  return 'BookingCreateRequest(tripId: $tripId, passengers: $passengers, originStopId: $originStopId, destinationStopId: $destinationStopId, pickupLatitude: $pickupLatitude, pickupLongitude: $pickupLongitude)';
-}
 
 
 }
@@ -1079,10 +1051,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,tripId,const DeepCollectionEquality().hash(_passengers),originStopId,destinationStopId,pickupLatitude,pickupLongitude);
 
-@override
-String toString() {
-  return 'BookingCreateRequest(tripId: $tripId, passengers: $passengers, originStopId: $originStopId, destinationStopId: $destinationStopId, pickupLatitude: $pickupLatitude, pickupLongitude: $pickupLongitude)';
-}
 
 
 }
@@ -1148,10 +1116,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,id,seatId,fullName,phoneNumber);
 
-@override
-String toString() {
-  return 'BookingPassengerResponse(id: $id, seatId: $seatId, fullName: $fullName, phoneNumber: $phoneNumber)';
-}
 
 
 }
@@ -1353,10 +1317,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,id,seatId,fullName,phoneNumber);
 
-@override
-String toString() {
-  return 'BookingPassengerResponse(id: $id, seatId: $seatId, fullName: $fullName, phoneNumber: $phoneNumber)';
-}
 
 
 }
@@ -1420,10 +1380,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,scheduledDepartureAt,routeName,originStopName,destinationStopName,status,vehicleRegistrationNumber);
 
-@override
-String toString() {
-  return 'BookingTripSummaryResponse(scheduledDepartureAt: $scheduledDepartureAt, routeName: $routeName, originStopName: $originStopName, destinationStopName: $destinationStopName, status: $status, vehicleRegistrationNumber: $vehicleRegistrationNumber)';
-}
 
 
 }
@@ -1629,10 +1585,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,scheduledDepartureAt,routeName,originStopName,destinationStopName,status,vehicleRegistrationNumber);
 
-@override
-String toString() {
-  return 'BookingTripSummaryResponse(scheduledDepartureAt: $scheduledDepartureAt, routeName: $routeName, originStopName: $originStopName, destinationStopName: $destinationStopName, status: $status, vehicleRegistrationNumber: $vehicleRegistrationNumber)';
-}
 
 
 }
@@ -1702,10 +1654,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,month,currency,tripsCount,totalSpent,averageFare,totalSaved);
 
-@override
-String toString() {
-  return 'BookingSummaryResponse(month: $month, currency: $currency, tripsCount: $tripsCount, totalSpent: $totalSpent, averageFare: $averageFare, totalSaved: $totalSaved)';
-}
 
 
 }
@@ -1915,10 +1863,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,month,currency,tripsCount,totalSpent,averageFare,totalSaved);
 
-@override
-String toString() {
-  return 'BookingSummaryResponse(month: $month, currency: $currency, tripsCount: $tripsCount, totalSpent: $totalSpent, averageFare: $averageFare, totalSaved: $totalSaved)';
-}
 
 
 }
@@ -1988,10 +1932,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hashAll([runtimeType,id,bookingReference,tripId,status,passengerCount,originStopId,destinationStopId,fareAmount,platformFee,totalAmount,expiresAt,createdAt,const DeepCollectionEquality().hash(passengers),trip,boardingStopName,alightingStopName,cancelReason,cancelledBy,cancelledAt]);
 
-@override
-String toString() {
-  return 'BookingResponse(id: $id, bookingReference: $bookingReference, tripId: $tripId, status: $status, passengerCount: $passengerCount, originStopId: $originStopId, destinationStopId: $destinationStopId, fareAmount: $fareAmount, platformFee: $platformFee, totalAmount: $totalAmount, expiresAt: $expiresAt, createdAt: $createdAt, passengers: $passengers, trip: $trip, boardingStopName: $boardingStopName, alightingStopName: $alightingStopName, cancelReason: $cancelReason, cancelledBy: $cancelledBy, cancelledAt: $cancelledAt)';
-}
 
 
 }
@@ -2245,10 +2185,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hashAll([runtimeType,id,bookingReference,tripId,status,passengerCount,originStopId,destinationStopId,fareAmount,platformFee,totalAmount,expiresAt,createdAt,const DeepCollectionEquality().hash(_passengers),trip,boardingStopName,alightingStopName,cancelReason,cancelledBy,cancelledAt]);
 
-@override
-String toString() {
-  return 'BookingResponse(id: $id, bookingReference: $bookingReference, tripId: $tripId, status: $status, passengerCount: $passengerCount, originStopId: $originStopId, destinationStopId: $destinationStopId, fareAmount: $fareAmount, platformFee: $platformFee, totalAmount: $totalAmount, expiresAt: $expiresAt, createdAt: $createdAt, passengers: $passengers, trip: $trip, boardingStopName: $boardingStopName, alightingStopName: $alightingStopName, cancelReason: $cancelReason, cancelledBy: $cancelledBy, cancelledAt: $cancelledAt)';
-}
 
 
 }

@@ -22,10 +22,12 @@ from app.api.dependencies import (
     RatingServiceDep,
     WalletServiceDep,
 )
+from app.api.tracking_dependencies import DriverAvailabilityServiceDep
 from app.api.v1.views import driver_response, rating_summary
 from app.core.config import get_settings
 from app.core.exceptions import ValidationAppError
 from app.core.permissions import SystemRole, require_roles
+from app.core.ratelimit import rate_limit
 from app.models.drivers import DocumentType
 from app.models.trips import TripStatus
 from app.models.vehicles import Vehicle
@@ -34,6 +36,8 @@ from app.schemas.driver import (
     AssignedVehicleResponse,
     DocumentDownloadUrlResponse,
     DriverAssignmentResponse,
+    DriverAvailabilityRequest,
+    DriverAvailabilityResponse,
     DriverDocumentResponse,
     DriverRegisterRequest,
     DriverResponse,
@@ -76,6 +80,25 @@ async def get_my_driver_profile(
 ) -> DriverResponse:
     driver = await drivers.get_own_profile(principal.user_id)
     return await driver_response(driver, drivers)
+
+
+@router.put(
+    "/me/availability",
+    response_model=DriverAvailabilityResponse,
+    dependencies=[Depends(rate_limit("drivers:availability"))],
+)
+async def set_my_availability(
+    body: DriverAvailabilityRequest,
+    principal: CurrentPrincipal,
+    availability: DriverAvailabilityServiceDep,
+) -> DriverAvailabilityResponse:
+    """The Online/Offline switch. Online needs an approved driver (403
+    ``DRIVER_NOT_APPROVED`` / ``DRIVER_BLOCKED``). Offline is refused with
+    409 ``PASSENGERS_ON_BOARD`` while a trip of yours is boarding, under way
+    or paused, or anyone you boarded hasn't got off. Starting a trip turns
+    it on."""
+    driver = await availability.set_online(principal.user_id, online=body.online)
+    return DriverAvailabilityResponse(online=driver.is_online, changed_at=driver.online_changed_at)
 
 
 @router.patch("/me", response_model=DriverResponse)

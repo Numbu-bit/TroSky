@@ -57,12 +57,11 @@ class ChangeEmailVerifyArgs {
   /// soft expiry label on first open. Each resend may refresh it.
   final Duration initialExpiresIn;
 
-  /// Explicit refusal to print the carried password in logs or
-  /// breadcrumbs. Overriding `toString` so a stray `print(args)` or
-  /// error-handler stringify can never leak the plaintext.
+  /// Explicit refusal to print the carried password or the new email in
+  /// logs or breadcrumbs. Overriding `toString` so a stray `print(args)`
+  /// or error-handler stringify can never leak either.
   @override
-  String toString() =>
-      'ChangeEmailVerifyArgs(newEmail: $newEmail, expiresIn: $initialExpiresIn)';
+  String toString() => 'ChangeEmailVerifyArgs(expiresIn: $initialExpiresIn)';
 }
 
 /// P-24a — start a change: new email + current password.

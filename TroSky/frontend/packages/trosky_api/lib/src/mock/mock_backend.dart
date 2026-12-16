@@ -5,14 +5,20 @@ import 'package:trosky_core/trosky_core.dart';
 import '../dto/auth_dto.dart';
 import '../dto/booking_dto.dart';
 import '../dto/driver_dto.dart';
+import '../dto/driver_trip_dto.dart';
+import '../dto/fleet_dto.dart'
+    show DocumentStatus, DocumentType, VehicleDocumentResponse;
 import '../dto/paginated.dart';
 import '../dto/payment_dto.dart';
 import '../dto/route_dto.dart';
 import '../dto/ticket_dto.dart';
 import '../dto/tracking_dto.dart';
+import 'mock_fleet_world.dart';
 import '../dto/user_dto.dart';
 import '../repositories/booking_repository.dart';
 import '../repositories/route_repository.dart';
+import 'mock_boarding_code.dart';
+import 'mock_driver_world.dart';
 import 'mock_regions.dart';
 
 /// An in-memory stand-in for the backend's auth and user endpoints, for
@@ -75,6 +81,10 @@ class MockBackend {
   /// Same policy as [seedPassword] — never a real phone on production.
   static const String passengerPhone = '+233241234567';
   static const String driverPhone = '+233201234567';
+  static const String fleetOwnerPhone = '+233271234567';
+
+  /// The seeded fleet owner's user id (Yaw Asante, Asante Transport Ltd).
+  static const String fleetOwnerUserId = 'b7e3a1c4-5d2f-4e8a-9b6c-1f3d5a7c9e20';
 
   // Backend defaults.
   static const int pickupMaxWalkMeters = 1000;
@@ -203,6 +213,17 @@ class MockBackend {
           roles: ['driver'],
           createdAt: created,
         )..phoneVerifiedAt = created,
+      )
+      ..add(
+        _User(
+          id: fleetOwnerUserId,
+          phone: fleetOwnerPhone,
+          email: 'yaw.asante@example.com',
+          password: seedPassword,
+          fullName: 'Yaw Asante',
+          roles: ['fleet_owner'],
+          createdAt: created,
+        )..phoneVerifiedAt = created,
       );
     _driverProfiles['8c4d2a91-3b7e-4f60-a2d5-9e1b6c7f0a28'] = DriverResponse(
       id: '5a1e9c37-2d4b-4c8f-9e60-1b7d3f2a8c94',
@@ -212,6 +233,11 @@ class MockBackend {
       licenseClass: 'C',
       yearsOfExperience: 9,
       status: ApprovalStatus.approved,
+      createdAt: created,
+    );
+    fleets.seed(
+      ownerUserId: fleetOwnerUserId,
+      driver: _fleetDriver('8c4d2a91-3b7e-4f60-a2d5-9e1b6c7f0a28')!,
       createdAt: created,
     );
     _wallets['2f6b1c0e-7d3a-4b8e-9c1a-5e2f7a9b3c41'] = 128.50;
@@ -568,8 +594,298 @@ class MockBackend {
         'No driver profile exists for this account.',
       );
     }
-    return Ok(profile);
+    // The backend fills the name and phone in from the account
+    // (DriverResponse).
+    return Ok(
+      profile.copyWith(
+        fullName: user.fullName,
+        phoneNumber: user.phone,
+        isOnline: _worldFor(profile.id).online,
+      ),
+    );
   }
+
+  /// `PUT /drivers/me/availability`.
+  Result<DriverAvailabilityResponse> setDriverAvailability(
+    String? accessToken, {
+    required bool online,
+  }) {
+    final profile = getDriverMe(accessToken);
+    if (profile case Err(:final failure)) return Err(failure);
+    final me = profile.valueOrNull!;
+    return _worldFor(me.id).setOnline(online, me.status);
+  }
+
+  /// The backend's `BOARDING_OPENS_MINUTES` and
+  /// `BOARDING_MAX_DISTANCE_METERS` defaults.
+  static const int boardingOpensMinutes = 60;
+  static const int boardingMaxDistanceMeters = 200;
+
+  /// Where each trip's vehicle is, fresh, by trip id. Empty by default:
+  /// like the backend without a fresh fix, boarding then skips the
+  /// distance check. Tests set it.
+  final Map<String, ({double latitude, double longitude})>
+  boardingVehiclePositions = {};
+
+  static double _metersBetween(
+    double lat1,
+    double lng1,
+    double lat2,
+    double lng2,
+  ) {
+    const earth = 6371000.0;
+    double rad(double d) => d * math.pi / 180;
+    final dLat = rad(lat2 - lat1);
+    final dLng = rad(lng2 - lng1);
+    final a =
+        math.pow(math.sin(dLat / 2), 2) +
+        math.cos(rad(lat1)) *
+            math.cos(rad(lat2)) *
+            math.pow(math.sin(dLng / 2), 2);
+    return 2 * earth * math.asin(math.sqrt(a));
+  }
+
+  /// `POST /bookings/{id}/board`: the passenger scanned the driver's code.
+  /// Every ticket on their paid booking is used at once.
+  Result<List<TicketResponse>> boardWithCode(
+    String? accessToken,
+    String bookingId,
+    BoardWithCodeRequest request,
+  ) {
+    final auth = _authenticate(accessToken);
+    if (auth case Err(:final failure)) return Err(failure);
+    final booking = _bookings[bookingId];
+    if (booking == null || booking.userId != auth.valueOrNull!.userId) {
+      return _error(404, 'NOT_FOUND', 'Booking not found.');
+    }
+    if (booking.status != BookingStatus.confirmed) {
+      return _error(
+        409,
+        'INVALID_STATE_TRANSITION',
+        'Only a paid booking can board.',
+      );
+    }
+    final read = readMockBoardingCode(request.boardingCode, _now());
+    if (read.tripId == null) {
+      return _error(
+        400,
+        'BOARDING_CODE_INVALID',
+        "That isn't a valid boarding code. Scan the code on the driver's phone.",
+      );
+    }
+    if (!read.current) {
+      return _error(
+        400,
+        'BOARDING_CODE_INVALID',
+        'This boarding code has expired. Scan it again.',
+      );
+    }
+    if (read.tripId != booking.trip.result.tripId) {
+      return _error(
+        400,
+        'WRONG_VEHICLE',
+        "This code is for another vehicle. Check you're boarding your own trip.",
+      );
+    }
+    // In boarding_service.py's order: open, near the vehicle, not used.
+    final trip = booking.trip;
+    final opens = trip.result.scheduledDepartureAt.subtract(
+      const Duration(minutes: boardingOpensMinutes),
+    );
+    final open = switch (trip.status) {
+      TripStatus.boarding || TripStatus.inProgress || TripStatus.paused => true,
+      TripStatus.scheduled => !_now().isBefore(opens),
+      _ => false,
+    };
+    if (!open) {
+      return _error(
+        409,
+        'INVALID_STATE_TRANSITION',
+        "Boarding isn't open for this trip.",
+      );
+    }
+    final vehicle = boardingVehiclePositions[trip.result.tripId];
+    if (vehicle != null) {
+      final meters = _metersBetween(
+        request.latitude,
+        request.longitude,
+        vehicle.latitude,
+        vehicle.longitude,
+      );
+      if (meters > boardingMaxDistanceMeters) {
+        return _error(
+          422,
+          'TOO_FAR_FROM_VEHICLE',
+          'You need to be at the vehicle to board.',
+        );
+      }
+    }
+    if (booking.boardedAt != null) {
+      return _error(
+        409,
+        'INVALID_STATE_TRANSITION',
+        "This booking's tickets have already been used.",
+      );
+    }
+    booking.boardedAt = _now().toUtc();
+    return listTicketsForBooking(accessToken, bookingId);
+  }
+
+  /// `POST /drivers/me`: any signed-in account; adds the driver role and a
+  /// `pending` profile. 409 when one exists.
+  Result<DriverResponse> registerDriver(
+    String? accessToken,
+    DriverRegisterRequest request,
+  ) {
+    final auth = _authenticate(accessToken);
+    if (auth case Err(:final failure)) return Err(failure);
+    final user = _users.firstWhere((u) => u.id == auth.valueOrNull!.userId);
+    if (_driverProfiles.containsKey(user.id)) {
+      return _error(409, 'CONFLICT', 'A driver profile already exists.');
+    }
+    final number = request.licenseNumber.trim();
+    if (number.length < 3 || number.length > 50) {
+      return _error(422, 'VALIDATION_ERROR', 'Check the licence number.');
+    }
+    // Exact, as the backend compares (DriverRepository.get_by_license_number).
+    if (_driverProfiles.values.any((d) => d.licenseNumber == number)) {
+      return _error(
+        409,
+        'LICENSE_ALREADY_REGISTERED',
+        "This driver's license number is already registered.",
+      );
+    }
+    if (!user.roles.contains('driver')) user.roles.add('driver');
+    return Ok(
+      _driverProfiles[user.id] = DriverResponse(
+        id: _uuid(),
+        userId: user.id,
+        fullName: user.fullName,
+        phoneNumber: user.phone,
+        licenseNumber: number,
+        licenseExpiry: request.licenseExpiry,
+        licenseClass: request.licenseClass,
+        yearsOfExperience: request.yearsOfExperience,
+        status: ApprovalStatus.pending,
+        createdAt: _now().toUtc(),
+      ),
+    );
+  }
+
+  /// `GET /drivers/me/rating-summary`.
+  Result<DriverRatingSummaryResponse> driverRatingSummary(
+    String? accessToken,
+  ) => asDriver(
+    accessToken,
+    (_, driverId) => Ok(
+      DriverRatingSummaryResponse(
+        driverId: driverId,
+        averageScore: driverId == _seedDriverId ? '4.80' : null,
+        ratingCount: driverId == _seedDriverId ? 126 : 0,
+        safetyAverage: driverId == _seedDriverId ? '4.90' : null,
+        cleanlinessAverage: driverId == _seedDriverId ? '4.70' : null,
+        professionalismAverage: driverId == _seedDriverId ? '4.80' : null,
+        timelinessAverage: driverId == _seedDriverId ? '4.60' : null,
+      ),
+    ),
+  );
+
+  /// `GET /drivers/me/documents`: the seeded driver's papers, one still
+  /// waiting for review; a new driver has none.
+  Result<List<VehicleDocumentResponse>> driverDocuments(String? accessToken) =>
+      asDriver(accessToken, (_, driverId) {
+        if (driverId != _seedDriverId) return const Ok([]);
+        final uploaded = DateTime.utc(2026, 9, 2, 10);
+        VehicleDocumentResponse doc(
+          String id,
+          DocumentType type,
+          DocumentStatus status,
+          String file, {
+          DateTime? expiry,
+        }) => VehicleDocumentResponse(
+          id: id,
+          documentType: type,
+          status: status,
+          originalFilename: file,
+          mimeType: 'application/pdf',
+          fileSizeBytes: 182000,
+          expiryDate: expiry,
+          createdAt: uploaded,
+        );
+        return Ok([
+          doc(
+            '7c1d2e3f-0a1b-4c2d-8e3f-1a2b3c4d5e01',
+            DocumentType.driverLicense,
+            DocumentStatus.approved,
+            'licence.pdf',
+            expiry: DateTime.utc(2029, 3, 31),
+          ),
+          doc(
+            '7c1d2e3f-0a1b-4c2d-8e3f-1a2b3c4d5e02',
+            DocumentType.ghanaCard,
+            DocumentStatus.approved,
+            'ghana-card.pdf',
+          ),
+          doc(
+            '7c1d2e3f-0a1b-4c2d-8e3f-1a2b3c4d5e03',
+            DocumentType.policeReport,
+            DocumentStatus.underReview,
+            'police-report.pdf',
+          ),
+        ]);
+      });
+
+  /// `GET /drivers/me/assignments`: the seeded driver drives the
+  /// minibus their trips run on; a new driver has none.
+  Result<List<DriverAssignmentResponse>> driverAssignments(
+    String? accessToken,
+  ) => asDriver(accessToken, (_, driverId) {
+    if (driverId != _seedDriverId) return const Ok([]);
+    const vehicleId = '3b9f1c2d-4e5f-4a6b-8c7d-9e0f1a2b3c03';
+    return Ok([
+      DriverAssignmentResponse(
+        id: '3b9f1c2d-4e5f-4a6b-8c7d-9e0f1a2b3c01',
+        driverId: driverId,
+        vehicleId: vehicleId,
+        fleetId: '3b9f1c2d-4e5f-4a6b-8c7d-9e0f1a2b3c02',
+        isActive: true,
+        assignedAt: DateTime.utc(2026, 9, 5, 8),
+        vehicle: AssignedVehicleResponse(
+          id: vehicleId,
+          registrationNumber: 'GT 4821-24',
+          vehicleType: VehicleType.minibus,
+          makeModel: 'Toyota Hiace',
+          capacity: 14,
+          status: ApprovalStatus.approved,
+        ),
+      ),
+    ]);
+  });
+
+  static const String _seedDriverId = '5a1e9c37-2d4b-4c8f-9e60-1b7d3f2a8c94';
+
+  /// The seeded driver's trips, requests and earnings. Other drivers have
+  /// none, as a newly approved driver wouldn't.
+  late final MockDriverWorld _driverWorld = MockDriverWorld(
+    _now,
+    driverId: _seedDriverId,
+  );
+  final MockDriverWorld _emptyDriverWorld = MockDriverWorld.empty();
+
+  /// Runs [call] for a signed-in account with the driver role and a
+  /// profile, as `/driver-trips/*` and `/drivers/me/*` require.
+  Result<T> asDriver<T>(
+    String? accessToken,
+    Result<T> Function(MockDriverWorld world, String driverId) call,
+  ) {
+    final profile = getDriverMe(accessToken);
+    if (profile case Err(:final failure)) return Err(failure);
+    final driverId = profile.valueOrNull!.id;
+    return call(_worldFor(driverId), driverId);
+  }
+
+  MockDriverWorld _worldFor(String driverId) =>
+      driverId == _seedDriverId ? _driverWorld : _emptyDriverWorld;
 
   /// `GET /stops/nearby` (public): stops within [radiusM], nearest first.
   Result<List<NearbyStopResponse>> nearbyStops({
@@ -2414,6 +2730,48 @@ class MockBackend {
     );
   }
 
+  /// The fleet owner's side: fleets, vehicles, assignments.
+  late final MockFleetWorld fleets = MockFleetWorld(
+    now: _now,
+    uuid: _uuid,
+    findDriverByPhone: (phone) =>
+        _fleetDriver(_users.where((u) => u.phone == phone).firstOrNull?.id),
+    findDriverById: (driverId) => _fleetDriver(
+      _driverProfiles.values.where((d) => d.id == driverId).firstOrNull?.userId,
+    ),
+    grantRole: (userId) {
+      final user = _users.firstWhere((u) => u.id == userId);
+      if (!user.roles.contains('fleet_owner')) user.roles.add('fleet_owner');
+    },
+  );
+
+  MockFleetDriver? _fleetDriver(String? userId) {
+    if (userId == null) return null;
+    final profile = _driverProfiles[userId];
+    if (profile == null) return null;
+    final user = _users.firstWhere((u) => u.id == userId);
+    return (
+      driverId: profile.id,
+      fullName: user.fullName,
+      phone: user.phone,
+      status: profile.status,
+    );
+  }
+
+  /// Who is calling a fleet endpoint: their user id, or 401, or 403
+  /// `FORBIDDEN` without the `fleet_owner` role (except [onboarding],
+  /// `POST /fleet-owners/me`, which any account may call).
+  Result<String> fleetCaller(String? accessToken, {bool onboarding = false}) {
+    final auth = _authenticate(accessToken);
+    if (auth case Err(:final failure)) return Err(failure);
+    final userId = auth.valueOrNull!.userId;
+    final user = _users.firstWhere((u) => u.id == userId);
+    if (!onboarding && !user.roles.contains('fleet_owner')) {
+      return _error(403, 'FORBIDDEN', 'You do not have access to this.');
+    }
+    return Ok(userId);
+  }
+
   /// `resolve_principal`.
   Result<_AccessToken> _authenticate(String? accessToken) {
     if (accessToken == null) {
@@ -2591,14 +2949,16 @@ class MockBackend {
           bookingId: booking.id,
           bookingPassengerId: passenger.id,
           tripId: booking.trip.result.tripId,
-          status: booking.status == BookingStatus.completed
+          status:
+              booking.status == BookingStatus.completed ||
+                  booking.boardedAt != null
               ? TicketStatus.validated
               : TicketStatus.issued,
           issuedAt: issuedAt,
           expiresAt: expiresAt,
           validatedAt: booking.status == BookingStatus.completed
               ? booking.trip.result.scheduledDepartureAt.toUtc()
-              : null,
+              : booking.boardedAt,
           qrToken: qrToken,
         ),
       );
@@ -2818,6 +3178,9 @@ class _MockBooking {
   /// Part of the passenger's history ([MockBackend.bookingHistory]): the
   /// drivers' script leaves it alone.
   final bool seeded;
+
+  /// When the passenger boarded with the driver's code.
+  DateTime? boardedAt;
 
   /// For a seeded booking still waiting or pending: it never lapses, and
   /// its deadline starts again every [rolling], so the demo always has one.

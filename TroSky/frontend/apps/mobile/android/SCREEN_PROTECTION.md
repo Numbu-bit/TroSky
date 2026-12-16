@@ -15,11 +15,15 @@ H1 of the 21 Nov 2026 pre-launch audit.
   screenshot-prevention API; Apple's recommendation is snapshot
   masking only. A device recording screen capture while the user
   is in the app will still record.
-- **Shell overlay**: `TroskyPrivacyCover` at the app root watches
-  `AppLifecycleState` and paints a second navy cover whenever the
-  app is backgrounding AND at least one `TroskySecureScreen` is
+- **Shell overlay (iOS only)**: `TroskyPrivacyCover` at the app root
+  watches `AppLifecycleState` and paints a second navy cover whenever
+  the app is backgrounding AND at least one `TroskySecureScreen` is
   mounted. This catches the Flutter frame between
-  `applicationWillResignActive` and the OS snapshot.
+  `applicationWillResignActive` and the OS snapshot. It never paints
+  on Android: FLAG_SECURE already blanks the thumbnail there, and
+  some Android phones report a stray `inactive` while FLAG_SECURE
+  reconfigures the window, which left the cover over a foreground
+  screen (Dec 2026 bug hunt, Bug #2).
 
 ## What this does *not* cover
 

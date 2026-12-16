@@ -118,6 +118,19 @@ class TicketService:
             ticket, trip_id=trip_id, validated_by=validated_by, via="reference"
         )
 
+    async def board_with_driver_code(
+        self, ticket_id: uuid.UUID, *, trip_id: uuid.UUID, validated_by: uuid.UUID
+    ) -> Ticket:
+        """Board a passenger's own ticket after they scanned the driver's
+        code (``BoardingService`` has checked the code, the booking's owner
+        and where they are). The ticket's own checks follow, under its lock."""
+        ticket = await self._tickets.get_for_update(ticket_id)
+        if ticket is None:
+            raise TicketValidationError("Ticket not found.")
+        return await self._board(
+            ticket, trip_id=trip_id, validated_by=validated_by, via="driver_code"
+        )
+
     async def _board(
         self, ticket: Ticket, *, trip_id: uuid.UUID, validated_by: uuid.UUID, via: str
     ) -> Ticket:

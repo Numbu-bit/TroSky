@@ -14,8 +14,9 @@ import asyncio
 import time
 import uuid
 from collections.abc import Awaitable, Callable
-from typing import Annotated
+from typing import Annotated, Any, Protocol
 
+import anyio
 from fastapi import (
     APIRouter,
     Depends,
@@ -25,8 +26,9 @@ from fastapi import (
     WebSocketException,
     status,
 )
-from redis.asyncio.client import PubSub
+from redis.exceptions import RedisError
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.websockets import WebSocketState
 
 from app.api.auth_dependencies import principal_for_session
 from app.api.dependencies import CurrentPrincipal, TrackingServiceDep, resolve_principal
@@ -35,8 +37,9 @@ from app.core.database import get_session_factory
 from app.core.exceptions import AppError, ForbiddenError, NotFoundError
 from app.core.logging import get_logger
 from app.core.permissions import Principal
+from app.core.pubsub_hub import HubSubscription, get_hub
 from app.core.ratelimit import rate_limit
-from app.core.redis import close_pubsub, get_redis_client
+from app.core.redis import get_redis_client
 from app.core.telemetry import ACTIVE_WEBSOCKET_CONNECTIONS
 from app.core.ws_tickets import TicketHolder, redeem_ticket
 from app.schemas.tracking import EtaResponse, LiveLocationResponse, NearbyVehicleResponse
@@ -136,9 +139,9 @@ async def _authorize_watcher(
 
 async def authorize_handshake(
     websocket: WebSocket, trip_id: uuid.UUID
-) -> Callable[[], Awaitable[Principal]]:
-    """Check a new socket's credentials; on success, return the check to
-    repeat while it stays open.
+) -> tuple[Principal, Callable[[], Awaitable[Principal]]]:
+    """Check a new socket's credentials; on success, return the caller and
+    the check to repeat while it stays open.
 
     ``?ticket=`` (from ``POST /auth/ws/ticket``) is the way in. The old
     ``?token=<access token>`` still works while ``WS_QUERY_TOKEN_ALLOWED``
@@ -151,8 +154,8 @@ async def authorize_handshake(
             raise WebSocketException(
                 code=status.WS_1008_POLICY_VIOLATION, reason="Invalid or expired ticket"
             )
-        await authorize_ticket_holder(holder, trip_id)
-        return lambda: authorize_ticket_holder(holder, trip_id)
+        principal = await authorize_ticket_holder(holder, trip_id)
+        return principal, lambda: authorize_ticket_holder(holder, trip_id)
 
     token = websocket.query_params.get("token")
     if token is not None:
@@ -162,13 +165,63 @@ async def authorize_handshake(
                 reason="Use ?ticket= from POST /auth/ws/ticket",
             )
         logger.warning("ws_query_token_deprecated", trip_id=str(trip_id))
-    await authorize_trip_watcher(token, trip_id)
-    return lambda: authorize_trip_watcher(token, trip_id)
+    principal = await authorize_trip_watcher(token, trip_id)
+    return principal, lambda: authorize_trip_watcher(token, trip_id)
+
+
+def _open_sockets_key(user_id: uuid.UUID) -> str:
+    return f"ws:track:open:{user_id}"
+
+
+# Longer than any trip, so a worker that died without releasing its count
+# can't lock an account out for good.
+_OPEN_SOCKETS_TTL_SECONDS = 6 * 3600
+
+
+async def claim_tracking_socket(user_id: uuid.UUID) -> bool:
+    """Count one more open tracking socket for this account, or refuse
+    past ``WS_TRACK_MAX_SOCKETS_PER_USER``."""
+    redis = get_redis_client()
+    key = _open_sockets_key(user_id)
+    # The TTL is set once, with the first socket, and in the same round
+    # trip as the count: a count leaked by a killed worker then clears
+    # within the TTL even for someone who keeps reconnecting.
+    async with redis.pipeline(transaction=True) as pipe:
+        pipe.incr(key)
+        pipe.expire(key, _OPEN_SOCKETS_TTL_SECONDS, nx=True)
+        count = int((await pipe.execute())[0])
+    if count > get_settings().WS_TRACK_MAX_SOCKETS_PER_USER:
+        await release_tracking_socket(user_id)
+        return False
+    return True
+
+
+async def release_tracking_socket(user_id: uuid.UUID) -> None:
+    with anyio.CancelScope(shield=True):
+        redis = get_redis_client()
+        key = _open_sockets_key(user_id)
+        try:
+            if int(await redis.decr(key)) <= 0:
+                await redis.delete(key)
+        except RedisError:
+            # The key's TTL clears a count that can't be lowered.
+            logger.warning("ws_track_release_failed", exc_info=True)
+
+
+class MessageSource(Protocol):
+    """What the relay reads from: a hub subscription, or a redis-py
+    ``PubSub``."""
+
+    async def get_message(
+        self,
+        ignore_subscribe_messages: bool = ...,
+        timeout: float = ...,  # noqa: ASYNC109 - redis-py's PubSub.get_message signature
+    ) -> dict[str, Any] | None: ...
 
 
 async def relay_while_authorized(
     websocket: WebSocket,
-    pubsub: PubSub,
+    pubsub: MessageSource,
     *,
     reauthorize: Callable[[], Awaitable[object]],
     recheck_seconds: float,
@@ -225,25 +278,33 @@ async def track_trip(websocket: WebSocket, trip_id: uuid.UUID) -> None:
     ``can_watch_trip``: before ``accept()``, and then every
     ``WS_AUTH_RECHECK_SECONDS`` for as long as the socket stays open.
     """
-    reauthorize = await authorize_handshake(websocket, trip_id)
+    principal, reauthorize = await authorize_handshake(websocket, trip_id)
+    if not await claim_tracking_socket(principal.user_id):
+        raise WebSocketException(
+            code=status.WS_1008_POLICY_VIOLATION, reason="Too many open tracking connections"
+        )
 
-    redis = get_redis_client()
-    await websocket.accept()
-    ACTIVE_WEBSOCKET_CONNECTIONS.labels(event="connected").inc()
-    pubsub = redis.pubsub()
+    subscription: HubSubscription | None = None
     try:
-        await pubsub.subscribe(channel_name(trip_id))
+        await websocket.accept()
+        ACTIVE_WEBSOCKET_CONNECTIONS.labels(event="connected").inc()
+        # One shared subscriber per process, not a pooled connection per
+        # socket (app.core.pubsub_hub).
+        subscription = await get_hub().subscribe(channel_name(trip_id))
         await relay_while_authorized(
             websocket,
-            pubsub,
+            subscription,
             reauthorize=reauthorize,
             recheck_seconds=get_settings().WS_AUTH_RECHECK_SECONDS,
         )
     except WebSocketDisconnect:
         pass
     finally:
-        ACTIVE_WEBSOCKET_CONNECTIONS.labels(event="disconnected").inc()
-        await close_pubsub(pubsub)
+        if websocket.client_state != WebSocketState.CONNECTING:
+            ACTIVE_WEBSOCKET_CONNECTIONS.labels(event="disconnected").inc()
+        if subscription is not None:
+            await subscription.aclose()
+        await release_tracking_socket(principal.user_id)
 
 
 @vehicles_router.get(

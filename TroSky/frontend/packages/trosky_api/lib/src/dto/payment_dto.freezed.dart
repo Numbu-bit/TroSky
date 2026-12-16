@@ -37,10 +37,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,id,bookingId,purpose,channel,status,amount,currency,refundedAmount,providerReference,failureReason,initiatedAt,completedAt,createdAt);
 
-@override
-String toString() {
-  return 'PaymentResponse(id: $id, bookingId: $bookingId, purpose: $purpose, channel: $channel, status: $status, amount: $amount, currency: $currency, refundedAmount: $refundedAmount, providerReference: $providerReference, failureReason: $failureReason, initiatedAt: $initiatedAt, completedAt: $completedAt, createdAt: $createdAt)';
-}
 
 
 }
@@ -261,10 +257,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,id,bookingId,purpose,channel,status,amount,currency,refundedAmount,providerReference,failureReason,initiatedAt,completedAt,createdAt);
 
-@override
-String toString() {
-  return 'PaymentResponse(id: $id, bookingId: $bookingId, purpose: $purpose, channel: $channel, status: $status, amount: $amount, currency: $currency, refundedAmount: $refundedAmount, providerReference: $providerReference, failureReason: $failureReason, initiatedAt: $initiatedAt, completedAt: $completedAt, createdAt: $createdAt)';
-}
 
 
 }
@@ -337,10 +329,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,paymentMethodId,channel,payerPhoneNumber);
 
-@override
-String toString() {
-  return 'PayBookingRequest(paymentMethodId: $paymentMethodId, channel: $channel, payerPhoneNumber: $payerPhoneNumber)';
-}
 
 
 }
@@ -540,10 +528,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,paymentMethodId,channel,payerPhoneNumber);
 
-@override
-String toString() {
-  return 'PayBookingRequest(paymentMethodId: $paymentMethodId, channel: $channel, payerPhoneNumber: $payerPhoneNumber)';
-}
 
 
 }
@@ -606,10 +590,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,amount,paymentMethodId,channel,payerPhoneNumber);
 
-@override
-String toString() {
-  return 'WalletTopupRequest(amount: $amount, paymentMethodId: $paymentMethodId, channel: $channel, payerPhoneNumber: $payerPhoneNumber)';
-}
 
 
 }
@@ -811,10 +791,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,amount,paymentMethodId,channel,payerPhoneNumber);
 
-@override
-String toString() {
-  return 'WalletTopupRequest(amount: $amount, paymentMethodId: $paymentMethodId, channel: $channel, payerPhoneNumber: $payerPhoneNumber)';
-}
 
 
 }
@@ -878,10 +854,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,balance,currency);
 
-@override
-String toString() {
-  return 'WalletResponse(balance: $balance, currency: $currency)';
-}
 
 
 }
@@ -1079,10 +1051,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,balance,currency);
 
-@override
-String toString() {
-  return 'WalletResponse(balance: $balance, currency: $currency)';
-}
 
 
 }
@@ -1145,10 +1113,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,id,channel,maskedNumber,label,isDefault,createdAt);
 
-@override
-String toString() {
-  return 'PaymentMethodResponse(id: $id, channel: $channel, maskedNumber: $maskedNumber, label: $label, isDefault: $isDefault, createdAt: $createdAt)';
-}
 
 
 }
@@ -1355,10 +1319,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,id,channel,maskedNumber,label,isDefault,createdAt);
 
-@override
-String toString() {
-  return 'PaymentMethodResponse(id: $id, channel: $channel, maskedNumber: $maskedNumber, label: $label, isDefault: $isDefault, createdAt: $createdAt)';
-}
 
 
 }
@@ -1424,10 +1384,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,channel,phoneNumber,label,isDefault);
 
-@override
-String toString() {
-  return 'PaymentMethodCreateRequest(channel: $channel, phoneNumber: $phoneNumber, label: $label, isDefault: $isDefault)';
-}
 
 
 }
@@ -1629,10 +1585,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,channel,phoneNumber,label,isDefault);
 
-@override
-String toString() {
-  return 'PaymentMethodCreateRequest(channel: $channel, phoneNumber: $phoneNumber, label: $label, isDefault: $isDefault)';
-}
 
 
 }
@@ -1696,10 +1648,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,label,isDefault);
 
-@override
-String toString() {
-  return 'PaymentMethodUpdateRequest(label: $label, isDefault: $isDefault)';
-}
 
 
 }
@@ -1897,10 +1845,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,label,isDefault);
 
-@override
-String toString() {
-  return 'PaymentMethodUpdateRequest(label: $label, isDefault: $isDefault)';
-}
 
 
 }
@@ -1964,10 +1908,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,id,entryType,amount,balanceAfter,referenceType,referenceId,description,createdAt);
 
-@override
-String toString() {
-  return 'WalletTransactionResponse(id: $id, entryType: $entryType, amount: $amount, balanceAfter: $balanceAfter, referenceType: $referenceType, referenceId: $referenceId, description: $description, createdAt: $createdAt)';
-}
 
 
 }
@@ -2179,10 +2119,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,id,entryType,amount,balanceAfter,referenceType,referenceId,description,createdAt);
 
-@override
-String toString() {
-  return 'WalletTransactionResponse(id: $id, entryType: $entryType, amount: $amount, balanceAfter: $balanceAfter, referenceType: $referenceType, referenceId: $referenceId, description: $description, createdAt: $createdAt)';
-}
 
 
 }

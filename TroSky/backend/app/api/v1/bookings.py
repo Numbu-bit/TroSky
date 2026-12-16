@@ -22,8 +22,10 @@ from app.api.dependencies import (
     PaymentServiceDep,
     RatingServiceDep,
     TicketServiceDep,
+    get_current_principal,
 )
 from app.api.payment_dependencies import PaymentMethodServiceDep
+from app.api.tracking_dependencies import BoardingServiceDep
 from app.api.trip_dependencies import TripSearchServiceDep
 from app.api.v1.routes import search_result_response
 from app.api.v1.shared_trips import TripShareServiceDep
@@ -42,7 +44,7 @@ from app.schemas.booking import (
 from app.schemas.common import PaginatedResponse
 from app.schemas.feedback import RateBookingRequest, RatingResponse
 from app.schemas.payment import PayBookingRequest, PaymentResponse
-from app.schemas.ticket import TicketResponse
+from app.schemas.ticket import BoardWithCodeRequest, TicketResponse
 from app.schemas.trip import (
     TripSearchResultResponse,
     TripShareLinkRequest,
@@ -277,6 +279,50 @@ async def pay_for_booking(
         idempotency_key=idempotency_key,
     )
     return PaymentResponse.model_validate(payment)
+
+
+@router.post(
+    "/{booking_id}/board",
+    response_model=list[TicketResponse],
+    # Principal first, so the limit counts per passenger, not per IP: a
+    # crowd at the vehicle often shares one carrier address.
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("tickets:board"))],
+)
+async def board_with_driver_code(
+    booking_id: uuid.UUID,
+    body: BoardWithCodeRequest,
+    principal: CurrentPrincipal,
+    boarding: BoardingServiceDep,
+    tickets: TicketServiceDep,
+) -> list[TicketResponse]:
+    """Board by scanning the code on the driver's phone. Every unused ticket
+    on this paid booking boards at once. Refused (400
+    ``BOARDING_CODE_INVALID``, ``WRONG_VEHICLE``) for a forged, expired or
+    other vehicle's code, 422 ``TOO_FAR_FROM_VEHICLE`` away from the
+    vehicle, 409 when the booking isn't paid or already boarded, 404 for
+    someone else's booking."""
+    boarded = await boarding.board(
+        booking_id,
+        principal.user_id,
+        code=body.boarding_code,
+        latitude=body.latitude,
+        longitude=body.longitude,
+    )
+    return [
+        TicketResponse(
+            id=t.id,
+            ticket_reference=t.ticket_reference,
+            booking_id=t.booking_id,
+            booking_passenger_id=t.booking_passenger_id,
+            trip_id=t.trip_id,
+            status=t.status,
+            issued_at=t.issued_at,
+            expires_at=t.expires_at,
+            validated_at=t.validated_at,
+            qr_token=tickets.get_qr_token(t),
+        )
+        for t in boarded
+    ]
 
 
 @router.get("/{booking_id}/tickets", response_model=list[TicketResponse])

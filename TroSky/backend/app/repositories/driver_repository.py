@@ -86,6 +86,10 @@ class DriverRepository:
     ) -> None:
         previous = driver.status
         driver.status = new_status
+        if new_status != ApprovalStatus.APPROVED and driver.is_online:
+            # Only an approved driver works: leaving that status takes them offline.
+            driver.is_online = False
+            driver.online_changed_at = datetime.now(UTC)
         self._session.add(
             DriverStatusHistory(
                 driver_id=driver.id,
