@@ -23,7 +23,9 @@ from app.api.dependencies import (
 )
 from app.api.payment_dependencies import PaymentMethodServiceDep
 from app.api.v1.views import payment_source
+from app.core import alerts
 from app.core.config import from_minor_units
+from app.core.exceptions import AppError
 from app.core.permissions import Permission
 from app.core.ratelimit import rate_limit
 from app.models.payments import Payment, WalletReferenceType
@@ -54,7 +56,20 @@ async def receive_payment_webhook(
     been seen to call back with either. An MTN callback is not believed
     itself: the payment it names is checked with MTN."""
     raw_body = await request.body()
-    await service.process_webhook(channel, dict(request.headers), raw_body)
+    try:
+        await service.process_webhook(channel, dict(request.headers), raw_body)
+    except AppError:
+        # A bad signature or an unknown request is the caller's problem, and
+        # anyone can send one: no alert.
+        raise
+    except Exception:
+        alerts.ping_in_background(
+            alerts.CHECK_PAYMENTS,
+            fail=True,
+            message=f"A {channel.value} payment callback failed with a server error.",
+        )
+        raise
+    alerts.ping_in_background(alerts.CHECK_PAYMENTS, message=f"{channel.value} callback handled.")
     return MessageResponse(message="Received.")
 
 

@@ -32,6 +32,7 @@ from app.core.permissions import get_current_principal as placeholder_get_curren
 from app.core.pubsub_hub import close_hub
 from app.core.redis import close_redis, get_redis_client
 from app.core.telemetry import configure_telemetry
+from app.middleware.error_rate import ErrorRateMiddleware
 from app.middleware.request_context import (
     AccessLogMiddleware,
     CorrelationIdMiddleware,
@@ -107,6 +108,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(RequestSizeLimitMiddleware, settings=settings)
     app.add_middleware(AccessLogMiddleware)
     app.add_middleware(CorrelationIdMiddleware)
+    # Counts answers and 5xx answers for the server-errors alert (only with
+    # HEALTHCHECKS_PING_KEY set); outside the others, so their replies count.
+    app.add_middleware(ErrorRateMiddleware, settings=settings)
     # Added last, so it wraps all the others: their own replies (a CORS
     # preflight, the size limit's 413) get the headers too.
     app.add_middleware(SecurityHeadersMiddleware, settings=settings)

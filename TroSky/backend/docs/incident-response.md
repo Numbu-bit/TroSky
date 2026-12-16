@@ -24,8 +24,13 @@ Don't confuse them:
 
 ## First response: where to look
 
+On Render, an email from Healthchecks.io is usually the first sign: the API or the worker stopped
+answering, server errors passed 5 %, or a payment callback failed. Which check went down says
+where to start (`docs/deploy-render.md`, "Alerts").
+
 | Symptom | Where to look |
 |---|---|
+| The background worker isn't running | `GET /health/worker` (503 when it hasn't checked in for 15 minutes), then the Celery lines in the service's logs. |
 | Elevated error rate / latency | `/metrics` (Prometheus; send `Authorization: Bearer <METRICS_TOKEN>`, as it answers 404 while no token is set) — generic HTTP metrics from `prometheus-fastapi-instrumentator`, plus this app's own counters (`trosky_payment_events_total`, `trosky_webhook_events_total`, `trosky_booking_events_total`, `trosky_gps_ingest_total`, `trosky_notification_delivery_total`, `trosky_sos_events_total`) — see `app/core/telemetry.py` for the full list. |
 | A specific request's failure | Structured JSON logs (`app/core/logging.py`) — every log line carries a `request_id`; the same id is returned to the client in every error envelope (`app/core/exceptions.py::_error_body`), so a user-reported error id is directly greppable. |
 | A slow or hanging endpoint | OpenTelemetry traces, if `OTEL_ENABLED=true` and an OTLP collector is configured — disabled by default (see `README.md`'s Environment configuration section). |
@@ -98,7 +103,8 @@ without data loss.
 ## What's not yet built
 
 - No automated paging/on-call rotation integration (see the SOS section
-  above).
+  above). Alerts go by email through Healthchecks.io
+  (`docs/deploy-render.md`, "Alerts"); nobody is woken up by phone.
 - No runbook automation (this document is manual reference, not scripted
   remediation).
 - No chaos-engineering/game-day practice has been run against this

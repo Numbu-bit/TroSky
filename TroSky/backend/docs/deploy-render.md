@@ -207,6 +207,52 @@ automatically (`autoDeployTrigger: commit` with a build filter).
 | The filesystem is ephemeral. | Nothing is written outside `/tmp` (beat's schedule). |
 | The region can't be changed after creation. | Moving away from Frankfurt means new resources. |
 
+## Alerts
+
+[Healthchecks.io](https://healthchecks.io) (free plan) emails you when something breaks. It
+watches four checks; TroSky "pings" each one to say all is well, or pings its `/fail` address to
+say it isn't (`app/core/alerts.py`).
+
+| Check | Pinged by | Goes down when |
+|---|---|---|
+| `trosky-staging-api` | the keep-awake workflows, every 15 minutes from 06:00 to 23:00 | the API or its database didn't answer after waking it (about 25 minutes of tries) |
+| `trosky-staging-worker` | the same workflows, right after the API answered | `GET /health/worker` says the background worker hasn't checked in for 15 minutes |
+| `trosky-staging-errors` | the worker, every minute while awake | over 5 % of at least 20 requests in the last 5 minutes were answered with a 5xx |
+| `trosky-staging-payments` | the API, after each payment callback | a callback failed with a server error; the next one that works brings it back up |
+
+**No false alarms while staging sleeps.** The API and worker are checked only right after the
+workflow has woken the server, so a nap between visits or the night (no pings from 23:00 to
+06:00) changes nothing. The errors and payments checks only go down on a real failure. A bad
+signature from a stranger is not a failed callback, so outsiders can't set off the payments alert.
+
+### Setting it up (once)
+
+1. Make a free account at healthchecks.io. In the project, **Settings → Ping key → Create**, and
+   copy the key.
+2. In Render, trosky-api → **Environment**, set `HEALTHCHECKS_PING_KEY` to it, and save (it
+   redeploys).
+3. In GitHub, the repository's **Settings → Secrets and variables → Actions → New repository
+   secret**: name `HEALTHCHECKS_PING_KEY`, the same key.
+4. Each check appears in Healthchecks.io the first time it is pinged (within 15 minutes for the
+   API and worker, within a minute of the server being awake for the errors check, and with the
+   first callback for payments). Then open each one and set its schedule (time zone UTC, which
+   is Ghana's time):
+
+   | Check | Schedule | Grace time |
+   |---|---|---|
+   | `trosky-staging-api` | Cron `0,15,30,45 6-22 * * *` | 3 hours |
+   | `trosky-staging-worker` | Cron `0,15,30,45 6-22 * * *` | 3 hours |
+   | `trosky-staging-errors` | Simple, period 1 day | 1 day |
+   | `trosky-staging-payments` | Simple, period 30 days | 30 days |
+
+   The long grace times are there because GitHub sometimes skips scheduled runs; a real
+   failure still alerts at once through `/fail`.
+5. Under **Integrations**, email is on for the account's address; add anyone else who should
+   hear.
+
+To test: run "Keep staging awake" by hand (Actions → the workflow → **Run workflow**); both checks
+should turn green. Without the key nothing is sent and requests aren't counted.
+
 ## Reading verification codes in the logs
 
 With `EMAIL_PROVIDER=console` every code is written to the log instead of being sent.
