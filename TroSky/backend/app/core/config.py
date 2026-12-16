@@ -97,6 +97,10 @@ class Settings(BaseSettings):
     # HTTP re-validates on every request; a socket has no requests, so this
     # bounds how long a logout, suspension or token expiry can go unnoticed.
     WS_AUTH_RECHECK_SECONDS: int = Field(default=30, gt=0, le=3600)
+    # Open tracking WebSockets one account may hold at once (several phones,
+    # a family watching a trip). Past it the new socket is refused, so one
+    # account can't pile up sockets on a worker.
+    WS_TRACK_MAX_SOCKETS_PER_USER: int = Field(default=5, ge=1, le=100)
     # How long a ticket from POST /auth/ws/ticket can wait before opening its
     # (one) socket.
     WS_TICKET_TTL_SECONDS: int = Field(default=60, ge=5, le=300)
