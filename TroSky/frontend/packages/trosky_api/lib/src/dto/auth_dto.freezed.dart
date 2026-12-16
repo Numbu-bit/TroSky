@@ -36,10 +36,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,phoneNumber,email,password,fullName,role,preferredLanguage,latitude,longitude);
 
-@override
-String toString() {
-  return 'RegisterRequest(phoneNumber: $phoneNumber, email: $email, password: $password, fullName: $fullName, role: $role, preferredLanguage: $preferredLanguage, latitude: $latitude, longitude: $longitude)';
-}
 
 
 }
@@ -249,10 +245,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,phoneNumber,email,password,fullName,role,preferredLanguage,latitude,longitude);
 
-@override
-String toString() {
-  return 'RegisterRequest(phoneNumber: $phoneNumber, email: $email, password: $password, fullName: $fullName, role: $role, preferredLanguage: $preferredLanguage, latitude: $latitude, longitude: $longitude)';
-}
 
 
 }
@@ -320,10 +312,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,userId,phoneNumber,otpSentTo,message);
 
-@override
-String toString() {
-  return 'RegisterResponse(userId: $userId, phoneNumber: $phoneNumber, otpSentTo: $otpSentTo, message: $message)';
-}
 
 
 }
@@ -525,10 +513,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,userId,phoneNumber,otpSentTo,message);
 
-@override
-String toString() {
-  return 'RegisterResponse(userId: $userId, phoneNumber: $phoneNumber, otpSentTo: $otpSentTo, message: $message)';
-}
 
 
 }
@@ -592,10 +576,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,target,purpose,code);
 
-@override
-String toString() {
-  return 'VerifyOtpRequest(target: $target, purpose: $purpose, code: $code)';
-}
 
 
 }
@@ -795,10 +775,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,target,purpose,code);
 
-@override
-String toString() {
-  return 'VerifyOtpRequest(target: $target, purpose: $purpose, code: $code)';
-}
 
 
 }
@@ -861,10 +837,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,target,purpose,channel);
 
-@override
-String toString() {
-  return 'ResendOtpRequest(target: $target, purpose: $purpose, channel: $channel)';
-}
 
 
 }
@@ -1064,10 +1036,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,target,purpose,channel);
 
-@override
-String toString() {
-  return 'ResendOtpRequest(target: $target, purpose: $purpose, channel: $channel)';
-}
 
 
 }
@@ -1130,10 +1098,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,deviceId,deviceName,platform,pushToken);
 
-@override
-String toString() {
-  return 'DeviceContext(deviceId: $deviceId, deviceName: $deviceName, platform: $platform, pushToken: $pushToken)';
-}
 
 
 }
@@ -1335,10 +1299,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,deviceId,deviceName,platform,pushToken);
 
-@override
-String toString() {
-  return 'DeviceContext(deviceId: $deviceId, deviceName: $deviceName, platform: $platform, pushToken: $pushToken)';
-}
 
 
 }
@@ -1402,10 +1362,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,identifier,password,device);
 
-@override
-String toString() {
-  return 'LoginRequest(identifier: $identifier, password: $password, device: $device)';
-}
 
 
 }
@@ -1617,10 +1573,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,identifier,password,device);
 
-@override
-String toString() {
-  return 'LoginRequest(identifier: $identifier, password: $password, device: $device)';
-}
 
 
 }
@@ -1695,10 +1647,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,target,code,device);
 
-@override
-String toString() {
-  return 'OtpLoginRequest(target: $target, code: $code, device: $device)';
-}
 
 
 }
@@ -1910,10 +1858,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,target,code,device);
 
-@override
-String toString() {
-  return 'OtpLoginRequest(target: $target, code: $code, device: $device)';
-}
 
 
 }
@@ -1988,10 +1932,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,refreshToken);
 
-@override
-String toString() {
-  return 'RefreshRequest(refreshToken: $refreshToken)';
-}
 
 
 }
@@ -2187,10 +2127,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,refreshToken);
 
-@override
-String toString() {
-  return 'RefreshRequest(refreshToken: $refreshToken)';
-}
 
 
 }
@@ -2251,10 +2187,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,accessToken,refreshToken,tokenType,expiresIn,sessionId);
 
-@override
-String toString() {
-  return 'TokenPairResponse(accessToken: $accessToken, refreshToken: $refreshToken, tokenType: $tokenType, expiresIn: $expiresIn, sessionId: $sessionId)';
-}
 
 
 }
@@ -2458,10 +2390,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,accessToken,refreshToken,tokenType,expiresIn,sessionId);
 
-@override
-String toString() {
-  return 'TokenPairResponse(accessToken: $accessToken, refreshToken: $refreshToken, tokenType: $tokenType, expiresIn: $expiresIn, sessionId: $sessionId)';
-}
 
 
 }
@@ -2526,10 +2454,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,message);
 
-@override
-String toString() {
-  return 'MessageResponse(message: $message)';
-}
 
 
 }
@@ -2725,10 +2649,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,message);
 
-@override
-String toString() {
-  return 'MessageResponse(message: $message)';
-}
 
 
 }
@@ -2789,10 +2709,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,identifier);
 
-@override
-String toString() {
-  return 'ForgotPasswordRequest(identifier: $identifier)';
-}
 
 
 }
@@ -2988,10 +2904,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,identifier);
 
-@override
-String toString() {
-  return 'ForgotPasswordRequest(identifier: $identifier)';
-}
 
 
 }
@@ -3052,10 +2964,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,target,code,token,newPassword);
 
-@override
-String toString() {
-  return 'ResetPasswordRequest(target: $target, code: $code, token: $token, newPassword: $newPassword)';
-}
 
 
 }
@@ -3257,10 +3165,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,target,code,token,newPassword);
 
-@override
-String toString() {
-  return 'ResetPasswordRequest(target: $target, code: $code, token: $token, newPassword: $newPassword)';
-}
 
 
 }

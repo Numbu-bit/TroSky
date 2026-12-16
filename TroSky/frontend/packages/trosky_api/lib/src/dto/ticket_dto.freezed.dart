@@ -36,10 +36,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,id,ticketReference,bookingId,bookingPassengerId,tripId,status,issuedAt,expiresAt,validatedAt,qrToken);
 
-@override
-String toString() {
-  return 'TicketResponse(id: $id, ticketReference: $ticketReference, bookingId: $bookingId, bookingPassengerId: $bookingPassengerId, tripId: $tripId, status: $status, issuedAt: $issuedAt, expiresAt: $expiresAt, validatedAt: $validatedAt, qrToken: $qrToken)';
-}
 
 
 }
@@ -253,10 +249,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,id,ticketReference,bookingId,bookingPassengerId,tripId,status,issuedAt,expiresAt,validatedAt,qrToken);
 
-@override
-String toString() {
-  return 'TicketResponse(id: $id, ticketReference: $ticketReference, bookingId: $bookingId, bookingPassengerId: $bookingPassengerId, tripId: $tripId, status: $status, issuedAt: $issuedAt, expiresAt: $expiresAt, validatedAt: $validatedAt, qrToken: $qrToken)';
-}
 
 
 }
