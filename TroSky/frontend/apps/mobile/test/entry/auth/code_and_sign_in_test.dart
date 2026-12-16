@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/driver/presentation/driver_home_screen.dart';
 import 'package:mobile/entry/auth/presentation/verify_code_screen.dart';
 import 'package:mobile/passenger/home/presentation/home_screen.dart';
 import 'package:mobile/entry/auth/presentation/welcome_screen.dart';
@@ -284,7 +285,7 @@ void main() {
       expect(find.byType(VerifyCodeScreen), findsOneWidget);
 
       await typeCode(tester, MockBackend.otpCode);
-      expect(find.text('driverHome'), findsOneWidget);
+      expect(find.byType(DriverHomeScreen), findsOneWidget);
     });
 
     testWidgets('a number with no account says so, with Create account', (

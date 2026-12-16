@@ -1,0 +1,142 @@
+@Tags(['golden'])
+library;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mobile/app/trosky_mobile_app.dart';
+import 'package:trosky_api/trosky_api.dart';
+
+import 'driver_screens_test.dart' show openDriverHome, settle;
+
+/// The driver screens at the design frame, 390 x 844, in mock mode. The
+/// derived ones (D-01 sign-up, D-03 approval, the Trips and Profile tabs)
+/// are copied to `design/<ID>/derived/` for the owner to approve.
+void _goldenTest(
+  String description,
+  String name,
+  Future<void> Function(WidgetTester tester) body, {
+  Future<void> Function(WidgetTester tester)? after,
+}) {
+  testWidgets(description, (tester) async {
+    debugDisableShadows = false;
+    try {
+      await body(tester);
+      await tester.pump(const Duration(milliseconds: 100));
+      await expectLater(
+        find.byType(TroskyMobileApp),
+        matchesGoldenFile('goldens/$name.png'),
+      );
+      await after?.call(tester);
+    } finally {
+      debugDisableShadows = true;
+    }
+  });
+}
+
+const Size _frame = Size(390, 844);
+
+/// A fixed Wednesday morning in Accra, so dates and times don't drift.
+final DateTime _now = DateTime(2026, 12, 16, 7, 45);
+
+Future<void> _home(WidgetTester tester) =>
+    openDriverHome(tester, size: _frame, now: _now);
+
+Future<void> _online(WidgetTester tester) async {
+  await _home(tester);
+  await tester.tap(find.text('Go Online'));
+  await settle(tester);
+}
+
+Future<void> _go(WidgetTester tester, String location) async {
+  final router =
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).routerConfig!
+          as GoRouter;
+  router.go(location);
+  await settle(tester);
+}
+
+void main() {
+  _goldenTest('D1: Home, offline', 'driver_home_offline_390', _home);
+
+  _goldenTest(
+    'D1: Home, online with the boarding card',
+    'driver_home_online_390',
+    _online,
+  );
+
+  _goldenTest(
+    'D1: Home, trip under way: Go Offline locked',
+    'driver_home_locked_390',
+    (tester) async {
+      await _online(tester);
+      await tester.tap(find.text('QR Boarding Active'));
+      await settle(tester);
+      await tester.tap(find.textContaining('Start trip'));
+      await settle(tester);
+    },
+  );
+
+  _goldenTest(
+    'D6: the boarding QR',
+    'driver_boarding_qr_390',
+    (tester) async {
+      await _online(tester);
+      await tester.tap(find.text('QR Boarding Active'));
+      await settle(tester);
+    },
+    // The code's refresh timer stops when the screen closes.
+    after: (tester) async {
+      await tester.tap(find.byTooltip('Back'));
+      await settle(tester);
+    },
+  );
+
+  _goldenTest('D3: the trip before it starts', 'driver_trip_390', (
+    tester,
+  ) async {
+    await _online(tester);
+    await tester.tap(find.text('Open'));
+    await settle(tester);
+  });
+
+  _goldenTest('D4: Earnings', 'driver_earnings_390', (tester) async {
+    await _home(tester);
+    await tester.tap(find.text('Earnings').last);
+    await settle(tester);
+  });
+
+  _goldenTest('Derived: Trips tab', 'driver_trips_390', (tester) async {
+    await _home(tester);
+    await tester.tap(find.text('Trips'));
+    await settle(tester);
+  });
+
+  _goldenTest('Derived: Profile tab', 'driver_profile_390', (tester) async {
+    await _home(tester);
+    await tester.tap(find.text('Profile'));
+    await settle(tester);
+  });
+
+  _goldenTest('D-01: sign-up, empty', 'driver_onboarding_390', (tester) async {
+    await _home(tester);
+    await _go(tester, '/driver/onboarding');
+  });
+
+  _goldenTest('D-01: sign-up, missing fields', 'driver_onboarding_errors_390', (
+    tester,
+  ) async {
+    await _home(tester);
+    await _go(tester, '/driver/onboarding');
+    await tester.tap(find.text('Send for approval'));
+    await settle(tester);
+  });
+
+  _goldenTest('D-03: waiting for approval', 'driver_awaiting_390', (
+    tester,
+  ) async {
+    final w = await openDriverHome(tester, size: _frame, now: _now);
+    w.backend.setDriverStatus(MockBackend.driverPhone, ApprovalStatus.pending);
+    await _go(tester, '/driver/awaiting-approval');
+  });
+}

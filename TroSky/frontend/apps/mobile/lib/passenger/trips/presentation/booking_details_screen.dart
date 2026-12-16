@@ -7,13 +7,16 @@ import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../../app/app_providers.dart';
 import '../../../app/routes.dart';
 import '../../../entry/auth/presentation/failure_messages.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../boarding/application/boarding_providers.dart';
 import '../../booking/domain/payment_args.dart';
 import '../../booking/presentation/booking_format.dart';
 import '../../search/presentation/trip_view.dart';
 import '../../seats/application/seat_providers.dart';
+import '../application/ticket_providers.dart';
 import '../application/trips_providers.dart';
 import '../domain/booking_view.dart';
 import '../../shared/cancel_booking_sheet.dart';
@@ -75,6 +78,37 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
       AppRoute.ticket.name,
       pathParameters: {'bookingId': booking.id},
       extra: TicketArgs(booking: booking),
+    );
+  }
+
+  /// "Scan to board": paid, boarding open (under way, or within the
+  /// backend's `BOARDING_OPENS_MINUTES` of departure), tickets not used.
+  bool _boardingOpen(BookingResponse booking, BookingChip chip) {
+    final departs = booking.trip?.scheduledDepartureAt;
+    final open = switch (chip) {
+      BookingChip.paidUnderWay => true,
+      BookingChip.paidUpcoming =>
+        departs != null &&
+            !ref
+                .watch(clockProvider)()
+                .isBefore(departs.subtract(boardingOpensBefore)),
+      _ => false,
+    };
+    if (!open) return false;
+    final tickets = ref
+        .watch(bookingTicketsProvider(booking.id))
+        .value
+        ?.tickets;
+    return tickets == null ||
+        tickets.isEmpty ||
+        tickets.any((t) => t.status == TicketStatus.issued);
+  }
+
+  void _scanToBoard(BookingResponse booking) {
+    context.pushNamed(
+      AppRoute.boardScan.name,
+      pathParameters: {'bookingId': booking.id},
+      extra: booking,
     );
   }
 
@@ -292,6 +326,8 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
   ) {
     final booking = shown.booking;
     final showTicket = ticketQrEnabled && chip.canShowTicket;
+    final canBoard =
+        ref.watch(boardByScanEnabledProvider) && _boardingOpen(booking, chip);
     final main = chip.canPay
         ? l10n.bookingPayNow
         : chip.canViewStatus
@@ -299,7 +335,9 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
         : showTicket
         ? l10n.bookingShowTicket
         : null;
-    if (main == null && !chip.canCancel) return const SizedBox.shrink();
+    if (main == null && !chip.canCancel && !canBoard) {
+      return const SizedBox.shrink();
+    }
     return DecoratedBox(
       decoration: const BoxDecoration(
         color: TroskyColors.surface,
@@ -317,6 +355,16 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (canBoard) ...[
+                TroskyButton(
+                  label: l10n.bookingScanToBoard,
+                  variant: main == null
+                      ? TroskyButtonVariant.primary
+                      : TroskyButtonVariant.outline,
+                  onPressed: () => _scanToBoard(booking),
+                ),
+                if (main != null) const SizedBox(height: TroskySpacing.s10),
+              ],
               if (main != null)
                 TroskyButton(
                   label: main,

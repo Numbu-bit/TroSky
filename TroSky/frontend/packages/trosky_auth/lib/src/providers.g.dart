@@ -540,6 +540,59 @@ final class DriverRepositoryProvider
 
 String _$driverRepositoryHash() => r'3ab08914ea9fe4807f573b420f3a52b08f4f824f';
 
+/// The driver's trips, booking requests, boarding and earnings.
+
+@ProviderFor(driverTripRepository)
+final driverTripRepositoryProvider = DriverTripRepositoryProvider._();
+
+/// The driver's trips, booking requests, boarding and earnings.
+
+final class DriverTripRepositoryProvider
+    extends
+        $FunctionalProvider<
+          DriverTripRepository,
+          DriverTripRepository,
+          DriverTripRepository
+        >
+    with $Provider<DriverTripRepository> {
+  /// The driver's trips, booking requests, boarding and earnings.
+  DriverTripRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'driverTripRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$driverTripRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<DriverTripRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  DriverTripRepository create(Ref ref) {
+    return driverTripRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(DriverTripRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<DriverTripRepository>(value),
+    );
+  }
+}
+
+String _$driverTripRepositoryHash() =>
+    r'85be5ea3671b34b61adf390b03078358b5f0cca0';
+
 /// Stops and routes. The mock answers from fixed Accra stops.
 
 @ProviderFor(routeRepository)
