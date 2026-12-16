@@ -51,7 +51,10 @@ class _TroskyMobileAppState extends ConsumerState<TroskyMobileApp> {
       next,
     ) {
       final wasSignedIn = prev?.value is SessionAuthenticated;
-      final nowSignedOut = next.value is SessionUnauthenticated;
+      // Signed out here, or the server ended the session (signed out
+      // elsewhere, a reused token, a suspended account).
+      final nowSignedOut =
+          next.value is SessionUnauthenticated || next.value is SessionExpired;
       if (wasSignedIn && nowSignedOut) {
         unawaited(ref.read(ticketCacheProvider).wipeAndRotate());
         ref.read(routerProvider).goNamed(AppRoute.signIn.name);

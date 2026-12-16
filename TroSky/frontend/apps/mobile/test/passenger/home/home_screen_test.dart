@@ -542,6 +542,29 @@ void main() {
       expect(world.tokens.token, isNull);
     });
 
+    testWidgets('a session the server ends also leads to Sign in', (
+      tester,
+    ) async {
+      final world = await openHome(tester);
+      // Someone used the refresh token behind the phone's back.
+      world.backend.refresh(RefreshRequest(refreshToken: world.tokens.token!));
+      world.backend.expireAccessTokens();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(MaterialApp)),
+      );
+      await tester.runAsync(
+        () => container.read(userRepositoryProvider).getMe(),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        container.read(sessionControllerProvider).value,
+        isA<SessionExpired>(),
+      );
+      expect(find.byType(SignInScreen), findsOneWidget);
+    });
+
     testWidgets('Android back: another tab → Home → leaves the app', (
       tester,
     ) async {
