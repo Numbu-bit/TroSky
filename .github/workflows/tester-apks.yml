@@ -57,9 +57,12 @@ jobs:
       - name: Demo APK (mock data, installs beside staging)
         run: |
           set -euo pipefail
+          # Every release build needs the full env (CLAUDE.md, "Env
+          # parsing"): the staging file with the mock backend switched on.
+          jq '.API_MODE = "mock" | .MOCK_DRIVER = "rotate"' \
+            ../../env/staging.example.json > "$RUNNER_TEMP/demo.json"
           flutter build apk --release --no-pub -P demo=true \
-            --dart-define=API_MODE=mock --dart-define=MOCK_DRIVER=rotate \
-            --dart-define=TESTER_MENU=true \
+            --dart-define-from-file="$RUNNER_TEMP/demo.json" \
             --dart-define=GIT_COMMIT=$(git rev-parse --short HEAD) \
             --dart-define=BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/apks/TroSky-demo.apk"
