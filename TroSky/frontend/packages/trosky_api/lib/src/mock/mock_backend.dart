@@ -6,6 +6,8 @@ import '../dto/auth_dto.dart';
 import '../dto/booking_dto.dart';
 import '../dto/driver_dto.dart';
 import '../dto/driver_trip_dto.dart';
+import '../dto/fleet_dto.dart'
+    show DocumentStatus, DocumentType, VehicleDocumentResponse;
 import '../dto/paginated.dart';
 import '../dto/payment_dto.dart';
 import '../dto/route_dto.dart';
@@ -592,10 +594,12 @@ class MockBackend {
         'No driver profile exists for this account.',
       );
     }
-    // The backend fills the name in from the account (DriverResponse).
+    // The backend fills the name and phone in from the account
+    // (DriverResponse).
     return Ok(
       profile.copyWith(
         fullName: user.fullName,
+        phoneNumber: user.phone,
         isOnline: _worldFor(profile.id).online,
       ),
     );
@@ -778,9 +782,85 @@ class MockBackend {
         driverId: driverId,
         averageScore: driverId == _seedDriverId ? '4.80' : null,
         ratingCount: driverId == _seedDriverId ? 126 : 0,
+        safetyAverage: driverId == _seedDriverId ? '4.90' : null,
+        cleanlinessAverage: driverId == _seedDriverId ? '4.70' : null,
+        professionalismAverage: driverId == _seedDriverId ? '4.80' : null,
+        timelinessAverage: driverId == _seedDriverId ? '4.60' : null,
       ),
     ),
   );
+
+  /// `GET /drivers/me/documents`: the seeded driver's papers, one still
+  /// waiting for review; a new driver has none.
+  Result<List<VehicleDocumentResponse>> driverDocuments(String? accessToken) =>
+      asDriver(accessToken, (_, driverId) {
+        if (driverId != _seedDriverId) return const Ok([]);
+        final uploaded = DateTime.utc(2026, 9, 2, 10);
+        VehicleDocumentResponse doc(
+          String id,
+          DocumentType type,
+          DocumentStatus status,
+          String file, {
+          DateTime? expiry,
+        }) => VehicleDocumentResponse(
+          id: id,
+          documentType: type,
+          status: status,
+          originalFilename: file,
+          mimeType: 'application/pdf',
+          fileSizeBytes: 182000,
+          expiryDate: expiry,
+          createdAt: uploaded,
+        );
+        return Ok([
+          doc(
+            '7c1d2e3f-0a1b-4c2d-8e3f-1a2b3c4d5e01',
+            DocumentType.driverLicense,
+            DocumentStatus.approved,
+            'licence.pdf',
+            expiry: DateTime.utc(2029, 3, 31),
+          ),
+          doc(
+            '7c1d2e3f-0a1b-4c2d-8e3f-1a2b3c4d5e02',
+            DocumentType.ghanaCard,
+            DocumentStatus.approved,
+            'ghana-card.pdf',
+          ),
+          doc(
+            '7c1d2e3f-0a1b-4c2d-8e3f-1a2b3c4d5e03',
+            DocumentType.policeReport,
+            DocumentStatus.underReview,
+            'police-report.pdf',
+          ),
+        ]);
+      });
+
+  /// `GET /drivers/me/assignments`: the seeded driver drives the
+  /// minibus their trips run on; a new driver has none.
+  Result<List<DriverAssignmentResponse>> driverAssignments(
+    String? accessToken,
+  ) => asDriver(accessToken, (_, driverId) {
+    if (driverId != _seedDriverId) return const Ok([]);
+    const vehicleId = '3b9f1c2d-4e5f-4a6b-8c7d-9e0f1a2b3c03';
+    return Ok([
+      DriverAssignmentResponse(
+        id: '3b9f1c2d-4e5f-4a6b-8c7d-9e0f1a2b3c01',
+        driverId: driverId,
+        vehicleId: vehicleId,
+        fleetId: '3b9f1c2d-4e5f-4a6b-8c7d-9e0f1a2b3c02',
+        isActive: true,
+        assignedAt: DateTime.utc(2026, 9, 5, 8),
+        vehicle: AssignedVehicleResponse(
+          id: vehicleId,
+          registrationNumber: 'GT 4821-24',
+          vehicleType: VehicleType.minibus,
+          makeModel: 'Toyota Hiace',
+          capacity: 14,
+          status: ApprovalStatus.approved,
+        ),
+      ),
+    ]);
+  });
 
   static const String _seedDriverId = '5a1e9c37-2d4b-4c8f-9e60-1b7d3f2a8c94';
 

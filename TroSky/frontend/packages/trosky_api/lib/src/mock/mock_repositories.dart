@@ -313,6 +313,14 @@ class MockDriverRepository implements DriverRepository {
       _authenticated(_tokens(), latency, _backend.driverRatingSummary);
 
   @override
+  Future<Result<List<VehicleDocumentResponse>>> myDocuments() =>
+      _authenticated(_tokens(), latency, _backend.driverDocuments);
+
+  @override
+  Future<Result<List<DriverAssignmentResponse>>> myAssignments() =>
+      _authenticated(_tokens(), latency, _backend.driverAssignments);
+
+  @override
   Future<Result<DriverAvailabilityResponse>> setAvailability({
     required bool online,
   }) => _authenticated(

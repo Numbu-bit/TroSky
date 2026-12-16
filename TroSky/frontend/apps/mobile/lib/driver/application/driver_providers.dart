@@ -53,6 +53,18 @@ final driverRatingProvider = _driverData<Result<DriverRatingSummaryResponse>>(
   (ref) => ref.read(driverRepositoryProvider).ratingSummary(),
 );
 
+/// The driver's documents and their review status, for Profile (D5).
+final driverDocumentsProvider =
+    _driverData<Result<List<VehicleDocumentResponse>>>(
+      (ref) => ref.read(driverRepositoryProvider).myDocuments(),
+    );
+
+/// The vehicles the driver is assigned to, for Profile (D5).
+final driverAssignmentsProvider =
+    _driverData<Result<List<DriverAssignmentResponse>>>(
+      (ref) => ref.read(driverRepositoryProvider).myAssignments(),
+    );
+
 /// This week's earnings by day, for Earnings (D4).
 final driverEarningsWeekProvider = _driverData<Result<EarningsSummaryResponse>>(
   (ref) => ref

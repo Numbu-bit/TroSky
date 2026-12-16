@@ -5034,7 +5034,8 @@ as String,
 /// @nodoc
 mixin _$DriverRatingSummaryResponse {
 
- String get driverId;@JsonKey(fromJson: decimalStringOrNull) String? get averageScore; int get ratingCount;
+ String get driverId;@JsonKey(fromJson: decimalStringOrNull) String? get averageScore; int get ratingCount;/// Per-aspect averages (D-10's rating bars); null until rated.
+@JsonKey(fromJson: decimalStringOrNull) String? get safetyAverage;@JsonKey(fromJson: decimalStringOrNull) String? get cleanlinessAverage;@JsonKey(fromJson: decimalStringOrNull) String? get professionalismAverage;@JsonKey(fromJson: decimalStringOrNull) String? get timelinessAverage;
 /// Create a copy of DriverRatingSummaryResponse
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -5047,16 +5048,16 @@ $DriverRatingSummaryResponseCopyWith<DriverRatingSummaryResponse> get copyWith =
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DriverRatingSummaryResponse&&(identical(other.driverId, driverId) || other.driverId == driverId)&&(identical(other.averageScore, averageScore) || other.averageScore == averageScore)&&(identical(other.ratingCount, ratingCount) || other.ratingCount == ratingCount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DriverRatingSummaryResponse&&(identical(other.driverId, driverId) || other.driverId == driverId)&&(identical(other.averageScore, averageScore) || other.averageScore == averageScore)&&(identical(other.ratingCount, ratingCount) || other.ratingCount == ratingCount)&&(identical(other.safetyAverage, safetyAverage) || other.safetyAverage == safetyAverage)&&(identical(other.cleanlinessAverage, cleanlinessAverage) || other.cleanlinessAverage == cleanlinessAverage)&&(identical(other.professionalismAverage, professionalismAverage) || other.professionalismAverage == professionalismAverage)&&(identical(other.timelinessAverage, timelinessAverage) || other.timelinessAverage == timelinessAverage));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,driverId,averageScore,ratingCount);
+int get hashCode => Object.hash(runtimeType,driverId,averageScore,ratingCount,safetyAverage,cleanlinessAverage,professionalismAverage,timelinessAverage);
 
 @override
 String toString() {
-  return 'DriverRatingSummaryResponse(driverId: $driverId, averageScore: $averageScore, ratingCount: $ratingCount)';
+  return 'DriverRatingSummaryResponse(driverId: $driverId, averageScore: $averageScore, ratingCount: $ratingCount, safetyAverage: $safetyAverage, cleanlinessAverage: $cleanlinessAverage, professionalismAverage: $professionalismAverage, timelinessAverage: $timelinessAverage)';
 }
 
 
@@ -5067,7 +5068,7 @@ abstract mixin class $DriverRatingSummaryResponseCopyWith<$Res>  {
   factory $DriverRatingSummaryResponseCopyWith(DriverRatingSummaryResponse value, $Res Function(DriverRatingSummaryResponse) _then) = _$DriverRatingSummaryResponseCopyWithImpl;
 @useResult
 $Res call({
- String driverId,@JsonKey(fromJson: decimalStringOrNull) String? averageScore, int ratingCount
+ String driverId,@JsonKey(fromJson: decimalStringOrNull) String? averageScore, int ratingCount,@JsonKey(fromJson: decimalStringOrNull) String? safetyAverage,@JsonKey(fromJson: decimalStringOrNull) String? cleanlinessAverage,@JsonKey(fromJson: decimalStringOrNull) String? professionalismAverage,@JsonKey(fromJson: decimalStringOrNull) String? timelinessAverage
 });
 
 
@@ -5084,12 +5085,16 @@ class _$DriverRatingSummaryResponseCopyWithImpl<$Res>
 
 /// Create a copy of DriverRatingSummaryResponse
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? driverId = null,Object? averageScore = freezed,Object? ratingCount = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? driverId = null,Object? averageScore = freezed,Object? ratingCount = null,Object? safetyAverage = freezed,Object? cleanlinessAverage = freezed,Object? professionalismAverage = freezed,Object? timelinessAverage = freezed,}) {
   return _then(DriverRatingSummaryResponse(
 driverId: null == driverId ? _self.driverId : driverId // ignore: cast_nullable_to_non_nullable
 as String,averageScore: freezed == averageScore ? _self.averageScore : averageScore // ignore: cast_nullable_to_non_nullable
 as String?,ratingCount: null == ratingCount ? _self.ratingCount : ratingCount // ignore: cast_nullable_to_non_nullable
-as int,
+as int,safetyAverage: freezed == safetyAverage ? _self.safetyAverage : safetyAverage // ignore: cast_nullable_to_non_nullable
+as String?,cleanlinessAverage: freezed == cleanlinessAverage ? _self.cleanlinessAverage : cleanlinessAverage // ignore: cast_nullable_to_non_nullable
+as String?,professionalismAverage: freezed == professionalismAverage ? _self.professionalismAverage : professionalismAverage // ignore: cast_nullable_to_non_nullable
+as String?,timelinessAverage: freezed == timelinessAverage ? _self.timelinessAverage : timelinessAverage // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -5174,10 +5179,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String driverId, @JsonKey(fromJson: decimalStringOrNull)  String? averageScore,  int ratingCount)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String driverId, @JsonKey(fromJson: decimalStringOrNull)  String? averageScore,  int ratingCount, @JsonKey(fromJson: decimalStringOrNull)  String? safetyAverage, @JsonKey(fromJson: decimalStringOrNull)  String? cleanlinessAverage, @JsonKey(fromJson: decimalStringOrNull)  String? professionalismAverage, @JsonKey(fromJson: decimalStringOrNull)  String? timelinessAverage)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _DriverRatingSummaryResponse() when $default != null:
-return $default(_that.driverId,_that.averageScore,_that.ratingCount);case _:
+return $default(_that.driverId,_that.averageScore,_that.ratingCount,_that.safetyAverage,_that.cleanlinessAverage,_that.professionalismAverage,_that.timelinessAverage);case _:
   return orElse();
 
 }
@@ -5195,10 +5200,10 @@ return $default(_that.driverId,_that.averageScore,_that.ratingCount);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String driverId, @JsonKey(fromJson: decimalStringOrNull)  String? averageScore,  int ratingCount)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String driverId, @JsonKey(fromJson: decimalStringOrNull)  String? averageScore,  int ratingCount, @JsonKey(fromJson: decimalStringOrNull)  String? safetyAverage, @JsonKey(fromJson: decimalStringOrNull)  String? cleanlinessAverage, @JsonKey(fromJson: decimalStringOrNull)  String? professionalismAverage, @JsonKey(fromJson: decimalStringOrNull)  String? timelinessAverage)  $default,) {final _that = this;
 switch (_that) {
 case _DriverRatingSummaryResponse():
-return $default(_that.driverId,_that.averageScore,_that.ratingCount);case _:
+return $default(_that.driverId,_that.averageScore,_that.ratingCount,_that.safetyAverage,_that.cleanlinessAverage,_that.professionalismAverage,_that.timelinessAverage);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -5215,10 +5220,10 @@ return $default(_that.driverId,_that.averageScore,_that.ratingCount);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String driverId, @JsonKey(fromJson: decimalStringOrNull)  String? averageScore,  int ratingCount)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String driverId, @JsonKey(fromJson: decimalStringOrNull)  String? averageScore,  int ratingCount, @JsonKey(fromJson: decimalStringOrNull)  String? safetyAverage, @JsonKey(fromJson: decimalStringOrNull)  String? cleanlinessAverage, @JsonKey(fromJson: decimalStringOrNull)  String? professionalismAverage, @JsonKey(fromJson: decimalStringOrNull)  String? timelinessAverage)?  $default,) {final _that = this;
 switch (_that) {
 case _DriverRatingSummaryResponse() when $default != null:
-return $default(_that.driverId,_that.averageScore,_that.ratingCount);case _:
+return $default(_that.driverId,_that.averageScore,_that.ratingCount,_that.safetyAverage,_that.cleanlinessAverage,_that.professionalismAverage,_that.timelinessAverage);case _:
   return null;
 
 }
@@ -5230,12 +5235,17 @@ return $default(_that.driverId,_that.averageScore,_that.ratingCount);case _:
 @JsonSerializable()
 
 class _DriverRatingSummaryResponse implements DriverRatingSummaryResponse {
-  const _DriverRatingSummaryResponse({required this.driverId, @JsonKey(fromJson: decimalStringOrNull) this.averageScore, required this.ratingCount});
+  const _DriverRatingSummaryResponse({required this.driverId, @JsonKey(fromJson: decimalStringOrNull) this.averageScore, required this.ratingCount, @JsonKey(fromJson: decimalStringOrNull) this.safetyAverage, @JsonKey(fromJson: decimalStringOrNull) this.cleanlinessAverage, @JsonKey(fromJson: decimalStringOrNull) this.professionalismAverage, @JsonKey(fromJson: decimalStringOrNull) this.timelinessAverage});
   factory _DriverRatingSummaryResponse.fromJson(Map<String, dynamic> json) => _$DriverRatingSummaryResponseFromJson(json);
 
 @override final  String driverId;
 @override@JsonKey(fromJson: decimalStringOrNull) final  String? averageScore;
 @override final  int ratingCount;
+/// Per-aspect averages (D-10's rating bars); null until rated.
+@override@JsonKey(fromJson: decimalStringOrNull) final  String? safetyAverage;
+@override@JsonKey(fromJson: decimalStringOrNull) final  String? cleanlinessAverage;
+@override@JsonKey(fromJson: decimalStringOrNull) final  String? professionalismAverage;
+@override@JsonKey(fromJson: decimalStringOrNull) final  String? timelinessAverage;
 
 /// Create a copy of DriverRatingSummaryResponse
 /// with the given fields replaced by the non-null parameter values.
@@ -5250,16 +5260,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DriverRatingSummaryResponse&&(identical(other.driverId, driverId) || other.driverId == driverId)&&(identical(other.averageScore, averageScore) || other.averageScore == averageScore)&&(identical(other.ratingCount, ratingCount) || other.ratingCount == ratingCount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DriverRatingSummaryResponse&&(identical(other.driverId, driverId) || other.driverId == driverId)&&(identical(other.averageScore, averageScore) || other.averageScore == averageScore)&&(identical(other.ratingCount, ratingCount) || other.ratingCount == ratingCount)&&(identical(other.safetyAverage, safetyAverage) || other.safetyAverage == safetyAverage)&&(identical(other.cleanlinessAverage, cleanlinessAverage) || other.cleanlinessAverage == cleanlinessAverage)&&(identical(other.professionalismAverage, professionalismAverage) || other.professionalismAverage == professionalismAverage)&&(identical(other.timelinessAverage, timelinessAverage) || other.timelinessAverage == timelinessAverage));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,driverId,averageScore,ratingCount);
+int get hashCode => Object.hash(runtimeType,driverId,averageScore,ratingCount,safetyAverage,cleanlinessAverage,professionalismAverage,timelinessAverage);
 
 @override
 String toString() {
-  return 'DriverRatingSummaryResponse(driverId: $driverId, averageScore: $averageScore, ratingCount: $ratingCount)';
+  return 'DriverRatingSummaryResponse(driverId: $driverId, averageScore: $averageScore, ratingCount: $ratingCount, safetyAverage: $safetyAverage, cleanlinessAverage: $cleanlinessAverage, professionalismAverage: $professionalismAverage, timelinessAverage: $timelinessAverage)';
 }
 
 
@@ -5270,7 +5280,7 @@ abstract mixin class _$DriverRatingSummaryResponseCopyWith<$Res> implements $Dri
   factory _$DriverRatingSummaryResponseCopyWith(_DriverRatingSummaryResponse value, $Res Function(_DriverRatingSummaryResponse) _then) = __$DriverRatingSummaryResponseCopyWithImpl;
 @override @useResult
 $Res call({
- String driverId,@JsonKey(fromJson: decimalStringOrNull) String? averageScore, int ratingCount
+ String driverId,@JsonKey(fromJson: decimalStringOrNull) String? averageScore, int ratingCount,@JsonKey(fromJson: decimalStringOrNull) String? safetyAverage,@JsonKey(fromJson: decimalStringOrNull) String? cleanlinessAverage,@JsonKey(fromJson: decimalStringOrNull) String? professionalismAverage,@JsonKey(fromJson: decimalStringOrNull) String? timelinessAverage
 });
 
 
@@ -5287,12 +5297,16 @@ class __$DriverRatingSummaryResponseCopyWithImpl<$Res>
 
 /// Create a copy of DriverRatingSummaryResponse
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? driverId = null,Object? averageScore = freezed,Object? ratingCount = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? driverId = null,Object? averageScore = freezed,Object? ratingCount = null,Object? safetyAverage = freezed,Object? cleanlinessAverage = freezed,Object? professionalismAverage = freezed,Object? timelinessAverage = freezed,}) {
   return _then(_DriverRatingSummaryResponse(
 driverId: null == driverId ? _self.driverId : driverId // ignore: cast_nullable_to_non_nullable
 as String,averageScore: freezed == averageScore ? _self.averageScore : averageScore // ignore: cast_nullable_to_non_nullable
 as String?,ratingCount: null == ratingCount ? _self.ratingCount : ratingCount // ignore: cast_nullable_to_non_nullable
-as int,
+as int,safetyAverage: freezed == safetyAverage ? _self.safetyAverage : safetyAverage // ignore: cast_nullable_to_non_nullable
+as String?,cleanlinessAverage: freezed == cleanlinessAverage ? _self.cleanlinessAverage : cleanlinessAverage // ignore: cast_nullable_to_non_nullable
+as String?,professionalismAverage: freezed == professionalismAverage ? _self.professionalismAverage : professionalismAverage // ignore: cast_nullable_to_non_nullable
+as String?,timelinessAverage: freezed == timelinessAverage ? _self.timelinessAverage : timelinessAverage // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

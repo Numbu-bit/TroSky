@@ -2,6 +2,8 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'tracking_dto.dart' show VehicleType;
+
 part 'driver_dto.freezed.dart';
 part 'driver_dto.g.dart';
 
@@ -40,4 +42,39 @@ abstract class DriverResponse with _$DriverResponse {
 
   factory DriverResponse.fromJson(Map<String, dynamic> json) =>
       _$DriverResponseFromJson(json);
+}
+
+/// `AssignedVehicleResponse`: the vehicle in a driver's assignment.
+@freezed
+abstract class AssignedVehicleResponse with _$AssignedVehicleResponse {
+  const factory AssignedVehicleResponse({
+    required String id,
+    required String registrationNumber,
+    // A type added later reads as `other`, not a failed parse.
+    @JsonKey(unknownEnumValue: VehicleType.other)
+    required VehicleType vehicleType,
+    String? makeModel,
+    required int capacity,
+    required ApprovalStatus status,
+  }) = _AssignedVehicleResponse;
+
+  factory AssignedVehicleResponse.fromJson(Map<String, dynamic> json) =>
+      _$AssignedVehicleResponseFromJson(json);
+}
+
+/// `DriverAssignmentResponse` (`GET /drivers/me/assignments`).
+@freezed
+abstract class DriverAssignmentResponse with _$DriverAssignmentResponse {
+  const factory DriverAssignmentResponse({
+    required String id,
+    required String driverId,
+    required String vehicleId,
+    required String fleetId,
+    required bool isActive,
+    required DateTime assignedAt,
+    AssignedVehicleResponse? vehicle,
+  }) = _DriverAssignmentResponse;
+
+  factory DriverAssignmentResponse.fromJson(Map<String, dynamic> json) =>
+      _$DriverAssignmentResponseFromJson(json);
 }

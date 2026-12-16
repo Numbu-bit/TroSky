@@ -376,6 +376,12 @@ abstract class DriverRatingSummaryResponse with _$DriverRatingSummaryResponse {
     required String driverId,
     @JsonKey(fromJson: decimalStringOrNull) String? averageScore,
     required int ratingCount,
+
+    /// Per-aspect averages (D-10's rating bars); null until rated.
+    @JsonKey(fromJson: decimalStringOrNull) String? safetyAverage,
+    @JsonKey(fromJson: decimalStringOrNull) String? cleanlinessAverage,
+    @JsonKey(fromJson: decimalStringOrNull) String? professionalismAverage,
+    @JsonKey(fromJson: decimalStringOrNull) String? timelinessAverage,
   }) = _DriverRatingSummaryResponse;
 
   factory DriverRatingSummaryResponse.fromJson(Map<String, dynamic> json) =>
