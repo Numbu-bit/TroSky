@@ -234,6 +234,7 @@ bool _fits(BuildContext context, String text, TextStyle style, double width) {
     maxLines: 1,
     textDirection: Directionality.of(context),
     textScaler: MediaQuery.textScalerOf(context),
+    locale: Localizations.maybeLocaleOf(context),
   )..layout();
   final fits = painter.width <= width;
   painter.dispose();
