@@ -36,10 +36,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,fullName,dateOfBirth,gender,preferredLanguage,avatarUrl,ghanaCardNumber,ghanaCardVerified);
 
-@override
-String toString() {
-  return 'UserProfileResponse(fullName: $fullName, dateOfBirth: $dateOfBirth, gender: $gender, preferredLanguage: $preferredLanguage, avatarUrl: $avatarUrl, ghanaCardNumber: $ghanaCardNumber, ghanaCardVerified: $ghanaCardVerified)';
-}
 
 
 }
@@ -247,10 +243,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,fullName,dateOfBirth,gender,preferredLanguage,avatarUrl,ghanaCardNumber,ghanaCardVerified);
 
-@override
-String toString() {
-  return 'UserProfileResponse(fullName: $fullName, dateOfBirth: $dateOfBirth, gender: $gender, preferredLanguage: $preferredLanguage, avatarUrl: $avatarUrl, ghanaCardNumber: $ghanaCardNumber, ghanaCardVerified: $ghanaCardVerified)';
-}
 
 
 }
@@ -317,10 +309,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,id,phoneNumber,email,isActive,phoneVerified,emailVerified,const DeepCollectionEquality().hash(roles),createdAt,profile);
 
-@override
-String toString() {
-  return 'UserResponse(id: $id, phoneNumber: $phoneNumber, email: $email, isActive: $isActive, phoneVerified: $phoneVerified, emailVerified: $emailVerified, roles: $roles, createdAt: $createdAt, profile: $profile)';
-}
 
 
 }
@@ -550,10 +538,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,id,phoneNumber,email,isActive,phoneVerified,emailVerified,const DeepCollectionEquality().hash(_roles),createdAt,profile);
 
-@override
-String toString() {
-  return 'UserResponse(id: $id, phoneNumber: $phoneNumber, email: $email, isActive: $isActive, phoneVerified: $phoneVerified, emailVerified: $emailVerified, roles: $roles, createdAt: $createdAt, profile: $profile)';
-}
 
 
 }
@@ -634,10 +618,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,fullName,dateOfBirth,gender,preferredLanguage,avatarUrl);
 
-@override
-String toString() {
-  return 'UserProfileUpdateRequest(fullName: $fullName, dateOfBirth: $dateOfBirth, gender: $gender, preferredLanguage: $preferredLanguage, avatarUrl: $avatarUrl)';
-}
 
 
 }
@@ -841,10 +821,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,fullName,dateOfBirth,gender,preferredLanguage,avatarUrl);
 
-@override
-String toString() {
-  return 'UserProfileUpdateRequest(fullName: $fullName, dateOfBirth: $dateOfBirth, gender: $gender, preferredLanguage: $preferredLanguage, avatarUrl: $avatarUrl)';
-}
 
 
 }
@@ -909,10 +885,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,password,reason);
 
-@override
-String toString() {
-  return 'AccountDeletionRequest(password: $password, reason: $reason)';
-}
 
 
 }
@@ -1110,10 +1082,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,password,reason);
 
-@override
-String toString() {
-  return 'AccountDeletionRequest(password: $password, reason: $reason)';
-}
 
 
 }
@@ -1175,10 +1143,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,currentPassword,newPassword);
 
-@override
-String toString() {
-  return 'ChangePasswordRequest(currentPassword: $currentPassword, newPassword: $newPassword)';
-}
 
 
 }
@@ -1376,10 +1340,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,currentPassword,newPassword);
 
-@override
-String toString() {
-  return 'ChangePasswordRequest(currentPassword: $currentPassword, newPassword: $newPassword)';
-}
 
 
 }
@@ -1441,10 +1401,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,newEmail,currentPassword);
 
-@override
-String toString() {
-  return 'ChangeEmailRequest(newEmail: $newEmail, currentPassword: $currentPassword)';
-}
 
 
 }
@@ -1642,10 +1598,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,newEmail,currentPassword);
 
-@override
-String toString() {
-  return 'ChangeEmailRequest(newEmail: $newEmail, currentPassword: $currentPassword)';
-}
 
 
 }
@@ -1707,10 +1659,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,message,otpSentTo,expiresInSeconds);
 
-@override
-String toString() {
-  return 'EmailChangeStartedResponse(message: $message, otpSentTo: $otpSentTo, expiresInSeconds: $expiresInSeconds)';
-}
 
 
 }
@@ -1910,10 +1858,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,message,otpSentTo,expiresInSeconds);
 
-@override
-String toString() {
-  return 'EmailChangeStartedResponse(message: $message, otpSentTo: $otpSentTo, expiresInSeconds: $expiresInSeconds)';
-}
 
 
 }
@@ -1976,10 +1920,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,newEmail,code);
 
-@override
-String toString() {
-  return 'ChangeEmailConfirmRequest(newEmail: $newEmail, code: $code)';
-}
 
 
 }
@@ -2177,10 +2117,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,newEmail,code);
 
-@override
-String toString() {
-  return 'ChangeEmailConfirmRequest(newEmail: $newEmail, code: $code)';
-}
 
 
 }
@@ -2242,10 +2178,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,originStopId,destinationStopId,label);
 
-@override
-String toString() {
-  return 'FavouriteRouteCreateRequest(originStopId: $originStopId, destinationStopId: $destinationStopId, label: $label)';
-}
 
 
 }
@@ -2445,10 +2377,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,originStopId,destinationStopId,label);
 
-@override
-String toString() {
-  return 'FavouriteRouteCreateRequest(originStopId: $originStopId, destinationStopId: $destinationStopId, label: $label)';
-}
 
 
 }
@@ -2512,10 +2440,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,id,originStopId,originStopName,destinationStopId,destinationStopName,label,createdAt);
 
-@override
-String toString() {
-  return 'FavouriteRouteResponse(id: $id, originStopId: $originStopId, originStopName: $originStopName, destinationStopId: $destinationStopId, destinationStopName: $destinationStopName, label: $label, createdAt: $createdAt)';
-}
 
 
 }
@@ -2724,10 +2648,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,id,originStopId,originStopName,destinationStopId,destinationStopName,label,createdAt);
 
-@override
-String toString() {
-  return 'FavouriteRouteResponse(id: $id, originStopId: $originStopId, originStopName: $originStopName, destinationStopId: $destinationStopId, destinationStopName: $destinationStopName, label: $label, createdAt: $createdAt)';
-}
 
 
 }

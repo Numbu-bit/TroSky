@@ -7,6 +7,27 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Passengers board by scanning the driver's code: `GET /driver-trips/{id}/boarding-code` and
+  `POST /bookings/{id}/board`.** The driver's phone shows a code signed with a key derived from
+  `TICKET_QR_SIGNING_SECRET` (so it never passes for a ticket token), naming the trip and its
+  driver; it changes every `BOARDING_CODE_ROTATE_SECONDS` (30) and is accepted for at most two of
+  them. Only the trip's active, online driver gets one, from `BOARDING_OPENS_MINUTES` (60) before
+  departure. Boarding takes the code and the phone's position and boards every unused ticket of the
+  caller's own paid booking, once each, with the ticket's usual checks under its lock. Refused:
+  someone else's booking (404), unpaid or already boarded (409), a forged, expired or replaced
+  driver's code (400 `BOARDING_CODE_INVALID`), another vehicle's (400 `WRONG_VEHICLE`), and a phone
+  more than `BOARDING_MAX_DISTANCE_METERS` (200) from the vehicle while its position is fresher
+  than `BOARDING_LOCATION_MAX_AGE_SECONDS` (422 `TOO_FAR_FROM_VEHICLE`). 10 a minute per passenger.
+  The driver's own scan and typed reference stay as the fallback. The scan is logged as
+  `ticket_scanned` with `details.via: "driver_code"`.
+- **The driver's Online/Offline switch: `PUT /drivers/me/availability`.** Online needs an approved,
+  unblocked driver (403 `DRIVER_NOT_APPROVED` / `DRIVER_BLOCKED`). Offline is refused with 409
+  `PASSENGERS_ON_BOARD` while a trip of theirs is boarding, under way or paused, or anyone boarded
+  hasn't got off. Starting a trip turns it on. `DriverResponse.is_online` shows it. With
+  `DRIVER_ONLINE_REQUIRED_FOR_REQUESTS` on (off by default, so nothing changes at deploy), a
+  booking for an offline driver's trip isn't put to them but moved at the next sweep, and moves
+  skip offline drivers. Migration `20261215_0029` adds `drivers.is_online` and
+  `drivers.online_changed_at`.
 - **Shared trip links get a preview card on WhatsApp and other apps.** `GET /share/{token}` now
   has Open Graph and Twitter tags and a 1200 x 630 TroSky picture (`GET /share/link-preview.png`,
   kept by apps for up to a week), so a shared link no longer shows as a bare address. The card is
@@ -183,6 +204,13 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   topic are both on. Safety and account notifications still always go out, and the in-app inbox
   still gets everything.
 
+### Added
+
+- **`WS_TRACK_MAX_SOCKETS_PER_USER` (default 5).** One account may hold at most this many open
+  `/ws/trips/{id}/track` sockets across all workers (a Redis counter, cleared by a 6 h TTL if a
+  worker dies). A socket past the cap is closed with 1008 before `accept()`; the app then falls
+  back to polling.
+
 ### Fixed
 
 - **A rollback on Render couldn't start after a newer migration.** Every start runs `alembic
@@ -198,6 +226,11 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
   `docs/incident-response.md` pointed only at Kubernetes; it now points there too. A minimum app
   version check is proposed in `docs/minimum-app-version.md`; it is not built.
+- **Live tracking no longer runs Redis out of connections.** Each `/ws/trips/{id}/track` socket
+  held a pooled Redis connection for its whole life, so past `REDIS_MAX_CONNECTIONS` (50) watchers
+  on one worker every Redis call there failed (rate limits, OTPs, seat-hold locks). Sockets now
+  share one subscriber per process (`app/core/pubsub_hub.py`), outside the shared pool; a slow
+  phone keeps only the latest positions. See `docs/scale-review-dec-2026.md`.
 - **Flaky tests: trip history and booking offers read back in a fixed order.** Rows written in one
   transaction share its `created_at` (Postgres `now()` is the transaction's start), so sorting by
   it could return them in any order: `test_quiet_on_the_road_is_paused_and_quiet_at_the_end_is_arrived`

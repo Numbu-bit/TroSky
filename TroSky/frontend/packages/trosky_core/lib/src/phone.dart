@@ -8,8 +8,10 @@ class InvalidPhoneNumberException implements Exception {
 
   final String input;
 
+  // The typed number stays out of the message: an exception's text can end
+  // up in a log or a crash report. Callers that need it read [input].
   @override
-  String toString() => "'$input' is not a valid phone number";
+  String toString() => 'InvalidPhoneNumberException: not a valid phone number';
 }
 
 /// Normalises [raw] to E.164 (`+233241234567`) exactly like the backend's
