@@ -100,6 +100,11 @@ abstract final class TroskyIcons {
   static Widget vehicle({required Color color}) =>
       _lucide(LucideIcons.busFront, color, 22);
 
+  /// A driver's document (D-10, Figma D5 draws an emoji there): lucide
+  /// "file-text", 18 px.
+  static Widget document({required Color color}) =>
+      _lucide(LucideIcons.fileText, color, 18);
+
   // Passenger shell tabs + Home bell (step 21/B3): replaces the
   // emoji-glyph tab bar with a proper icon set. Sizes match the
   // tab-bar + header rhythm (24 px icons, 20 px bell).

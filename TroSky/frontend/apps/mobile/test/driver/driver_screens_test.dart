@@ -2,6 +2,8 @@
 // (locked while a trip runs), the boarding QR, the trip, Earnings, and the
 // sign-up and approval screens.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -202,6 +204,105 @@ void main() {
     await tester.tap(find.text('Go Online'));
     await settle(tester);
     expect(tester.takeException(), isNull);
+  });
+
+  group('Profile (D5)', () {
+    Future<void> openProfile(
+      WidgetTester tester, {
+      List<Object> overrides = const [],
+    }) async {
+      await openDriverHome(tester, overrides: overrides);
+      await tester.tap(find.text('Profile'));
+      await settle(tester);
+    }
+
+    testWidgets('ratings, licence, documents and vehicle', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await openProfile(tester);
+      expect(find.text('Verified driver'), findsOneWidget);
+      expect(find.text('4.8'), findsWidgets);
+      expect(find.text('126 ratings'), findsOneWidget);
+      // Screen readers hear each bar as one phrase.
+      expect(
+        tester.getSemantics(find.text('Driver ratings')).toStringDeep(),
+        contains('Safety: 4.9 out of 5'),
+      );
+      expect(find.text('GHA-DL-0482913'), findsOneWidget);
+      expect(find.text('Police clearance'), findsOneWidget);
+      expect(find.text('Pending'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('GT 4821-24'), 200);
+      expect(find.text('14 passengers'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Sign out'), 200);
+      expect(find.text('Sign out'), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets('a new driver: no ratings, documents or vehicle yet', (
+      tester,
+    ) async {
+      await openProfile(
+        tester,
+        overrides: [
+          driverRatingProvider.overrideWith(
+            (ref) async => const Ok(
+              DriverRatingSummaryResponse(driverId: 'd', ratingCount: 0),
+            ),
+          ),
+          driverDocumentsProvider.overrideWith(
+            (ref) async => const Ok(<VehicleDocumentResponse>[]),
+          ),
+          driverAssignmentsProvider.overrideWith(
+            (ref) async => const Ok(<DriverAssignmentResponse>[]),
+          ),
+        ],
+      );
+      expect(find.textContaining('No ratings yet'), findsOneWidget);
+      expect(find.text('No documents uploaded yet.'), findsOneWidget);
+      await tester.scrollUntilVisible(find.textContaining('No vehicle'), 200);
+      expect(find.textContaining('No vehicle assigned yet'), findsOneWidget);
+    });
+
+    testWidgets('one card failing keeps the others, with Retry', (
+      tester,
+    ) async {
+      await openProfile(
+        tester,
+        overrides: [
+          driverDocumentsProvider.overrideWith(
+            (ref) async =>
+                const Err<List<VehicleDocumentResponse>>(NetworkFailure()),
+          ),
+        ],
+      );
+      expect(find.text('Retry'), findsOneWidget);
+      expect(find.text('GHA-DL-0482913'), findsOneWidget);
+    });
+
+    testWidgets('fits at 1.3x text on a 360 px phone, every card', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await openProfile(tester);
+      expect(find.text('+233201234567'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Sign out'), 200);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('cards still loading show a progress line each', (
+      tester,
+    ) async {
+      final never = Completer<Never>();
+      await openProfile(
+        tester,
+        overrides: [
+          driverDocumentsProvider.overrideWith((ref) => never.future),
+          driverAssignmentsProvider.overrideWith((ref) => never.future),
+        ],
+      );
+      await tester.scrollUntilVisible(find.text('Sign out'), 200);
+      expect(find.byType(DriverCardLoading), findsNWidgets(2));
+    });
   });
 
   group('states', () {

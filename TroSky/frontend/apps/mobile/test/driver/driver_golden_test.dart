@@ -10,7 +10,7 @@ import 'package:trosky_api/trosky_api.dart';
 import 'driver_screens_test.dart' show openDriverHome, settle;
 
 /// The driver screens at the design frame, 390 x 844, in mock mode. The
-/// derived ones (D-01 sign-up, D-03 approval, the Trips and Profile tabs)
+/// derived ones (D-01 sign-up, D-03 approval, the Trips tab)
 /// are copied to `design/<ID>/derived/` for the owner to approve.
 void _goldenTest(
   String description,
@@ -112,7 +112,9 @@ void main() {
     await settle(tester);
   });
 
-  _goldenTest('Derived: Profile tab', 'driver_profile_390', (tester) async {
+  _goldenTest('D-10: Profile tab (Figma D5)', 'driver_profile_390', (
+    tester,
+  ) async {
     await _home(tester);
     await tester.tap(find.text('Profile'));
     await settle(tester);

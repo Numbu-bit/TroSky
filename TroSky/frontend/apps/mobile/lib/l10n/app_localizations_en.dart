@@ -3227,4 +3227,138 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get boardCameraUnavailableHint =>
       'Try again, or show the driver your ticket instead.';
+
+  @override
+  String get driverProfileVerified => 'Verified driver';
+
+  @override
+  String get driverProfileRatings => 'Driver ratings';
+
+  @override
+  String get driverProfileOverall => 'Overall';
+
+  @override
+  String driverProfileRatingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ratings',
+      one: '1 rating',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get driverProfileNoRatings =>
+      'No ratings yet. Passengers rate you after a trip.';
+
+  @override
+  String get driverProfileSafety => 'Safety';
+
+  @override
+  String get driverProfileCleanliness => 'Cleanliness';
+
+  @override
+  String get driverProfileProfessionalism => 'Professionalism';
+
+  @override
+  String get driverProfileTimeliness => 'Timeliness';
+
+  @override
+  String driverProfileRatingBar(String aspect, String score) {
+    return '$aspect: $score out of 5';
+  }
+
+  @override
+  String get driverProfileLicence => 'Licence';
+
+  @override
+  String get driverProfileDocuments => 'Documents';
+
+  @override
+  String get driverProfileNoDocuments => 'No documents uploaded yet.';
+
+  @override
+  String get driverDocLicence => 'Driver\'s licence';
+
+  @override
+  String get driverDocPhoto => 'Profile photo';
+
+  @override
+  String get driverDocGhanaCard => 'Ghana Card';
+
+  @override
+  String get driverDocPolice => 'Police clearance';
+
+  @override
+  String get driverDocInsurance => 'Insurance certificate';
+
+  @override
+  String get driverDocRegistration => 'Vehicle registration';
+
+  @override
+  String get driverDocRoadworthy => 'Roadworthiness certificate';
+
+  @override
+  String get driverDocOther => 'Other document';
+
+  @override
+  String get driverDocApproved => 'Approved';
+
+  @override
+  String get driverDocPending => 'Pending';
+
+  @override
+  String get driverDocRejected => 'Rejected';
+
+  @override
+  String get driverDocExpired => 'Expired';
+
+  @override
+  String get driverProfileVehicle => 'Vehicle';
+
+  @override
+  String get driverProfileNoVehicle =>
+      'No vehicle assigned yet. Your fleet owner assigns one.';
+
+  @override
+  String get driverProfilePlate => 'Plate';
+
+  @override
+  String get driverProfileCapacity => 'Capacity';
+
+  @override
+  String driverProfileCapacityValue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count passengers',
+      one: '1 passenger',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get driverProfileStatus => 'Status';
+
+  @override
+  String get driverVehicleBus => 'Bus';
+
+  @override
+  String get driverVehicleMinibus => 'Minibus';
+
+  @override
+  String get driverVehicleShuttle => 'Shuttle';
+
+  @override
+  String get driverVehicleSedan => 'Saloon car';
+
+  @override
+  String get driverVehicleOther => 'Vehicle';
+
+  @override
+  String get driverVehicleSuspended => 'Suspended';
+
+  @override
+  String get driverProfileLicenceClass => 'Licence class';
 }
