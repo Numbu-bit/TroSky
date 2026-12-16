@@ -280,6 +280,39 @@ class TicketValidationError(AppError):
     message = "This ticket could not be validated."
 
 
+class BoardingCodeError(AppError):
+    """The driver's boarding code was forged, expired, for another trip, or
+    from a driver no longer on it. The passenger scans the code again."""
+
+    code = "BOARDING_CODE_INVALID"
+    status_code = status.HTTP_400_BAD_REQUEST
+    message = "This boarding code isn't valid. Scan the driver's code again."
+
+
+class TooFarFromVehicleError(AppError):
+    """The passenger's phone is not near the vehicle the code belongs to:
+    a code sent on by photo or message doesn't board anyone."""
+
+    code = "TOO_FAR_FROM_VEHICLE"
+    status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
+    message = "You need to be at the vehicle to board. Scan the code there."
+
+
+class DriverOfflineError(AppError):
+    code = "DRIVER_OFFLINE"
+    status_code = status.HTTP_409_CONFLICT
+    message = "Go online first."
+
+
+class PassengersOnBoardError(AppError):
+    """A driver can't go offline while a trip of theirs is under way or
+    anyone is still aboard."""
+
+    code = "PASSENGERS_ON_BOARD"
+    status_code = status.HTTP_409_CONFLICT
+    message = "Drop off your passengers and end the trip before going offline."
+
+
 def _request_id(request: Request) -> str:
     return getattr(request.state, "request_id", "unknown")
 
