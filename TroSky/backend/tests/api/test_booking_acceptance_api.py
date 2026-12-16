@@ -23,6 +23,7 @@ from app.core.permissions import SystemRole
 from app.core.security import hash_password
 from app.models.identity import User, UserProfile
 from app.models.notifications import Notification
+from app.models.tickets import Ticket
 from app.services.booking_service import BookingService
 from app.services.driver_share import driver_share
 from app.services.trip_service import TripService
@@ -360,6 +361,38 @@ class TestTypedTicketReference:
         assert boarded.json()["status"] == "validated"
         assert again.status_code == 409, again.text
         assert both.status_code == 422, both.text
+
+    async def test_a_reference_made_before_0_o_1_and_i_were_left_out_still_works(
+        self, client: AsyncClient, seed_identity_data: None, require_redis: None
+    ) -> None:
+        world = await _world(datetime.now(UTC) + timedelta(hours=1))
+        passenger = await _passenger(client)
+        driver = await _driver(client, world, world.first)
+        booking = await _book(client, passenger, world)
+        accepted = await client.post(
+            f"/api/v1/driver-trips/{world.first.trip_id}/bookings/{booking['id']}/accept",
+            headers=driver,
+        )
+        assert accepted.status_code == 200, accepted.text
+        async with get_session_factory()() as session:
+            await BookingService(session).confirm_booking(uuid.UUID(booking["id"]))
+            await session.commit()
+        tickets = await client.get(f"/api/v1/bookings/{booking['id']}/tickets", headers=passenger)
+        [ticket] = tickets.json()
+        # An old-style reference, random so reruns don't collide.
+        old = "TKT-O0I1" + secrets.token_hex(2).upper()
+        async with get_session_factory()() as session:
+            stored = await session.get(Ticket, uuid.UUID(ticket["id"]))
+            assert stored is not None
+            stored.ticket_reference = old
+            await session.commit()
+        url = f"/api/v1/driver-trips/{world.first.trip_id}/tickets/validate"
+
+        boarded = await client.post(url, headers=driver, json={"ticket_reference": old.lower()})
+
+        assert boarded.status_code == 200, boarded.text
+        assert boarded.json()["id"] == ticket["id"]
+        assert boarded.json()["ticket_reference"] == old
 
 
 class TestGettingOffAndGoingOn:
