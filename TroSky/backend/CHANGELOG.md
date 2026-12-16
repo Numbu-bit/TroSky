@@ -10,14 +10,17 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 - **Alerts by email when something breaks (Healthchecks.io, free).** Four checks:
   - the API not answering;
   - the background worker not checking in;
-  - over 5 % of at least 20 requests answered 5xx in 5 minutes;
-  - a payment callback failing with a server error.
+  - over 5 % of at least 20 requests (or 50 in all) answered 5xx in 5 minutes;
+  - a payment callback failing with a server error, or the provider being down while it is
+    checked.
 
   The keep-awake workflows check the API and the new `GET /health/worker` right after waking the
   server, so staging asleep at night or between visits raises no alarm. The worker now leaves a
   heartbeat every minute and checks the error rate every minute (`app/core/alerts.py`,
   `app/middleware/error_rate.py`). Off until `HEALTHCHECKS_PING_KEY` is set in Render and as a
-  GitHub secret; setup in `docs/deploy-render.md`, "Alerts".
+  GitHub secret; setup in `docs/deploy-render.md`, "Alerts". A payment callback body that can't
+  be read is now answered `400 INVALID_WEBHOOK_PAYLOAD` instead of a 500, and httpx's request
+  log lines (full URLs) are no longer written.
 
 - **Passengers board by scanning the driver's code: `GET /driver-trips/{id}/boarding-code` and
   `POST /bookings/{id}/board`.** The driver's phone shows a code signed with a key derived from

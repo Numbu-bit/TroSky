@@ -12,11 +12,12 @@ Check (slug)              Goes down when
                           API (``.github/workflows/keep-awake*.yml``)
 ``trosky-<env>-worker``   the same workflow finds no worker heartbeat in the
                           last 15 minutes (``/health/worker``)
-``trosky-<env>-errors``   over 5 % of at least 20 requests in the last 5 minutes
-                          were answered with a 5xx (checked every minute by the
-                          worker, :func:`check_error_rate`)
+``trosky-<env>-errors``   over 5 % of at least 20 requests, or 50 requests in
+                          all, in the last 5 minutes were answered with a 5xx
+                          (checked every minute by the worker,
+                          :func:`check_error_rate`)
 ``trosky-<env>-payments`` a payment callback failed with a server error; the
-                          next one that works brings it back up
+                          next one for a real payment brings it back up
 ========================  ====================================================
 
 ``<env>`` is ``APP_ENV`` (``staging``). The API and worker checks are pinged
@@ -26,11 +27,14 @@ raises an alarm. The schedules to set in Healthchecks.io are in
 docs/deploy-render.md, "Alerts".
 
 What a ping carries: counts and a channel name. Never a person, a reference
-or the ping key itself (it is part of the URL, which is never logged).
+or the ping key itself: it is part of the URL, so httpx's request log line
+(INFO, with the full URL) is turned off here and in ``configure_logging``.
 """
 
 from __future__ import annotations
 
+import asyncio
+import logging
 import time
 
 import httpx
@@ -44,12 +48,20 @@ from app.core.redis import get_redis_client
 
 logger = get_logger(__name__)
 
+# httpx logs "HTTP Request: POST <full URL>" at INFO, and the URL holds the
+# ping key. Here too, not only in configure_logging: the Celery worker sets
+# up its own logging.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+
 CHECK_ERRORS = "errors"
 CHECK_PAYMENTS = "payments"
 
 ERROR_WINDOW_MINUTES = 5
 ERROR_MIN_REQUESTS = 20
 ERROR_RATE_THRESHOLD = 0.05
+# So many 5xx are an outage whatever else came in: a flood of cheap requests
+# can't hide one behind the ratio.
+ERROR_FLOOR = 50
 
 # The worker writes its heartbeat every minute; /health/worker calls it
 # stale after this long (a long task can hold the one worker for a while).
@@ -60,10 +72,19 @@ _COUNTER_TTL_SECONDS = 15 * 60
 _OK_REPEAT_SECONDS = 60 * 60
 _PING_TIMEOUT_SECONDS = 10.0
 _MESSAGE_LIMIT = 500
+# Counts are kept in memory and written to Redis by one task this often, so
+# a request never starts Redis work of its own.
+_FLUSH_EVERY_SECONDS = 5.0
+_FLUSH_TIMEOUT_SECONDS = 2.0
+# A failing payments check is told again at most this often; a working one,
+# at most hourly.
+_PAYMENTS_FAIL_REPEAT_SECONDS = 60
 
 _REQUESTS_KEY = "alerts:requests:{minute}"
 _ERRORS_KEY = "alerts:errors:{minute}"
 _ERRORS_STATE_KEY = "alerts:errors:state"
+_PAYMENTS_STATE_KEY = "alerts:payments:state"
+_PAYMENTS_SENT_KEY = "alerts:payments:sent:{state}"
 WORKER_HEARTBEAT_KEY = "alerts:worker:heartbeat"
 
 
@@ -79,7 +100,7 @@ def check_slug(settings: Settings, check: str) -> str:
 def ping_url(settings: Settings, check: str, *, fail: bool = False) -> str | None:
     """The address to ping, or None when alerts are off. ``create=1`` makes
     Healthchecks.io create a check the first time it is pinged."""
-    key = settings.HEALTHCHECKS_PING_KEY.get_secret_value()
+    key = settings.HEALTHCHECKS_PING_KEY.get_secret_value().strip()
     if not key:
         return None
     base = settings.HEALTHCHECKS_PING_URL.rstrip("/")
@@ -105,23 +126,47 @@ async def ping(
         async with httpx.AsyncClient(timeout=_PING_TIMEOUT_SECONDS, transport=transport) as client:
             response = await client.post(url, content=message[:_MESSAGE_LIMIT].encode())
             response.raise_for_status()
-    except httpx.HTTPError as error:
-        # Not the URL: it holds the ping key.
+    except Exception as error:  # an alert never breaks what reported it
+        # The type only: the message or URL can hold the ping key.
         logger.warning("alert_ping_failed", check=check, fail=fail, error=type(error).__name__)
         return False
     logger.info("alert_ping_sent", check=check, fail=fail)
     return True
 
 
-def ping_in_background(check: str, *, fail: bool = False, message: str = "") -> None:
-    """Pings without holding up the caller (an HTTP response, say)."""
+# --- Payment callbacks -----------------------------------------------------
+
+
+def report_payment_callback(*, ok: bool, channel: str) -> None:
+    """Tells the payments check how a callback went, without holding up the
+    response. Off without a ping key."""
     if not alerts_enabled():
         return
+    run_in_background(send_payment_report(ok=ok, channel=channel), name="alert_payment_callback")
 
-    async def send() -> None:
-        await ping(check, fail=fail, message=message)
 
-    run_in_background(send(), name=f"alert_ping_{check}")
+async def send_payment_report(
+    *, ok: bool, channel: str, redis: Redis | None = None, settings: Settings | None = None
+) -> None:
+    """Pings when the state changes (working ↔ failing), and otherwise at
+    most once a minute while failing and once an hour while working, so a
+    burst of callbacks doesn't become a burst of pings."""
+    redis = redis or get_redis_client()
+    state = "ok" if ok else "failing"
+    repeat = _OK_REPEAT_SECONDS if ok else _PAYMENTS_FAIL_REPEAT_SECONDS
+    try:
+        previous = await redis.set(_PAYMENTS_STATE_KEY, state, get=True, ex=30 * 24 * 60 * 60)
+        due = await redis.set(_PAYMENTS_SENT_KEY.format(state=state), "1", nx=True, ex=repeat)
+    except RedisError:
+        previous, due = None, True  # without Redis, every report is sent
+    if previous == state and not due:
+        return
+    message = (
+        f"A {channel} payment callback was handled."
+        if ok
+        else f"A {channel} payment callback failed with a server error."
+    )
+    await ping(CHECK_PAYMENTS, fail=not ok, message=message, settings=settings)
 
 
 # --- Server errors ---------------------------------------------------------
@@ -131,25 +176,59 @@ def _minute(now: float | None) -> int:
     return int((time.time() if now is None else now) // 60)
 
 
-async def record_response(
-    status_code: int, *, now: float | None = None, redis: Redis | None = None
-) -> None:
-    """Counts one answered request, and whether it was a 5xx, in this
-    minute's counters. Redis trouble is ignored: counting is never worth a
-    failed request."""
-    redis = redis or get_redis_client()
-    minute = _minute(now)
-    requests_key = _REQUESTS_KEY.format(minute=minute)
-    errors_key = _ERRORS_KEY.format(minute=minute)
+# minute -> [requests, 5xx answers], not yet written to Redis.
+_pending_counts: dict[int, list[int]] = {}
+_flush_scheduled = False
+
+
+def count_response(status_code: int, *, now: float | None = None) -> None:
+    """Counts one answered request, and whether it was a 5xx, in memory. One
+    task writes the counts to Redis a few seconds later."""
+    global _flush_scheduled
+    bucket = _pending_counts.setdefault(_minute(now), [0, 0])
+    bucket[0] += 1
+    if status_code >= 500:
+        bucket[1] += 1
+    if not _flush_scheduled:
+        _flush_scheduled = True
+        run_in_background(_flush_soon(), name="alert_count_flush")
+
+
+async def _flush_soon() -> None:
+    global _flush_scheduled
     try:
+        await asyncio.sleep(_FLUSH_EVERY_SECONDS)
+    finally:
+        # Counts from here on schedule the next flush.
+        _flush_scheduled = False
+    await flush_counts()
+
+
+async def flush_counts(*, redis: Redis | None = None) -> None:
+    """Adds the counts kept in memory to this minute's Redis counters. If
+    Redis is slow or down they are dropped: counting is never worth a
+    failed request, or a pile of waiting tasks."""
+    if not _pending_counts:
+        return
+    batch = dict(_pending_counts)
+    _pending_counts.clear()
+    redis = redis or get_redis_client()
+
+    async def write() -> None:
         async with redis.pipeline(transaction=False) as pipe:
-            pipe.incr(requests_key)
-            pipe.expire(requests_key, _COUNTER_TTL_SECONDS)
-            if status_code >= 500:
-                pipe.incr(errors_key)
-                pipe.expire(errors_key, _COUNTER_TTL_SECONDS)
+            for minute, (requests, errors) in batch.items():
+                for key, amount in (
+                    (_REQUESTS_KEY.format(minute=minute), requests),
+                    (_ERRORS_KEY.format(minute=minute), errors),
+                ):
+                    if amount:
+                        pipe.incrby(key, amount)
+                        pipe.expire(key, _COUNTER_TTL_SECONDS)
             await pipe.execute()
-    except RedisError as error:
+
+    try:
+        await asyncio.wait_for(write(), _FLUSH_TIMEOUT_SECONDS)
+    except (RedisError, TimeoutError) as error:
         logger.debug("alert_count_failed", error=type(error).__name__)
 
 
@@ -169,8 +248,11 @@ async def recent_error_counts(
 
 
 def is_error_spike(requests: int, errors: int) -> bool:
-    """Over 5 % of at least 20 requests. Fewer requests say too little: two
-    failures out of ten on a quiet staging server are not an outage."""
+    """Over 5 % of at least 20 requests, or 50 5xx whatever else came in.
+    Fewer requests say too little: two failures out of ten on a quiet staging
+    server are not an outage."""
+    if errors >= ERROR_FLOOR:
+        return True
     return requests >= ERROR_MIN_REQUESTS and errors / requests > ERROR_RATE_THRESHOLD
 
 

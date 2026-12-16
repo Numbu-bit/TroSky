@@ -75,7 +75,9 @@ async def readiness() -> JSONResponse:
 
 
 @router.get("/health/worker", response_model=WorkerHealthResponse)
-async def worker_health() -> JSONResponse:
+async def worker_health(
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> JSONResponse:
     """The background worker has checked in within the last 15 minutes.
 
     It leaves a heartbeat in Redis every minute. The keep-awake workflow asks
@@ -91,7 +93,12 @@ async def worker_health() -> JSONResponse:
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE, content=body.model_dump()
         )
     fresh = age is not None and age <= WORKER_STALE_SECONDS
-    body = WorkerHealthResponse(status="ok" if fresh else "stale", seconds_since_heartbeat=age)
+    # The age only where health details are shown (not in production or on
+    # staging): the status code is all the workflow needs.
+    shown_age = age if settings.EXPOSE_HEALTH_DETAILS else None
+    body = WorkerHealthResponse(
+        status="ok" if fresh else "stale", seconds_since_heartbeat=shown_age
+    )
     return JSONResponse(
         status_code=status.HTTP_200_OK if fresh else status.HTTP_503_SERVICE_UNAVAILABLE,
         content=body.model_dump(),

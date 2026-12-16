@@ -33,6 +33,7 @@ from app.core.config import Settings, get_settings
 from app.core.exceptions import (
     ConflictError,
     IdempotencyConflictError,
+    InvalidWebhookPayloadError,
     InvalidWebhookSignatureError,
     NotFoundError,
     ProviderError,
@@ -353,14 +354,26 @@ class PaymentService:
 
     async def process_webhook(
         self, channel: PaymentChannel, headers: Mapping[str, str], raw_body: bytes
-    ) -> None:
+    ) -> bool:
+        """Handles a provider's callback. True when it named one of our
+        payments and was applied; False for a repeat or an unknown payment."""
         provider = get_payment_provider(channel, self._settings)
         signature_valid = provider.verify_webhook_signature(headers, raw_body)
         if not signature_valid:
             raise InvalidWebhookSignatureError()
 
-        payload = json.loads(raw_body)
-        event = provider.parse_webhook_event(headers, payload)
+        # Anyone can post here: a body that isn't a callback is the sender's
+        # mistake (400), not a server error.
+        try:
+            payload = json.loads(raw_body)
+            if not isinstance(payload, dict):
+                raise TypeError("the payload is not an object")
+            event = provider.parse_webhook_event(headers, payload)
+        except (ValueError, KeyError, TypeError, AttributeError) as error:
+            logger.warning(
+                "payment_webhook_unreadable", channel=channel.value, error=type(error).__name__
+            )
+            raise InvalidWebhookPayloadError() from error
 
         webhook_event, is_new = await self._payments.record_webhook_event(
             channel=channel,
@@ -381,7 +394,7 @@ class PaymentService:
                 channel=channel.value,
                 reference=event.provider_reference,
             )
-            return
+            return False
 
         payment = await self._payments.get_by_internal_reference_for_update(
             event.provider_reference
@@ -394,7 +407,7 @@ class PaymentService:
                 reference=event.provider_reference,
             )
             await self._payments.mark_webhook_event_processed(webhook_event, payment_id=None)
-            return
+            return False
 
         WEBHOOK_EVENTS_TOTAL.labels(provider=channel.value, result="processed").inc()
         status, failure_reason = event.status, event.failure_reason
@@ -407,6 +420,7 @@ class PaymentService:
             status, failure_reason = result.status, result.failure_reason
         await self._apply_provider_status(payment, status=status, failure_reason=failure_reason)
         await self._payments.mark_webhook_event_processed(webhook_event, payment_id=payment.id)
+        return True
 
     async def sync_payment_status(self, payment_id: uuid.UUID) -> Payment:
         """Polls the provider directly — the reconciliation fallback for a

@@ -216,14 +216,16 @@ say it isn't (`app/core/alerts.py`).
 | Check | Pinged by | Goes down when |
 |---|---|---|
 | `trosky-staging-api` | the keep-awake workflows, every 15 minutes from 06:00 to 23:00 | the API or its database didn't answer after waking it (about 25 minutes of tries) |
-| `trosky-staging-worker` | the same workflows, right after the API answered | `GET /health/worker` says the background worker hasn't checked in for 15 minutes |
-| `trosky-staging-errors` | the worker, every minute while awake | over 5 % of at least 20 requests in the last 5 minutes were answered with a 5xx |
-| `trosky-staging-payments` | the API, after each payment callback | a callback failed with a server error; the next one that works brings it back up |
+| `trosky-staging-worker` | the same workflows, right after the API answered | `GET /health/worker` had no fresh heartbeat from the background worker for 10 minutes of asking |
+| `trosky-staging-errors` | the worker, every minute while awake | over 5 % of at least 20 requests in the last 5 minutes, or 50 requests in all, were answered with a 5xx (health checks and `/metrics` aren't counted) |
+| `trosky-staging-payments` | the API, after payment callbacks | a callback failed with a server error, or the provider was down while it was checked; the next callback for a real payment brings it back up |
 
 **No false alarms while staging sleeps.** The API and worker are checked only right after the
 workflow has woken the server, so a nap between visits or the night (no pings from 23:00 to
-06:00) changes nothing. The errors and payments checks only go down on a real failure. A bad
-signature from a stranger is not a failed callback, so outsiders can't set off the payments alert.
+06:00) changes nothing. The errors and payments checks only go down on a real failure. A body
+that isn't a payment callback is answered 400 and is not a failed callback, so a stranger
+posting junk can't raise the payments alert, and only a callback for one of our payments can
+clear it.
 
 ### Setting it up (once)
 
@@ -233,25 +235,27 @@ signature from a stranger is not a failed callback, so outsiders can't set off t
    redeploys).
 3. In GitHub, the repository's **Settings → Secrets and variables → Actions → New repository
    secret**: name `HEALTHCHECKS_PING_KEY`, the same key.
-4. Each check appears in Healthchecks.io the first time it is pinged (within 15 minutes for the
-   API and worker, within a minute of the server being awake for the errors check, and with the
-   first callback for payments). Then open each one and set its schedule (time zone UTC, which
-   is Ghana's time):
+4. Create the four checks: **Add Check** four times, named `trosky-staging-api`,
+   `trosky-staging-worker`, `trosky-staging-errors` and `trosky-staging-payments` (the slug
+   follows the name). A check that is pinged before it exists is created by the ping, but with
+   Healthchecks.io's default schedule. Give each one this schedule ("Simple"):
 
-   | Check | Schedule | Grace time |
+   | Check | Period | Grace time |
    |---|---|---|
-   | `trosky-staging-api` | Cron `0,15,30,45 6-22 * * *` | 3 hours |
-   | `trosky-staging-worker` | Cron `0,15,30,45 6-22 * * *` | 3 hours |
-   | `trosky-staging-errors` | Simple, period 1 day | 1 day |
-   | `trosky-staging-payments` | Simple, period 30 days | 30 days |
+   | `trosky-staging-api` | 1 day | 1 day |
+   | `trosky-staging-worker` | 1 day | 1 day |
+   | `trosky-staging-errors` | 1 day | 2 days |
+   | `trosky-staging-payments` | 365 days | 365 days |
 
-   The long grace times are there because GitHub sometimes skips scheduled runs; a real
-   failure still alerts at once through `/fail`.
+   Real failures alert at once through `/fail`. The long periods only catch the pings stopping
+   altogether (GitHub skips scheduled runs at times, and turns them off after 60 days without
+   commits), and staging may go months without a payment callback.
 5. Under **Integrations**, email is on for the account's address; add anyone else who should
    hear.
 
-To test: run "Keep staging awake" by hand (Actions → the workflow → **Run workflow**); both checks
-should turn green. Without the key nothing is sent and requests aren't counted.
+To test: run "Keep staging awake" by hand (Actions → the workflow → **Run workflow**); the API and
+worker checks should turn green, and the errors check within a minute or two. Without the key
+nothing is sent and requests aren't counted.
 
 ## Reading verification codes in the logs
 

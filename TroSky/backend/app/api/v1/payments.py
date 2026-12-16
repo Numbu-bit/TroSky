@@ -57,19 +57,22 @@ async def receive_payment_webhook(
     itself: the payment it names is checked with MTN."""
     raw_body = await request.body()
     try:
-        await service.process_webhook(channel, dict(request.headers), raw_body)
-    except AppError:
-        # A bad signature or an unknown request is the caller's problem, and
-        # anyone can send one: no alert.
+        matched = await service.process_webhook(channel, dict(request.headers), raw_body)
+    except AppError as error:
+        # A bad signature or a body that isn't a callback is the sender's
+        # problem, and anyone can send one: no alert. A provider that is down
+        # while the payment is checked (502/503) is ours.
+        if error.status_code >= 500:
+            alerts.report_payment_callback(ok=False, channel=channel.value)
         raise
     except Exception:
-        alerts.ping_in_background(
-            alerts.CHECK_PAYMENTS,
-            fail=True,
-            message=f"A {channel.value} payment callback failed with a server error.",
-        )
+        alerts.report_payment_callback(ok=False, channel=channel.value)
         raise
-    alerts.ping_in_background(alerts.CHECK_PAYMENTS, message=f"{channel.value} callback handled.")
+    # Only a callback for one of our payments says callbacks work again. The
+    # request's commit comes after this; if it fails, the 500 is counted by
+    # the errors check and the reconciliation sweep checks the payment again.
+    if matched:
+        alerts.report_payment_callback(ok=True, channel=channel.value)
     return MessageResponse(message="Received.")
 
 
