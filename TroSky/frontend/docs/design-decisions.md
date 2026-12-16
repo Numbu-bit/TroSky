@@ -643,3 +643,17 @@ the table on the F-04 overview).
 11. **Document links.** Opened in a new tab only if `https`, or `http` outside production (local
     MinIO), and only with a host.
 
+## 37. Readable text: darker green buttons, darker small grey text (Dec 2026)
+
+Small text needs a contrast of at least 4.5:1 (WCAG AA). Two pairs from the designs fell short:
+
+| Where | Before | After |
+|---|---|---|
+| White text on the green buttons (`primary`, `onboardingGreen`, `seatCta`) | green #0E9E6D, 3.43:1 | greenDark #0B7E57, 5.08:1 |
+| Pressed state of those buttons | greenDark | splashGreenDeep #0A6E4C, 6.27:1 |
+| Ticket reference and the ticket strip's labels (P-10), Trip details section titles and "contact unavailable" (P-16), the plate on search results (P-03) | textMuted #A0A7B2, 2.36:1 on white | textSecondary #5B6472, 5.98:1 |
+
+Only existing tokens; the owner approved the before/after screenshots on 16 Dec 2026. Not
+changed: the buttons' coloured shadows, gradients, other greys, and green used for prices, icons
+and large text (which needs only 3:1). The red `danger` button (4.23:1) was not part of this
+change.

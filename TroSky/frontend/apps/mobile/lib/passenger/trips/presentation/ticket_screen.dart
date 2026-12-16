@@ -522,7 +522,7 @@ class _Card extends StatelessWidget {
           Text(
             ticketReference,
             style: TroskyTypography.body12Regular.copyWith(
-              color: TroskyColors.textMuted,
+              color: TroskyColors.textSecondary,
             ),
           ),
           const SizedBox(height: TroskySpacing.s16),
@@ -612,7 +612,7 @@ class _StripItem extends StatelessWidget {
         Text(
           label,
           style: TroskyTypography.body12Regular.copyWith(
-            color: TroskyColors.textMuted,
+            color: TroskyColors.textSecondary,
           ),
         ),
         const SizedBox(height: TroskySpacing.s4),
