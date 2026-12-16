@@ -97,6 +97,10 @@ class Settings(BaseSettings):
     # HTTP re-validates on every request; a socket has no requests, so this
     # bounds how long a logout, suspension or token expiry can go unnoticed.
     WS_AUTH_RECHECK_SECONDS: int = Field(default=30, gt=0, le=3600)
+    # Open tracking WebSockets one account may hold at once (several phones,
+    # a family watching a trip). Past it the new socket is refused, so one
+    # account can't pile up sockets on a worker.
+    WS_TRACK_MAX_SOCKETS_PER_USER: int = Field(default=5, ge=1, le=100)
     # How long a ticket from POST /auth/ws/ticket can wait before opening its
     # (one) socket.
     WS_TICKET_TTL_SECONDS: int = Field(default=60, ge=5, le=300)
@@ -383,6 +387,26 @@ class Settings(BaseSettings):
 
     # --- Ticketing -----------------------------------------------------
     TICKET_QR_SIGNING_SECRET: SecretStr
+    # Passengers board by scanning the code the driver's phone shows. It is
+    # signed with a key derived from TICKET_QR_SIGNING_SECRET, names the
+    # trip and its driver, and changes every BOARDING_CODE_ROTATE_SECONDS;
+    # one is accepted until the end of the window after the one it was
+    # made in, so it lives at most twice that long.
+    BOARDING_CODE_ROTATE_SECONDS: int = Field(default=30, ge=10, le=120)
+    # The driver may show the code this long before a scheduled departure.
+    BOARDING_OPENS_MINUTES: int = Field(default=60, ge=0, le=240)
+    # The passenger's phone must be this close to the vehicle's last
+    # position, when that position is fresher than the age below.
+    BOARDING_MAX_DISTANCE_METERS: int = Field(default=200, ge=25, le=2000)
+    BOARDING_LOCATION_MAX_AGE_SECONDS: int = Field(default=120, ge=10, le=900)
+
+    # --- Drivers going online and offline ----------------------------
+    # On: a booking for an offline driver's trip isn't put to them; it is
+    # moved to another vehicle at the next sweep, and moves skip offline
+    # drivers. Off (the default until the driver app ships the switch):
+    # booking requests ignore the switch, as before. A driver can never go
+    # offline with a trip under way or passengers aboard either way.
+    DRIVER_ONLINE_REQUIRED_FOR_REQUESTS: bool = False
 
     # --- Request limits --------------------------------------------------
     MAX_REQUEST_BODY_BYTES: int = Field(default=5 * 1024 * 1024, gt=0)

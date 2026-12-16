@@ -42,10 +42,15 @@ from app.models.bookings import (
     ReservationStatus,
 )
 from app.models.driver_actions import ActedAs, DriverActionKind
+from app.models.drivers import Driver
 from app.models.notifications import NotificationTopic
 from app.models.routes import Stop
 from app.models.trips import AssignmentResponse, Trip, TripStatus
-from app.repositories.booking_offer_repository import BookingOfferRepository, BookingRequest
+from app.repositories.booking_offer_repository import (
+    DRIVER_OFFLINE_REASON,
+    BookingOfferRepository,
+    BookingRequest,
+)
 from app.repositories.booking_repository import BookingRepository, SeatAlreadyReservedError
 from app.repositories.driver_action_repository import DriverActionRepository
 from app.repositories.driver_repository import DriverRepository
@@ -102,18 +107,29 @@ class BookingAcceptanceService:
         driver = await self._trips.get_driver_for_trip(booking.trip_id)
         timeout = self._settings.BOOKING_ACCEPT_TIMEOUT_SECONDS
         expires_at = datetime.now(UTC) + timedelta(seconds=timeout)
+        if driver is not None and not self._takes_requests(driver):
+            # An offline driver isn't asked: the offer is due at once, and the
+            # next sweep of unanswered bookings moves it to another vehicle.
+            expires_at = datetime.now(UTC)
+            driver_to_ask = None
+        else:
+            driver_to_ask = driver
+        skipped = driver is not None and driver_to_ask is None
         offer = await self._offers.create(
             booking_id=booking.id,
             trip_id=booking.trip_id,
-            driver_id=driver.id if driver is not None else None,
+            # No driver on a skipped offer: none was asked, so none is
+            # recorded as not answering, and it isn't in their requests.
+            driver_id=driver_to_ask.id if driver_to_ask is not None else None,
             expires_at=expires_at,
+            reason=DRIVER_OFFLINE_REASON if skipped else None,
         )
         booking.expires_at = expires_at
         await self._bookings.set_reservation_expiry(booking.id, expires_at)
-        if driver is not None:
+        if driver_to_ask is not None:
             seats = booking.passenger_count
             await self._notifications.notify(
-                driver.user_id,
+                driver_to_ask.user_id,
                 topic=NotificationTopic.BOOKING_UPDATES,
                 title="New booking request",
                 body=(
@@ -157,6 +173,8 @@ class BookingAcceptanceService:
         if not as_admin:
             await self._assert_assigned_driver(booking.trip_id, actor_id)
         offer = await self._offers.pending_for_booking(booking.id)
+        if offer is not None and not as_admin and _skipped(offer):
+            offer = None  # never put to a driver: on its way to another vehicle
         if booking.status != BookingStatus.AWAITING_ACCEPTANCE or offer is None:
             if await self._already_accepted(booking):
                 return booking  # a second tap
@@ -343,18 +361,24 @@ class BookingAcceptanceService:
         await self._offers.decide(
             offer, status=OfferStatus.EXPIRED, decided_by=None, reason="Not answered in time"
         )
-        await self._actions.record(
-            kind=DriverActionKind.BOOKING_UNANSWERED,
-            trip_id=offer.trip_id,
-            driver_id=offer.driver_id,
-            acted_as=ActedAs.SYSTEM,
-            actor_id=None,
-            booking_id=booking.id,
-        )
+        skipped = _skipped(offer)
+        if not skipped:
+            await self._actions.record(
+                kind=DriverActionKind.BOOKING_UNANSWERED,
+                trip_id=offer.trip_id,
+                driver_id=offer.driver_id,
+                acted_as=ActedAs.SYSTEM,
+                actor_id=None,
+                booking_id=booking.id,
+            )
         await self._move_or_end(
             booking,
             actor_id=None,
-            why="the driver did not answer in time",
+            why=(
+                "that vehicle's driver isn't taking requests right now"
+                if skipped
+                else "the driver did not answer in time"
+            ),
             ending=_Ending(
                 status=BookingStatus.EXPIRED,
                 reason="No driver accepted it in time",
@@ -441,10 +465,22 @@ class BookingAcceptanceService:
             offset=0,
             with_total=False,
         )
-        return sorted(
-            (trip for trip in trips if trip.id not in tried),
-            key=lambda trip: abs(trip.scheduled_departure_at - departs),
-        )
+        candidates = []
+        check_online = self._settings.DRIVER_ONLINE_REQUIRED_FOR_REQUESTS
+        for trip in trips:
+            if trip.id in tried:
+                continue
+            if check_online:
+                driver = await self._trips.get_driver_for_trip(trip.id)
+                if driver is not None and not driver.is_online:
+                    continue  # offline: not offered moved bookings either
+            candidates.append(trip)
+        return sorted(candidates, key=lambda trip: abs(trip.scheduled_departure_at - departs))
+
+    def _takes_requests(self, driver: Driver) -> bool:
+        """Whether booking requests go to this driver: always, unless
+        ``DRIVER_ONLINE_REQUIRED_FOR_REQUESTS`` is on and they're offline."""
+        return driver.is_online or not self._settings.DRIVER_ONLINE_REQUIRED_FOR_REQUESTS
 
     async def _serves(self, trip: Trip, boards_at: uuid.UUID, alights_at: uuid.UUID) -> bool:
         order = (await self._geometries.for_routes([trip.route_id]))[trip.route_id].order
@@ -659,3 +695,8 @@ def _not_waiting(booking: Booking) -> InvalidStateTransitionError:
 def _minutes(seconds: int) -> str:
     minutes = max(round(seconds / 60), 1)
     return f"{minutes} minute{'s' if minutes > 1 else ''}"
+
+
+def _skipped(offer: BookingOffer) -> bool:
+    """The trip's driver was offline, so it was never put to them."""
+    return offer.status == OfferStatus.PENDING and offer.reason == DRIVER_OFFLINE_REASON

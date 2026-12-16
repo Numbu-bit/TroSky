@@ -4949,6 +4949,978 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get crashTryAgain;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver Dashboard'**
+  String get driverDashboard;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver'**
+  String get driverFallbackName;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get driverOnline;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get driverOffline;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Go Online'**
+  String get driverGoOnline;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Go Offline'**
+  String get driverGoOffline;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop off passengers first'**
+  String get driverDropOffFirst;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t go offline while passengers are aboard or a trip is under way. Drop everyone off and complete the trip first.'**
+  String get driverOfflineRefused;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Your driver account hasn\'t been approved yet.'**
+  String get driverNotApprovedYet;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Your driver account is blocked. Contact TroSky support.'**
+  String get driverBlocked;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Go online to show your boarding QR.'**
+  String get driverGoOnlineForCode;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'That can\'t be done at this point of the trip.'**
+  String get driverActionNotNow;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'This trip isn\'t assigned to you.'**
+  String get driverNotYourTrip;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get driverLoading;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s Trips'**
+  String get driverStatTrips;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Earnings'**
+  String get driverStatEarnings;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating'**
+  String get driverStatRating;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get driverRatingNone;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'No trips assigned to you today.'**
+  String get driverNoTripToday;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Go online to show your boarding QR and take passengers.'**
+  String get driverGoOnlineHint;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} → {to}'**
+  String driverRouteArrow(String from, String to);
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Next trip {time} · {route}'**
+  String driverNextTripLine(String time, String route);
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 passenger on board} other{{count} passengers on board}} · {route}'**
+  String driverOnBoardLine(int count, String route);
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get driverOpenTrip;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'QR Boarding Active'**
+  String get driverQrBoardingActive;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'New passengers scan your QR code to board'**
+  String get driverQrBoardingHint;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Boarding QR'**
+  String get driverYourBoardingQr;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'{boarded} of {capacity} on board'**
+  String driverOnBoardCount(int boarded, int capacity);
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'ON BOARD'**
+  String get driverOnBoardCaps;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'SHOW THIS TO BOARDING PASSENGERS'**
+  String get driverShowToPassengers;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Boarding QR code for passengers to scan'**
+  String get driverQrSemantics;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Code changes every 30 seconds'**
+  String get driverCodeChanges;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Passengers scan this with the TroSky app to confirm boarding'**
+  String get driverScanToBoardHint;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Boarded'**
+  String get driverBoarded;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get driverWaiting;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Capacity'**
+  String get driverCapacity;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'RECENTLY BOARDED'**
+  String get driverRecentlyBoarded;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody has boarded yet.'**
+  String get driverNobodyBoardedYet;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · Seat {seat}'**
+  String driverNameSeat(String name, String seat);
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Boarded {time}'**
+  String driverBoardedAt(String time);
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a ticket'**
+  String get driverTypeTicket;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticket reference'**
+  String get driverTicketReference;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Board'**
+  String get driverBoardTicket;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Passenger boarded.'**
+  String get driverTicketBoarded;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'That ticket isn\'t valid for this trip.'**
+  String get driverTicketNotValid;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Start trip ({count} aboard)'**
+  String driverStartTripBoarded(int count);
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Route'**
+  String get driverActiveRoute;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'{route} · {count} aboard'**
+  String driverRouteAndAboard(String route, int count);
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Show QR'**
+  String get driverShowQr;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Passenger Manifest'**
+  String get driverManifest;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'No passengers booked on this trip yet.'**
+  String get driverManifestEmpty;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Seat {seat} · {from} → {to}'**
+  String driverSeatJourney(String seat, String from, String to);
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop Off'**
+  String get driverDropOff;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop off {name}'**
+  String driverDropOffNamed(String name);
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Dropped off'**
+  String get driverDroppedOff;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Boarded'**
+  String get driverChipBoarded;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get driverChipWaiting;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Trip'**
+  String get driverStartTrip;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get driverPauseTrip;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume Trip'**
+  String get driverResumeTrip;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete Trip'**
+  String get driverCompleteTrip;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete this trip?'**
+  String get driverCompleteTripTitle;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone still aboard is dropped off at the last stop.'**
+  String get driverCompleteTripBody;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip completed.'**
+  String get driverTripCompleted;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Earnings'**
+  String get driverEarnings;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Earnings'**
+  String get driverTabEarnings;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'This Week'**
+  String get driverThisWeek;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 trip} other{{count} trips}} · {range}'**
+  String driverWeekTrips(int count, String range);
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get driverToday;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Today · {count, plural, =1{1 trip} other{{count} trips}}'**
+  String driverTodayTrips(int count);
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'No earnings yet today.'**
+  String get driverNoEarningsToday;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} · {count, plural, =1{1 passenger} other{{count} passengers}}'**
+  String driverTimePassengers(String time, int count);
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s Trips'**
+  String get driverTodaysTrips;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} · {booked} of {total} seats booked'**
+  String driverTimeSeats(String time, int booked, int total);
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get driverTripDone;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get driverTripCancelled;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled'**
+  String get driverTripScheduled;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Under way'**
+  String get driverTripUnderWay;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Become a driver'**
+  String get driverOnboardingTitle;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Your licence details, for approval'**
+  String get driverOnboardingSubtitle;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Licence number'**
+  String get driverLicenceNumber;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your licence number.'**
+  String get driverLicenceNumberError;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Licence expiry'**
+  String get driverLicenceExpiry;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date'**
+  String get driverLicenceExpiryPick;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick your licence\'s expiry date.'**
+  String get driverLicenceExpiryError;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Licence class (optional)'**
+  String get driverLicenceClass;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Years driving (optional)'**
+  String get driverYearsDriving;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Send for approval'**
+  String get driverOnboardingSubmit;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for approval'**
+  String get driverAwaitingTitle;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky checks your licence before you can drive. This usually takes a day. We\'ll let you know when you\'re approved.'**
+  String get driverAwaitingBody;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Not approved'**
+  String get driverRejectedTitle;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Your driver application wasn\'t approved. Contact TroSky support to find out why.'**
+  String get driverRejectedBody;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Account on hold'**
+  String get driverSuspendedTitle;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Your driver account is on hold. Contact TroSky support to drive again.'**
+  String get driverSuspendedBody;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get driverCheckAgain;
+
+  /// Driver screens.
+  ///
+  /// In en, this message translates to:
+  /// **'That licence number is already registered to another driver. Check it, or contact TroSky support.'**
+  String get driverLicenceTaken;
+
+  /// Driver screens: the start of a ticket reference, as a hint.
+  ///
+  /// In en, this message translates to:
+  /// **'TKT-'**
+  String get driverTicketHint;
+
+  /// Driver screens: the format of a Ghana licence number, as a hint.
+  ///
+  /// In en, this message translates to:
+  /// **'GHA-DL-0000000'**
+  String get driverLicenceNumberHint;
+
+  /// Driver screens: an example licence class, as a hint.
+  ///
+  /// In en, this message translates to:
+  /// **'C'**
+  String get driverLicenceClassHint;
+
+  /// Driver screens: the trip screen can't find the trip among today's.
+  ///
+  /// In en, this message translates to:
+  /// **'This trip isn\'t in today\'s list. Open it from the Trips tab, or pull down to refresh.'**
+  String get driverTripNotToday;
+
+  /// Booking details: opens the camera to scan the driver's boarding QR.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan to board'**
+  String get bookingScanToBoard;
+
+  /// Board by scan: screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan to board'**
+  String get boardTitle;
+
+  /// Board by scan: screen reader label of the camera view.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera. Point it at the QR code on the driver\'s phone.'**
+  String get boardCameraSemantics;
+
+  /// Board by scan: while the camera looks for the code.
+  ///
+  /// In en, this message translates to:
+  /// **'Point at the driver\'s QR'**
+  String get boardPointCamera;
+
+  /// Board by scan: hint under the camera.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the driver to show the boarding QR, then hold your phone steady over it.'**
+  String get boardPointCameraHint;
+
+  /// Board by scan: while the app sends the code.
+  ///
+  /// In en, this message translates to:
+  /// **'Boarding you…'**
+  String get boardBoarding;
+
+  /// Board by scan: under 'Boarding you'.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your ticket and that you\'re at the vehicle.'**
+  String get boardBoardingHint;
+
+  /// Board by scan: success.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on board'**
+  String get boardBoarded;
+
+  /// Board by scan: under the success title.
+  ///
+  /// In en, this message translates to:
+  /// **'Have a good trip. Your ticket now shows as used.'**
+  String get boardBoardedHint;
+
+  /// Board by scan: failure title.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t board'**
+  String get boardFailedTitle;
+
+  /// Board by scan: the QR isn't a boarding code.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t a TroSky boarding QR. Scan the code on the driver\'s phone.'**
+  String get boardNotACode;
+
+  /// Board by scan: the code is for a different trip.
+  ///
+  /// In en, this message translates to:
+  /// **'That QR is for another trip. Check you\'re at the right vehicle.'**
+  String get boardWrongTrip;
+
+  /// Board by scan: the server refused the code (expired or not valid).
+  ///
+  /// In en, this message translates to:
+  /// **'That code isn\'t valid any more. Scan the code on the driver\'s phone again: it changes every 30 seconds.'**
+  String get boardCodeInvalid;
+
+  /// Board by scan: the phone is too far from the vehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'You need to be at the vehicle to board. Move closer and scan again.'**
+  String get boardTooFar;
+
+  /// Board by scan: wrong booking or trip state.
+  ///
+  /// In en, this message translates to:
+  /// **'This booking can\'t board now: boarding isn\'t open, or it has already boarded.'**
+  String get boardNotNow;
+
+  /// Board by scan: location permission refused.
+  ///
+  /// In en, this message translates to:
+  /// **'Boarding needs your location, to check you\'re at the vehicle. Allow it and scan again.'**
+  String get boardLocationNeeded;
+
+  /// Board by scan: no position fix.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t find where you are. Turn on location and scan again.'**
+  String get boardNoPosition;
+
+  /// Board by scan: camera permission refused.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera is off for TroSky'**
+  String get boardCameraRefused;
+
+  /// Board by scan: under 'The camera is off'.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow the camera in your phone\'s settings to scan the driver\'s QR, or show the driver your ticket.'**
+  String get boardCameraHint;
+
+  /// Board by scan: retry button.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan again'**
+  String get boardScanAgain;
+
+  /// Board by scan: opens the app's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get boardOpenSettings;
+
+  /// Board by scan: closes the screen after boarding.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get boardDone;
+
+  /// Board by scan: the camera failed to start or there is none.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera isn\'t working'**
+  String get boardCameraUnavailable;
+
+  /// Board by scan: under 'The camera isn't working'.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again, or show the driver your ticket instead.'**
+  String get boardCameraUnavailableHint;
+
+  /// Driver profile (D5): chip under the name once approved.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified driver'**
+  String get driverProfileVerified;
+
+  /// Driver profile (D5): ratings card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver ratings'**
+  String get driverProfileRatings;
+
+  /// Driver profile (D5): under the big average.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall'**
+  String get driverProfileOverall;
+
+  /// Driver profile (D5): how many passengers rated.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 rating} other{{count} ratings}}'**
+  String driverProfileRatingCount(int count);
+
+  /// Driver profile (D5): ratings card before the first rating.
+  ///
+  /// In en, this message translates to:
+  /// **'No ratings yet. Passengers rate you after a trip.'**
+  String get driverProfileNoRatings;
+
+  /// Driver profile (D5): rating aspect.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety'**
+  String get driverProfileSafety;
+
+  /// Driver profile (D5): rating aspect.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleanliness'**
+  String get driverProfileCleanliness;
+
+  /// Driver profile (D5): rating aspect.
+  ///
+  /// In en, this message translates to:
+  /// **'Professionalism'**
+  String get driverProfileProfessionalism;
+
+  /// Driver profile (D5): rating aspect.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeliness'**
+  String get driverProfileTimeliness;
+
+  /// Driver profile (D5): screen reader label for one rating bar.
+  ///
+  /// In en, this message translates to:
+  /// **'{aspect}: {score} out of 5'**
+  String driverProfileRatingBar(String aspect, String score);
+
+  /// Driver profile (D5): licence card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Licence'**
+  String get driverProfileLicence;
+
+  /// Driver profile (D5): documents card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents'**
+  String get driverProfileDocuments;
+
+  /// Driver profile (D5): documents card when empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No documents uploaded yet.'**
+  String get driverProfileNoDocuments;
+
+  /// Driver document type.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver\'s licence'**
+  String get driverDocLicence;
+
+  /// Driver document type.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile photo'**
+  String get driverDocPhoto;
+
+  /// Driver document type.
+  ///
+  /// In en, this message translates to:
+  /// **'Ghana Card'**
+  String get driverDocGhanaCard;
+
+  /// Driver document type.
+  ///
+  /// In en, this message translates to:
+  /// **'Police clearance'**
+  String get driverDocPolice;
+
+  /// Driver document type.
+  ///
+  /// In en, this message translates to:
+  /// **'Insurance certificate'**
+  String get driverDocInsurance;
+
+  /// Driver document type.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle registration'**
+  String get driverDocRegistration;
+
+  /// Driver document type.
+  ///
+  /// In en, this message translates to:
+  /// **'Roadworthiness certificate'**
+  String get driverDocRoadworthy;
+
+  /// Driver document type.
+  ///
+  /// In en, this message translates to:
+  /// **'Other document'**
+  String get driverDocOther;
+
+  /// Driver document status chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get driverDocApproved;
+
+  /// Driver document status chip (pending or under review).
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get driverDocPending;
+
+  /// Driver document status chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get driverDocRejected;
+
+  /// Driver document status chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get driverDocExpired;
+
+  /// Driver profile (D5): vehicle card title, and its first row's label.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get driverProfileVehicle;
+
+  /// Driver profile (D5): vehicle card when empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No vehicle assigned yet. Your fleet owner assigns one.'**
+  String get driverProfileNoVehicle;
+
+  /// Driver profile (D5): vehicle row.
+  ///
+  /// In en, this message translates to:
+  /// **'Plate'**
+  String get driverProfilePlate;
+
+  /// Driver profile (D5): vehicle row.
+  ///
+  /// In en, this message translates to:
+  /// **'Capacity'**
+  String get driverProfileCapacity;
+
+  /// Driver profile (D5): vehicle capacity.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 passenger} other{{count} passengers}}'**
+  String driverProfileCapacityValue(int count);
+
+  /// Driver profile (D5): vehicle row.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get driverProfileStatus;
+
+  /// Vehicle type.
+  ///
+  /// In en, this message translates to:
+  /// **'Bus'**
+  String get driverVehicleBus;
+
+  /// Vehicle type.
+  ///
+  /// In en, this message translates to:
+  /// **'Minibus'**
+  String get driverVehicleMinibus;
+
+  /// Vehicle type.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuttle'**
+  String get driverVehicleShuttle;
+
+  /// Vehicle type.
+  ///
+  /// In en, this message translates to:
+  /// **'Saloon car'**
+  String get driverVehicleSedan;
+
+  /// Vehicle type.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get driverVehicleOther;
+
+  /// Driver profile (D5): vehicle status chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspended'**
+  String get driverVehicleSuspended;
+
+  /// Driver profile (D5): licence card row.
+  ///
+  /// In en, this message translates to:
+  /// **'Licence class'**
+  String get driverProfileLicenceClass;
 }
 
 class _AppLocalizationsDelegate
