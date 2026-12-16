@@ -119,9 +119,77 @@ async def test_no_message_is_none_after_the_timeout(hub: PubSubHub) -> None:
     await sub.aclose()
 
 
-async def test_a_new_event_loop_gets_its_own_hub(require_redis: None) -> None:
+async def test_a_channel_works_again_after_everyone_left(hub: PubSubHub) -> None:
+    first = await hub.subscribe("trip:again")
+    await first.aclose()
+    await asyncio.sleep(0.3)  # the reader has stopped with no channels left
+    second = await hub.subscribe("trip:again")
+    await get_redis_client().publish("trip:again", "back")
+    message = await second.get_message(timeout=2)
+    assert message is not None
+    assert message["data"] == "back"
+    await second.aclose()
+
+
+async def test_two_trips_get_only_their_own_updates(hub: PubSubHub) -> None:
+    a = await hub.subscribe("trip:a")
+    b = await hub.subscribe("trip:b")
+    client = get_redis_client()
+    for i in range(3):
+        await client.publish("trip:a", f"a{i}")
+        await client.publish("trip:b", f"b{i}")
+    got_a = [(await a.get_message(timeout=2) or {}).get("data") for _ in range(3)]
+    got_b = [(await b.get_message(timeout=2) or {}).get("data") for _ in range(3)]
+    assert got_a == ["a0", "a1", "a2"]
+    assert got_b == ["b0", "b1", "b2"]
+    await a.aclose()
+    await b.aclose()
+
+
+async def test_a_dropped_connection_reconnects_and_resubscribes(hub: PubSubHub) -> None:
+    sub = await hub.subscribe("trip:drop")
+    client = get_redis_client()
+    await client.client_kill_filter(_type="pubsub")
+
+    async def delivered() -> bool:
+        await client.publish("trip:drop", "after-drop")
+        message = await sub.get_message(timeout=0.2)
+        return message is not None and message["data"] == "after-drop"
+
+    await _wait_for(delivered, seconds=10)
+    await sub.aclose()
+
+
+async def test_a_failed_unsubscribe_reconnects_without_the_channel(hub: PubSubHub) -> None:
+    stays = await hub.subscribe("trip:stays")
+    goes = await hub.subscribe("trip:goes")
+    real = hub._pubsub.unsubscribe
+
+    async def broken(*_: object) -> None:
+        raise ConnectionError("lost")
+
+    hub._pubsub.unsubscribe = broken  # type: ignore[method-assign]
+    await goes.aclose()
+    hub._pubsub.unsubscribe = real  # type: ignore[method-assign]
+
+    async def only_stays() -> bool:
+        return await _numsub("trip:goes") == 0 and await _numsub("trip:stays") == 1
+
+    await _wait_for(only_stays, seconds=10)
+    await get_redis_client().publish("trip:stays", "still-here")
+
+    async def delivered() -> bool:
+        message = await stays.get_message(timeout=0.2)
+        return message is not None and message["data"] == "still-here"
+
+    await _wait_for(delivered, seconds=5)
+    await stays.aclose()
+
+
+async def test_get_hub_reuses_the_hub_on_the_same_loop(require_redis: None) -> None:
     hub = get_hub()
     assert hub.loop is asyncio.get_running_loop()
+    assert get_hub() is hub
     pubsub_hub._hub = None
     assert get_hub() is not hub
     await hub.close()

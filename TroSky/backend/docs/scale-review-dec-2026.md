@@ -46,11 +46,18 @@ provider's pooler, and point `DATABASE_URL` at it. With asyncpg behind transacti
 Then size `DATABASE_POOL_SIZE` per worker to `pooler limit ÷ (replicas × workers)`. This is
 infrastructure, not code, so it's listed here instead of changed.
 
-### 3. Admin live stream opens a subscription per admin screen — fine for now
+### 3. Admin live stream takes a shared-pool connection per admin screen — fine for now
 
-`/admin/stream` with `positions` still uses its own `psubscribe` per socket. Admins are a handful
-of people, far below the pool limit. If admin screens ever number in the dozens per worker, move
-them onto the hub (it would need pattern subscriptions).
+`/admin/stream` (Server-Sent Events) with `positions` still `psubscribe`s on a connection from the
+shared pool, one per open admin stream. Admins are a handful of people, far below the 50-connection
+limit. If admin screens ever number in the dozens per worker, move them onto the hub (it would need
+pattern subscriptions).
+
+### 3b. One account could pile up tracking sockets — capped in this PR
+
+The pool limit used to cap tracking sockets by accident. With the hub there's no such cap, so an
+account may now hold at most `WS_TRACK_MAX_SOCKETS_PER_USER` (5) open tracking sockets at once
+(a Redis counter, cleared by its TTL if a worker dies); the 6th is refused with 1008.
 
 ### 4. Staging runs on one free worker — expected
 
