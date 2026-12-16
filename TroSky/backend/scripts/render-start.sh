@@ -103,7 +103,8 @@ wait_for "Key Value" $(endpoint "$redis_url" 6379)
 # --- Migrations, reference data, administrator, demo trips left -------------
 # One Python process for all four: each process that imports the app costs
 # tens of seconds on 0.1 CPU.
-# * Migrations: Alembic's API, as `alembic upgrade head` would.
+# * Migrations: Alembic's API, as `alembic upgrade head` would, except after a
+#   rollback (the database is newer than this code): scripts/migrate_on_start.py.
 # * Roles and permissions always (idempotent; creates no users).
 # * The administrator: scripts/seed_dev_data.py would fall back to a password
 #   written in the code, and also adds example routes, so it is not run here.
@@ -136,8 +137,6 @@ import os
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from alembic import command
-from alembic.config import Config
 from sqlalchemy import func, select
 
 from app.core.database import dispose_engine, transactional_session
@@ -146,6 +145,7 @@ from app.core.permissions import SystemRole
 from app.models.notifications import Notification
 from app.models.routes import Route
 from app.models.trips import Trip
+from scripts.migrate_on_start import migrate
 from scripts.seed_dev_data import ensure_dev_admin
 from scripts.seed_reference_data import ensure_roles, seed_reference_data
 
@@ -218,8 +218,9 @@ async def main() -> None:
         await dispose_engine()
 
 
-# Synchronous (psycopg), so before the event loop starts.
-command.upgrade(Config("alembic.ini"), "head")
+# Synchronous (psycopg), so before the event loop starts. Skipped when the
+# database is ahead of this code, after a rollback: scripts/migrate_on_start.py.
+migrate(os.environ["DATABASE_URL_SYNC"])
 asyncio.run(main())
 PY
 
