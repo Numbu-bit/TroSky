@@ -34,6 +34,7 @@ or the ping key itself: it is part of the URL, so httpx's request log line
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import time
 
@@ -154,10 +155,15 @@ async def send_payment_report(
     redis = redis or get_redis_client()
     state = "ok" if ok else "failing"
     repeat = _OK_REPEAT_SECONDS if ok else _PAYMENTS_FAIL_REPEAT_SECONDS
-    try:
+
+    async def note() -> tuple[str | None, bool]:
         previous = await redis.set(_PAYMENTS_STATE_KEY, state, get=True, ex=30 * 24 * 60 * 60)
         due = await redis.set(_PAYMENTS_SENT_KEY.format(state=state), "1", nx=True, ex=repeat)
-    except RedisError:
+        return previous, bool(due)
+
+    try:
+        previous, due = await asyncio.wait_for(note(), _FLUSH_TIMEOUT_SECONDS)
+    except (RedisError, TimeoutError):
         previous, due = None, True  # without Redis, every report is sent
     if previous == state and not due:
         return
@@ -166,7 +172,19 @@ async def send_payment_report(
         if ok
         else f"A {channel} payment callback failed with a server error."
     )
-    await ping(CHECK_PAYMENTS, fail=not ok, message=message, settings=settings)
+    if await ping(CHECK_PAYMENTS, fail=not ok, message=message, settings=settings):
+        return
+
+    # Not sent: put things back, so the next report tries again.
+    async def undo() -> None:
+        await redis.delete(_PAYMENTS_SENT_KEY.format(state=state))
+        if previous is None:
+            await redis.delete(_PAYMENTS_STATE_KEY)
+        elif previous != state:
+            await redis.set(_PAYMENTS_STATE_KEY, previous, ex=30 * 24 * 60 * 60)
+
+    with contextlib.suppress(RedisError, TimeoutError):
+        await asyncio.wait_for(undo(), _FLUSH_TIMEOUT_SECONDS)
 
 
 # --- Server errors ---------------------------------------------------------

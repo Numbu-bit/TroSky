@@ -3,6 +3,7 @@ and that a server asleep or a stranger's bad request never raises one."""
 
 from __future__ import annotations
 
+import json
 import logging
 import pathlib
 import time
@@ -303,8 +304,9 @@ class TestWorkerHeartbeat:
         hidden = await health.worker_health(_settings(EXPOSE_HEALTH_DETAILS=False))
         shown = await health.worker_health(_settings(EXPOSE_HEALTH_DETAILS=True))
 
-        assert b'"seconds_since_heartbeat":null' in hidden.body
-        assert b'"seconds_since_heartbeat":0' in shown.body
+        assert json.loads(hidden.body)["seconds_since_heartbeat"] is None
+        # Real time: a second may tick over between writing and reading.
+        assert json.loads(shown.body)["seconds_since_heartbeat"] in (0, 1)
 
     async def test_the_age_is_counted_from_the_last_heartbeat(self, redis: FakeAsyncRedis) -> None:
         await alerts.record_worker_heartbeat(now=NOW - 90, redis=redis)
@@ -336,6 +338,24 @@ class TestPaymentReports:
             ("payments", True),
         ]
         assert pings[0][2] == "A mtn_momo payment callback failed with a server error."
+
+    async def test_a_report_that_didnt_get_through_is_tried_again(
+        self, redis: FakeAsyncRedis, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        answers = iter([False, True])
+        sent: list[bool] = []
+
+        async def flaky_ping(check: str, *, fail: bool = False, **_: Any) -> bool:
+            sent.append(fail)
+            return next(answers)
+
+        monkeypatch.setattr(alerts, "ping", flaky_ping)
+
+        await alerts.send_payment_report(ok=False, channel="mtn_momo", redis=redis)
+        await alerts.send_payment_report(ok=False, channel="mtn_momo", redis=redis)
+
+        # The first /fail didn't get through, so the second report sends it.
+        assert sent == [True, True]
 
 
 def _webhook_request(body: bytes = b"{}") -> Any:
@@ -397,7 +417,17 @@ class TestPaymentCallbacks:
         assert reports == [True]
 
     @pytest.mark.parametrize(
-        "body", [b"not json", b"{}", b"[]", b'{"status": "nope", "reference": "r"}']
+        "body",
+        [
+            b"not json",
+            b"{}",
+            b"[]",
+            b'{"status": "nope", "reference": "r"}',
+            b"[" * 100_000,  # json.loads gives up with RecursionError
+            b'{"status": "pending", "reference": "' + b"r" * 41 + b'"}',  # longer than ours
+            b'{"status": "pending", "reference": "r\\u0000"}',  # Postgres can't store NUL
+        ],
+        ids=["junk", "empty", "list", "bad-status", "deep", "long-reference", "nul"],
     )
     async def test_a_body_that_isnt_a_callback_is_a_400(self, body: bytes) -> None:
         settings = get_settings().model_copy(

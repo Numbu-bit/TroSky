@@ -69,8 +69,9 @@ async def receive_payment_webhook(
         alerts.report_payment_callback(ok=False, channel=channel.value)
         raise
     # Only a callback for one of our payments says callbacks work again. The
-    # request's commit comes after this; if it fails, the 500 is counted by
-    # the errors check and the reconciliation sweep checks the payment again.
+    # request's commit comes after this (SQL errors surface above, as the
+    # repository flushes); if the commit itself fails, the reconciliation
+    # sweep asks the provider about the payment again.
     if matched:
         alerts.report_payment_callback(ok=True, channel=channel.value)
     return MessageResponse(message="Received.")

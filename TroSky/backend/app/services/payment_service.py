@@ -61,6 +61,11 @@ logger = get_logger(__name__)
 _PENDING_OR_PROCESSING = (PaymentStatus.PENDING, PaymentStatus.PROCESSING)
 
 
+# Payment.internal_reference is String(40): a callback naming a longer
+# reference can't be about one of our payments.
+_MAX_CALLBACK_REFERENCE = 40
+
+
 class PaymentService:
     def __init__(self, session: AsyncSession, settings: Settings | None = None) -> None:
         self._session = session
@@ -365,11 +370,18 @@ class PaymentService:
         # Anyone can post here: a body that isn't a callback is the sender's
         # mistake (400), not a server error.
         try:
+            if b"\\u0000" in raw_body:
+                # Postgres can't store NUL in the JSONB copy of the payload.
+                raise ValueError("the payload holds a NUL character")
             payload = json.loads(raw_body)
             if not isinstance(payload, dict):
                 raise TypeError("the payload is not an object")
             event = provider.parse_webhook_event(headers, payload)
-        except (ValueError, KeyError, TypeError, AttributeError) as error:
+            if not 0 < len(event.provider_reference) <= _MAX_CALLBACK_REFERENCE:
+                # Empty, or longer than any reference of ours: it can't name a
+                # payment (and a long one wouldn't fit the webhook log either).
+                raise ValueError("the reference is empty or too long")
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError) as error:
             logger.warning(
                 "payment_webhook_unreadable", channel=channel.value, error=type(error).__name__
             )

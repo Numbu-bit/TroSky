@@ -16,7 +16,7 @@ jobs:
   ping:
     name: Wake the API and query the database
     runs-on: ubuntu-latest
-    timeout-minutes: 30 # waking (up to ~25 min) and the checks, so a failure is still reported
+    timeout-minutes: 60 # waking (up to ~25 min) and the checks (up to ~33 min), so a failure is still reported
     env:
       API: https://trosky-api.onrender.com
     steps:
