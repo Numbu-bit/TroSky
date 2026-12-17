@@ -12,6 +12,7 @@ import '../../app/telemetry.dart';
 import '../../l10n/app_localizations.dart';
 import '../../passenger/home/application/home_providers.dart';
 import '../application/driver_providers.dart';
+import '../domain/navigation_link.dart';
 import 'widgets/driver_map.dart';
 import 'widgets/driver_widgets.dart';
 
@@ -123,9 +124,29 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
     }
   }
 
+  /// Turn-by-turn directions in Google Maps: free, and the best road data
+  /// in Ghana, so the driver never gets led into a river.
+  Future<void> _navigate(TripDetailResponse route, TripStatus? status) async {
+    final l10n = AppLocalizations.of(context);
+    final link = googleMapsDirections(
+      stops: route.stops,
+      started: status == TripStatus.inProgress || status == TripStatus.paused,
+      driver: ref.read(locationControllerProvider).position,
+    );
+    final telemetry = ref.read(telemetryProvider);
+    final opened =
+        link != null && await ref.read(openExternalLinkProvider)(link);
+    telemetry.emit(TelemetryEvent('driver_navigate_tapped', {'ok': opened}));
+    if (!opened && mounted) _say(l10n.driverNavigateFailed);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final route = ref
+        .watch(driverTripRouteProvider(widget.tripId))
+        .value
+        ?.valueOrNull;
     final trip = ref
         .watch(driverTodayTripsProvider)
         .value
@@ -166,6 +187,16 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          if (route != null &&
+                              route.stops.isNotEmpty &&
+                              status != TripStatus.completed &&
+                              status != TripStatus.cancelled) ...[
+                            _NavigateButton(
+                              label: l10n.driverNavigate,
+                              onPressed: () => _navigate(route, status),
+                            ),
+                            const SizedBox(height: TroskySpacing.s12),
+                          ],
                           DriverCard(
                             padding: const EdgeInsets.all(TroskySpacing.s12),
                             shadow: TroskyShadows.tripActiveCard,
@@ -586,6 +617,57 @@ class _Steps extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// "Navigate in Google Maps": the light pill of the trip steps below, with
+/// a navigation arrow.
+class _NavigateButton extends StatelessWidget {
+  const _NavigateButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: TroskyColors.greenA08,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(TroskyRadii.r25),
+          side: const BorderSide(
+            color: TroskyColors.greenA25,
+            width: TroskyBorders.w1p5,
+          ),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(TroskyRadii.r25),
+          onTap: onPressed,
+          child: SizedBox(
+            height: 50,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                TroskyIcons.navigation(color: TroskyColors.green),
+                const SizedBox(width: TroskySpacing.s8),
+                Flexible(
+                  child: Text(
+                    label,
+                    overflow: TextOverflow.ellipsis,
+                    style: TroskyTypography.body13Bold.copyWith(
+                      color: TroskyColors.green,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

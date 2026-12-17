@@ -192,6 +192,7 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
                   TileLayer(
                     urlTemplate: env.mapTileUrl,
                     userAgentPackageName: 'com.trosky.app',
+                    tileBuilder: TroskyMapStyle.tileBuilder,
                   ),
                   PolylineLayer(
                     polylines: [

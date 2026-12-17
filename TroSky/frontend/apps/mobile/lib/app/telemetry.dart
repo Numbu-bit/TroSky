@@ -172,6 +172,7 @@ const Map<String, Set<String>> _telemetrySchema = {
   'driver_qr_opened': {},
   'driver_trip_started': {},
   'driver_trip_step': {'step', 'ok'},
+  'driver_navigate_tapped': {'ok'},
   'driver_passenger_dropped': {'ok'},
   'driver_ticket_typed': {'ok'},
   'driver_earnings_opened': {},

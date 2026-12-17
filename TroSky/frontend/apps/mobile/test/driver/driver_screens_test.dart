@@ -120,7 +120,17 @@ void main() {
   testWidgets('the trip screen lists the manifest and completes the trip', (
     tester,
   ) async {
-    await openDriverHome(tester);
+    final opened = <Uri>[];
+    var opens = true;
+    await openDriverHome(
+      tester,
+      overrides: [
+        openExternalLinkProvider.overrideWithValue((uri) async {
+          opened.add(uri);
+          return opens;
+        }),
+      ],
+    );
     await tester.tap(find.text('Go Online'));
     await settle(tester);
     await tester.tap(find.text('Open'));
@@ -128,9 +138,25 @@ void main() {
 
     expect(find.byType(ActiveTripScreen), findsOneWidget);
     expect(find.text('Passenger Manifest'), findsOneWidget);
+    // Before the start: to the first stop (the mock's stops, from
+    // GET /trips/{id}).
+    await tester.tap(find.text('Navigate in Google Maps'));
+    await settle(tester);
+    expect(opened.single.host, 'www.google.com');
+    expect(opened.single.queryParameters['destination'], '5.673100,-0.166100');
+    // No app could open it: the driver is told.
+    opens = false;
+    await tester.tap(find.text('Navigate in Google Maps'));
+    await settle(tester);
+    expect(find.text("Couldn't open Google Maps."), findsOneWidget);
+    opens = true;
     await tester.tap(find.text('Start Trip'));
     await settle(tester);
     expect(find.text('Complete Trip'), findsOneWidget);
+    // Under way (no GPS fix in tests): straight to the last stop.
+    await tester.tap(find.text('Navigate in Google Maps'));
+    await settle(tester);
+    expect(opened.last.queryParameters['destination'], '5.571300,-0.206900');
 
     await tester.tap(find.text('Complete Trip'));
     await settle(tester);
@@ -138,6 +164,8 @@ void main() {
     await tester.tap(find.text('Complete Trip').last);
     await settle(tester);
     expect(find.text('Trip completed.'), findsWidgets);
+    // Nothing left to drive to.
+    expect(find.text('Navigate in Google Maps'), findsNothing);
   });
 
   testWidgets('Earnings: the week card, the chart and today\'s trips', (

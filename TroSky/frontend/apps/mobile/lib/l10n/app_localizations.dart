@@ -4962,6 +4962,18 @@ abstract class AppLocalizations {
   /// **'Favourite, {label}'**
   String searchFavouriteChipSemantics(String label);
 
+  /// D3: opens turn-by-turn directions to the trip's next stops in Google Maps
+  ///
+  /// In en, this message translates to:
+  /// **'Navigate in Google Maps'**
+  String get driverNavigate;
+
+  /// D3: snackbar when no app could open the directions link
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open Google Maps.'**
+  String get driverNavigateFailed;
+
   /// Driver screens.
   ///
   /// In en, this message translates to:

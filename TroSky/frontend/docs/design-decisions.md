@@ -705,3 +705,35 @@ hidden in Step 21/B2 because it led to a "Coming soon" page) is back in every bu
 Telemetry: `home_subscribe_tapped`, `subscribe_opened`, `subscribe_set_place`,
 `subscribe_day_toggled {day, selected}`, `subscribe_slot_selected {slot, time}`,
 `subscribe_plan_selected {plan}`, `subscribe_submitted {plan}`. No places or names.
+
+## 39. The map follows you live; calmer tiles, new bus pins and driver navigation (Dec 2026)
+
+**Status: derived, waiting for the owner's approval.**
+
+- **Live follow:** while Home is on screen, the passenger's dot and the camera glide to each GPS fix
+  (5 m filter), as in Bolt, Uber and Yango. The GPS stops on another tab and in the background.
+  Dragging the map pauses following and greys the my-location button; tapping it resumes. A jump
+  over 500 m snaps instead of gliding.
+- **API load:** nearby vehicles are asked for again only after a move of more than 1 km (plus the
+  existing 30 s refresh), so following adds no requests.
+- **Deviation: muted tiles.** The home, driver and tracking maps draw OpenStreetMap tiles through a
+  colour matrix (`TroskyMapStyle.mutedTiles`) that lowers saturation so the green and amber pins
+  stand out. This is a new colour treatment, not a token.
+- **Deviation: bus pin.** `TroskyBusPin` is redrawn: a white rim, the lucide bus glyph, an arrow
+  for the bus's heading (when the backend sends one) and a bordered seat badge. Its sizes (60 x 52
+  box, 34 px disc, 3 px rim) are new; it uses the `mapFab` shadow, so `busPinGreen`/`busPinAmber`
+  are now unused.
+- **Goldens:** `packages/trosky_ui/test/goldens/map_markers.png` and the Home and driver goldens.
+- **Tiles in production:** the public OSM tile servers do not allow production-scale apps, so they
+  stay for testing only. **At launch `MAP_TILE_URL` switches to Stadia Maps** (owner's choice,
+  17 Dec 2026): only the env file changes, no code.
+- **Driver turn-by-turn:** "Navigate in Google Maps" on the trip screen (D3) opens a free Google
+  Maps directions URL (no key, no cost): to the first stop before the trip starts, then through up
+  to 3 stops still ahead to the last stop. Stops come from `GET /trips/{id}`. The first stop ahead
+  is the one after the nearest stop once the driver is within 250 m of it or on the road to the
+  next one, so a driver who just left a stop is never sent back. Under way without a GPS fix it
+  leads straight to the last stop. Telemetry: `driver_navigate_tapped {ok}`, where `ok` means Maps
+  opened. We don't build our own turn-by-turn.
+- **Deviation: navigate pill and icon.** The pill copies the light style of the trip steps; its
+  arrow is a new icon, lucide `navigation` (`TroskyIcons.navigation`, 18 px). Derived:
+  `design/D-05/derived/navigate-google-maps.png`.

@@ -972,6 +972,8 @@ class MockBackend {
           longitude: lng,
           distanceM: (distance * 10).roundToDouble() / 10,
           availableSeats: seats,
+          // Each bus faces along its road, so mock builds show the pin's arrow.
+          heading: const [35.0, 250.0, 125.0][i],
           updatedAt: _now().toUtc().subtract(const Duration(seconds: 20)),
         ),
       );
@@ -1351,7 +1353,11 @@ class MockBackend {
   Result<TripDetailResponse> tripDetail(String tripId) {
     _expireHolds();
     final trip = _tripIndex[tripId];
-    if (trip == null) return _error(404, 'NOT_FOUND', 'Trip not found.');
+    if (trip == null) {
+      // The seeded driver's trips (D1–D3) live in the driver world.
+      return _driverWorld.tripDetail(tripId) ??
+          _error(404, 'NOT_FOUND', 'Trip not found.');
+    }
     final result = trip.result;
     final (name, rating, ratings) =
         _drivers[tripId.codeUnits.fold(0, (a, b) => a + b) % _drivers.length];
