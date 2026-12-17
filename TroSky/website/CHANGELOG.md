@@ -63,3 +63,8 @@ the driver sign-up page `/drive/sign-up` with the vehicle question, and `/partne
   you did), the hero no longer rises in on load, buttons and cards no longer pull towards the
   pointer, and cards no longer light up under it.
 - **Reasons as a plain list:** each with its icon under a green rule, instead of boxed cards.
+- **A sign-up page for each role, on a real photo.** The home page's Drivers and Fleet owners
+  cards open "Sign up to drive" (`/drive/sign-up`) and the new "Sign up as a fleet owner"
+  (`/fleet-owners/sign-up`). Each shows its form and heading on solid panels over a full-width
+  photo, so the text keeps its contrast. The Fleet owners page now has a photo and a button to
+  that form, and the menu lists both owners' pages.

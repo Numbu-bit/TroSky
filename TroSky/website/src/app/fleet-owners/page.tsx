@@ -1,6 +1,5 @@
 import { UserRound } from "lucide-react";
 import type { Metadata } from "next";
-import { PartnerForm } from "@/components/forms/PartnerForm";
 import { Breadcrumbs } from "@/components/page/Breadcrumbs";
 import { FaqSection } from "@/components/page/FaqSection";
 import { CheckList } from "@/components/page/FeatureGrid";
@@ -26,7 +25,8 @@ export default function FleetOwnersPage() {
         above={<Breadcrumbs trail={[{ name: "Fleet owners", href: "/fleet-owners" }]} />}
         title={partners.headline}
         lead={partners.body}
-        art={<PartnerForm />}
+        actions={[{ label: "Sign up as a fleet owner", href: "/fleet-owners/sign-up" }]}
+        art={<HeroPhoto picture={photos.trotroOnRoad} />}
       />
 
       <section
@@ -42,7 +42,6 @@ export default function FleetOwnersPage() {
               title="What owners will be able to do"
               intro="Until then, the TroSky team sets owners up directly."
             />
-            <HeroPhoto picture={photos.trotroOnRoad} priority={false} className="mt-10 aspect-3/2" />
           </div>
           <CheckList items={partners.willBeAble} />
         </div>

@@ -24,12 +24,12 @@ const audiences = [
     href: "/how-it-works",
     cta: "How it works",
   },
-  { icon: Car, title: "Drivers", body: drive.headline, href: "/drive", cta: "Drive with TroSky" },
+  { icon: Car, title: "Drivers", body: drive.headline, href: "/drive/sign-up", cta: "Sign up to drive" },
   {
     icon: Handshake,
     title: "Fleet owners",
     body: "Own one vehicle or a fleet? TroSky helps you fill seats on every trip.",
-    href: "/fleet-owners",
+    href: "/fleet-owners/sign-up",
     cta: "Sign up as a fleet owner",
   },
 ];
