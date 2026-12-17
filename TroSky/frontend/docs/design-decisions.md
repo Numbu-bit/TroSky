@@ -643,3 +643,12 @@ the table on the F-04 overview).
 11. **Document links.** Opened in a new tab only if `https`, or `http` outside production (local
     MinIO), and only with a host.
 
+
+## 36. Passenger Profile (P11): the driver's compact header (Dec 2026)
+
+The owner's phone test (17 Dec 2026) found the Figma P11 header (80 px centred avatar, name,
+phone and email with their Verified pills) took too much of the screen. The passenger Profile
+now uses the driver Profile's (D5) header: the navy header gradient up behind the status bar,
+a 64 px initial avatar and the name in one row. The phone and email, with their pills, are on
+Personal information (P-22), one tap away. Both Profiles now look the same, as the owner asked.
+The screenshot in `design/P-11/` keeps the old header; this decision overrides it.
