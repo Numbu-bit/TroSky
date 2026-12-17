@@ -908,6 +908,15 @@ void main() {
               ],
             ),
             const SizedBox(height: 16),
+            const Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                TroskyPaymentBrandLogo(PaymentBrand.mtnMomo),
+                TroskyPaymentBrandLogo(PaymentBrand.telecelCash),
+                TroskyPaymentBrandLogo(PaymentBrand.visa),
+              ],
+            ),
+            const SizedBox(height: 16),
             TroskyPayMethodOption(
               kind: TroskyPayMethodKind.wallet,
               title: 'TroSky Wallet',
