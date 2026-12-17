@@ -941,6 +941,8 @@ class _PickerRow extends StatelessWidget {
       button: true,
       enabled: enabled,
       label: comingSoon == null || enabled ? label : '$label, $comingSoon',
+      // excludeSemantics drops the InkWell's own tap: give it back here.
+      onTap: enabled ? onTap : null,
       excludeSemantics: true,
       child: Opacity(
         opacity: enabled ? 1 : 0.5,
