@@ -3342,6 +3342,24 @@ abstract class AppLocalizations {
   /// **'Phone number'**
   String get walletMomoFormPhoneLabel;
 
+  /// Add MoMo form: the number isn't a valid Ghana mobile number.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid Ghana mobile number, like 024 123 4567.'**
+  String get walletMomoFormInvalid;
+
+  /// Add MoMo form: the number's prefix belongs to another network.
+  ///
+  /// In en, this message translates to:
+  /// **'This looks like a {network} number, not MTN MoMo. Check the number, or add it anyway if you moved it to MTN.'**
+  String walletMomoFormOtherNetwork(String network);
+
+  /// Add MoMo form button after the other-network warning.
+  ///
+  /// In en, this message translates to:
+  /// **'Add anyway'**
+  String get walletAddAnyway;
+
   /// Transaction kind label.
   ///
   /// In en, this message translates to:

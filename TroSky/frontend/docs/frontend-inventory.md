@@ -108,7 +108,7 @@ Use the **Screen ID** as the screenshot filename (e.g. `S-04.png`). "Figma" is t
 | S-08 | Forgot password | `POST /auth/password/forgot` | ✅ |
 | S-09 | Reset password | `POST /auth/password/forgot`, `POST /auth/password/reset` with the 6-digit code | ✅ (G1 done) |
 | S-10 | Wrong-role sheet with "Become a driver", which leads to D-01 | `POST /drivers/me` | ✅ |
-| S-11 | **Something went wrong** (crash screen): a widget that fails to build, or a failed start; Try again rebuilds the app. **Design: derived** (decision 36). Built 15 Dec 2026 | none | ✅ |
+| S-11 | **Something went wrong** (crash screen): a widget that fails to build, or a failed start; Try again rebuilds the app. **Design: derived** (decision 38). Built 15 Dec 2026 | none | ✅ |
 
 ### 4b. Passenger
 | ID | Screen | Endpoints | API |
