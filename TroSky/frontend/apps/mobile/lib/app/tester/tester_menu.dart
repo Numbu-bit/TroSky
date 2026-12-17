@@ -225,8 +225,9 @@ class _TesterMenuSheetState extends ConsumerState<TesterMenuSheet> {
     ]) {
       await prefs.remove(key);
     }
-    if (!mounted) return;
-    Navigator.of(context).pop();
+    // Signing out already left for Sign in and took this sheet with it;
+    // the router captured above still works.
+    if (mounted) Navigator.of(context).pop();
     router.goNamed(AppRoute.welcome.name);
   }
 
