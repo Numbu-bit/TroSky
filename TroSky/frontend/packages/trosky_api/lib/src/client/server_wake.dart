@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'api_client.dart';
 
@@ -258,7 +259,13 @@ class ServerWake {
 
 /// Whether the phone can look [host] up: false without a network, and on a
 /// network with no way out.
+///
+/// A browser can't look names up itself (no dart:io), so on the web this
+/// says yes: the wake-up keeps waiting for a server that is starting instead
+/// of calling the browser offline. A browser that really is offline still
+/// fails its requests, and the app shows that as before.
 Future<bool> canLookUp(String host) async {
+  if (kIsWeb) return true;
   try {
     final found = await InternetAddress.lookup(
       host,

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -56,6 +57,9 @@ class GeolocatorLocationService implements LocationService {
 
   @override
   Future<LatLng?> lastKnownPosition() async {
+    // Browsers keep no last fix: the plugin throws UnsupportedError there,
+    // which `on Exception` would not catch.
+    if (kIsWeb) return null;
     try {
       return _latLng(await Geolocator.getLastKnownPosition());
     } on Exception {
@@ -83,11 +87,19 @@ class GeolocatorLocationService implements LocationService {
     }
   }
 
+  // A page can't open the browser's or the phone's settings: on the web the
+  // screen's own words tell the visitor where to allow location instead.
   @override
-  Future<void> openAppSettings() => Geolocator.openAppSettings();
+  Future<void> openAppSettings() async {
+    if (kIsWeb) return;
+    await Geolocator.openAppSettings();
+  }
 
   @override
-  Future<void> openLocationSettings() => Geolocator.openLocationSettings();
+  Future<void> openLocationSettings() async {
+    if (kIsWeb) return;
+    await Geolocator.openLocationSettings();
+  }
 
   static LatLng? _latLng(Position? position) =>
       position == null ? null : LatLng(position.latitude, position.longitude);

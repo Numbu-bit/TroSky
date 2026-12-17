@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -6,7 +5,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:trosky_api/trosky_api.dart';
@@ -346,9 +344,10 @@ class _TicketPage extends ConsumerStatefulWidget {
 class _TicketPageState extends ConsumerState<_TicketPage> {
   final GlobalKey _boundaryKey = GlobalKey();
 
-  /// Grabs the RepaintBoundary and writes it to a 3× PNG in the app temp
-  /// dir. Returns the temp-file path; a null means capture failed.
-  Future<String?> _writeImage() async {
+  /// Grabs the RepaintBoundary as a 3× PNG, in memory, so sharing works the
+  /// same on a phone and in a browser (which has no files to write). A null
+  /// means capture failed.
+  Future<XFile?> _ticketImage() async {
     final context = _boundaryKey.currentContext;
     if (context == null) return null;
     final boundary = context.findRenderObject() as RenderRepaintBoundary?;
@@ -357,12 +356,11 @@ class _TicketPageState extends ConsumerState<_TicketPage> {
     try {
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       if (data == null) return null;
-      final dir = await getTemporaryDirectory();
-      final file = File(
-        '${dir.path}/ticket-${widget.ticket.ticketReference}.png',
+      return XFile.fromData(
+        data.buffer.asUint8List(),
+        mimeType: 'image/png',
+        name: 'ticket-${widget.ticket.ticketReference}.png',
       );
-      await file.writeAsBytes(data.buffer.asUint8List(), flush: true);
-      return file.path;
     } finally {
       image.dispose();
     }
@@ -377,12 +375,14 @@ class _TicketPageState extends ConsumerState<_TicketPage> {
   }
 
   Future<void> _share(String event) async {
-    final path = await _writeImage();
-    if (path == null) return;
+    final file = await _ticketImage();
+    if (file == null) return;
     ref
         .read(telemetryProvider)
         .emit(TelemetryEvent(event, {'seat_index': widget.seatIndex}));
-    await SharePlus.instance.share(ShareParams(files: [XFile(path)]));
+    await SharePlus.instance.share(
+      ShareParams(files: [file], fileNameOverrides: [file.name]),
+    );
   }
 
   @override
