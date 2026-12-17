@@ -3149,6 +3149,10 @@
     "description": "Semantics for a favourite chip on Search.",
     "placeholders": { "label": { "type": "String", "example": "Madina to Circle" } }
   },
+  "driverNavigate": "Navigate in Google Maps",
+  "@driverNavigate": { "description": "D3: opens turn-by-turn directions to the trip's next stops in Google Maps" },
+  "driverNavigateFailed": "Couldn't open Google Maps.",
+  "@driverNavigateFailed": { "description": "D3: snackbar when no app could open the directions link" },
   "driverDashboard": "Driver Dashboard",
   "@driverDashboard": { "description": "Driver screens." },
   "driverFallbackName": "Driver",

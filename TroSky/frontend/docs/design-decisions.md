@@ -706,7 +706,7 @@ Telemetry: `home_subscribe_tapped`, `subscribe_opened`, `subscribe_set_place`,
 `subscribe_day_toggled {day, selected}`, `subscribe_slot_selected {slot, time}`,
 `subscribe_plan_selected {plan}`, `subscribe_submitted {plan}`. No places or names.
 
-## 39. The map follows you live; calmer tiles and new bus pins (Dec 2026)
+## 39. The map follows you live; calmer tiles, new bus pins and driver navigation (Dec 2026)
 
 **Status: derived, waiting for the owner's approval.**
 
@@ -724,5 +724,10 @@ Telemetry: `home_subscribe_tapped`, `subscribe_opened`, `subscribe_set_place`,
   box, 34 px disc, 3 px rim) are new; it uses the `mapFab` shadow, so `busPinGreen`/`busPinAmber`
   are now unused.
 - **Goldens:** `packages/trosky_ui/test/goldens/map_markers.png` and the Home and driver goldens.
-- **Tiles in production:** the public OSM tile servers do not allow production-scale apps. A paid
-  provider (set through `MAP_TILE_URL`) is needed before launch.
+- **Tiles in production:** the public OSM tile servers do not allow production-scale apps, so they
+  stay for testing only. **At launch `MAP_TILE_URL` switches to Stadia Maps** (owner's choice,
+  17 Dec 2026): only the env file changes, no code.
+- **Driver turn-by-turn:** "Navigate in Google Maps" on the trip screen (D3) opens a free Google
+  Maps directions URL (no key, no cost): to the first stop before the trip starts, then through up
+  to 3 stops still ahead to the last stop. Stops come from `GET /trips/{id}`. Telemetry:
+  `driver_navigate_tapped {ok}`. We don't build our own turn-by-turn.

@@ -2803,6 +2803,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get driverNavigate => 'Navigate in Google Maps';
+
+  @override
+  String get driverNavigateFailed => 'Couldn\'t open Google Maps.';
+
+  @override
   String get driverDashboard => 'Driver Dashboard';
 
   @override

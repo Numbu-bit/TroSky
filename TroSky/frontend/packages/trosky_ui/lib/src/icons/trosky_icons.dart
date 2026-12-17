@@ -128,6 +128,11 @@ abstract final class TroskyIcons {
   // Driver screens (D1–D6): the design draws these as emoji; lucide
   // glyphs replace them, as the passenger tabs did (decision 30).
 
+  /// "Navigate in Google Maps" on an active trip (D3): lucide
+  /// "navigation", 18 px.
+  static Widget navigation({required Color color, double size = 18}) =>
+      _lucide(LucideIcons.navigation, color, size);
+
   /// Today's trips tile (D1): lucide "bus", 20 px.
   static Widget busLarge({required Color color, double size = 20}) =>
       _lucide(LucideIcons.bus, color, size);

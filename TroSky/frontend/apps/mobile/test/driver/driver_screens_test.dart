@@ -120,7 +120,44 @@ void main() {
   testWidgets('the trip screen lists the manifest and completes the trip', (
     tester,
   ) async {
-    await openDriverHome(tester);
+    await openDriverHome(
+      tester,
+      overrides: [
+        driverTripRouteProvider.overrideWith(
+          (ref, tripId) async => Ok(
+            TripDetailResponse(
+              id: tripId,
+              routeId: 'r',
+              scheduledDepartureAt: DateTime.utc(2026),
+              status: TripStatus.scheduled,
+              fareAmount: '5.00',
+              routeName: 'Madina - Circle',
+              originStopId: 'a',
+              originStopName: 'Madina',
+              destinationStopId: 'b',
+              destinationStopName: 'Circle',
+              ridersCount: 0,
+              seatsTotal: 14,
+              availableSeats: 14,
+              stops: const [
+                StopResponse(
+                  id: 'a',
+                  name: 'Madina',
+                  latitude: 5.68,
+                  longitude: -0.165,
+                ),
+                StopResponse(
+                  id: 'b',
+                  name: 'Circle',
+                  latitude: 5.57,
+                  longitude: -0.215,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
     await tester.tap(find.text('Go Online'));
     await settle(tester);
     await tester.tap(find.text('Open'));
@@ -128,6 +165,7 @@ void main() {
 
     expect(find.byType(ActiveTripScreen), findsOneWidget);
     expect(find.text('Passenger Manifest'), findsOneWidget);
+    expect(find.text('Navigate in Google Maps'), findsOneWidget);
     await tester.tap(find.text('Start Trip'));
     await settle(tester);
     expect(find.text('Complete Trip'), findsOneWidget);
@@ -138,6 +176,8 @@ void main() {
     await tester.tap(find.text('Complete Trip').last);
     await settle(tester);
     expect(find.text('Trip completed.'), findsWidgets);
+    // Nothing left to drive to.
+    expect(find.text('Navigate in Google Maps'), findsNothing);
   });
 
   testWidgets('Earnings: the week card, the chart and today\'s trips', (

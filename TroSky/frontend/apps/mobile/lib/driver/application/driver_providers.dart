@@ -94,6 +94,14 @@ final driverManifestProvider = FutureProvider.autoDispose
       return ref.read(driverTripRepositoryProvider).manifest(tripId);
     }, retry: noRetry);
 
+/// One trip's route with its ordered stops (`GET /trips/{id}`), for
+/// "Navigate in Google Maps" (D3).
+final driverTripRouteProvider = FutureProvider.autoDispose
+    .family<Result<TripDetailResponse>, String>((ref, tripId) {
+      ref.watch(driverAccountProvider);
+      return ref.read(routeRepositoryProvider).trip(tripId);
+    }, retry: noRetry);
+
 const _underWay = {
   TripStatus.boarding,
   TripStatus.inProgress,
