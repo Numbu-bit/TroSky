@@ -285,6 +285,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 }
 
+/// The driver Profile's compact header: avatar and name in one row. The
+/// phone and email live on Personal information, with their verified
+/// pills (owner's phone test, 17 Dec 2026: the tall header took too much
+/// of the screen).
 class _Header extends StatelessWidget {
   const _Header({super.key, required this.user});
   final UserResponse user;
@@ -292,81 +296,58 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final name = user.profile?.fullName ?? l10n.profileAnonymousName;
-    final initial = name.isNotEmpty ? name.substring(0, 1).toUpperCase() : '?';
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        TroskySpacing.s20,
-        MediaQuery.paddingOf(context).top + TroskySpacing.s16,
-        TroskySpacing.s20,
-        TroskySpacing.s24,
-      ),
-      color: TroskyColors.navyDeep,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          CircleAvatar(
-            radius: 40,
-            backgroundColor: TroskyColors.whiteA20,
-            child: Text(
-              initial,
-              style: TroskyTypography.heading32ExtraBold.copyWith(
-                color: TroskyColors.surface,
+    final trimmed = user.profile?.fullName.trim() ?? '';
+    final name = trimmed.isEmpty ? l10n.profileAnonymousName : trimmed;
+    final initial = name.substring(0, 1).toUpperCase();
+    return DecoratedBox(
+      decoration: BoxDecoration(gradient: TroskyGradients.navyHeader),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          TroskySpacing.s18,
+          MediaQuery.paddingOf(context).top + TroskySpacing.s8,
+          TroskySpacing.s18,
+          TroskySpacing.s24,
+        ),
+        child: Row(
+          children: [
+            ExcludeSemantics(
+              child: Container(
+                width: 64,
+                height: 64,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: TroskyColors.whiteA12,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: TroskyColors.whiteA20,
+                    width: TroskyBorders.w2,
+                  ),
+                ),
+                child: Text(
+                  initial,
+                  style: TroskyTypography.heading26ExtraBold.copyWith(
+                    color: TroskyColors.white,
+                  ),
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: TroskySpacing.s12),
-          Text(
-            name,
-            style: TroskyTypography.heading22ExtraBold.copyWith(
-              color: TroskyColors.surface,
+            const SizedBox(width: TroskySpacing.s14),
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TroskyTypography.heading19ExtraBold.copyWith(
+                    color: TroskyColors.white,
+                  ),
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: TroskySpacing.s8),
-          _VerifiedRow(label: user.phoneNumber, verified: user.phoneVerified),
-          if (user.email case final email?)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: _VerifiedRow(label: email, verified: user.emailVerified),
-            ),
-        ],
+          ],
+        ),
       ),
-    );
-  }
-}
-
-class _VerifiedRow extends StatelessWidget {
-  const _VerifiedRow({required this.label, required this.verified});
-  final String label;
-  final bool verified;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          label,
-          style: TroskyTypography.body14Regular.copyWith(
-            color: TroskyColors.whiteA75,
-          ),
-        ),
-        const SizedBox(width: TroskySpacing.s8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-          decoration: BoxDecoration(
-            color: verified ? TroskyColors.success : TroskyColors.whiteA20,
-            borderRadius: BorderRadius.circular(TroskyRadii.r12),
-          ),
-          child: Text(
-            verified ? l10n.profileVerified : l10n.profileUnverified,
-            style: TroskyTypography.body12SemiBoldH133.copyWith(
-              color: TroskyColors.surface,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

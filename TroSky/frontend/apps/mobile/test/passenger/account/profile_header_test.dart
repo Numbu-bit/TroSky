@@ -44,7 +44,11 @@ void main() {
     final header = find.byKey(const Key('profileHeader'));
     expect(tester.getTopLeft(header).dy, 0);
     // The avatar sits below the status bar, not under it.
-    expect(tester.getTopLeft(find.byType(CircleAvatar)).dy, greaterThan(24));
+    expect(tester.getTopLeft(find.text('P')).dy, greaterThan(24));
+    // Compact: the phone and email are on Personal information instead.
+    expect(tester.getSize(header).height, lessThan(140));
+    expect(find.textContaining('+233'), findsNothing);
+    expect(find.text('Unverified'), findsNothing);
   });
 
   testWidgets('scrolled, nothing light slides under the status bar', (
