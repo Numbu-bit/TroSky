@@ -20,6 +20,7 @@ class _FakeRepo implements PaymentRepository {
 
   final List<(String id, PaymentMethodUpdateRequest r)> updates = [];
   final List<String> deletes = [];
+  bool deleteFails = false;
 
   @override
   Future<Result<List<PaymentMethodResponse>>> methods() async =>
@@ -46,6 +47,7 @@ class _FakeRepo implements PaymentRepository {
   @override
   Future<Result<void>> deleteMethod(String methodId) async {
     deletes.add(methodId);
+    if (deleteFails) return const Err(NetworkFailure());
     if (methodsResult case Ok(:final value)) {
       methodsResult = Ok([
         for (final m in value)
@@ -229,6 +231,49 @@ void main() {
       await tester.pumpAndSettle();
       expect(repo.adds.single.phoneNumber, '+233201234567');
       expect(repo.adds.single.channel, PaymentChannel.mtnMomo);
+      // The fake refuses it: the reason shows in the form.
+      expect(find.byType(TextField), findsOneWidget);
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.decoration!.errorText, isNotNull);
+    });
+
+    testWidgets('a landline is not a mobile money number', (tester) async {
+      final repo = await open(tester);
+      await openMomoForm(tester);
+      await tester.enterText(find.byType(TextField), '030 212 3456');
+      await tester.tap(find.text('+ Add method').last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('valid Ghana mobile number'), findsOneWidget);
+      expect(repo.adds, isEmpty);
+    });
+
+    testWidgets('the other-network note fits at 1.3x text on 360 px', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await open(tester);
+      tester.view.physicalSize = const Size(360, 640);
+      await tester.pumpAndSettle();
+      await openMomoForm(tester);
+      await tester.enterText(find.byType(TextField), '0261234567');
+      await tester.tap(find.text('+ Add method').last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('AirtelTigo'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a failed Remove says why and keeps the number', (
+      tester,
+    ) async {
+      final repo = await open(tester);
+      repo.deleteFails = true;
+      await tester.tap(find.text('055 *** 7733'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remove'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.text('055 *** 7733'), findsOneWidget);
     });
 
     testWidgets('an MTN number is sent without a warning', (tester) async {

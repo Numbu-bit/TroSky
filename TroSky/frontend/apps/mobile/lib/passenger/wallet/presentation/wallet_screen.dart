@@ -744,6 +744,24 @@ void _openMethodSheet(
   PaymentMethodResponse method,
 ) {
   final l10n = AppLocalizations.of(context);
+  // The row this sheet came from may be rebuilt or gone by the time the
+  // request answers, so keep the provider container and the messenger.
+  final container = ProviderScope.containerOf(context);
+  final messenger = ScaffoldMessenger.of(context);
+  void failed(String action, AppFailure failure) {
+    container
+        .read(telemetryProvider)
+        .emit(
+          TelemetryEvent('wallet_payment_method_action_failed', {
+            'action': action,
+            'type': method.channel.name,
+          }),
+        );
+    messenger.showSnackBar(
+      SnackBar(content: Text(failureMessage(messenger.context, failure))),
+    );
+  }
+
   ref
       .read(telemetryProvider)
       .emit(
@@ -781,26 +799,24 @@ void _openMethodSheet(
               variant: TroskyButtonVariant.outline,
               onPressed: () async {
                 Navigator.of(sheetCtx).pop();
-                final res = await ref
+                final res = await container
                     .read(paymentRepositoryProvider)
                     .updateMethod(
                       method.id,
                       const PaymentMethodUpdateRequest(isDefault: true),
                     );
-                // The sheet is closed by now: check the Wallet screen.
-                if (!context.mounted) return;
                 if (res case Err(:final failure)) {
-                  _showFailure(context, failure);
+                  failed('set_default', failure);
                 }
                 if (res is Ok) {
-                  ref
+                  container
                       .read(telemetryProvider)
                       .emit(
                         TelemetryEvent('wallet_payment_method_set_default', {
                           'type': method.channel.name,
                         }),
                       );
-                  ref.invalidate(paymentMethodsProvider);
+                  container.invalidate(paymentMethodsProvider);
                 }
               },
             ),
@@ -810,25 +826,24 @@ void _openMethodSheet(
               variant: TroskyButtonVariant.danger,
               onPressed: () async {
                 Navigator.of(sheetCtx).pop();
-                final res = await ref
+                final res = await container
                     .read(paymentRepositoryProvider)
                     .deleteMethod(method.id);
-                // The sheet is closed by now: check the Wallet screen. (It
-                // checked the sheet, so the removed number stayed listed
-                // until the app restarted: owner's phone test, 17 Dec.)
-                if (!context.mounted) return;
+                // It used to check the closed sheet's context here, so the
+                // list was never refreshed and a removed number stayed until
+                // the app restarted (owner's phone test, 17 Dec 2026).
                 if (res case Err(:final failure)) {
-                  _showFailure(context, failure);
+                  failed('remove', failure);
                 }
                 if (res is Ok) {
-                  ref
+                  container
                       .read(telemetryProvider)
                       .emit(
                         TelemetryEvent('wallet_payment_method_removed', {
                           'type': method.channel.name,
                         }),
                       );
-                  ref.invalidate(paymentMethodsProvider);
+                  container.invalidate(paymentMethodsProvider);
                 }
               },
             ),
@@ -937,12 +952,6 @@ class _PickerRow extends StatelessWidget {
   }
 }
 
-void _showFailure(BuildContext context, AppFailure failure) {
-  ScaffoldMessenger.of(
-    context,
-  ).showSnackBar(SnackBar(content: Text(failureMessage(context, failure))));
-}
-
 void _showMomoForm(BuildContext context, WidgetRef ref) {
   showModalBottomSheet<void>(
     context: context,
@@ -990,6 +999,9 @@ class _MomoFormState extends ConsumerState<_MomoForm> {
   final _controller = TextEditingController();
   String? _error;
 
+  /// The other-network note: advice, so it isn't shown in red.
+  String? _warning;
+
   /// The number the passenger was warned about; pressing Add again for
   /// the same number saves it.
   String? _warnedFor;
@@ -1003,15 +1015,28 @@ class _MomoFormState extends ConsumerState<_MomoForm> {
 
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context);
-    final e164 = _toE164(_controller.text.trim());
-    if (e164 == null) {
-      setState(() => _error = l10n.walletMomoFormInvalid);
+    final e164 = tryNormalizePhoneNumber(_controller.text);
+    final network = e164 == null ? null : networkOf(e164);
+    // A landline or an unknown prefix can't hold mobile money.
+    if (e164 == null || network == null) {
+      ref
+          .read(telemetryProvider)
+          .emit(
+            TelemetryEvent('wallet_add_method_refused', {
+              'type': 'mtn_momo',
+              'reason': 'invalid_number',
+            }),
+          );
+      setState(() {
+        _warning = null;
+        _error = l10n.walletMomoFormInvalid;
+      });
       return;
     }
-    final other = switch (networkOf(e164)) {
+    final other = switch (network) {
       MobileNetwork.telecel => l10n.walletBrandTelecelCash,
       MobileNetwork.airteltigo => l10n.walletBrandAirteltigo,
-      _ => null,
+      MobileNetwork.mtn => null,
     };
     if (other != null && _warnedFor != e164) {
       ref
@@ -1023,7 +1048,8 @@ class _MomoFormState extends ConsumerState<_MomoForm> {
           );
       setState(() {
         _warnedFor = e164;
-        _error = l10n.walletMomoFormOtherNetwork(other);
+        _error = null;
+        _warning = l10n.walletMomoFormOtherNetwork(other);
       });
       return;
     }
@@ -1050,7 +1076,18 @@ class _MomoFormState extends ConsumerState<_MomoForm> {
         ref.invalidate(paymentMethodsProvider);
         widget.onAdded(value);
       case Err(:final failure):
-        setState(() => _error = failureMessage(context, failure));
+        ref
+            .read(telemetryProvider)
+            .emit(
+              TelemetryEvent('wallet_add_method_refused', {
+                'type': 'mtn_momo',
+                'reason': 'server',
+              }),
+            );
+        setState(() {
+          _warning = null;
+          _error = failureMessage(context, failure);
+        });
     }
   }
 
@@ -1058,7 +1095,8 @@ class _MomoFormState extends ConsumerState<_MomoForm> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final warned =
-        _warnedFor != null && _toE164(_controller.text.trim()) == _warnedFor;
+        _warnedFor != null &&
+        tryNormalizePhoneNumber(_controller.text) == _warnedFor;
     return Padding(
       padding: const EdgeInsets.all(TroskySpacing.s20),
       child: Column(
@@ -1078,13 +1116,23 @@ class _MomoFormState extends ConsumerState<_MomoForm> {
             controller: _controller,
             keyboardType: TextInputType.phone,
             onChanged: (_) {
-              if (_error != null) setState(() => _error = null);
+              if (_error != null || _warning != null) {
+                setState(() {
+                  _error = null;
+                  _warning = null;
+                });
+              }
             },
             decoration: InputDecoration(
               labelText: l10n.walletMomoFormPhoneLabel,
               hintText: '024 123 4567',
               errorText: _error,
               errorMaxLines: 3,
+              helperText: _warning,
+              helperMaxLines: 4,
+              helperStyle: TroskyTypography.body12Regular.copyWith(
+                color: TroskyColors.ink,
+              ),
             ),
           ),
           const SizedBox(height: TroskySpacing.s16),
@@ -1098,20 +1146,6 @@ class _MomoFormState extends ConsumerState<_MomoForm> {
       ),
     );
   }
-}
-
-/// Light E.164 normaliser: accepts "024…", "24…", or "+233…" for Ghana.
-String? _toE164(String raw) {
-  final digits = raw.replaceAll(RegExp(r'\D'), '');
-  if (digits.isEmpty) return null;
-  if (digits.startsWith('233')) {
-    return digits.length == 12 ? '+$digits' : null;
-  }
-  if (digits.startsWith('0') && digits.length == 10) {
-    return '+233${digits.substring(1)}';
-  }
-  if (digits.length == 9) return '+233$digits';
-  return null;
 }
 
 void unawaitedGo(BuildContext context, String name, {Object? extra}) {
