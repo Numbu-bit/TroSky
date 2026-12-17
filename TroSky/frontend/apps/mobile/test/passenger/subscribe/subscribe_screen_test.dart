@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/passenger/subscribe/data/subscription_repository.dart';
+import 'package:trosky_core/trosky_core.dart';
 
 import 'subscribe_test_helpers.dart';
 
@@ -103,7 +104,7 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
   });
 
-  testWidgets('no Home place yet: Set opens Favourites', (tester) async {
+  testWidgets('no Home or Work place yet: both rows say so', (tester) async {
     tester.view.physicalSize = const Size(390, 3000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -112,6 +113,30 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Not set yet'), findsNWidgets(2));
+  });
+
+  testWidgets('places fail to load: says so, and Retry asks again', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var calls = 0;
+    await tester.pumpWidget(
+      subscribeHost(
+        repo: const MockSubscriptionRepository(),
+        placesLoader: () async {
+          calls++;
+          return const Err(NetworkFailure());
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining("Couldn't load your Home"), findsOneWidget);
+    expect(find.text('Not set yet'), findsNothing);
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(calls, 2);
   });
 
   testWidgets('screen readers: days and plans say if they are chosen', (
@@ -126,6 +151,18 @@ void main() {
         isButton: true,
         hasSelectedState: true,
         isSelected: true,
+        hasTapAction: true,
+      ),
+    );
+    expect(find.bySemanticsLabel('Morning Departure, 06:30'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel(RegExp('^Monthly'))),
+      matchesSemantics(
+        label: 'Monthly, BEST VALUE, 20 days × 2 trips, ₵260, Save ₵72',
+        isButton: true,
+        hasCheckedState: true,
+        isChecked: true,
+        isInMutuallyExclusiveGroup: true,
         hasTapAction: true,
       ),
     );

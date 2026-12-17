@@ -693,6 +693,12 @@ hidden in Step 21/B2 because it led to a "Coming soon" page) is back in every bu
 - **Deviations:** the header uses the shared page header (with a back button; P10 has none). The
   evening green, the "BEST VALUE" badge and the selected evening chip use `greenDark`, and "Save ₵…"
   uses `amberTextDeep`, for WCAG AA contrast. Prices are whole cedis as drawn ("₵260").
+- **Sizes:** the 10 px dots, 20 px radio, 44 px day chips and 1 px gaps are P10's own values; every
+  chip has a 48 dp touch height. On a 360 dp phone six day chips are 45 dp wide (no room for 48 with
+  the drawn margins); the day name shrinks to fit at large text.
+- **Places that fail to load** show "Couldn't load your Home and Work places" with Retry, never "Not
+  set yet". The **Set** link appears only in builds with `FAVOURITES_ENABLED`.
+- **Design files:** the owner's P10 screenshots are in `design/P-27/`.
 - **Banner copy:** "Save up to 40% with a monthly plan" became "A guaranteed seat on your daily
   route": there are no prices to back a saving yet.
 

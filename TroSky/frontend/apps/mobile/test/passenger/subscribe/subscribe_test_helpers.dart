@@ -39,6 +39,7 @@ final List<FavouritePlaceResponse> designPlaces = [
 Widget subscribeHost({
   required SubscriptionRepository repo,
   List<FavouritePlaceResponse>? places,
+  Future<Result<List<FavouritePlaceResponse>>> Function()? placesLoader,
   TelemetryService? telemetry,
 }) {
   final router = GoRouter(
@@ -66,7 +67,8 @@ Widget subscribeHost({
     overrides: [
       subscriptionRepositoryProvider.overrideWithValue(repo),
       favouritePlacesProvider.overrideWith(
-        (ref) async => Ok(places ?? designPlaces),
+        (ref) =>
+            placesLoader?.call() ?? Future.value(Ok(places ?? designPlaces)),
       ),
       if (telemetry != null) telemetryProvider.overrideWithValue(telemetry),
     ],

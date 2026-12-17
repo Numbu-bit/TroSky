@@ -307,7 +307,12 @@ class _RouteCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final placesAsync = ref.watch(favouritePlacesProvider);
-    final places = switch (placesAsync.value) {
+    final result = placesAsync.value;
+    // A failed load is not "no places": say so and offer Retry, so a
+    // passenger who saved Home and Work isn't told to set them again.
+    final failed =
+        !placesAsync.isLoading && (placesAsync.hasError || result is Err);
+    final places = switch (result) {
       Ok(:final value) => value,
       _ => const <FavouritePlaceResponse>[],
     };
@@ -325,6 +330,27 @@ class _RouteCard extends ConsumerWidget {
     }
 
     final loading = placesAsync.isLoading && placesAsync.value == null;
+    if (failed) {
+      return _Card(
+        label: l10n.subscribeRouteLabel,
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                l10n.subscribePlacesError,
+                style: TroskyTypography.body13Regular.copyWith(
+                  color: TroskyColors.textSecondary,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () => ref.invalidate(favouritePlacesProvider),
+              child: Text(l10n.subscribeRetry),
+            ),
+          ],
+        ),
+      );
+    }
     return _Card(
       label: l10n.subscribeRouteLabel,
       child: Column(
@@ -497,9 +523,13 @@ class _ToggleChip extends StatelessWidget {
     required this.textStyle,
     required this.onTap,
     this.fill = false,
+    this.semanticsLabel,
   });
 
   final bool fill;
+
+  /// What a screen reader says, when [text] alone isn't enough.
+  final String? semanticsLabel;
   final String text;
   final bool selected;
   final Color selectedColor;
@@ -513,7 +543,7 @@ class _ToggleChip extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: text,
+      label: semanticsLabel ?? text,
       onTap: onTap,
       excludeSemantics: true,
       child: GestureDetector(
@@ -531,8 +561,8 @@ class _ToggleChip extends StatelessWidget {
                   ? Duration.zero
                   : TroskyMotion.transition150,
               constraints: BoxConstraints(minHeight: minHeight),
-              padding: const EdgeInsets.symmetric(
-                horizontal: TroskySpacing.s10,
+              padding: EdgeInsets.symmetric(
+                horizontal: fill ? TroskySpacing.s2 : TroskySpacing.s10,
                 vertical: TroskySpacing.s6,
               ),
               // An alignment would stretch a time chip across the row.
@@ -545,15 +575,17 @@ class _ToggleChip extends StatelessWidget {
                   width: TroskyBorders.w1p5,
                 ),
               ),
-              child: Text(
-                text,
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.visible,
-                style: textStyle.copyWith(
-                  color: selected
-                      ? TroskyColors.white
-                      : TroskyColors.textSecondary,
+              child: _maybeFit(
+                fill,
+                Text(
+                  text,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: textStyle.copyWith(
+                    color: selected
+                        ? TroskyColors.white
+                        : TroskyColors.textSecondary,
+                  ),
                 ),
               ),
             ),
@@ -563,6 +595,10 @@ class _ToggleChip extends StatelessWidget {
     );
   }
 }
+
+/// Day names shrink to fit their chip on a narrow phone at large text.
+Widget _maybeFit(bool fit, Widget child) =>
+    fit ? FittedBox(fit: BoxFit.scaleDown, child: child) : child;
 
 /// Morning Departure or Evening Return: the chosen time in a pill, and
 /// the times to pick from.
@@ -637,6 +673,7 @@ class _SlotGroup extends StatelessWidget {
                 minHeight: 0,
                 radius: TroskyRadii.r10,
                 textStyle: TroskyTypography.body11SemiBold,
+                semanticsLabel: '$title, $t',
                 onTap: () => onSelect(t),
               ),
           ],

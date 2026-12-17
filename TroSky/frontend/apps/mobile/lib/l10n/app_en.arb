@@ -706,10 +706,6 @@
   "@placeholderFavouriteRoutes": {
     "description": "Title of the Favourite Routes placeholder (P-14)."
   },
-  "placeholderSubscribe": "Subscribe",
-  "@placeholderSubscribe": {
-    "description": "Title of the Subscribe placeholder (P-10)."
-  },
   "placeholderSos": "SOS",
   "@placeholderSos": {
     "description": "Title of the SOS placeholder (P-15)."
@@ -3511,6 +3507,10 @@
   "@driverVehicleSuspended": {"description": "Driver profile (D5): vehicle status chip."},
   "driverProfileLicenceClass": "Licence class",
   "@driverProfileLicenceClass": {"description": "Driver profile (D5): licence card row."},
+  "subscribePlacesError": "Couldn't load your Home and Work places.",
+  "@subscribePlacesError": { "description": "Subscribe route card when the places fail to load." },
+  "subscribeRetry": "Retry",
+  "@subscribeRetry": { "description": "Retry loading the places on Subscribe." },
   "subscribeTitle": "Subscribe Commute",
   "@subscribeTitle": { "description": "Subscribe (P10) header title." },
   "subscribeSubtitle": "Guaranteed vehicle, every day",

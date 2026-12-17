@@ -537,9 +537,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get placeholderFavouriteRoutes => 'Favourite Routes';
 
   @override
-  String get placeholderSubscribe => 'Subscribe';
-
-  @override
   String get placeholderSos => 'SOS';
 
   @override
@@ -3373,6 +3370,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get driverProfileLicenceClass => 'Licence class';
+
+  @override
+  String get subscribePlacesError =>
+      'Couldn\'t load your Home and Work places.';
+
+  @override
+  String get subscribeRetry => 'Retry';
 
   @override
   String get subscribeTitle => 'Subscribe Commute';

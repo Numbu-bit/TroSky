@@ -1048,12 +1048,6 @@ abstract class AppLocalizations {
   /// **'Favourite Routes'**
   String get placeholderFavouriteRoutes;
 
-  /// Title of the Subscribe placeholder (P-10).
-  ///
-  /// In en, this message translates to:
-  /// **'Subscribe'**
-  String get placeholderSubscribe;
-
   /// Title of the SOS placeholder (P-15).
   ///
   /// In en, this message translates to:
@@ -5915,6 +5909,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Licence class'**
   String get driverProfileLicenceClass;
+
+  /// Subscribe route card when the places fail to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your Home and Work places.'**
+  String get subscribePlacesError;
+
+  /// Retry loading the places on Subscribe.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get subscribeRetry;
 
   /// Subscribe (P10) header title.
   ///
