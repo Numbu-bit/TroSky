@@ -2728,6 +2728,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get favouritePlaceStopLabel => 'Destination stop';
 
   @override
+  String favouritePlaceStopNoMatch(String query) {
+    return 'No TroSky stop matches \"$query\". Try another name, such as Madina or Circle.';
+  }
+
+  @override
+  String get favouritePlaceStopPick => 'Tap a stop in the list to choose it.';
+
+  @override
+  String get favouritePlaceStopSearchFailed =>
+      'Couldn\'t search stops. Check your connection and type again.';
+
+  @override
   String get favouritePlaceSaveCta => 'Save place';
 
   @override

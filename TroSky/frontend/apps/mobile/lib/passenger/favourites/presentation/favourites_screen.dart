@@ -569,6 +569,9 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
   Timer? _debounce;
   List<StopResponse> _suggestions = const [];
 
+  /// What the last stop search found, so the sheet can say why Save is off.
+  _StopSearch _search = _StopSearch.idle;
+
   @override
   void dispose() {
     _label.dispose();
@@ -579,22 +582,46 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
 
   void _onQuery(String q) {
     _debounce?.cancel();
+    // Typing again un-picks the stop: Save only goes with a stop from the list.
+    if (_stop != null && q != _stop!.name) setState(() => _stop = null);
     _debounce = Timer(const Duration(milliseconds: 250), () async {
       if (q.trim().length < 2) {
-        setState(() => _suggestions = const []);
+        setState(() {
+          _suggestions = const [];
+          _search = _StopSearch.idle;
+        });
         return;
       }
+      setState(() => _search = _StopSearch.searching);
       final r = await ref
           .read(routeRepositoryProvider)
           .searchStops(q.trim(), limit: 6);
-      if (!mounted) return;
+      // A slower, older search must not overwrite a newer one.
+      if (!mounted || _stopQuery.text != q) return;
       setState(() {
-        _suggestions = switch (r) {
-          Ok(:final value) => value,
-          Err() => const [],
-        };
+        switch (r) {
+          case Ok(:final value):
+            _suggestions = value;
+            _search = value.isEmpty ? _StopSearch.noMatch : _StopSearch.found;
+          case Err():
+            _suggestions = const [];
+            _search = _StopSearch.failed;
+        }
       });
     });
+  }
+
+  /// Why Save is still off, under the stop field: no match, a failed search,
+  /// or matches nobody has tapped yet.
+  String? _stopHelp(AppLocalizations l10n) {
+    if (_stop != null) return null;
+    return switch (_search) {
+      _StopSearch.noMatch => l10n.favouritePlaceStopNoMatch(
+        _stopQuery.text.trim(),
+      ),
+      _StopSearch.found => l10n.favouritePlaceStopPick,
+      _ => null,
+    };
   }
 
   String _defaultLabel(AppLocalizations l10n) => switch (_kind) {
@@ -700,6 +727,12 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
                 labelText: l10n.favouritePlaceStopLabel,
                 border: const OutlineInputBorder(),
                 prefixIcon: const Icon(Icons.place_outlined),
+                helperText: _stopHelp(l10n),
+                helperMaxLines: 3,
+                errorText: _search == _StopSearch.failed && _stop == null
+                    ? l10n.favouritePlaceStopSearchFailed
+                    : null,
+                errorMaxLines: 3,
               ),
               onChanged: _onQuery,
             ),
@@ -714,31 +747,36 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
                 ),
               ),
             if (_suggestions.isNotEmpty)
-              Container(
-                constraints: const BoxConstraints(maxHeight: 180),
-                margin: const EdgeInsets.only(top: 4),
-                decoration: BoxDecoration(
+              Padding(
+                padding: const EdgeInsets.only(top: TroskySpacing.s4),
+                // A Material, so the rows' tap ripple shows on the grey list.
+                child: Material(
                   color: TroskyColors.background,
                   borderRadius: BorderRadius.circular(TroskyRadii.r8),
-                ),
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: _suggestions.length,
-                  itemBuilder: (_, i) {
-                    final s = _suggestions[i];
-                    return ListTile(
-                      dense: true,
-                      title: Text(s.name),
-                      onTap: () {
-                        setState(() {
-                          _stop = s;
-                          _stopQuery.text = s.name;
-                          _suggestions = const [];
-                        });
-                        FocusScope.of(context).unfocus();
+                  clipBehavior: Clip.antiAlias,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 180),
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: _suggestions.length,
+                      itemBuilder: (_, i) {
+                        final s = _suggestions[i];
+                        return ListTile(
+                          dense: true,
+                          title: Text(s.name),
+                          onTap: () {
+                            setState(() {
+                              _stop = s;
+                              _stopQuery.text = s.name;
+                              _suggestions = const [];
+                              _search = _StopSearch.idle;
+                            });
+                            FocusScope.of(context).unfocus();
+                          },
+                        );
                       },
-                    );
-                  },
+                    ),
+                  ),
                 ),
               ),
             const SizedBox(height: TroskySpacing.s16),
@@ -753,3 +791,5 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
     );
   }
 }
+
+enum _StopSearch { idle, searching, found, noMatch, failed }

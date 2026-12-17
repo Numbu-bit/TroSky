@@ -4836,6 +4836,24 @@ abstract class AppLocalizations {
   /// **'Destination stop'**
   String get favouritePlaceStopLabel;
 
+  /// Add-place sheet: the stop search found nothing. Places must be one of TroSky's stops.
+  ///
+  /// In en, this message translates to:
+  /// **'No TroSky stop matches \"{query}\". Try another name, such as Madina or Circle.'**
+  String favouritePlaceStopNoMatch(String query);
+
+  /// Add-place sheet: matches are shown but none is chosen yet, so Save is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a stop in the list to choose it.'**
+  String get favouritePlaceStopPick;
+
+  /// Add-place sheet: the stop search failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t search stops. Check your connection and type again.'**
+  String get favouritePlaceStopSearchFailed;
+
   /// Add-place sheet primary button.
   ///
   /// In en, this message translates to:
