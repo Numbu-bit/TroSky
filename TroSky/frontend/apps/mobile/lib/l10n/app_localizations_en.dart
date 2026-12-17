@@ -499,7 +499,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homePromoTitle => 'Subscribe your commute';
 
   @override
-  String get homePromoBody => 'Save up to 40% with a monthly plan';
+  String get homePromoBody => 'A guaranteed seat on your daily route';
 
   @override
   String get homePromoAction => 'Try it';
@@ -3373,4 +3373,117 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get driverProfileLicenceClass => 'Licence class';
+
+  @override
+  String get subscribeTitle => 'Subscribe Commute';
+
+  @override
+  String get subscribeSubtitle => 'Guaranteed vehicle, every day';
+
+  @override
+  String get subscribeBack => 'Back';
+
+  @override
+  String get subscribeRouteLabel => 'ROUTE';
+
+  @override
+  String get subscribeDaysLabel => 'COMMUTE DAYS';
+
+  @override
+  String get subscribeSlotsLabel => 'TIME SLOTS';
+
+  @override
+  String get subscribePlanLabel => 'PLAN';
+
+  @override
+  String get subscribePlaceNotSet => 'Not set yet';
+
+  @override
+  String get subscribePlaceLoading => 'Loading…';
+
+  @override
+  String get subscribePlaceSet => 'Set';
+
+  @override
+  String get subscribeDayMon => 'Mon';
+
+  @override
+  String get subscribeDayTue => 'Tue';
+
+  @override
+  String get subscribeDayWed => 'Wed';
+
+  @override
+  String get subscribeDayThu => 'Thu';
+
+  @override
+  String get subscribeDayFri => 'Fri';
+
+  @override
+  String get subscribeDaySat => 'Sat';
+
+  @override
+  String get subscribeMorning => 'Morning Departure';
+
+  @override
+  String get subscribeEvening => 'Evening Return';
+
+  @override
+  String get subscribePlanWeekly => 'Weekly';
+
+  @override
+  String get subscribePlanMonthly => 'Monthly';
+
+  @override
+  String get subscribeBestValue => 'BEST VALUE';
+
+  @override
+  String get subscribePriceSoon => 'Price soon';
+
+  @override
+  String get subscribeSavingsVs => 'vs booking each trip individually';
+
+  @override
+  String get subscribeComingSoon => 'Subscriptions coming soon';
+
+  @override
+  String get subscribeComingSoonNote =>
+      'Pick your days and times now. You can subscribe as soon as plans open.';
+
+  @override
+  String get subscribePickADay => 'Pick at least one commute day.';
+
+  @override
+  String get subscribeDemoDone =>
+      'Demo build: no plan was bought and nothing was paid.';
+
+  @override
+  String subscribePlanTrips(int days, int trips) {
+    return '$days days × $trips trips';
+  }
+
+  @override
+  String subscribePlanSave(String amount) {
+    return 'Save $amount';
+  }
+
+  @override
+  String subscribeSavingsWeek(String amount) {
+    return 'You save $amount this week';
+  }
+
+  @override
+  String subscribeSavingsMonth(String amount) {
+    return 'You save $amount this month';
+  }
+
+  @override
+  String subscribeCtaWeekly(String price) {
+    return 'Subscribe — $price/week';
+  }
+
+  @override
+  String subscribeCtaMonthly(String price) {
+    return 'Subscribe — $price/month';
+  }
 }

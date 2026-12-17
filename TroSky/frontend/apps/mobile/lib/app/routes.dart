@@ -51,6 +51,7 @@ import '../passenger/account/presentation/personal_info_screen.dart';
 import '../passenger/account/presentation/profile_screen.dart';
 import '../passenger/account/presentation/reset_password_screen.dart';
 import '../passenger/favourites/presentation/favourites_screen.dart';
+import '../passenger/subscribe/presentation/subscribe_screen.dart';
 import '../passenger/notifications/presentation/notifications_screen.dart';
 import '../passenger/safety/domain/safety_args.dart';
 import '../passenger/safety/presentation/rate_screen.dart';
@@ -491,15 +492,14 @@ GoRouter router(Ref ref) {
             reportEnabled ? null : AppRoute.profile.path,
         builder: (context, state) => const ReportScreen(args: ReportArgs()),
       ),
-      // AppRoute.sos and AppRoute.subscribe are retained as defensive
-      // placeholders: no UI in this build pushes to either (Home SOS
-      // now pushes AppRoute.sosAlert; the Subscribe promo banner was
-      // removed in step 21/B2). A persistent deep link from an older
+      // Subscribe your commute (P10, decision 38): the Home banner opens it.
+      route(AppRoute.subscribe, (context, state) => const SubscribeScreen()),
+      // AppRoute.sos is retained as a defensive placeholder: Home SOS now
+      // pushes AppRoute.sosAlert. A persistent deep link from an older
       // version still lands here instead of 404.
       for (final (pushed, title)
           in <(AppRoute, String Function(AppLocalizations))>[
             (AppRoute.sos, (l10n) => l10n.placeholderSos),
-            (AppRoute.subscribe, (l10n) => l10n.placeholderSubscribe),
           ])
         route(
           pushed,
