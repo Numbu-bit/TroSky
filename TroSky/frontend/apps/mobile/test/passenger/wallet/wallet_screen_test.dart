@@ -46,6 +46,12 @@ class _FakeRepo implements PaymentRepository {
   @override
   Future<Result<void>> deleteMethod(String methodId) async {
     deletes.add(methodId);
+    if (methodsResult case Ok(:final value)) {
+      methodsResult = Ok([
+        for (final m in value)
+          if (m.id != methodId) m,
+      ]);
+    }
     return const Ok(null);
   }
 
@@ -76,10 +82,15 @@ class _FakeRepo implements PaymentRepository {
   @override
   Future<Result<WalletResponse>> wallet() async => const Err(NetworkFailure());
 
+  final List<PaymentMethodCreateRequest> adds = [];
+
   @override
   Future<Result<PaymentMethodResponse>> addMethod(
     PaymentMethodCreateRequest request,
-  ) async => const Err(NetworkFailure());
+  ) async {
+    adds.add(request);
+    return const Err(NetworkFailure());
+  }
 }
 
 class _RecordingTelemetry implements TelemetryService {
@@ -138,6 +149,99 @@ Widget _host({required _FakeRepo repo, TelemetryService? telemetry}) =>
     );
 
 void main() {
+  group('payment methods (owner\'s phone test, 17 Dec 2026)', () {
+    Future<_FakeRepo> open(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(400, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final repo = _FakeRepo(
+        methodsResult: Ok([
+          _method(id: 'm1', channel: PaymentChannel.mtnMomo, isDefault: true),
+          _method(
+            id: 'm2',
+            channel: PaymentChannel.mtnMomo,
+            isDefault: false,
+            masked: '055 *** 7733',
+          ),
+        ]),
+      );
+      await tester.pumpWidget(_host(repo: repo));
+      await tester.pumpAndSettle();
+      return repo;
+    }
+
+    testWidgets('Remove takes the number off the list straight away', (
+      tester,
+    ) async {
+      final repo = await open(tester);
+      await tester.tap(find.text('055 *** 7733'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remove'));
+      await tester.pumpAndSettle();
+      expect(repo.deletes, ['m2']);
+      expect(find.text('055 *** 7733'), findsNothing);
+      expect(find.text('024 *** 8821'), findsOneWidget);
+    });
+
+    testWidgets('a failed Set as default says why', (tester) async {
+      await open(tester);
+      await tester.tap(find.text('055 *** 7733'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Set as default'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsOneWidget);
+    });
+
+    Future<void> openMomoForm(WidgetTester tester) async {
+      await tester.tap(find.text('+ Add method'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('MTN MoMo').last);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a number that is not valid is refused with a reason', (
+      tester,
+    ) async {
+      final repo = await open(tester);
+      await openMomoForm(tester);
+      await tester.enterText(find.byType(TextField), '024 12');
+      await tester.tap(find.text('+ Add method').last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('valid Ghana mobile number'), findsOneWidget);
+      expect(repo.adds, isEmpty);
+    });
+
+    testWidgets('a Telecel number: warned first, then Add anyway saves it', (
+      tester,
+    ) async {
+      final repo = await open(tester);
+      await openMomoForm(tester);
+      await tester.enterText(find.byType(TextField), '020 123 4567');
+      await tester.tap(find.text('+ Add method').last);
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('looks like a Telecel Cash number'),
+        findsOneWidget,
+      );
+      expect(repo.adds, isEmpty);
+
+      await tester.tap(find.text('Add anyway'));
+      await tester.pumpAndSettle();
+      expect(repo.adds.single.phoneNumber, '+233201234567');
+      expect(repo.adds.single.channel, PaymentChannel.mtnMomo);
+    });
+
+    testWidgets('an MTN number is sent without a warning', (tester) async {
+      final repo = await open(tester);
+      await openMomoForm(tester);
+      await tester.enterText(find.byType(TextField), '0541234567');
+      await tester.tap(find.text('+ Add method').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Add anyway'), findsNothing);
+      expect(repo.adds.single.phoneNumber, '+233541234567');
+    });
+  });
+
   testWidgets('the navy header fills the status bar', (tester) async {
     // Owner's phone test, 16 Dec 2026: a light strip sat above it.
     tester.view.physicalSize = const Size(390, 844);

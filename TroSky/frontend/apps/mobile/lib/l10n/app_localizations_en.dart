@@ -1909,6 +1909,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletMomoFormPhoneLabel => 'Phone number';
 
   @override
+  String get walletMomoFormInvalid =>
+      'Enter a valid Ghana mobile number, like 024 123 4567.';
+
+  @override
+  String walletMomoFormOtherNetwork(String network) {
+    return 'This looks like a $network number, not MTN MoMo. Check the number, or add it anyway if you moved it to MTN.';
+  }
+
+  @override
+  String get walletAddAnyway => 'Add anyway';
+
+  @override
   String get walletKindTopUp => 'Top up';
 
   @override
