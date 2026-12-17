@@ -979,7 +979,7 @@ abstract class AppLocalizations {
   /// Home subscribe banner line.
   ///
   /// In en, this message translates to:
-  /// **'Save up to 40% with a monthly plan'**
+  /// **'A guaranteed seat on your daily route'**
   String get homePromoBody;
 
   /// Home subscribe banner button.
@@ -1047,12 +1047,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Favourite Routes'**
   String get placeholderFavouriteRoutes;
-
-  /// Title of the Subscribe placeholder (P-10).
-  ///
-  /// In en, this message translates to:
-  /// **'Subscribe'**
-  String get placeholderSubscribe;
 
   /// Title of the SOS placeholder (P-15).
   ///
@@ -4848,6 +4842,30 @@ abstract class AppLocalizations {
   /// **'Destination stop'**
   String get favouritePlaceStopLabel;
 
+  /// Add-place sheet: the stop search found nothing. Places must be one of TroSky's stops.
+  ///
+  /// In en, this message translates to:
+  /// **'No TroSky stop matches \"{query}\". Try another name, such as Madina or Circle.'**
+  String favouritePlaceStopNoMatch(String query);
+
+  /// Add-place sheet: a stop search is running.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching stops…'**
+  String get favouritePlaceStopSearching;
+
+  /// Add-place sheet: matches are shown but none is chosen yet, so Save is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a stop in the list to choose it.'**
+  String get favouritePlaceStopPick;
+
+  /// Add-place sheet: the stop search failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t search stops. Check your connection and type again.'**
+  String get favouritePlaceStopSearchFailed;
+
   /// Add-place sheet primary button.
   ///
   /// In en, this message translates to:
@@ -5939,6 +5957,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Licence class'**
   String get driverProfileLicenceClass;
+
+  /// Subscribe route card when the places fail to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your Home and Work places.'**
+  String get subscribePlacesError;
+
+  /// Retry loading the places on Subscribe.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get subscribeRetry;
+
+  /// Subscribe (P10) header title.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe Commute'**
+  String get subscribeTitle;
+
+  /// Subscribe header subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Guaranteed vehicle, every day'**
+  String get subscribeSubtitle;
+
+  /// Screen-reader label of the Subscribe back button.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get subscribeBack;
+
+  /// Subscribe section label, in capitals as drawn.
+  ///
+  /// In en, this message translates to:
+  /// **'ROUTE'**
+  String get subscribeRouteLabel;
+
+  /// Subscribe section label, in capitals as drawn.
+  ///
+  /// In en, this message translates to:
+  /// **'COMMUTE DAYS'**
+  String get subscribeDaysLabel;
+
+  /// Subscribe section label, in capitals as drawn.
+  ///
+  /// In en, this message translates to:
+  /// **'TIME SLOTS'**
+  String get subscribeSlotsLabel;
+
+  /// Subscribe section label, in capitals as drawn.
+  ///
+  /// In en, this message translates to:
+  /// **'PLAN'**
+  String get subscribePlanLabel;
+
+  /// Subscribe route row when the passenger has no Home or Work place.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set yet'**
+  String get subscribePlaceNotSet;
+
+  /// Subscribe route row while the places load.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading…'**
+  String get subscribePlaceLoading;
+
+  /// Link on a Subscribe route row with no place: opens Favourites.
+  ///
+  /// In en, this message translates to:
+  /// **'Set'**
+  String get subscribePlaceSet;
+
+  /// Commute day chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Mon'**
+  String get subscribeDayMon;
+
+  /// Commute day chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Tue'**
+  String get subscribeDayTue;
+
+  /// Commute day chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Wed'**
+  String get subscribeDayWed;
+
+  /// Commute day chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Thu'**
+  String get subscribeDayThu;
+
+  /// Commute day chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Fri'**
+  String get subscribeDayFri;
+
+  /// Commute day chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Sat'**
+  String get subscribeDaySat;
+
+  /// Subscribe time slot group.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning Departure'**
+  String get subscribeMorning;
+
+  /// Subscribe time slot group.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening Return'**
+  String get subscribeEvening;
+
+  /// Subscribe plan name.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get subscribePlanWeekly;
+
+  /// Subscribe plan name.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get subscribePlanMonthly;
+
+  /// Badge on the monthly plan, in capitals as drawn.
+  ///
+  /// In en, this message translates to:
+  /// **'BEST VALUE'**
+  String get subscribeBestValue;
+
+  /// Plan price while subscriptions aren't open (live builds, gap G14).
+  ///
+  /// In en, this message translates to:
+  /// **'Price soon'**
+  String get subscribePriceSoon;
+
+  /// Line under the Subscribe savings title.
+  ///
+  /// In en, this message translates to:
+  /// **'vs booking each trip individually'**
+  String get subscribeSavingsVs;
+
+  /// Subscribe button while subscriptions aren't open.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions coming soon'**
+  String get subscribeComingSoon;
+
+  /// Note above the Subscribe button while subscriptions aren't open.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick your days and times now. You can subscribe as soon as plans open.'**
+  String get subscribeComingSoonNote;
+
+  /// Note when no commute day is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least one commute day.'**
+  String get subscribePickADay;
+
+  /// Snackbar after Subscribe in a mock (demo) build.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo build: no plan was bought and nothing was paid.'**
+  String get subscribeDemoDone;
+
+  /// Plan detail line.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days × {trips} trips'**
+  String subscribePlanTrips(int days, int trips);
+
+  /// Saving under a plan price.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {amount}'**
+  String subscribePlanSave(String amount);
+
+  /// Savings card title, weekly plan.
+  ///
+  /// In en, this message translates to:
+  /// **'You save {amount} this week'**
+  String subscribeSavingsWeek(String amount);
+
+  /// Savings card title, monthly plan.
+  ///
+  /// In en, this message translates to:
+  /// **'You save {amount} this month'**
+  String subscribeSavingsMonth(String amount);
+
+  /// Subscribe button, weekly plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe — {price}/week'**
+  String subscribeCtaWeekly(String price);
+
+  /// Subscribe button, monthly plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe — {price}/month'**
+  String subscribeCtaMonthly(String price);
 }
 
 class _AppLocalizationsDelegate

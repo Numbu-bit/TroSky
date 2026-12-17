@@ -108,7 +108,7 @@ Use the **Screen ID** as the screenshot filename (e.g. `S-04.png`). "Figma" is t
 | S-08 | Forgot password | `POST /auth/password/forgot` | ✅ |
 | S-09 | Reset password | `POST /auth/password/forgot`, `POST /auth/password/reset` with the 6-digit code | ✅ (G1 done) |
 | S-10 | Wrong-role sheet with "Become a driver", which leads to D-01 | `POST /drivers/me` | ✅ |
-| S-11 | **Something went wrong** (crash screen): a widget that fails to build, or a failed start; Try again rebuilds the app. **Design: derived** (decision 38). Built 15 Dec 2026 | none | ✅ |
+| S-11 | **Something went wrong** (crash screen): a widget that fails to build, or a failed start; Try again rebuilds the app. **Design: derived** (decision 40). Built 15 Dec 2026 | none | ✅ |
 
 ### 4b. Passenger
 | ID | Screen | Endpoints | API |
@@ -139,7 +139,7 @@ Use the **Screen ID** as the screenshot filename (e.g. `S-04.png`). "Figma" is t
 | P-24 | Complaints (file + list) | `POST/GET /complaints` | ✅ |
 | P-25 | Settings (sessions, sign out, delete account, switch mode) | `/auth/sessions`, `/auth/logout`, `DELETE /users/me` | ✅ |
 | P-26 | Favourite routes | `GET/POST/DELETE /users/me/favourite-routes` | ✅ (G4 done in backend 0.12.0) |
-| P-27 | Subscribe (recurring commute) | none | ❌ G14 |
+| P-27 | Subscribe (recurring commute), Figma P10. Built 17 Dec 2026 (decision 38): Home banner → route (Home/Work places), days, times, plans | `GET /users/me/favourite-places`; no subscription endpoints (G14) | ✅ screen; ❌ G14 subscribing (live builds say "coming soon") |
 | P-28 | **Scan to board** (decision 34). **Design: derived** from the driver's D6 boarding screen. From Booking details ("Scan to board" on a paid trip ahead or under way): the camera reads the driver's QR, the app checks it is for this trip, then sends it with the phone's position; boarded, refused (another trip, expired, too far, already boarded), location or camera refused. Behind `BOARD_BY_SCAN_ENABLED` | `POST /bookings/{id}/board` | ✅ |
 
 ### 4c. Driver
