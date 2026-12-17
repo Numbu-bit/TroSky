@@ -757,6 +757,7 @@ void _openMethodSheet(
             'type': method.channel.name,
           }),
         );
+    if (!messenger.mounted) return;
     messenger.showSnackBar(
       SnackBar(content: Text(failureMessage(messenger.context, failure))),
     );
