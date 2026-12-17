@@ -138,6 +138,30 @@ Widget _host({required _FakeRepo repo, TelemetryService? telemetry}) =>
     );
 
 void main() {
+  testWidgets('the navy header fills the status bar', (tester) async {
+    // Owner's phone test, 16 Dec 2026: a light strip sat above it.
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(top: 24);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      _host(
+        repo: _FakeRepo(
+          methodsResult: const Ok([]),
+          transactionsResult: const Ok(
+            Paginated(items: [], total: 0, limit: 5, offset: 0),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final header = find.byKey(const Key('walletHeader'));
+    expect(tester.getTopLeft(header).dy, 0);
+    expect(tester.getTopLeft(find.text('Wallet')).dy, greaterThan(24));
+  });
+
   testWidgets('P-17 renders header + methods + transactions from fixtures', (
     tester,
   ) async {

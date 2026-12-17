@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trosky_api/trosky_api.dart';
@@ -340,6 +342,30 @@ void main() {
     expect(backend.activeSessions('0241234567'), 1);
   });
 
+  test('sign out does not wait on a server that never answers', () async {
+    final c = start(
+      extra: [
+        authRepositoryProvider.overrideWith(
+          (ref) => _NoAnswerLogout(
+            backend,
+            tokens: () => ref.read(tokenManagerProvider),
+          ),
+        ),
+      ],
+    );
+    await signInAsPassenger(c);
+
+    final watch = Stopwatch()..start();
+    await controller(c).signOut();
+
+    expect(watch.elapsed, lessThan(logoutTimeout + const Duration(seconds: 2)));
+    expect(
+      c.read(sessionControllerProvider).value,
+      isA<SessionUnauthenticated>(),
+    );
+    expect(store.token, isNull);
+  });
+
   test('an expired access token is refreshed during use', () async {
     final c = start();
     await signInAsPassenger(c);
@@ -366,4 +392,13 @@ void main() {
     expect(c.read(sessionControllerProvider).value, isA<SessionExpired>());
     expect(store.token, isNull);
   });
+}
+
+/// The mock backend, except `POST /auth/logout` never answers (a server
+/// still waking, a dead network).
+class _NoAnswerLogout extends MockAuthRepository {
+  _NoAnswerLogout(super.backend, {required super.tokens});
+
+  @override
+  Future<Result<void>> logout() => Completer<Result<void>>().future;
 }

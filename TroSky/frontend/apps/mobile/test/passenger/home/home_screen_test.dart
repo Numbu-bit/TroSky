@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show Text;
+import 'package:flutter/material.dart' show MaterialApp, Text;
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/entry/auth/presentation/sign_in_screen.dart';
 import 'package:mobile/passenger/home/data/home_store.dart';
@@ -521,6 +522,47 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SignInScreen), findsOneWidget);
       expect(world.tokens.token, isNull);
+    });
+
+    testWidgets('signing out from any screen leads to Sign in', (tester) async {
+      // Profile's Sign out, Delete account and a session the server ended
+      // all end in the session controller; the app, not each screen, moves
+      // on (the phone sat on a spinner before).
+      final world = await openHome(tester);
+      await tester.tap(find.text('Trips'));
+      await tester.pumpAndSettle();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(MaterialApp)),
+      );
+      await container.read(sessionControllerProvider.notifier).signOut();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SignInScreen), findsOneWidget);
+      expect(world.tokens.token, isNull);
+    });
+
+    testWidgets('a session the server ends also leads to Sign in', (
+      tester,
+    ) async {
+      final world = await openHome(tester);
+      // Someone used the refresh token behind the phone's back.
+      world.backend.refresh(RefreshRequest(refreshToken: world.tokens.token!));
+      world.backend.expireAccessTokens();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(MaterialApp)),
+      );
+      await tester.runAsync(
+        () => container.read(userRepositoryProvider).getMe(),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        container.read(sessionControllerProvider).value,
+        isA<SessionExpired>(),
+      );
+      expect(find.byType(SignInScreen), findsOneWidget);
     });
 
     testWidgets('Android back: another tab → Home → leaves the app', (
