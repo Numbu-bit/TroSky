@@ -67,22 +67,26 @@ class FixedServerStatus extends ServerStatus {
 
 /// A session that is already restored: signed in as a passenger, or not.
 class FakeSessionController extends SessionController {
-  FakeSessionController({this.signedIn = false});
+  FakeSessionController({this.signedIn = false, this.user});
 
   final bool signedIn;
+
+  /// Who is signed in; the seeded passenger when null.
+  final UserResponse? user;
 
   @override
   Future<SessionState> build() async => signedIn
       ? SessionAuthenticated(
-          UserResponse(
-            id: '2f6b1c0e-7d3a-4b8e-9c1a-5e2f7a9b3c41',
-            phoneNumber: MockBackend.passengerPhone,
-            isActive: true,
-            phoneVerified: true,
-            emailVerified: false,
-            roles: const ['passenger'],
-            createdAt: DateTime.utc(2026, 7),
-          ),
+          user ??
+              UserResponse(
+                id: '2f6b1c0e-7d3a-4b8e-9c1a-5e2f7a9b3c41',
+                phoneNumber: MockBackend.passengerPhone,
+                isActive: true,
+                phoneVerified: true,
+                emailVerified: false,
+                roles: const ['passenger'],
+                createdAt: DateTime.utc(2026, 7),
+              ),
         )
       : const SessionUnauthenticated();
 }

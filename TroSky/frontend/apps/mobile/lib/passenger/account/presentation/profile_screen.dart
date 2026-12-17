@@ -298,7 +298,7 @@ class _Header extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final trimmed = user.profile?.fullName.trim() ?? '';
     final name = trimmed.isEmpty ? l10n.profileAnonymousName : trimmed;
-    final initial = name.substring(0, 1).toUpperCase();
+    final initial = name.characters.first.toUpperCase();
     return DecoratedBox(
       decoration: BoxDecoration(gradient: TroskyGradients.navyHeader),
       child: Padding(

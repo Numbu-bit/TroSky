@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 import 'package:mobile/passenger/account/presentation/profile_screen.dart';
+import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
@@ -15,6 +16,7 @@ import '../../helpers/fakes.dart';
 Future<void> _openProfile(
   WidgetTester tester, {
   Size size = const Size(390, 844),
+  UserResponse? user,
 }) async {
   setScreenSize(tester, size);
   tester.view.padding = const FakeViewPadding(top: 24);
@@ -24,7 +26,7 @@ Future<void> _openProfile(
     ProviderScope(
       overrides: [
         sessionControllerProvider.overrideWith(
-          () => FakeSessionController(signedIn: true),
+          () => FakeSessionController(signedIn: true, user: user),
         ),
       ],
       child: MaterialApp(
@@ -48,6 +50,37 @@ void main() {
     // Compact: the phone and email are on Personal information instead.
     expect(tester.getSize(header).height, lessThan(140));
     expect(find.textContaining('+233'), findsNothing);
+    expect(find.text('Unverified'), findsNothing);
+    expect(find.text('Verified'), findsNothing);
+  });
+
+  testWidgets('a long name and an unverified email at 1.3x text: one line', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _openProfile(
+      tester,
+      size: const Size(360, 640),
+      user: UserResponse(
+        id: '2f6b1c0e-7d3a-4b8e-9c1a-5e2f7a9b3c41',
+        phoneNumber: MockBackend.passengerPhone,
+        email: 'ama.mensah@example.com',
+        isActive: true,
+        phoneVerified: false,
+        emailVerified: false,
+        roles: const ['passenger'],
+        createdAt: DateTime.utc(2026, 7),
+        profile: const UserProfileResponse(
+          fullName: 'Nana Ama Serwaa Mensah-Bonsu Asantewaa',
+          preferredLanguage: 'en',
+          ghanaCardVerified: false,
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('N'), findsOneWidget);
+    expect(find.text('ama.mensah@example.com'), findsNothing);
     expect(find.text('Unverified'), findsNothing);
   });
 
