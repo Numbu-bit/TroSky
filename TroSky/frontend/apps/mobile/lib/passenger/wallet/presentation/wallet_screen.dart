@@ -46,12 +46,15 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
       value: TroskySystemUi.lightIcons,
       child: Scaffold(
         backgroundColor: TroskyColors.background,
+        // The navy header runs up behind the status bar and pads itself
+        // below it (as on Profile); the side insets stay for a cutout.
         body: SafeArea(
+          top: false,
           bottom: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _Header(title: l10n.walletTitle),
+              _Header(key: const Key('walletHeader'), title: l10n.walletTitle),
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(
@@ -91,15 +94,15 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.title});
+  const _Header({super.key, required this.title});
   final String title;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         TroskySpacing.s16,
-        TroskySpacing.s16,
+        MediaQuery.paddingOf(context).top + TroskySpacing.s16,
         TroskySpacing.s16,
         TroskySpacing.s20,
       ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +11,7 @@ import 'package:mobile/passenger/trips/presentation/trip_details_screen.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
+import 'package:trosky_ui/trosky_ui.dart';
 
 /// A Route repository that answers `trip()` from a fixture.
 class _FakeRouteRepository implements RouteRepository {
@@ -104,6 +106,21 @@ Widget _host({
 );
 
 void main() {
+  testWidgets('light status bar icons over the navy header', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        repo: _FakeRouteRepository(Ok(_trip())),
+        telemetry: _RecordingTelemetry(),
+        args: TripDetailsArgs(
+          booking: _booking(),
+          source: TripDetailsSource.trips,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(SystemChrome.latestStyle, TroskySystemUi.lightIcons);
+  });
+
   testWidgets('renders schedule + driver + seats + plate from fixture', (
     tester,
   ) async {
