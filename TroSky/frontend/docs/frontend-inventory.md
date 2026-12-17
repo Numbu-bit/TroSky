@@ -138,7 +138,7 @@ Use the **Screen ID** as the screenshot filename (e.g. `S-04.png`). "Figma" is t
 | P-24 | Complaints (file + list) | `POST/GET /complaints` | ✅ |
 | P-25 | Settings (sessions, sign out, delete account, switch mode) | `/auth/sessions`, `/auth/logout`, `DELETE /users/me` | ✅ |
 | P-26 | Favourite routes | `GET/POST/DELETE /users/me/favourite-routes` | ✅ (G4 done in backend 0.12.0) |
-| P-27 | Subscribe (recurring commute) | none | ❌ G14 |
+| P-27 | Subscribe (recurring commute), Figma P10. Built 17 Dec 2026 (decision 38): Home banner → route (Home/Work places), days, times, plans | `GET /users/me/favourite-places`; no subscription endpoints (G14) | ✅ screen; ❌ G14 subscribing (live builds say "coming soon") |
 | P-28 | **Scan to board** (decision 34). **Design: derived** from the driver's D6 boarding screen. From Booking details ("Scan to board" on a paid trip ahead or under way): the camera reads the driver's QR, the app checks it is for this trip, then sends it with the phone's position; boarded, refused (another trip, expired, too far, already boarded), location or camera refused. Behind `BOARD_BY_SCAN_ENABLED` | `POST /bookings/{id}/board` | ✅ |
 
 ### 4c. Driver

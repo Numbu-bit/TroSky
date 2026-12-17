@@ -643,3 +643,65 @@ the table on the F-04 overview).
 11. **Document links.** Opened in a new tab only if `https`, or `http` outside production (local
     MinIO), and only with a host.
 
+
+## 36. Passenger Profile (P11): the driver's compact header (Dec 2026)
+
+The owner's phone test (17 Dec 2026) found the Figma P11 header (80 px centred avatar, name,
+phone and email with their Verified pills) took too much of the screen. The passenger Profile
+now uses the driver Profile's (D5) header: the navy header gradient up behind the status bar,
+a 64 px initial avatar and the name in one row. The phone and email, with their pills, are on
+Personal information (P-22), one tap away. Both Profiles now look the same, as the owner asked.
+The screenshot in `design/P-11/` keeps the old header; this decision overrides it.
+
+## 37. Payment networks show their own logos (Dec 2026)
+
+The owner asked for the real network logos in place of the yellow "M" tile
+(phone test, 17 Dec 2026). `TroskyPaymentBrandLogo` (`trosky_ui`, files in
+`packages/trosky_ui/assets/brands/`) shows them in a 40 px rounded square:
+
+- **MTN MoMo:** MoMo's app mark (navy and yellow), taken from mtn.com.gh,
+  scaled to 160 px. `TroskyMomoLogo` now draws this file too, so the Wallet,
+  top-up and Pay screens all match. It replaces the yellow tile drawn from
+  the Figma P9 SVG.
+- **Telecel Cash:** the red Telecel "t", cut from the Telecel Group logo on
+  telecelgroup.com (telecel.com.gh refuses automated visits), on a white tile
+  with the 1 px border.
+- **Visa:** the 2021 wordmark (Wikimedia Commons, public domain), white tile
+  with the border.
+
+AirtelTigo and the TroSky Wallet keep their letter or wallet tiles. Telecel
+Cash and Visa stay "Coming soon" in the add-method list (owner: no Telecel,
+AirtelTigo or card processor yet). The logos are trademarks of their owners:
+they appear only beside that way to pay and are never recoloured or redrawn.
+MTN's MoMo API terms also ask for brand approval of artwork; check with MTN
+when the MoMo partnership is signed.
+
+## 38. Subscribe your commute (P10 / P-27) is in the app (Dec 2026)
+
+The owner asked for the Subscribe screen from Figma P10 (17 Dec 2026). The Home banner (decision 16,
+hidden in Step 21/B2 because it led to a "Coming soon" page) is back in every build and opens it.
+
+- **Route:** the passenger's saved Home and Work places (`GET /users/me/favourite-places`). A missing
+  one reads "Not set yet" with **Set**, which opens Favourites.
+- **Days and times:** Mon to Sat, a morning and an evening time, as drawn. Each chip has a 48 dp touch
+  area, so the rows sit a little further apart than in P10.
+- **Plans:** Weekly and Monthly (Monthly chosen, "BEST VALUE"), then the savings card and the button.
+  The backend has no subscriptions (gap G14), so a live build shows "Price soon", no savings card, a
+  note, and a disabled "Subscriptions coming soon" button. Mock builds show P10's prices and a demo
+  message that nothing was paid. `SubscriptionRepository` has a live and a mock twin; when G14 lands,
+  only the live twin changes.
+- **Deviations:** the header uses the shared page header (with a back button; P10 has none). The
+  evening green, the "BEST VALUE" badge and the selected evening chip use `greenDark`, and "Save ₵…"
+  uses `amberTextDeep`, for WCAG AA contrast. Prices are whole cedis as drawn ("₵260").
+- **Sizes:** the 10 px dots, 20 px radio, 44 px day chips and 1 px gaps are P10's own values; every
+  chip has a 48 dp touch height. On a 360 dp phone six day chips are 45 dp wide (no room for 48 with
+  the drawn margins); the day name shrinks to fit at large text.
+- **Places that fail to load** show "Couldn't load your Home and Work places" with Retry, never "Not
+  set yet". The **Set** link appears only in builds with `FAVOURITES_ENABLED`.
+- **Design files:** the owner's P10 screenshots are in `design/P-27/`.
+- **Banner copy:** "Save up to 40% with a monthly plan" became "A guaranteed seat on your daily
+  route": there are no prices to back a saving yet.
+
+Telemetry: `home_subscribe_tapped`, `subscribe_opened`, `subscribe_set_place`,
+`subscribe_day_toggled {day, selected}`, `subscribe_slot_selected {slot, time}`,
+`subscribe_plan_selected {plan}`, `subscribe_submitted {plan}`. No places or names.
