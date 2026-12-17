@@ -676,6 +676,36 @@ they appear only beside that way to pay and are never recoloured or redrawn.
 MTN's MoMo API terms also ask for brand approval of artwork; check with MTN
 when the MoMo partnership is signed.
 
+## 38. Subscribe your commute (P10 / P-27) is in the app (Dec 2026)
+
+The owner asked for the Subscribe screen from Figma P10 (17 Dec 2026). The Home banner (decision 16,
+hidden in Step 21/B2 because it led to a "Coming soon" page) is back in every build and opens it.
+
+- **Route:** the passenger's saved Home and Work places (`GET /users/me/favourite-places`). A missing
+  one reads "Not set yet" with **Set**, which opens Favourites.
+- **Days and times:** Mon to Sat, a morning and an evening time, as drawn. Each chip has a 48 dp touch
+  area, so the rows sit a little further apart than in P10.
+- **Plans:** Weekly and Monthly (Monthly chosen, "BEST VALUE"), then the savings card and the button.
+  The backend has no subscriptions (gap G14), so a live build shows "Price soon", no savings card, a
+  note, and a disabled "Subscriptions coming soon" button. Mock builds show P10's prices and a demo
+  message that nothing was paid. `SubscriptionRepository` has a live and a mock twin; when G14 lands,
+  only the live twin changes.
+- **Deviations:** the header uses the shared page header (with a back button; P10 has none). The
+  evening green, the "BEST VALUE" badge and the selected evening chip use `greenDark`, and "Save ₵…"
+  uses `amberTextDeep`, for WCAG AA contrast. Prices are whole cedis as drawn ("₵260").
+- **Sizes:** the 10 px dots, 20 px radio, 44 px day chips and 1 px gaps are P10's own values; every
+  chip has a 48 dp touch height. On a 360 dp phone six day chips are 45 dp wide (no room for 48 with
+  the drawn margins); the day name shrinks to fit at large text.
+- **Places that fail to load** show "Couldn't load your Home and Work places" with Retry, never "Not
+  set yet". The **Set** link appears only in builds with `FAVOURITES_ENABLED`.
+- **Design files:** the owner's P10 screenshots are in `design/P-27/`.
+- **Banner copy:** "Save up to 40% with a monthly plan" became "A guaranteed seat on your daily
+  route": there are no prices to back a saving yet.
+
+Telemetry: `home_subscribe_tapped`, `subscribe_opened`, `subscribe_set_place`,
+`subscribe_day_toggled {day, selected}`, `subscribe_slot_selected {slot, time}`,
+`subscribe_plan_selected {plan}`, `subscribe_submitted {plan}`. No places or names.
+
 ## 39. Readable text: darker green buttons, darker small grey text (Dec 2026)
 
 Small text needs a contrast of at least 4.5:1 (WCAG AA). Two pairs from the designs fell short:
