@@ -37,7 +37,11 @@ Future<TestWorld> openDriverHome(
       const FakeAccessibilityFeatures(disableAnimations: true);
   addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   final w = TestWorld(mode: AppMode.driver);
-  if (now != null) w.now = now;
+  // 10:00 today unless a test sets the time: the mock driver's trips are
+  // seeded around "now" and must all fall on today (CI went red at 23:27
+  // UTC on 16 Dec 2026 when they spilled into tomorrow).
+  final real = DateTime.now();
+  w.now = now ?? DateTime(real.year, real.month, real.day, 10);
   w.tokens.token = w.backend
       .login(
         const LoginRequest(

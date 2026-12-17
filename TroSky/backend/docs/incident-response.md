@@ -86,6 +86,10 @@ Reactivate with `POST /admin/users/{id}/reactivate` once resolved.
 
 ## Rollback
 
+**On Render**, where TroSky runs today: `docs/deploy-render.md`, "Rolling back". It covers the
+dashboard steps, the migrations and the phone apps. What follows is for the Kubernetes setup in
+`deployments/kubernetes`.
+
 Application: redeploy the previous image tag (`kustomize edit set image
 ... :<previous-tag>` — see `deployments/kubernetes/README.md`).
 
