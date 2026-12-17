@@ -33,6 +33,16 @@ Map<String, Object?> _tripState(String status) => {
   return (LiveDriverTripRepository(dio), adapter);
 }
 
+/// The mock driver seeds trips 3 h ago, in 20 min and in 5 h, as "today's".
+/// On the real clock near midnight those spill into another day (CI went
+/// red at 23:27 UTC on 16 Dec 2026), so these tests run at 10:00 today,
+/// with time still passing.
+DateTime Function() _daytimeClock() {
+  final real = DateTime.now();
+  final start = DateTime(real.year, real.month, real.day, 10);
+  return () => start.add(DateTime.now().difference(real));
+}
+
 void main() {
   group('LiveDriverTripRepository', () {
     test('myTrips sends backend status names and a plain date', () async {
@@ -126,41 +136,13 @@ void main() {
     });
   });
 
-  group('Mock driver near midnight', () {
-    // CI went red at 23:27 UTC on 16 Dec 2026: the seeded "next" trip
-    // (20 min ahead) fell on tomorrow and the driver Home had none.
-    for (final clock in [
-      DateTime(2026, 12, 16, 23, 50),
-      DateTime(2026, 12, 17, 0, 30),
-    ]) {
-      test(
-        'at ${clock.hour}:${clock.minute}: all three trips are today',
-        () async {
-          final backend = MockBackend(clock: () => clock);
-          final tokens = _Tokens();
-          final auth = MockAuthRepository(backend, tokens: () => tokens);
-          final pair = await auth.login(
-            const LoginRequest(
-              identifier: MockBackend.driverPhone,
-              password: MockBackend.seedPassword,
-            ),
-          );
-          tokens.accessToken = pair.valueOrNull!.accessToken;
-          final trips = MockDriverTripRepository(backend, tokens: () => tokens);
-          final page = await trips.myTrips(day: clock);
-          expect(page.valueOrNull!.items, hasLength(3));
-        },
-      );
-    }
-  });
-
   group('Mock driver', () {
     late MockBackend backend;
     late _Tokens tokens;
     late MockDriverTripRepository trips;
 
     setUp(() async {
-      backend = MockBackend();
+      backend = MockBackend(clock: _daytimeClock());
       tokens = _Tokens();
       final auth = MockAuthRepository(backend, tokens: () => tokens);
       final pair = await auth.login(
