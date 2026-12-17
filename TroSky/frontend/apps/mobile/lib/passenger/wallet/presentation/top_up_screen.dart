@@ -274,16 +274,7 @@ class _MethodCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: TroskyColors.mtnYellow,
-              borderRadius: BorderRadius.circular(TroskyRadii.r8),
-            ),
-            alignment: Alignment.center,
-            child: const Text('M'),
-          ),
+          const TroskyPaymentBrandLogo(PaymentBrand.mtnMomo),
           const SizedBox(width: TroskySpacing.s12),
           Expanded(
             child: Column(

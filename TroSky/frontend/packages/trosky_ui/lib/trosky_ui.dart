@@ -23,6 +23,7 @@ export 'src/components/trips_components.dart';
 export 'src/components/trosky_tab_bar.dart';
 export 'src/css/css_conversions.dart';
 export 'src/icons/trosky_icons.dart';
+export 'src/logo/payment_brand_logo.dart';
 export 'src/logo/trosky_logo.dart';
 export 'src/painting/svg_painting.dart';
 export 'src/theme/trosky_system_ui.dart';

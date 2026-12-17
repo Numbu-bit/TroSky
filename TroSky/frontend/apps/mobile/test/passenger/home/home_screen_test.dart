@@ -324,15 +324,13 @@ void main() {
     });
   });
 
-  group('subscribe banner (decision 16, removed in step 21/B2)', () {
-    testWidgets('no longer renders — even with FEATURES=subscriptions', (
-      tester,
-    ) async {
+  group('subscribe banner (decision 38: back, opens Subscribe)', () {
+    testWidgets('shows under the favourite routes', (tester) async {
       await openHome(tester);
-      expect(find.text('Subscribe your commute'), findsNothing);
+      expect(find.text('Subscribe your commute'), findsOneWidget);
     });
 
-    testWidgets('off when FEATURES leaves it out', (tester) async {
+    testWidgets('shows whatever FEATURES says', (tester) async {
       await openHome(
         tester,
         env: Env.parse(
@@ -343,7 +341,7 @@ void main() {
           features: '',
         ),
       );
-      expect(find.text('Subscribe your commute'), findsNothing);
+      expect(find.text('Subscribe your commute'), findsOneWidget);
       expect(find.text('Madina → Circle'), findsOneWidget);
     });
   });
@@ -362,7 +360,7 @@ void main() {
       );
     });
 
-    testWidgets('live mode with no vehicles on the road: no pins, no banner', (
+    testWidgets('live mode with no vehicles on the road: no pins', (
       tester,
     ) async {
       final world = TestWorld();
@@ -376,7 +374,8 @@ void main() {
       );
       expect(tracking.calls, 1);
       expect(find.byType(TroskyBusPin), findsNothing);
-      expect(find.text('Subscribe your commute'), findsNothing);
+      // The Subscribe banner shows in live builds too (decision 38).
+      expect(find.text('Subscribe your commute'), findsOneWidget);
       // Favourites still come from the backend.
       expect(find.text('Madina → Circle'), findsOneWidget);
     });

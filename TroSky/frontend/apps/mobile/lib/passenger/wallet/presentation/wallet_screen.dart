@@ -15,7 +15,9 @@ import 'package:trosky_ui/trosky_ui.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../entry/auth/presentation/failure_messages.dart';
 import '../application/wallet_providers.dart';
+import '../domain/mobile_network.dart';
 import '../domain/wallet_args.dart';
 
 class WalletScreen extends ConsumerStatefulWidget {
@@ -205,10 +207,13 @@ class _MethodRow extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s10),
           child: Row(
             children: [
-              _BrandTile(
-                color: brandColor,
-                text: _brandInitial(method.channel),
-              ),
+              if (_officialLogo(method.channel) case final brand?)
+                TroskyPaymentBrandLogo(brand)
+              else
+                _BrandTile(
+                  color: brandColor,
+                  text: _brandInitial(method.channel),
+                ),
               const SizedBox(width: TroskySpacing.s12),
               Expanded(
                 child: Column(
@@ -701,6 +706,14 @@ String _last4(String maskedNumber) {
   };
 }
 
+/// The networks whose own logo the app carries (owner, 17 Dec 2026).
+PaymentBrand? _officialLogo(PaymentChannel channel) => switch (channel) {
+  PaymentChannel.mtnMomo => PaymentBrand.mtnMomo,
+  PaymentChannel.telecelCash => PaymentBrand.telecelCash,
+  PaymentChannel.card => PaymentBrand.visa,
+  PaymentChannel.airteltigoMoney || PaymentChannel.wallet => null,
+};
+
 String _brandInitial(PaymentChannel channel) => switch (channel) {
   PaymentChannel.mtnMomo => 'M',
   PaymentChannel.telecelCash => 'T',
@@ -742,6 +755,25 @@ void _openMethodSheet(
   PaymentMethodResponse method,
 ) {
   final l10n = AppLocalizations.of(context);
+  // The row this sheet came from may be rebuilt or gone by the time the
+  // request answers, so keep the provider container and the messenger.
+  final container = ProviderScope.containerOf(context);
+  final messenger = ScaffoldMessenger.of(context);
+  void failed(String action, AppFailure failure) {
+    container
+        .read(telemetryProvider)
+        .emit(
+          TelemetryEvent('wallet_payment_method_action_failed', {
+            'action': action,
+            'type': method.channel.name,
+          }),
+        );
+    if (!messenger.mounted) return;
+    messenger.showSnackBar(
+      SnackBar(content: Text(failureMessage(messenger.context, failure))),
+    );
+  }
+
   ref
       .read(telemetryProvider)
       .emit(
@@ -779,22 +811,24 @@ void _openMethodSheet(
               variant: TroskyButtonVariant.outline,
               onPressed: () async {
                 Navigator.of(sheetCtx).pop();
-                final res = await ref
+                final res = await container
                     .read(paymentRepositoryProvider)
                     .updateMethod(
                       method.id,
                       const PaymentMethodUpdateRequest(isDefault: true),
                     );
-                if (!sheetCtx.mounted) return;
+                if (res case Err(:final failure)) {
+                  failed('set_default', failure);
+                }
                 if (res is Ok) {
-                  ref
+                  container
                       .read(telemetryProvider)
                       .emit(
                         TelemetryEvent('wallet_payment_method_set_default', {
                           'type': method.channel.name,
                         }),
                       );
-                  ref.invalidate(paymentMethodsProvider);
+                  container.invalidate(paymentMethodsProvider);
                 }
               },
             ),
@@ -804,19 +838,24 @@ void _openMethodSheet(
               variant: TroskyButtonVariant.danger,
               onPressed: () async {
                 Navigator.of(sheetCtx).pop();
-                final res = await ref
+                final res = await container
                     .read(paymentRepositoryProvider)
                     .deleteMethod(method.id);
-                if (!sheetCtx.mounted) return;
+                // It used to check the closed sheet's context here, so the
+                // list was never refreshed and a removed number stayed until
+                // the app restarted (owner's phone test, 17 Dec 2026).
+                if (res case Err(:final failure)) {
+                  failed('remove', failure);
+                }
                 if (res is Ok) {
-                  ref
+                  container
                       .read(telemetryProvider)
                       .emit(
                         TelemetryEvent('wallet_payment_method_removed', {
                           'type': method.channel.name,
                         }),
                       );
-                  ref.invalidate(paymentMethodsProvider);
+                  container.invalidate(paymentMethodsProvider);
                 }
               },
             ),
@@ -855,6 +894,7 @@ void _openAddMethodPicker(BuildContext context, WidgetRef ref) {
             ),
             const SizedBox(height: TroskySpacing.s12),
             _PickerRow(
+              brand: PaymentBrand.mtnMomo,
               label: l10n.walletBrandMtnMomo,
               enabled: true,
               onTap: () {
@@ -863,11 +903,13 @@ void _openAddMethodPicker(BuildContext context, WidgetRef ref) {
               },
             ),
             _PickerRow(
+              brand: PaymentBrand.telecelCash,
               label: l10n.walletBrandTelecelCash,
               enabled: false,
               comingSoon: l10n.walletComingSoon,
             ),
             _PickerRow(
+              brand: PaymentBrand.visa,
               label: l10n.walletBrandVisa,
               enabled: false,
               comingSoon: l10n.walletComingSoon,
@@ -881,11 +923,13 @@ void _openAddMethodPicker(BuildContext context, WidgetRef ref) {
 
 class _PickerRow extends StatelessWidget {
   const _PickerRow({
+    required this.brand,
     required this.label,
     required this.enabled,
     this.onTap,
     this.comingSoon,
   });
+  final PaymentBrand brand;
   final String label;
   final bool enabled;
   final VoidCallback? onTap;
@@ -893,31 +937,41 @@ class _PickerRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Opacity(
-      opacity: enabled ? 1 : 0.5,
-      child: InkWell(
-        onTap: enabled ? onTap : null,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: TroskyTypography.body14SemiBold.copyWith(
-                    color: TroskyColors.ink,
-                  ),
-                ),
-              ),
-              if (!enabled)
-                if (comingSoon case final text?)
-                  Text(
-                    text,
-                    style: TroskyTypography.body12Regular.copyWith(
-                      color: TroskyColors.textSecondary,
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: comingSoon == null || enabled ? label : '$label, $comingSoon',
+      // excludeSemantics drops the InkWell's own tap: give it back here.
+      onTap: enabled ? onTap : null,
+      excludeSemantics: true,
+      child: Opacity(
+        opacity: enabled ? 1 : 0.5,
+        child: InkWell(
+          onTap: enabled ? onTap : null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s12),
+            child: Row(
+              children: [
+                TroskyPaymentBrandLogo(brand),
+                const SizedBox(width: TroskySpacing.s12),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TroskyTypography.body14SemiBold.copyWith(
+                      color: TroskyColors.ink,
                     ),
                   ),
-            ],
+                ),
+                if (!enabled)
+                  if (comingSoon case final text?)
+                    Text(
+                      text,
+                      style: TroskyTypography.body12Regular.copyWith(
+                        color: TroskyColors.textSecondary,
+                      ),
+                    ),
+              ],
+            ),
           ),
         ),
       ),
@@ -926,8 +980,6 @@ class _PickerRow extends StatelessWidget {
 }
 
 void _showMomoForm(BuildContext context, WidgetRef ref) {
-  final controller = TextEditingController();
-  final l10n = AppLocalizations.of(context);
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -943,82 +995,184 @@ void _showMomoForm(BuildContext context, WidgetRef ref) {
         bottom: MediaQuery.viewInsetsOf(sheetCtx).bottom,
       ),
       child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(TroskySpacing.s20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Center(child: TroskySheetHandle()),
-              const SizedBox(height: TroskySpacing.s12),
-              Text(
-                l10n.walletMomoFormTitle,
-                style: TroskyTypography.heading18Bold.copyWith(
-                  color: TroskyColors.ink,
-                ),
-              ),
-              const SizedBox(height: TroskySpacing.s12),
-              TextField(
-                controller: controller,
-                keyboardType: TextInputType.phone,
-                decoration: InputDecoration(
-                  labelText: l10n.walletMomoFormPhoneLabel,
-                  hintText: '024 123 4567',
-                ),
-              ),
-              const SizedBox(height: TroskySpacing.s16),
-              TroskyButton(
-                label: l10n.walletAddMethod,
-                variant: TroskyButtonVariant.primary,
-                onPressed: () async {
-                  final raw = controller.text.trim();
-                  final e164 = _toE164(raw);
-                  if (e164 == null) return;
-                  final res = await ref
-                      .read(paymentRepositoryProvider)
-                      .addMethod(
-                        PaymentMethodCreateRequest(
-                          channel: PaymentChannel.mtnMomo,
-                          phoneNumber: e164,
-                        ),
-                      );
-                  if (!sheetCtx.mounted) return;
-                  if (res is Ok<PaymentMethodResponse>) {
-                    ref
-                        .read(telemetryProvider)
-                        .emit(
-                          TelemetryEvent('wallet_add_method_submitted', {
-                            'type': 'mtn_momo',
-                          }),
-                        );
-                    ref.invalidate(paymentMethodsProvider);
-                    Navigator.of(sheetCtx).pop();
-                    unawaitedGo(
-                      context,
-                      AppRoute.topUp.name,
-                      extra: TopUpArgs(method: res.value),
-                    );
-                  }
-                },
-              ),
-            ],
-          ),
+        child: _MomoForm(
+          onAdded: (method) {
+            Navigator.of(sheetCtx).pop();
+            unawaitedGo(
+              context,
+              AppRoute.topUp.name,
+              extra: TopUpArgs(method: method),
+            );
+          },
         ),
       ),
     ),
   );
 }
 
-/// Light E.164 normaliser: accepts "024…", "24…", or "+233…" for Ghana.
-String? _toE164(String raw) {
-  final digits = raw.replaceAll(RegExp(r'\D'), '');
-  if (digits.isEmpty) return null;
-  if (digits.startsWith('233')) return '+$digits';
-  if (digits.startsWith('0') && digits.length == 10) {
-    return '+233${digits.substring(1)}';
+/// Add an MTN MoMo number. A number that isn't valid is refused with a
+/// reason; one from another network gets a friendly warning first, and
+/// "Add anyway" for a number moved to MTN.
+class _MomoForm extends ConsumerStatefulWidget {
+  const _MomoForm({required this.onAdded});
+
+  final void Function(PaymentMethodResponse method) onAdded;
+
+  @override
+  ConsumerState<_MomoForm> createState() => _MomoFormState();
+}
+
+class _MomoFormState extends ConsumerState<_MomoForm> {
+  final _controller = TextEditingController();
+  String? _error;
+
+  /// The other-network note: advice, so it isn't shown in red.
+  String? _warning;
+
+  /// The number the passenger was warned about; pressing Add again for
+  /// the same number saves it.
+  String? _warnedFor;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
-  if (digits.length == 9) return '+233$digits';
-  return null;
+
+  Future<void> _submit() async {
+    final l10n = AppLocalizations.of(context);
+    final e164 = tryNormalizePhoneNumber(_controller.text);
+    final network = e164 == null ? null : networkOf(e164);
+    // A landline or an unknown prefix can't hold mobile money.
+    if (e164 == null || network == null) {
+      ref
+          .read(telemetryProvider)
+          .emit(
+            TelemetryEvent('wallet_add_method_refused', {
+              'type': 'mtn_momo',
+              'reason': 'invalid_number',
+            }),
+          );
+      setState(() {
+        _warning = null;
+        _error = l10n.walletMomoFormInvalid;
+      });
+      return;
+    }
+    final other = switch (network) {
+      MobileNetwork.telecel => l10n.walletBrandTelecelCash,
+      MobileNetwork.airteltigo => l10n.walletBrandAirteltigo,
+      MobileNetwork.mtn => null,
+    };
+    if (other != null && _warnedFor != e164) {
+      ref
+          .read(telemetryProvider)
+          .emit(
+            TelemetryEvent('wallet_add_method_network_warned', {
+              'type': 'mtn_momo',
+            }),
+          );
+      setState(() {
+        _warnedFor = e164;
+        _error = null;
+        _warning = l10n.walletMomoFormOtherNetwork(other);
+      });
+      return;
+    }
+    setState(() => _busy = true);
+    final res = await ref
+        .read(paymentRepositoryProvider)
+        .addMethod(
+          PaymentMethodCreateRequest(
+            channel: PaymentChannel.mtnMomo,
+            phoneNumber: e164,
+          ),
+        );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    switch (res) {
+      case Ok(:final value):
+        ref
+            .read(telemetryProvider)
+            .emit(
+              TelemetryEvent('wallet_add_method_submitted', {
+                'type': 'mtn_momo',
+              }),
+            );
+        ref.invalidate(paymentMethodsProvider);
+        widget.onAdded(value);
+      case Err(:final failure):
+        ref
+            .read(telemetryProvider)
+            .emit(
+              TelemetryEvent('wallet_add_method_refused', {
+                'type': 'mtn_momo',
+                'reason': 'server',
+              }),
+            );
+        setState(() {
+          _warning = null;
+          _error = failureMessage(context, failure);
+        });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final warned =
+        _warnedFor != null &&
+        tryNormalizePhoneNumber(_controller.text) == _warnedFor;
+    return Padding(
+      padding: const EdgeInsets.all(TroskySpacing.s20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Center(child: TroskySheetHandle()),
+          const SizedBox(height: TroskySpacing.s12),
+          Text(
+            l10n.walletMomoFormTitle,
+            style: TroskyTypography.heading18Bold.copyWith(
+              color: TroskyColors.ink,
+            ),
+          ),
+          const SizedBox(height: TroskySpacing.s12),
+          TextField(
+            controller: _controller,
+            keyboardType: TextInputType.phone,
+            onChanged: (_) {
+              if (_error != null || _warning != null) {
+                setState(() {
+                  _error = null;
+                  _warning = null;
+                });
+              }
+            },
+            decoration: InputDecoration(
+              labelText: l10n.walletMomoFormPhoneLabel,
+              hintText: '024 123 4567',
+              errorText: _error,
+              errorMaxLines: 3,
+              helperText: _warning,
+              helperMaxLines: 4,
+              helperStyle: TroskyTypography.body12Regular.copyWith(
+                color: TroskyColors.ink,
+              ),
+            ),
+          ),
+          const SizedBox(height: TroskySpacing.s16),
+          TroskyButton(
+            label: warned ? l10n.walletAddAnyway : l10n.walletAddMethod,
+            variant: TroskyButtonVariant.primary,
+            loading: _busy,
+            onPressed: _busy ? null : _submit,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 void unawaitedGo(BuildContext context, String name, {Object? extra}) {
