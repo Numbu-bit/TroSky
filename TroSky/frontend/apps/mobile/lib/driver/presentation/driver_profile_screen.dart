@@ -79,7 +79,7 @@ class _Header extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final name = me?.fullName?.trim();
     final shown = name == null || name.isEmpty ? l10n.driverFallbackName : name;
-    final initial = shown.substring(0, 1).toUpperCase();
+    final initial = shown.characters.first.toUpperCase();
     final approved = me?.status == ApprovalStatus.approved;
     return DecoratedBox(
       decoration: BoxDecoration(gradient: TroskyGradients.navyHeader),
