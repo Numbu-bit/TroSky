@@ -29,19 +29,8 @@ class TroskyMomoLogo extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(TroskyRadii.r10),
-      child: Image.asset(
-        TroskyPaymentBrandLogo.mtnMomoAsset,
-        package: TroskyPaymentBrandLogo.package,
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
-        filterQuality: FilterQuality.medium,
-      ),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      TroskyPaymentBrandLogo(PaymentBrand.mtnMomo, size: size);
 }
 
 /// The square for a payment method: the wallet's navy tile (P-07, 44 px,

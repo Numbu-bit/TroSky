@@ -937,33 +937,39 @@ class _PickerRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Opacity(
-      opacity: enabled ? 1 : 0.5,
-      child: InkWell(
-        onTap: enabled ? onTap : null,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s12),
-          child: Row(
-            children: [
-              TroskyPaymentBrandLogo(brand),
-              const SizedBox(width: TroskySpacing.s12),
-              Expanded(
-                child: Text(
-                  label,
-                  style: TroskyTypography.body14SemiBold.copyWith(
-                    color: TroskyColors.ink,
-                  ),
-                ),
-              ),
-              if (!enabled)
-                if (comingSoon case final text?)
-                  Text(
-                    text,
-                    style: TroskyTypography.body12Regular.copyWith(
-                      color: TroskyColors.textSecondary,
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: comingSoon == null || enabled ? label : '$label, $comingSoon',
+      excludeSemantics: true,
+      child: Opacity(
+        opacity: enabled ? 1 : 0.5,
+        child: InkWell(
+          onTap: enabled ? onTap : null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s12),
+            child: Row(
+              children: [
+                TroskyPaymentBrandLogo(brand),
+                const SizedBox(width: TroskySpacing.s12),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TroskyTypography.body14SemiBold.copyWith(
+                      color: TroskyColors.ink,
                     ),
                   ),
-            ],
+                ),
+                if (!enabled)
+                  if (comingSoon case final text?)
+                    Text(
+                      text,
+                      style: TroskyTypography.body12Regular.copyWith(
+                        color: TroskyColors.textSecondary,
+                      ),
+                    ),
+              ],
+            ),
           ),
         ),
       ),
