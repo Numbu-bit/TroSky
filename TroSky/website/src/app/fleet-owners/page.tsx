@@ -12,7 +12,7 @@ import { photos } from "@/content/pictures";
 import { pageMeta } from "@/lib/meta";
 
 export const metadata: Metadata = pageMeta({
-  title: "Sign up as a fleet owner",
+  title: "TroSky for fleet owners",
   description:
     "Own one vehicle or a fleet? Put your vehicles on TroSky. Tell us about your vehicles and the TroSky team will contact you to set them up.",
   path: "/fleet-owners",

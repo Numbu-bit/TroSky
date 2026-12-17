@@ -22,7 +22,7 @@ export type Picture = {
 export const appScreens = {
   chooseSeat: {
     src: seatScreen,
-    alt: "The TroSky app's Choose Your Seat screen: a minibus seat map with free seats in green and seat B2 selected, 3 of 15 seats booked.",
+    alt: "The TroSky app's Choose Your Seat screen: a minibus seat map with free seats in green and seat B2 selected.",
     source: "TroSky app, staging (design/P-05/built-seats-live.png)",
   },
   searchResults: {

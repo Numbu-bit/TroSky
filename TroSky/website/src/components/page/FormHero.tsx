@@ -48,13 +48,16 @@ export function FormHero({
         style={{ objectPosition: position }}
       />
       <div aria-hidden className="absolute inset-0 -z-10 bg-night/35" />
+      {/* Below desktop width the heading panel runs edge to edge with the
+          site's own side spacing, so the breadcrumbs and heading start on the
+          logo's left edge like every other page (e2e "one left edge"). */}
       <div
         className={cn(
-          "mx-auto grid max-w-300 items-start gap-6 px-5 sm:px-8 lg:gap-8",
+          "mx-auto grid max-w-300 items-start gap-6 lg:gap-8 lg:px-8",
           form ? "lg:grid-cols-2" : "lg:grid-cols-[minmax(0,640px)]",
         )}
       >
-        <div className="min-w-0 rounded-4xl bg-(--bg) p-7 shadow-(--shadow-card) sm:p-10">
+        <div className="min-w-0 bg-(--bg) px-5 py-8 sm:px-8 lg:rounded-4xl lg:p-10 lg:shadow-(--shadow-card)">
           {above && <div className="mb-6">{above}</div>}
           <h1 id="page-title" className="type-h1 max-w-[18ch] text-(--heading)">
             {title}
@@ -62,7 +65,7 @@ export function FormHero({
           <p className="type-lead mt-6 max-w-[52ch] text-(--muted)">{lead}</p>
           {children}
         </div>
-        {form && <div className="min-w-0 shadow-(--shadow-card) rounded-[28px]">{form}</div>}
+        {form && <div className="min-w-0 px-5 sm:px-8 lg:px-0">{form}</div>}
       </div>
     </section>
   );
