@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:trosky_ui/trosky_ui.dart';
 import 'package:mobile/app/telemetry.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 import 'package:mobile/passenger/wallet/presentation/wallet_screen.dart';
@@ -200,6 +201,26 @@ void main() {
       await tester.tap(find.text('MTN MoMo').last);
       await tester.pumpAndSettle();
     }
+
+    testWidgets('each network shows its own logo; Telecel and Visa wait', (
+      tester,
+    ) async {
+      await open(tester);
+      // The saved numbers are MTN MoMo: the MoMo logo, not a letter tile.
+      expect(find.byType(TroskyPaymentBrandLogo), findsNWidgets(2));
+      expect(find.text('M'), findsNothing);
+      await tester.tap(find.text('+ Add method'));
+      await tester.pumpAndSettle();
+      for (final brand in PaymentBrand.values) {
+        expect(
+          find.byWidgetPredicate(
+            (w) => w is TroskyPaymentBrandLogo && w.brand == brand,
+          ),
+          findsAtLeastNWidgets(1),
+        );
+      }
+      expect(find.text('Coming soon'), findsNWidgets(2));
+    });
 
     testWidgets('a number that is not valid is refused with a reason', (
       tester,

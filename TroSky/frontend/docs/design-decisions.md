@@ -652,3 +652,26 @@ now uses the driver Profile's (D5) header: the navy header gradient up behind th
 a 64 px initial avatar and the name in one row. The phone and email, with their pills, are on
 Personal information (P-22), one tap away. Both Profiles now look the same, as the owner asked.
 The screenshot in `design/P-11/` keeps the old header; this decision overrides it.
+
+## 37. Payment networks show their own logos (Dec 2026)
+
+The owner asked for the real network logos in place of the yellow "M" tile
+(phone test, 17 Dec 2026). `TroskyPaymentBrandLogo` (`trosky_ui`, files in
+`packages/trosky_ui/assets/brands/`) shows them in a 40 px rounded square:
+
+- **MTN MoMo:** MoMo's app mark (navy and yellow), taken from mtn.com.gh,
+  scaled to 160 px. `TroskyMomoLogo` now draws this file too, so the Wallet,
+  top-up and Pay screens all match. It replaces the yellow tile drawn from
+  the Figma P9 SVG.
+- **Telecel Cash:** the red Telecel "t", cut from the Telecel Group logo on
+  telecelgroup.com (telecel.com.gh refuses automated visits), on a white tile
+  with the 1 px border.
+- **Visa:** the 2021 wordmark (Wikimedia Commons, public domain), white tile
+  with the border.
+
+AirtelTigo and the TroSky Wallet keep their letter or wallet tiles. Telecel
+Cash and Visa stay "Coming soon" in the add-method list (owner: no Telecel,
+AirtelTigo or card processor yet). The logos are trademarks of their owners:
+they appear only beside that way to pay and are never recoloured or redrawn.
+MTN's MoMo API terms also ask for brand approval of artwork; check with MTN
+when the MoMo partnership is signed.

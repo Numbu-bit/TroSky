@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../icons/trosky_icons.dart';
-import '../painting/svg_painting.dart';
+import '../logo/payment_brand_logo.dart';
 import '../tokens/trosky_borders.dart';
 import '../tokens/trosky_colors.dart';
 import '../tokens/trosky_opacity.dart';
@@ -19,10 +19,10 @@ enum TroskyPayMethodKind {
   momo,
 }
 
-/// The MTN MoMo logo of the Wallet's payment methods (P9), drawn from its
-/// SVG: MTN yellow, "MTN", "MoMo", a bar and "Mobile Money" in black. The
-/// SVG's Arial isn't bundled, so the words use the body font. 40 px in P9;
-/// [size] scales it.
+/// The MTN MoMo logo of the Wallet's payment methods (P9): MoMo's own app
+/// mark from mtn.com.gh (owner, 17 Dec 2026; it replaced the yellow tile
+/// drawn from the Figma SVG). 40 px in P9; [size] scales it. The file is
+/// [TroskyPaymentBrandLogo.mtnMomoAsset].
 class TroskyMomoLogo extends StatelessWidget {
   const TroskyMomoLogo({super.key, this.size = 40});
 
@@ -30,68 +30,18 @@ class TroskyMomoLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-    child: SizedBox.square(
-      dimension: size,
-      child: const CustomPaint(painter: _MomoLogoPainter()),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(TroskyRadii.r10),
+      child: Image.asset(
+        TroskyPaymentBrandLogo.mtnMomoAsset,
+        package: TroskyPaymentBrandLogo.package,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.medium,
+      ),
     ),
   );
-}
-
-class _MomoLogoPainter extends CustomPainter {
-  const _MomoLogoPainter();
-
-  static TextStyle _text(double size, FontWeight weight, [double alpha = 1]) =>
-      TroskyTypography.svgBody9Bold.copyWith(
-        fontSize: size,
-        fontWeight: weight,
-        color: TroskyColors.black.withValues(alpha: alpha),
-      );
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas
-      ..save()
-      ..scale(size.width / 40);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        const Rect.fromLTWH(0, 0, 40, 40),
-        const Radius.circular(TroskyRadii.r10),
-      ),
-      Paint()..color = TroskyColors.mtnYellow,
-    );
-    paintSvgText(
-      canvas,
-      'MTN',
-      _text(9, FontWeight.w900),
-      const Offset(20, 15),
-      anchor: SvgTextAnchor.middle,
-    );
-    paintSvgText(
-      canvas,
-      'MoMo',
-      _text(7, FontWeight.w700),
-      const Offset(20, 25),
-      anchor: SvgTextAnchor.middle,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        const Rect.fromLTWH(6, 27, 28, 2.5),
-        const Radius.circular(1.25),
-      ),
-      Paint()..color = TroskyColors.black.withValues(alpha: TroskyOpacity.o15),
-    );
-    paintSvgText(
-      canvas,
-      'Mobile Money',
-      _text(5.5, FontWeight.w600, TroskyOpacity.o60),
-      const Offset(20, 35),
-      anchor: SvgTextAnchor.middle,
-    );
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_MomoLogoPainter oldDelegate) => false;
 }
 
 /// The square for a payment method: the wallet's navy tile (P-07, 44 px,
