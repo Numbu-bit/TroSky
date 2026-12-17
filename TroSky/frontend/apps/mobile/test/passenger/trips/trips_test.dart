@@ -177,6 +177,91 @@ void main() {
       expect(bookings.offsets, [0, 20]);
     });
 
+    testWidgets('scrolling moves only the trips; the card and tabs stay', (
+      tester,
+    ) async {
+      // Owner's phone test, 16 Dec 2026: they scrolled away with the list.
+      final world = withHistory();
+      final bookings = ScriptedBookings(world);
+      await openTrips(
+        tester,
+        world: world,
+        overrides: [bookings.provider],
+        size: const Size(360, 640),
+      );
+      await showPast(tester);
+      final top = find.byKey(const Key('tripsPinnedTop'));
+      final before = tester.getRect(top);
+      final firstRow = find.byType(TroskyBookingRow);
+      final rowBefore = tester.getTopLeft(firstRow.first).dy;
+
+      await tester.drag(find.byType(ListView), const Offset(0, -300));
+      await tester.pumpAndSettle();
+
+      expect(tester.getRect(top), before);
+      expect(find.text('Upcoming'), findsOneWidget);
+      expect(find.text('Past'), findsOneWidget);
+      expect(tester.getTopLeft(firstRow.first).dy, isNot(rowBefore));
+    });
+
+    testWidgets('switching tabs starts the new tab at its first trip', (
+      tester,
+    ) async {
+      final world = withHistory();
+      final token = world.backend
+          .login(
+            LoginRequest(
+              identifier: '0241234567',
+              password: MockBackend.seedPassword,
+            ),
+          )
+          .valueOrNull!
+          .accessToken;
+      final one = world.backend.listBookings(token).valueOrNull!.items.first;
+      // Both tabs get 20 rows, so each has far more than 300 px to scroll.
+      final bookings = ScriptedBookings(world)
+        ..served = [
+          for (var i = 0; i < 20; i++)
+            one.copyWith(id: 'b$i', bookingReference: 'TS-T${i + 10}'),
+        ];
+      await openTrips(
+        tester,
+        world: world,
+        overrides: [bookings.provider],
+        size: const Size(360, 640),
+      );
+      // Both tabs have loaded once; back on Past, scroll, then Upcoming.
+      await showPast(tester);
+      await tester.tap(find.text('Upcoming'));
+      await tester.pumpAndSettle();
+      await showPast(tester);
+      await tester.drag(find.byType(ListView), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      final list = tester.widget<ListView>(find.byType(ListView));
+      expect(list.controller!.offset, greaterThan(0));
+      await tester.tap(find.text('Upcoming'));
+      await tester.pumpAndSettle();
+      expect(list.controller!.offset, 0);
+    });
+
+    for (final (name, size, scale) in [
+      ('a phone on its side', const Size(800, 360), 1.0),
+      ('text scale 2.0', const Size(360, 640), 2.0),
+    ]) {
+      testWidgets('$name: everything scrolls together, no overflow', (
+        tester,
+      ) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await openTrips(tester, size: size);
+        await showPast(tester);
+        expect(find.byKey(const Key('tripsPinnedTop')), findsNothing);
+        await tester.drag(find.byType(ListView), const Offset(0, -300));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('pull to refresh reads the tab and the card again', (
       tester,
     ) async {
