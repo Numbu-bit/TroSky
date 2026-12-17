@@ -100,9 +100,8 @@ before those forms go live (Ghana's Data Protection Act, 2012, Act 843).
 | What                                   | Where it goes                                             | What the site does until then           |
 | -------------------------------------- | --------------------------------------------------------- | --------------------------------------- |
 | Final logo files (SVG, light and dark) | `src/components/layout/Logo.tsx`, `public/brand/`         | The app's official logo, cut from its raster image (see below) |
-| Hero photo: home and How it works      | replace `<SeatMapArt>` (`data-placeholder="hero-image"`)  | Seat-map illustration on the route line |
-| Hero photo: Drive with TroSky          | `<HeroArt motif="dashboard">` in `src/app/drive/page.tsx` | Route-line illustration                 |
-| Hero photo: Safety and Help centre     | `<HeroArt motif="support">`                               | Route-line illustration                 |
+| TroSky's own photos (vehicles, drivers, passengers, with consent) | `src/assets/photos/`, listed in `photos` in `src/content/pictures.ts` | Licensed photos of Ghana's roads and trotros (below) |
+| App screens from the live app          | `src/assets/app/`, listed in `appScreens` in `src/content/pictures.ts` | Real screens of the TroSky app, captured on staging with demo data |
 | Social sharing image (Open Graph)      | `public/brand/link-preview.png` (`npm run og:image`)      | Brand image: logo, tagline and route line, no photo |
 
 Since 2026-12-09 the site uses the app's brand (TroSky's decision): the app's
@@ -118,6 +117,26 @@ the designer's vector files exist.
 
 Photos must show real TroSky vehicles, drivers or passengers (with consent).
 No stock photos of private cars: they would suggest ride-hailing.
+
+**Until then (TroSky's decision, 2026-12-16):** real photos of Ghana's roads and
+trotros, free to use under the Unsplash or Pexels licence (no credit needed;
+their sources are kept in `src/content/pictures.ts`). They show streets and
+vehicles, never posed people, so nobody in them can be taken for a TroSky
+driver or rider. Replace each with TroSky's own when there is one:
+
+| Page            | Photo                                   | Source                                                         |
+| --------------- | --------------------------------------- | -------------------------------------------------------------- |
+| Drive with TroSky | An Accra street through a minibus windscreen | Ato Aikins, Unsplash: https://unsplash.com/photos/69hPjGwapwg |
+| Fleet owners    | A white trotro on a Ghanaian road       | Kwaku Griffin, Pexels: https://www.pexels.com/photo/14346809/  |
+| Help centre     | A green passenger bus in the morning    | Melvin Ankrah, Unsplash: https://unsplash.com/photos/ORCbSOf_wtA |
+| Where we run    | Sowutoum, Accra, from the air           | cphaso, Pexels: https://www.pexels.com/photo/35175022/          |
+
+Home, How it works and Safety show screens of the real app instead
+(`design/*/built-*-live.png` in `TroSky/frontend`): the seat map, search
+results, and the home screen with the SOS button. They were captured on
+staging with demo data ("Kwame Asante" is a test account); the fares in the
+search results say so under the picture. Capture them again from the live
+app before launch.
 
 ## 7. Single-rider price on route pages — Decision
 

@@ -1,6 +1,4 @@
 import type { ReactNode } from "react";
-import { Magnetic } from "@/components/motion/Magnetic";
-import { Reveal } from "@/components/motion/Reveal";
 import { ButtonLink } from "@/components/ui/Button";
 
 /**
@@ -23,7 +21,7 @@ export function ClosingCta({
   const headingId = `${id}-title`;
   return (
     <section id={id} aria-labelledby={headingId} className="mx-auto max-w-300 px-5 pb-24 sm:px-8 lg:pb-32">
-      <Reveal className="relative overflow-hidden rounded-4xl bg-route px-7 py-14 text-white sm:px-14 lg:py-20">
+      <div className="relative overflow-hidden rounded-4xl bg-route px-7 py-14 text-white sm:px-14 lg:py-20">
         <svg
           aria-hidden
           viewBox="0 0 600 200"
@@ -53,16 +51,14 @@ export function ClosingCta({
           <p className="type-lead mt-4 text-white">{body}</p>
           {action && (
             <div className="mt-9">
-              <Magnetic>
-                <ButtonLink href={action.href} variant="inverse" size="lg">
-                  {action.label}
-                </ButtonLink>
-              </Magnetic>
+              <ButtonLink href={action.href} variant="inverse" size="lg">
+                {action.label}
+              </ButtonLink>
             </div>
           )}
         </div>
         {children && <div className="relative mt-10">{children}</div>}
-      </Reveal>
+      </div>
     </section>
   );
 }

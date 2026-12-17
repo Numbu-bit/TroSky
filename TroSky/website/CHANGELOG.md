@@ -51,3 +51,15 @@ the driver sign-up page `/drive/sign-up` with the vehicle question, and `/partne
 - **Checked at 320, 360, 375 and 768 px**, light and dark, by keyboard only. New end-to-end tests
   keep it that way: link previews on every page, the four widths, focus rings, the error page
   and a slow send.
+
+## 2026-12-17 - Real photos and app screens, calmer pages
+
+- **Real pictures instead of drawn placeholders.** Home, How it works and Safety show screens of
+  the real TroSky app in a phone: the seat map, search results, and the home screen with the SOS
+  button. Drive, Help centre and Where we run show photos of Ghana's roads and trotros, and Fleet
+  owners one more. The photos are free to use (Unsplash and Pexels licences) and stand in until
+  TroSky has its own; sources and the plan are in `docs/content-needed.md`, section 6.
+- **Content shows at once.** Sections no longer fade in as you scroll (pages were blank until
+  you did), the hero no longer rises in on load, buttons and cards no longer pull towards the
+  pointer, and cards no longer light up under it.
+- **Reasons as a plain list:** each with its icon under a green rule, instead of boxed cards.

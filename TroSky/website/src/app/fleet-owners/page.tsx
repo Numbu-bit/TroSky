@@ -4,10 +4,12 @@ import { PartnerForm } from "@/components/forms/PartnerForm";
 import { Breadcrumbs } from "@/components/page/Breadcrumbs";
 import { FaqSection } from "@/components/page/FaqSection";
 import { CheckList } from "@/components/page/FeatureGrid";
+import { HeroPhoto } from "@/components/page/HeroPicture";
 import { PageHero } from "@/components/page/PageHero";
 import { SectionHeading } from "@/components/sections/SectionHeading";
 import { partners } from "@/content/copy";
 import { faqs } from "@/content/faqs";
+import { photos } from "@/content/pictures";
 import { pageMeta } from "@/lib/meta";
 
 export const metadata: Metadata = pageMeta({
@@ -40,6 +42,7 @@ export default function FleetOwnersPage() {
               title="What owners will be able to do"
               intro="Until then, the TroSky team sets owners up directly."
             />
+            <HeroPhoto picture={photos.trotroOnRoad} priority={false} className="mt-10 aspect-3/2" />
           </div>
           <CheckList items={partners.willBeAble} />
         </div>

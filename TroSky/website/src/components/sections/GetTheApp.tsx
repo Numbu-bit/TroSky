@@ -1,5 +1,4 @@
 import { Apple, Smartphone } from "lucide-react";
-import { Magnetic } from "@/components/motion/Magnetic";
 import { ClosingCta } from "@/components/page/ClosingCta";
 import { ButtonLink } from "@/components/ui/Button";
 import { site } from "@/lib/site";
@@ -23,11 +22,9 @@ export function GetTheApp({ title = "Get the app", body = passengerBody }: { tit
       {stores.length > 0 ? (
         <div className="flex flex-wrap gap-3">
           {stores.map((s) => (
-            <Magnetic key={s.href}>
-              <ButtonLink href={s.href} variant="inverse" size="lg">
-                <s.icon className="size-5" aria-hidden /> {s.label}
-              </ButtonLink>
-            </Magnetic>
+            <ButtonLink key={s.href} href={s.href} variant="inverse" size="lg">
+              <s.icon className="size-5" aria-hidden /> {s.label}
+            </ButtonLink>
           ))}
         </div>
       ) : (

@@ -17,7 +17,7 @@ for (const scheme of ["light", "dark"] as const) {
     // Every page template, sampled (see templateSample): axe takes seconds a page.
     const pages = templateSample(canonicalPages(readCrawl()));
     test.setTimeout(60_000 + pages.length * 10_000);
-    // Reduced motion shows scroll-reveal content at once, so axe checks all of it.
+    // Reduced motion stops the few remaining transitions, so axe sees the final colours.
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
     const problems: string[] = [];
     for (const p of pages) problems.push(...(await axeViolations(page, p.url)));
@@ -119,7 +119,7 @@ test("every page is readable without JavaScript", async ({ browser }) => {
     if (!(await page.locator("h1").isVisible())) problems.push(`${p.url}: h1 hidden`);
     const hidden = await page.evaluate(
       () =>
-        [...document.querySelectorAll<HTMLElement>(".reveal, .faq-answer")].filter(
+        [...document.querySelectorAll<HTMLElement>(".faq-answer")].filter(
           (el) => getComputedStyle(el).opacity === "0" || el.offsetParent === null,
         ).length,
     );

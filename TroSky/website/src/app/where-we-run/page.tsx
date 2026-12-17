@@ -4,12 +4,13 @@ import Link from "next/link";
 import { CityRequestForm } from "@/components/forms/CityRequestForm";
 import { Breadcrumbs } from "@/components/page/Breadcrumbs";
 import { FaqSection } from "@/components/page/FaqSection";
-import { HeroArt } from "@/components/page/HeroArt";
+import { HeroPhoto } from "@/components/page/HeroPicture";
 import { LoadProblem } from "@/components/page/LoadProblem";
 import { PageHero } from "@/components/page/PageHero";
 import { GetTheApp } from "@/components/sections/GetTheApp";
 import { whereWeRun } from "@/content/copy";
 import { faqs } from "@/content/faqs";
+import { photos } from "@/content/pictures";
 import { api, needed } from "@/lib/api/client";
 import { pageMeta } from "@/lib/meta";
 
@@ -32,7 +33,7 @@ export default async function WhereWeRunPage() {
         above={<Breadcrumbs trail={[{ name: "Where we run", href: "/where-we-run" }]} />}
         title="Where TroSky runs"
         lead={whereWeRun.note}
-        art={<HeroArt motif="network" />}
+        art={<HeroPhoto picture={photos.accraFromAbove} />}
       />
 
       {cities === null && (

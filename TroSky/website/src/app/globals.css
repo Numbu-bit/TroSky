@@ -164,42 +164,6 @@ html.js .no-js-only {
   font-feature-settings: "tnum";
 }
 
-/* --- Cursor spotlight (dark mode): a glow and an edge-light that follow the
-   pointer. --x/--y are set per card by <SpotlightGroup>. ------------------ */
-.spotlight {
-  position: relative;
-  isolation: isolate;
-}
-.spotlight::before,
-.spotlight::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 200ms var(--ease-out-soft);
-}
-.spotlight::before {
-  z-index: -1;
-  background: radial-gradient(320px circle at var(--x, 50%) var(--y, 50%), var(--spot), transparent 62%);
-}
-.spotlight::after {
-  padding: 1px;
-  background: radial-gradient(220px circle at var(--x, 50%) var(--y, 50%), rgb(14 158 109 / 0.7), transparent 70%);
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-}
-.spotlight-on .spotlight::before {
-  opacity: 1;
-}
-.dark .spotlight-on .spotlight::after {
-  opacity: 1;
-}
-
 /* Live dot: the one ambient animation on the page. */
 @keyframes live-pulse {
   0% {
@@ -314,56 +278,4 @@ html:has(.menu-sheet[open]) {
   .live-dot {
     animation: none;
   }
-}
-
-/* --- Scroll reveal from below. Content is only hidden once JavaScript has
-   marked the page (<html class="js">), so it is always readable without JS. */
-.js .reveal {
-  opacity: 0;
-  transform: translateY(24px);
-  transition:
-    opacity 600ms var(--ease-out-soft),
-    transform 600ms var(--ease-out-soft);
-  transition-delay: var(--reveal-delay, 0ms);
-}
-.js .reveal.is-visible {
-  opacity: 1;
-  transform: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .js .reveal {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* Hero: the page's one orchestrated entrance, on load (never on scroll). */
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-.hero-rise {
-  animation: rise 700ms var(--ease-out-soft) both;
-  animation-delay: var(--rise-delay, 0ms);
-}
-/* The headline and lead are each page's largest content: they rise without
-   fading in, because text held at opacity 0 delays Largest Contentful Paint
-   until the animation's first frame runs. */
-@keyframes rise-text {
-  from {
-    transform: translateY(16px);
-  }
-  to {
-    transform: none;
-  }
-}
-.hero-rise-text {
-  animation: rise-text 700ms var(--ease-out-soft) both;
-  animation-delay: var(--rise-delay, 0ms);
 }

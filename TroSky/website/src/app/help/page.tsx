@@ -4,11 +4,12 @@ import Form from "next/form";
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/page/Breadcrumbs";
 import { FaqSection } from "@/components/page/FaqSection";
-import { HeroArt } from "@/components/page/HeroArt";
+import { HeroPhoto } from "@/components/page/HeroPicture";
 import { JsonLd } from "@/components/page/JsonLd";
 import { PageHero } from "@/components/page/PageHero";
 import { Button } from "@/components/ui/Button";
 import { allFaqs, faqGroups, faqs, type FaqEntry } from "@/content/faqs";
+import { photos } from "@/content/pictures";
 import { pageMeta } from "@/lib/meta";
 import { faqPageLd } from "@/lib/structuredData";
 
@@ -79,7 +80,7 @@ export default async function HelpPage({ searchParams }: Props) {
         above={<Breadcrumbs trail={[{ name: "Help centre", href: "/help" }]} />}
         title="How can we help?"
         lead="Answers to common questions from passengers, drivers and vehicle owners."
-        art={<HeroArt motif="support" />}
+        art={<HeroPhoto picture={photos.morningBus} position="45% 55%" />}
       >
         <Form action="/help" role="search" className="mt-9 flex max-w-xl flex-col gap-3 sm:flex-row">
           <label htmlFor="help-q" className="sr-only">
