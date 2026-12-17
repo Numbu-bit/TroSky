@@ -140,8 +140,8 @@ class TroskyButtonVariant {
   final BorderSide? border;
 
   /// Background while pressed. The design defines no pressed state; the green
-  /// buttons use greenDark, which globals.css pairs with green, and every
-  /// variant drops its shadow while pressed.
+  /// buttons (greenDark at rest, decision 37) press to splashGreenDeep, and
+  /// every variant drops its shadow while pressed.
   final Color? pressedBackground;
 
   /// A disabled look the design draws itself (P7). When set, a disabled
@@ -153,7 +153,7 @@ class TroskyButtonVariant {
 /// Full-width button in one of the [TroskyButtonVariant] styles.
 ///
 /// States:
-/// * pressed: shadow removed; green variants switch to greenDark.
+/// * pressed: shadow removed; green variants switch to splashGreenDeep.
 /// * disabled ([onPressed] null): 70 % opacity and no shadow, the pattern the
 ///   design uses for the "Go Offline" button (D1).
 /// * loading: the label is replaced by a spinner in the label colour and taps
