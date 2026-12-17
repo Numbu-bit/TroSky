@@ -55,7 +55,7 @@ const blocks = [
     id: "owners",
     title: "Fleet owners",
     items: faqs("owners-join"),
-    more: { label: "Sign up as a fleet owner", href: "/fleet-owners" },
+    more: { label: "Sign up as a fleet owner", href: "/fleet-owners/sign-up" },
   },
 ];
 

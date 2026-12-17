@@ -72,7 +72,7 @@ export default function DrivePage() {
           <p className="mt-8 text-[17px] font-medium text-(--heading)">{drive.vehicleTypes}</p>
           <p className="mt-3 text-[17px] text-(--text)">
             {drive.signUp.owners}{" "}
-            <Link href="/fleet-owners" className="link-grow font-semibold text-route dark:text-emerald">
+            <Link href="/fleet-owners/sign-up" className="link-grow font-semibold text-route dark:text-emerald">
               Sign up as a fleet owner
             </Link>
           </p>
