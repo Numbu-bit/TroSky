@@ -120,42 +120,15 @@ void main() {
   testWidgets('the trip screen lists the manifest and completes the trip', (
     tester,
   ) async {
+    final opened = <Uri>[];
+    var opens = true;
     await openDriverHome(
       tester,
       overrides: [
-        driverTripRouteProvider.overrideWith(
-          (ref, tripId) async => Ok(
-            TripDetailResponse(
-              id: tripId,
-              routeId: 'r',
-              scheduledDepartureAt: DateTime.utc(2026),
-              status: TripStatus.scheduled,
-              fareAmount: '5.00',
-              routeName: 'Madina - Circle',
-              originStopId: 'a',
-              originStopName: 'Madina',
-              destinationStopId: 'b',
-              destinationStopName: 'Circle',
-              ridersCount: 0,
-              seatsTotal: 14,
-              availableSeats: 14,
-              stops: const [
-                StopResponse(
-                  id: 'a',
-                  name: 'Madina',
-                  latitude: 5.68,
-                  longitude: -0.165,
-                ),
-                StopResponse(
-                  id: 'b',
-                  name: 'Circle',
-                  latitude: 5.57,
-                  longitude: -0.215,
-                ),
-              ],
-            ),
-          ),
-        ),
+        openExternalLinkProvider.overrideWithValue((uri) async {
+          opened.add(uri);
+          return opens;
+        }),
       ],
     );
     await tester.tap(find.text('Go Online'));
@@ -165,10 +138,25 @@ void main() {
 
     expect(find.byType(ActiveTripScreen), findsOneWidget);
     expect(find.text('Passenger Manifest'), findsOneWidget);
-    expect(find.text('Navigate in Google Maps'), findsOneWidget);
+    // Before the start: to the first stop (the mock's stops, from
+    // GET /trips/{id}).
+    await tester.tap(find.text('Navigate in Google Maps'));
+    await settle(tester);
+    expect(opened.single.host, 'www.google.com');
+    expect(opened.single.queryParameters['destination'], '5.673100,-0.166100');
+    // No app could open it: the driver is told.
+    opens = false;
+    await tester.tap(find.text('Navigate in Google Maps'));
+    await settle(tester);
+    expect(find.text("Couldn't open Google Maps."), findsOneWidget);
+    opens = true;
     await tester.tap(find.text('Start Trip'));
     await settle(tester);
     expect(find.text('Complete Trip'), findsOneWidget);
+    // Under way (no GPS fix in tests): straight to the last stop.
+    await tester.tap(find.text('Navigate in Google Maps'));
+    await settle(tester);
+    expect(opened.last.queryParameters['destination'], '5.571300,-0.206900');
 
     await tester.tap(find.text('Complete Trip'));
     await settle(tester);

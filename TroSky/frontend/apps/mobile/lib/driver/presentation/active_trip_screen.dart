@@ -6,7 +6,6 @@ import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/routes.dart';
 import '../../app/telemetry.dart';
@@ -134,12 +133,10 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
       started: status == TripStatus.inProgress || status == TripStatus.paused,
       driver: ref.read(locationControllerProvider).position,
     );
-    ref
-        .read(telemetryProvider)
-        .emit(TelemetryEvent('driver_navigate_tapped', {'ok': link != null}));
+    final telemetry = ref.read(telemetryProvider);
     final opened =
-        link != null &&
-        await launchUrl(link, mode: LaunchMode.externalApplication);
+        link != null && await ref.read(openExternalLinkProvider)(link);
+    telemetry.emit(TelemetryEvent('driver_navigate_tapped', {'ok': opened}));
     if (!opened && mounted) _say(l10n.driverNavigateFailed);
   }
 

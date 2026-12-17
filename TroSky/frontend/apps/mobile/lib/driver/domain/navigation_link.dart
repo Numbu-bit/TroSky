@@ -14,9 +14,15 @@ const int maxWaypoints = 3;
 /// (developers.google.com/maps/documentation/urls): no API key, no cost.
 ///
 /// Before the trip starts it leads to the first stop. Under way it leads
-/// through the stops still ahead to the last one: the stops ahead start at
-/// the one nearest the driver, or the one after it once that is within
-/// [reachedStopM]. Without the driver's position, all stops are ahead.
+/// through the stops still ahead to the last one. The first stop ahead is
+/// the one after the nearest stop when the driver is within [reachedStopM]
+/// of it or already on the road from it to the next one (closer to the
+/// next stop than the nearest stop is), else the nearest stop itself. So a
+/// driver who has just left a stop is never sent back to it.
+///
+/// Under way without the driver's position, it leads straight to the last
+/// stop: any stop could be behind the bus, and turning it round is worse
+/// than skipping a waypoint.
 ///
 /// Null when the route has no stops (backend before 0.14.0).
 Uri? googleMapsDirections({
@@ -27,22 +33,27 @@ Uri? googleMapsDirections({
   if (stops.isEmpty) return null;
   if (!started) return _directions(stops.first, const []);
 
-  var ahead = 0;
-  if (driver != null) {
-    const distance = Distance();
-    var nearest = 0;
-    var nearestM = double.infinity;
-    for (final (i, stop) in stops.indexed) {
-      final m = distance(driver, LatLng(stop.latitude, stop.longitude));
-      if (m < nearestM) {
-        nearest = i;
-        nearestM = m;
-      }
+  if (driver == null) return _directions(stops.last, const []);
+
+  const distance = Distance();
+  LatLng at(StopResponse stop) => LatLng(stop.latitude, stop.longitude);
+  var nearest = 0;
+  var nearestM = double.infinity;
+  for (final (i, stop) in stops.indexed) {
+    final m = distance(driver, at(stop));
+    if (m < nearestM) {
+      nearest = i;
+      nearestM = m;
     }
-    ahead = nearestM <= reachedStopM ? nearest + 1 : nearest;
-    // At the last stop: still lead there.
-    if (ahead >= stops.length) ahead = stops.length - 1;
   }
+  final hasNext = nearest + 1 < stops.length;
+  final pastNearest =
+      nearestM <= reachedStopM ||
+      (hasNext &&
+          distance(driver, at(stops[nearest + 1])) <
+              distance(at(stops[nearest]), at(stops[nearest + 1])));
+  // At (or past) the last stop: still lead there.
+  final ahead = pastNearest && hasNext ? nearest + 1 : nearest;
   final remaining = stops.sublist(ahead);
   final between = remaining.sublist(0, remaining.length - 1);
   return _directions(

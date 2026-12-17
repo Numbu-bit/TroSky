@@ -25,12 +25,24 @@ void main() {
     expect(query(uri)['waypoints'], isNull);
   });
 
-  test('under way without a position: through 3 stops to the last', () {
+  test('under way without a position: straight to the last stop', () {
     final q = query(googleMapsDirections(stops: stops, started: true));
+    expect(q['destination'], '5.660000,-0.200000');
+    expect(q['waypoints'], isNull);
+  });
+
+  test('just after the first stop: through 3 stops to the last', () {
+    final q = query(
+      googleMapsDirections(
+        stops: stops,
+        started: true,
+        driver: const LatLng(5.6995, -0.2),
+      ),
+    );
     expect(q['destination'], '5.660000,-0.200000');
     expect(
       q['waypoints'],
-      '5.700000,-0.200000|5.690000,-0.200000|5.680000,-0.200000',
+      '5.690000,-0.200000|5.680000,-0.200000|5.670000,-0.200000',
     );
   });
 
@@ -47,14 +59,28 @@ void main() {
   });
 
   test('approaching a stop: that stop is still ahead', () {
+    // About 390 m before S1, coming from S0.
     final q = query(
       googleMapsDirections(
         stops: stops,
         started: true,
-        driver: const LatLng(5.685, -0.2),
+        driver: const LatLng(5.6935, -0.2),
       ),
     );
-    expect(q['waypoints']!.split('|').first, startsWith('5.69'));
+    expect(q['waypoints']!.split('|').first, '5.690000,-0.200000');
+  });
+
+  test('just left a stop: never sent back to it', () {
+    // About 390 m past S1, on the road to S2, still nearer S1.
+    final q = query(
+      googleMapsDirections(
+        stops: stops,
+        started: true,
+        driver: const LatLng(5.6865, -0.2),
+      ),
+    );
+    expect(q['waypoints'], '5.680000,-0.200000|5.670000,-0.200000');
+    expect(q['destination'], '5.660000,-0.200000');
   });
 
   test('at the last stop: still leads there', () {

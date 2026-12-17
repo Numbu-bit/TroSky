@@ -3,10 +3,12 @@
 
 import 'dart:async';
 
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/app_providers.dart';
 
@@ -93,6 +95,18 @@ final driverManifestProvider = FutureProvider.autoDispose
       ref.watch(driverAccountProvider);
       return ref.read(driverTripRepositoryProvider).manifest(tripId);
     }, retry: noRetry);
+
+/// Opens a link in another app (Google Maps, or the browser): true when
+/// one opened it. A provider so tests can see the link without a platform.
+final openExternalLinkProvider = Provider<Future<bool> Function(Uri)>(
+  (ref) => (uri) async {
+    try {
+      return await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } on PlatformException {
+      return false;
+    }
+  },
+);
 
 /// One trip's route with its ordered stops (`GET /trips/{id}`), for
 /// "Navigate in Google Maps" (D3).

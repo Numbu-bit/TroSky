@@ -729,5 +729,11 @@ Telemetry: `home_subscribe_tapped`, `subscribe_opened`, `subscribe_set_place`,
   17 Dec 2026): only the env file changes, no code.
 - **Driver turn-by-turn:** "Navigate in Google Maps" on the trip screen (D3) opens a free Google
   Maps directions URL (no key, no cost): to the first stop before the trip starts, then through up
-  to 3 stops still ahead to the last stop. Stops come from `GET /trips/{id}`. Telemetry:
-  `driver_navigate_tapped {ok}`. We don't build our own turn-by-turn.
+  to 3 stops still ahead to the last stop. Stops come from `GET /trips/{id}`. The first stop ahead
+  is the one after the nearest stop once the driver is within 250 m of it or on the road to the
+  next one, so a driver who just left a stop is never sent back. Under way without a GPS fix it
+  leads straight to the last stop. Telemetry: `driver_navigate_tapped {ok}`, where `ok` means Maps
+  opened. We don't build our own turn-by-turn.
+- **Deviation: navigate pill and icon.** The pill copies the light style of the trip steps; its
+  arrow is a new icon, lucide `navigation` (`TroskyIcons.navigation`, 18 px). Derived:
+  `design/D-05/derived/navigate-google-maps.png`.
