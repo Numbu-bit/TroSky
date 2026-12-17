@@ -74,6 +74,8 @@ void main() {
     expect(memory.get('b'), 'two');
     expect(memory.get('a'), isNull);
     expect(await onDisk().readAsBytes(), before);
+    // No key either: nothing in memory needs one, and an SOS waits on none.
+    expect(await secure.read(key: 'test.key'), isNull);
   });
 
   test('web: deleting never touches storage', () async {

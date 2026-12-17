@@ -144,10 +144,14 @@ class SafetyOutbox {
     }
   }
 
+  /// Drops a sent entry. Like [enqueue], it waits on storage at most
+  /// [storageTimeout]: the SOS screen confirms the alert only after this.
   Future<void> ack(String id) async {
     try {
-      final box = await _open();
-      await box.delete(id);
+      await () async {
+        final box = await _open();
+        await box.delete(id);
+      }().timeout(storageTimeout);
     } on Object {
       // Nothing to do — the entry is lost forever but the alert was sent.
     }

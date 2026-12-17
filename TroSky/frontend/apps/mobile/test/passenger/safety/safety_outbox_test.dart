@@ -60,6 +60,24 @@ void main() {
 
     // Completes (and so the SOS is sent) instead of waiting forever.
     await outbox.enqueue(entry('sos-1')).timeout(const Duration(seconds: 5));
+    // And so does the acknowledgement the screen waits on before it says
+    // the alert was sent.
+    await outbox.ack('sos-1').timeout(const Duration(seconds: 5));
+  });
+
+  test('two first uses at once share one key', () async {
+    final outbox = SafetyOutbox(secureStorage: secure);
+    await Future.wait([
+      outbox.enqueue(entry('sos-1')),
+      outbox.enqueue(entry('sos-2')),
+    ]);
+    await Hive.close();
+
+    final again = SafetyOutbox(secureStorage: secure);
+    expect(
+      (await again.pending()).map((e) => e.id),
+      unorderedEquals(['sos-1', 'sos-2']),
+    );
   });
 
   test('an entry is kept until it is acknowledged', () async {
