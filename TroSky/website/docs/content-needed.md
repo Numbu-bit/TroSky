@@ -123,21 +123,29 @@ trotros, free to use under the Unsplash or Pexels licence (no credit needed;
 their sources are kept in `src/content/pictures.ts`). They show streets and
 vehicles, never posed people, so nobody in them can be taken for a TroSky
 driver or rider. Number plates and faces (in windows, on the street, on a
-billboard) and a "Ghana Police" sign are blurred in the site's copies, so no
-vehicle or person can be identified and no partnership is suggested. Each
-photo carries `data-placeholder="photo"`. Replace each with TroSky's own when
-there is one:
+billboard), billboards and a "Ghana Police" sign are blurred in the site's
+copies, so no vehicle or person can be identified and no partnership is
+suggested. Each photo carries `data-placeholder="photo"`, and the video
+`data-placeholder="video"`. Replace each with TroSky's own when there is one:
 
 | Page            | Photo                                   | Source                                                         |
 | --------------- | --------------------------------------- | -------------------------------------------------------------- |
-| Drive with TroSky | An Accra street through a minibus windscreen | Ato Aikins, Unsplash: https://unsplash.com/photos/69hPjGwapwg |
-| Fleet owners    | A white trotro on a Ghanaian road       | Kwaku Griffin, Pexels: https://www.pexels.com/photo/14346809/  |
+| Home (video band) | Ten silent seconds of Accra from the air, looping: a flyover and the stations beside it (`public/media/accra-from-the-air.mp4`, 1.9 MB) | LG Sekyere, Pexels: https://www.pexels.com/video/29742817/ |
+| Home (cards), Fleet owners | Trotros and buses at an Accra station, from the air (a still from that video; billboards blurred) | LG Sekyere, Pexels: https://www.pexels.com/video/29742817/ |
+| Home (cards), Drive with TroSky | A driver's hand on a worn steering wheel | Vikesh zen, Pexels: https://www.pexels.com/photo/41117683/ |
+| Home (cards), Fleet-owner sign-up | A white trotro on a Ghanaian road | Kwaku Griffin, Pexels: https://www.pexels.com/photo/14346809/  |
+| Driver sign-up  | An Accra street through a minibus windscreen | Ato Aikins, Unsplash: https://unsplash.com/photos/69hPjGwapwg |
 | Help centre     | A green passenger bus in the morning    | Melvin Ankrah, Unsplash: https://unsplash.com/photos/ORCbSOf_wtA |
-| Where we run    | Sowutoum, Accra, from the air           | cphaso, Pexels: https://www.pexels.com/photo/35175022/          |
+| Where we run    | A road interchange at Kwabenya, Accra, from the air | Knobstudios Ghana, Pexels: https://www.pexels.com/photo/11601941/ |
+
+The video plays only when the reader's settings allow motion and data, only
+while it is on screen, and has a Pause button; otherwise its first frame
+shows as a still picture and the file is never downloaded.
 
 Home, How it works and Safety show screens of the real app instead
 (`design/*/built-*-live.png` in `TroSky/frontend`): the seat map, search
-results, and the home screen with the SOS button. They were captured on
+results, and the home screen with the SOS button. On the home page the three
+also stand side by side in phones in the "Get the app" box. They were captured on
 staging with demo data ("Kwame Asante" is a test account); the fares in the
 search results say so under the picture. Capture them again from the live
 app before launch.

@@ -1,5 +1,6 @@
 import { ArrowRight, Armchair, Car, Handshake, MapPinned, TrendingDown, Users } from "lucide-react";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { SpotlightGroup } from "@/components/motion/SpotlightGroup";
 import { BenefitCards } from "@/components/page/BenefitCards";
@@ -7,11 +8,12 @@ import { FaqSection } from "@/components/page/FaqSection";
 import { AppScreen } from "@/components/page/HeroPicture";
 import { PageHero } from "@/components/page/PageHero";
 import { RouteStrip } from "@/components/page/RouteSteps";
+import { StreetVideo } from "@/components/page/StreetVideo";
 import { GetTheApp } from "@/components/sections/GetTheApp";
 import { SectionHeading } from "@/components/sections/SectionHeading";
 import { drive, home, partners, passengerSteps, safety } from "@/content/copy";
 import { faqs } from "@/content/faqs";
-import { appScreens } from "@/content/pictures";
+import { appScreens, photos, streetVideo } from "@/content/pictures";
 import { pageMeta } from "@/lib/meta";
 import { site } from "@/lib/site";
 
@@ -24,14 +26,26 @@ const audiences = [
     body: "Find a trotro, minibus or bus going your way, book one seat, and pay only for the distance you ride.",
     href: "/how-it-works",
     cta: "How it works",
+    picture: photos.trotroOnRoad,
+    position: "center",
   },
-  { icon: Car, title: "Drivers", body: drive.headline, href: "/drive/sign-up", cta: "Sign up to drive" },
+  {
+    icon: Car,
+    title: "Drivers",
+    body: drive.headline,
+    href: "/drive/sign-up",
+    cta: "Sign up to drive",
+    picture: photos.handOnWheel,
+    position: "50% 62%",
+  },
   {
     icon: Handshake,
     title: "Fleet owners",
     body: "Own one vehicle or a fleet? TroSky helps you fill seats on every trip.",
     href: "/fleet-owners/sign-up",
     cta: "Sign up as a fleet owner",
+    picture: photos.stationFromAbove,
+    position: "50% 55%",
   },
 ];
 
@@ -59,6 +73,11 @@ export default function HomePage() {
           { icon: Armchair, ...home.reasons[1] },
           { icon: MapPinned, ...home.reasons[2] },
         ]}
+      />
+
+      <StreetVideo
+        video={streetVideo}
+        caption="Accra from the air: a flyover and the trotro and bus stations beside it."
       />
 
       <section
@@ -116,6 +135,20 @@ export default function HomePage() {
                 href={a.href}
                 className="spotlight group flex h-full flex-col rounded-[28px] border border-(--border) bg-(--surface-raised) p-8 transition-shadow duration-200 hover:shadow-(--shadow-card)"
               >
+                <div
+                  className="relative -mx-3 -mt-3 mb-7 aspect-3/2 overflow-hidden rounded-[20px] bg-(--surface)"
+                  data-placeholder="photo"
+                >
+                  <Image
+                    src={a.picture.src}
+                    alt=""
+                    fill
+                    sizes="(min-width: 768px) 360px, 100vw"
+                    placeholder="blur"
+                    className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    style={{ objectPosition: a.position }}
+                  />
+                </div>
                 <a.icon className="size-8 text-route dark:text-emerald" strokeWidth={1.5} aria-hidden />
                 <h3 className="type-h3 mt-6 text-(--heading)">{a.title}</h3>
                 <p className="mt-3 flex-1 text-[16px] leading-7 text-(--muted)">{a.body}</p>
@@ -164,7 +197,7 @@ export default function HomePage() {
         more={{ label: "All questions", href: "/faq" }}
       />
 
-      <GetTheApp />
+      <GetTheApp phones />
     </>
   );
 }

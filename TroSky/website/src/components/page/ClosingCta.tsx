@@ -1,21 +1,26 @@
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/Button";
+import { cn } from "@/lib/cn";
 
 /**
  * Page template, last part: the closing call to action. Either one action
- * (e.g. get the app) or, as children, a form.
+ * (e.g. get the app) or, as children, a form. `art` (e.g. <AppPhones />)
+ * sits beside the text on wide screens and under it on phones, running off
+ * the box's lower edge.
  */
 export function ClosingCta({
   id = "get-started",
   title,
   body,
   action,
+  art,
   children,
 }: {
   id?: string;
   title: string;
   body: string;
   action?: { label: string; href: string };
+  art?: ReactNode;
   children?: ReactNode;
 }) {
   const headingId = `${id}-title`;
@@ -44,20 +49,25 @@ export function ClosingCta({
             <circle key={x} cx={x} cy={y} r="11" fill="#0B7E57" stroke="#fff" strokeWidth="6" />
           ))}
         </svg>
-        <div className="relative max-w-xl">
-          <h2 id={headingId} className="type-h2">
-            {title}
-          </h2>
-          <p className="type-lead mt-4 text-white">{body}</p>
-          {action && (
-            <div className="mt-9">
-              <ButtonLink href={action.href} variant="inverse" size="lg">
-                {action.label}
-              </ButtonLink>
+        <div className={cn("relative", art && "grid gap-12 lg:grid-cols-[1.1fr_1fr] lg:items-center")}>
+          <div className="min-w-0">
+            <div className="max-w-xl">
+              <h2 id={headingId} className="type-h2">
+                {title}
+              </h2>
+              <p className="type-lead mt-4 text-white">{body}</p>
+              {action && (
+                <div className="mt-9">
+                  <ButtonLink href={action.href} variant="inverse" size="lg">
+                    {action.label}
+                  </ButtonLink>
+                </div>
+              )}
             </div>
-          )}
+            {children && <div className="mt-10">{children}</div>}
+          </div>
+          {art && <div className="-mb-24 min-w-0 lg:-mb-32">{art}</div>}
         </div>
-        {children && <div className="relative mt-10">{children}</div>}
       </div>
     </section>
   );

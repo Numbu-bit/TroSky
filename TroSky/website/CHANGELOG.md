@@ -58,11 +58,17 @@ the driver sign-up page `/drive/sign-up` with the vehicle question, and `/partne
   the real TroSky app in a phone: the seat map, search results, and the home screen with the SOS
   button. Drive, Help centre and Where we run show photos of Ghana's roads and trotros, and Fleet
   owners one more. The photos are free to use (Unsplash and Pexels licences) and stand in until
-  TroSky has its own; sources and the plan are in `docs/content-needed.md`, section 6.
+  TroSky has its own; sources and the plan are in `docs/content-needed.md`, section 6. Number
+  plates, faces and billboards in them are blurred.
+- **Accra from the air, and photos on the cards.** The home page has ten silent seconds of Accra
+  from the air across its full width: it plays only when the reader's settings allow motion, only
+  while on screen, and has a Pause button; otherwise its first frame shows and the file is never
+  downloaded. The Passengers, Drivers and Fleet owners cards each have a photo, and the "Get the
+  app" box shows three app screens in phones. Drive shows a driver's hand on the wheel, Fleet
+  owners a station full of trotros from the air, and Where we run the Kwabenya interchange.
 - **Content shows at once.** Sections no longer fade in as you scroll (pages were blank until
-  you did), the hero no longer rises in on load, buttons and cards no longer pull towards the
-  pointer, and cards no longer light up under it.
-- **Reasons as a plain list:** each with its icon under a green rule, instead of boxed cards.
+  you did), the hero no longer rises in on load, and buttons and cards no longer pull towards the
+  pointer. Cards keep their grey panels, hover shadow, icon tiles and glow.
 - **A sign-up page for each role, on a real photo.** The home page's Drivers and Fleet owners
   cards open "Sign up to drive" (`/drive/sign-up`) and the new "Sign up as a fleet owner"
   (`/fleet-owners/sign-up`). Each shows its form and heading on solid panels over a full-width

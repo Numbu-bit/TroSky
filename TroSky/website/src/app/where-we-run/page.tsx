@@ -33,7 +33,7 @@ export default async function WhereWeRunPage() {
         above={<Breadcrumbs trail={[{ name: "Where we run", href: "/where-we-run" }]} />}
         title="Where TroSky runs"
         lead={whereWeRun.note}
-        art={<HeroPhoto picture={photos.accraFromAbove} />}
+        art={<HeroPhoto picture={photos.interchange} />}
       />
 
       {cities === null && (

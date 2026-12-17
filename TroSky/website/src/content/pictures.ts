@@ -2,9 +2,12 @@ import type { StaticImageData } from "next/image";
 import seatScreen from "@/assets/app/choose-your-seat.webp";
 import homeScreen from "@/assets/app/home-with-sos.webp";
 import resultsScreen from "@/assets/app/search-results.webp";
-import accraFromAbove from "@/assets/photos/accra-from-above.webp";
+import accraFromTheAir from "@/assets/photos/accra-from-the-air.webp";
+import interchange from "@/assets/photos/accra-interchange-from-above.webp";
 import windscreen from "@/assets/photos/accra-street-through-a-trotro-windscreen.webp";
 import morningBus from "@/assets/photos/bus-in-the-morning.webp";
+import handOnWheel from "@/assets/photos/hand-on-a-steering-wheel.webp";
+import stationFromAbove from "@/assets/photos/trotro-station-from-above.webp";
 import trotroOnRoad from "@/assets/photos/trotro-on-an-accra-road.webp";
 
 export type Picture = {
@@ -62,9 +65,41 @@ export const photos = {
     alt: "A green passenger bus on a quiet Ghanaian street in the morning sun.",
     source: "Melvin Ankrah, Unsplash licence: https://unsplash.com/photos/ORCbSOf_wtA",
   },
-  accraFromAbove: {
-    src: accraFromAbove,
-    alt: "Houses, roads and trees of Sowutoum, a neighbourhood of Accra, from the air.",
-    source: "cphaso, Pexels licence: https://www.pexels.com/photo/35175022/",
+  interchange: {
+    src: interchange,
+    alt: "Flyovers of a road interchange at Kwabenya, Accra, from the air, with houses on the hills behind.",
+    source: "Knobstudios Ghana, Pexels licence: https://www.pexels.com/photo/11601941/",
+  },
+  handOnWheel: {
+    src: handOnWheel,
+    alt: "A driver's hand on a worn steering wheel.",
+    source: "Vikesh zen, Pexels licence: https://www.pexels.com/photo/41117683/",
+  },
+  stationFromAbove: {
+    src: stationFromAbove,
+    alt: "Rows of trotros and buses waiting at a busy station in Accra, beside a flyover, from the air.",
+    source:
+      "LG Sekyere, Pexels licence: https://www.pexels.com/video/29742817/ (a still from the video, cropped; billboards blurred)",
   },
 } satisfies Record<string, Picture>;
+
+export type Video = {
+  /** A file in public/, served from this site (the CSP allows no other source). */
+  src: string;
+  /** The first frame, shown before the video plays and instead of it when motion is reduced. */
+  poster: StaticImageData;
+  /** Where it came from, for docs/content-needed.md. Never shown as a claim. */
+  source: string;
+};
+
+/**
+ * PLACEHOLDER video (docs/content-needed.md, section 6), under the same rules
+ * as the photos: ten silent seconds, 1280 x 512, H.264, 1.9 MB. Taken from so
+ * high that no person or number plate can be made out.
+ */
+export const streetVideo = {
+  src: "/media/accra-from-the-air.mp4",
+  poster: accraFromTheAir,
+  source:
+    "LG Sekyere, Pexels licence: https://www.pexels.com/video/29742817/ (the first 10 seconds, cropped to 5:2, sound removed)",
+} satisfies Video;

@@ -26,7 +26,7 @@ export default function FleetOwnersPage() {
         title={partners.headline}
         lead={partners.body}
         actions={[{ label: "Sign up as a fleet owner", href: "/fleet-owners/sign-up" }]}
-        art={<HeroPhoto picture={photos.trotroOnRoad} />}
+        art={<HeroPhoto picture={photos.stationFromAbove} position="50% 55%" />}
       />
 
       <section
