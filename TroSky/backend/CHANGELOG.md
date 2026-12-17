@@ -192,6 +192,10 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **Booking and ticket references are easier to read out and type.** New `TRK-` and `TKT-`
+  references leave out 0, O, 1 and I, which people mix up on a screen or over the phone
+  (`app/utilities/references.py`: 2-9 and A-Z without I and O). References made before still work:
+  lookups compare the whole reference as stored, and nothing rewrites an old one.
 - **A shared trip link ends when the passenger arrives,** or the trip ends, rather than showing
   "arrived" until it expires. Every 410 from `GET /shared-trips/{token}` now says why in
   `details.reason`: `expired`, `stopped`, `arrived`, `ended` or `cancelled`.
@@ -213,6 +217,19 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **A rollback on Render couldn't start after a newer migration.** Every start runs `alembic
+  upgrade head`, and an older version doesn't know the newer revision in the database. It stopped
+  with "Can't locate revision", so Render kept the bad deploy running. Reproduced with the code
+  from before `20261213_0028` on a database at `20261213_0028`. The start now goes through
+  `scripts/migrate_on_start.py`: when the database is newer than the code, it logs that this is a
+  rollback and starts without migrating. Fresh and older databases migrate as before.
+- **Docs: how to roll back on Render.** `docs/deploy-render.md`, "Rolling back", covers:
+  - the dashboard steps, and turning auto-deploy back on afterwards;
+  - what to do about migrations: they only add, and when a downgrade is the exception;
+  - why the phone apps can't be rolled back.
+
+  `docs/incident-response.md` pointed only at Kubernetes; it now points there too. A minimum app
+  version check is proposed in `docs/minimum-app-version.md`; it is not built.
 - **Live tracking no longer runs Redis out of connections.** Each `/ws/trips/{id}/track` socket
   held a pooled Redis connection for its whole life, so past `REDIS_MAX_CONNECTIONS` (50) watchers
   on one worker every Redis call there failed (rate limits, OTPs, seat-hold locks). Sockets now
