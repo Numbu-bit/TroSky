@@ -96,8 +96,45 @@ class LocationState {
 class LocationController extends _$LocationController {
   @override
   LocationState build() {
+    ref.onDispose(() => unawaited(_moves?.cancel()));
     unawaited(_start());
     return const LocationState(LocationAccess.checking);
+  }
+
+  /// Live fixes while a map follows the passenger.
+  StreamSubscription<LatLng>? _moves;
+
+  /// Whether a map on screen wants live fixes.
+  bool _following = false;
+
+  /// A map came on screen (or the app came back): keep [LocationState.position]
+  /// up to date as the passenger moves, like Bolt and Uber do, so nobody
+  /// has to tap my-location in a moving car. Starts once location is
+  /// allowed; does nothing before that.
+  void startFollowing() {
+    _following = true;
+    _listen();
+  }
+
+  /// The map left the screen or the app went to the background: stop the
+  /// GPS to save battery and data.
+  void stopFollowing() {
+    _following = false;
+    unawaited(_moves?.cancel());
+    _moves = null;
+  }
+
+  void _listen() {
+    if (!_following || _moves != null) return;
+    if (state.access != LocationAccess.granted) return;
+    _moves = _service.positionUpdates().listen((position) {
+      if (state.access != LocationAccess.granted) return;
+      state = LocationState(
+        LocationAccess.granted,
+        position: position,
+        locating: state.locating,
+      );
+    });
   }
 
   LocationService get _service => ref.read(locationServiceProvider);
@@ -182,6 +219,7 @@ class LocationController extends _$LocationController {
     final current = await _service.currentPosition();
     final position = current ?? state.position;
     state = LocationState(LocationAccess.granted, position: position);
+    _listen();
     return current != null || last != null
         ? LocateOutcome.located
         : LocateOutcome.notFound;
