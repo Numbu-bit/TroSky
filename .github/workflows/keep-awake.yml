@@ -8,7 +8,8 @@ name: Keep staging awake
 # GitHub honours both schedules (the free tier skips many slots of a single
 # `*/10` cron, which saw 3 runs in 23 h on 8 Nov). Each ping asks
 # /health/ready, which runs "SELECT 1" on the database through the API, so
-# the database sees a real query. No secrets needed.
+# the database sees a real query. The one secret, HEALTHCHECKS_PING_KEY, is
+# optional: without it nothing is reported to Healthchecks.io.
 # GitHub turns scheduled workflows off after 60 days without commits; then
 # re-enable it under Actions, or run it by hand (workflow_dispatch).
 # TroSky/backend/docs/deploy-render.md, "Database: Supabase".

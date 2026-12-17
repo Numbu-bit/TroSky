@@ -308,14 +308,13 @@ clear it.
 
 1. Make a free account at healthchecks.io. In the project, **Settings → Ping key → Create**, and
    copy the key.
-2. In Render, trosky-api → **Environment**, set `HEALTHCHECKS_PING_KEY` to it, and save (it
-   redeploys).
-3. In GitHub, the repository's **Settings → Secrets and variables → Actions → New repository
-   secret**: name `HEALTHCHECKS_PING_KEY`, the same key.
-4. Create the four checks: **Add Check** four times, named `trosky-staging-api`,
-   `trosky-staging-worker`, `trosky-staging-errors` and `trosky-staging-payments` (the slug
-   follows the name). A check that is pinged before it exists is created by the ping, but with
-   Healthchecks.io's default schedule. Give each one this schedule ("Simple"):
+2. Create the four checks **before the key goes anywhere**: **Add Check** four times, named
+   `trosky-staging-api`, `trosky-staging-worker`, `trosky-staging-errors` and
+   `trosky-staging-payments` (the slug follows the name). Once the key is set, the first ping creates a missing check by itself,
+   with Healthchecks.io's default schedule; adding one by hand after that makes a second check
+   with the same name, and pings can't tell the two apart, so the hand-made one would go down
+   in a few days: a false alarm. (If that happened, delete the duplicate and edit the one the
+   ping made.) Give each one this schedule ("Simple"):
 
    | Check | Period | Grace time |
    |---|---|---|
@@ -327,6 +326,10 @@ clear it.
    Real failures alert at once through `/fail`. The long periods only catch the pings stopping
    altogether (GitHub skips scheduled runs at times, and turns them off after 60 days without
    commits), and staging may go months without a payment callback.
+3. In Render, trosky-api → **Environment**, set `HEALTHCHECKS_PING_KEY` to the key from step 1, and save (it
+   redeploys).
+4. In GitHub, the repository's **Settings → Secrets and variables → Actions → New repository
+   secret**: name `HEALTHCHECKS_PING_KEY`, the same key.
 5. Under **Integrations**, email is on for the account's address; add anyone else who should
    hear.
 
