@@ -207,10 +207,13 @@ class _MethodRow extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s10),
           child: Row(
             children: [
-              _BrandTile(
-                color: brandColor,
-                text: _brandInitial(method.channel),
-              ),
+              if (_officialLogo(method.channel) case final brand?)
+                TroskyPaymentBrandLogo(brand)
+              else
+                _BrandTile(
+                  color: brandColor,
+                  text: _brandInitial(method.channel),
+                ),
               const SizedBox(width: TroskySpacing.s12),
               Expanded(
                 child: Column(
@@ -703,6 +706,14 @@ String _last4(String maskedNumber) {
   };
 }
 
+/// The networks whose own logo the app carries (owner, 17 Dec 2026).
+PaymentBrand? _officialLogo(PaymentChannel channel) => switch (channel) {
+  PaymentChannel.mtnMomo => PaymentBrand.mtnMomo,
+  PaymentChannel.telecelCash => PaymentBrand.telecelCash,
+  PaymentChannel.card => PaymentBrand.visa,
+  PaymentChannel.airteltigoMoney || PaymentChannel.wallet => null,
+};
+
 String _brandInitial(PaymentChannel channel) => switch (channel) {
   PaymentChannel.mtnMomo => 'M',
   PaymentChannel.telecelCash => 'T',
@@ -883,6 +894,7 @@ void _openAddMethodPicker(BuildContext context, WidgetRef ref) {
             ),
             const SizedBox(height: TroskySpacing.s12),
             _PickerRow(
+              brand: PaymentBrand.mtnMomo,
               label: l10n.walletBrandMtnMomo,
               enabled: true,
               onTap: () {
@@ -891,11 +903,13 @@ void _openAddMethodPicker(BuildContext context, WidgetRef ref) {
               },
             ),
             _PickerRow(
+              brand: PaymentBrand.telecelCash,
               label: l10n.walletBrandTelecelCash,
               enabled: false,
               comingSoon: l10n.walletComingSoon,
             ),
             _PickerRow(
+              brand: PaymentBrand.visa,
               label: l10n.walletBrandVisa,
               enabled: false,
               comingSoon: l10n.walletComingSoon,
@@ -909,11 +923,13 @@ void _openAddMethodPicker(BuildContext context, WidgetRef ref) {
 
 class _PickerRow extends StatelessWidget {
   const _PickerRow({
+    required this.brand,
     required this.label,
     required this.enabled,
     this.onTap,
     this.comingSoon,
   });
+  final PaymentBrand brand;
   final String label;
   final bool enabled;
   final VoidCallback? onTap;
@@ -921,31 +937,41 @@ class _PickerRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Opacity(
-      opacity: enabled ? 1 : 0.5,
-      child: InkWell(
-        onTap: enabled ? onTap : null,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: TroskyTypography.body14SemiBold.copyWith(
-                    color: TroskyColors.ink,
-                  ),
-                ),
-              ),
-              if (!enabled)
-                if (comingSoon case final text?)
-                  Text(
-                    text,
-                    style: TroskyTypography.body12Regular.copyWith(
-                      color: TroskyColors.textSecondary,
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: comingSoon == null || enabled ? label : '$label, $comingSoon',
+      // excludeSemantics drops the InkWell's own tap: give it back here.
+      onTap: enabled ? onTap : null,
+      excludeSemantics: true,
+      child: Opacity(
+        opacity: enabled ? 1 : 0.5,
+        child: InkWell(
+          onTap: enabled ? onTap : null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s12),
+            child: Row(
+              children: [
+                TroskyPaymentBrandLogo(brand),
+                const SizedBox(width: TroskySpacing.s12),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TroskyTypography.body14SemiBold.copyWith(
+                      color: TroskyColors.ink,
                     ),
                   ),
-            ],
+                ),
+                if (!enabled)
+                  if (comingSoon case final text?)
+                    Text(
+                      text,
+                      style: TroskyTypography.body12Regular.copyWith(
+                        color: TroskyColors.textSecondary,
+                      ),
+                    ),
+              ],
+            ),
           ),
         ),
       ),
