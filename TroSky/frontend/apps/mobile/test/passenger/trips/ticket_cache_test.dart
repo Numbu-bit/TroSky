@@ -118,5 +118,36 @@ void main() {
       final back = await c2.read('b1');
       expect(back, isNotNull, reason: 'same key -> decrypts');
     });
+
+    test('a lost key: the old box starts empty, then works', () async {
+      final c = cache();
+      await c.write('b1', [
+        _ticket(id: '1', expiresAt: DateTime.utc(2099, 1, 1)),
+      ]);
+      await c.close();
+      // The keystore lost the key (or a backup was restored without it).
+      await secure.delete(key: TicketCache.secureStorageKey);
+
+      final c2 = cache();
+      expect(await c2.read('b1'), isNull);
+      await c2.write('b2', [
+        _ticket(id: '2', expiresAt: DateTime.utc(2099, 1, 1)),
+      ]);
+      expect((await c2.read('b2'))!.single.id, '2');
+    });
+
+    test('two first uses at once share one key', () async {
+      final c = cache();
+      await Future.wait([
+        c.write('b1', [_ticket(id: '1', expiresAt: DateTime.utc(2099, 1, 1))]),
+        c.write('b2', [_ticket(id: '2', expiresAt: DateTime.utc(2099, 1, 1))]),
+      ]);
+      await c.close();
+
+      // A new instance reads both with the stored key.
+      final c2 = cache();
+      expect((await c2.read('b1'))!.single.id, '1');
+      expect((await c2.read('b2'))!.single.id, '2');
+    });
   });
 }

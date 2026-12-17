@@ -8,13 +8,20 @@ part of 'pay_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// On the web, in memory only, like the rest of the passenger's data there
+/// (WEB.md).
 
 @ProviderFor(payMethodStore)
 final payMethodStoreProvider = PayMethodStoreProvider._();
 
+/// On the web, in memory only, like the rest of the passenger's data there
+/// (WEB.md).
+
 final class PayMethodStoreProvider
     extends $FunctionalProvider<PayMethodStore, PayMethodStore, PayMethodStore>
     with $Provider<PayMethodStore> {
+  /// On the web, in memory only, like the rest of the passenger's data there
+  /// (WEB.md).
   PayMethodStoreProvider._()
     : super(
         from: null,
@@ -48,7 +55,7 @@ final class PayMethodStoreProvider
   }
 }
 
-String _$payMethodStoreHash() => r'ca5e31761162d9b5cad0e45a972551429225ddb6';
+String _$payMethodStoreHash() => r'44e2d73bb647de4ef899f80bb618125804d1e840';
 
 /// The wallet (`GET /wallet`), the saved MTN MoMo numbers
 /// (`GET /users/me/payment-methods`) and the method used last. Fails only

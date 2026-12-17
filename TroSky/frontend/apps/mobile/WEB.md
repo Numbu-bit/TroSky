@@ -64,7 +64,7 @@ Payment itself was not run: it is the same API call as on the phone.
 
 | | On the web |
 |---|---|
-| Staying signed in | Only while the tab is open. The sign-in and the keys of the app's encrypted boxes are in the browser's session storage (`troskySecureStorage`), and the last user, recent searches, the nearest stop and favourite routes are kept in memory only (`userCacheProvider`, `searchHistoryStoreProvider`, `homeStoreProvider`): closing the tab signs out and leaves nothing about the passenger to read. A browser has no keystore (`flutter_secure_storage` keeps its key beside the values), so this storage protects nothing from script running on the page; the Content-Security-Policy above keeps such script out. Kept longer, the next person at a shared computer could use the session, and the wallet pays without the password. |
+| Staying signed in | Only while the tab is open. The sign-in and the keys of the app's encrypted boxes are in the browser's session storage (`troskySecureStorage`), so a reload keeps it. The encrypted boxes themselves, the last user, recent searches, the nearest stop, favourite routes and the last payment method are in memory only (`openEncryptedBox`, `userCacheProvider`, `searchHistoryStoreProvider`, `homeStoreProvider`, `payMethodStoreProvider`). Closing the tab signs out, but a browser that restores its last session, or recovers from a crash, brings the session back: on a shared computer the passenger should sign out (Profile) before leaving. The fleet web app is stricter (decision 35.3: tokens in memory, a reload signs out); here a reload in the middle of booking shouldn't. A browser has no keystore (`flutter_secure_storage` keeps its key beside the values), so this storage protects nothing from script running on the page; the Content-Security-Policy above keeps such script out. Kept longer, the next person at a shared computer could use the session, and the wallet pays without the password. |
 | Reloading the page | Starts again at the splash, which restores the sign-in, then Home: the screen you were on isn't kept. The router ignores the address bar on the web (`overridePlatformDefaultLocation`, `routes.dart`), because a screen built straight from a `#/` address sent its first calls before the session was back. |
 | App lock (fingerprint) | Not offered: browsers have no fingerprint prompt for apps. The Profile switch is greyed out (`AppLock.supported`). |
 | Boarding (scanning the driver's QR) | Off in this build: `BOARD_BY_SCAN_ENABLED` is not in `env/staging.example.json`. Before turning it on here, serve the barcode library from the site (`MobileScannerPlatform.instance.setBarcodeLibraryScriptUrl`): where the browser has no barcode reader of its own, `mobile_scanner` loads one from cdn.jsdelivr.net, which the page's policy blocks. |
@@ -73,8 +73,8 @@ Payment itself was not run: it is the same API call as on the phone.
 | Saving or sharing a ticket | The browser's share sheet, or a download where there is none. |
 | Last known position | Browsers keep none, so the map waits for a fresh fix (`GeolocatorLocationService`). |
 | No network | The browser's own answer (`navigator.onLine`, `canLookUp` in `trosky_api`): without a network the app says "You're offline", as on the phone. With one, a server that is starting and an API that blocks this site (CORS, Deploy step 3) look the same: "Waking up the server" for up to 3 minutes. |
-| Offline ticket | Not available: the page itself can't load without a network (no caching service worker, every file is revalidated), and the ticket's key ends with the tab. The rule that the QR works offline holds on the phone only. |
-| Waiting after "too many requests" | The API's `Retry-After` header isn't readable by a browser yet (it is not in `expose_headers`, `backend/app/main.py`), so the app waits its default time. |
+| Offline ticket | Not available: the page itself can't load without a network (no caching service worker, every file is revalidated), and the ticket box is in memory. The boxes can't be in the browser's IndexedDB: it is shared by every tab while each tab has its own key, and deleting a box another tab holds open blocks forever. The rule that the QR works offline holds on the phone only. |
+| Waiting after "too many requests" | The API's `Retry-After` header isn't readable by a browser yet (it is not in `expose_headers`, `backend/app/main.py`; gap G39), so the app waits its default time. |
 | Driver mode | Reachable through "Sign up as a driver", but not tried in a browser. Drivers use the phone app. |
 | Map tiles | OpenStreetMap's public tiles, which decision 13 allows for development only. Set `MAP_TILE_URL` in Render to the production tile service before a public launch. |
 
@@ -113,4 +113,4 @@ address from the API's `CORS_ALLOWED_ORIGINS`.
   still Flutter's default logo. They need the TroSky icon before the stores.
 - "Open settings" for location does nothing on the web, and the screens don't
   explain it.
-- `Retry-After` in the API's CORS `expose_headers` (a backend change).
+- `Retry-After` in the API's CORS `expose_headers` (gap G39, a backend change).

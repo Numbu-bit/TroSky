@@ -25,7 +25,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 ///   accessibility class (without `_ThisDeviceOnly`) migrates
 ///   through iCloud backups, which is the C3 ship-blocker on iOS.
 /// - Web (apps/mobile/WEB.md): the browser's session storage, so the
-///   sign-in and every key end with the tab. A browser has no keystore:
+///   sign-in and every key end with the tab, unless the browser restores
+///   its last session or recovers from a crash. A browser has no keystore:
 ///   the plugin keeps its AES key in the same storage as the values, so
 ///   anything kept longer could be read by the next person at a shared
 ///   computer (an internet café), and the wallet pays without asking for

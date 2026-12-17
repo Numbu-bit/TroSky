@@ -206,6 +206,7 @@ Ranked by how badly each blocks the frontend. Most are small additions to router
 | G34 | A booking doesn't say how long a driver has to answer, or why it moved | P-07 (the app works them out; decision 28) | `accept_timeout_seconds` and `last_move_reason` on `BookingResponse` (backend-requests.md) |
 | G37 | The fleet creates (`POST /fleet-owners/me`, `/fleets`, `/fleets/{id}/vehicles`, `/vehicles/{id}/documents`) take no `Idempotency-Key`, so a lost answer and a second press can make a second fleet or upload a document twice. Vehicles (409 on the registration number) and the owner profile (409) are safe; the web app looks for the new fleet before showing an error (decision 35.9) | F-03, F-06 | Accept `Idempotency-Key` on these routes, as bookings and payments do |
 | G35 | A passenger can't see a cancel waiting for review or a refund's way back; "Past" takes two filters | P-15, P-16 (decision 30) | `cancellation` and `payment_channel` on `BookingResponse`, `?history=true` (backend-requests.md) |
+| G39 | Browsers can't read `Retry-After` after a 429, so the web app waits its default time | The passenger app on the web (WEB.md) | `Retry-After` in the API's CORS `expose_headers` (backend-requests.md) |
 
 ### Gaps the Figma design creates (it shows features the backend doesn't have)
 | ID | Design shows | Backend today | Decision needed |

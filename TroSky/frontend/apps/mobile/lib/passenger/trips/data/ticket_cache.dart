@@ -7,6 +7,8 @@ import 'package:hive/hive.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 
+import '../../../app/encrypted_box.dart';
+
 /// Encrypted on-disk cache for the signed QR tokens. Treat its contents
 /// as bearer tokens: never write them in a plaintext box, never log,
 /// never emit in telemetry.
@@ -33,36 +35,26 @@ class TicketCache {
   final Random _random;
 
   Box<String>? _box;
+  Future<Box<String>>? _opening;
 
   /// Opens the Hive box if it is not open yet.
-  Future<Box<String>> _open() async {
+  /// Opens the box once: callers that arrive while it opens share that
+  /// open (two first opens would each make a key).
+  Future<Box<String>> _open() {
     final existing = _box;
-    if (existing != null && existing.isOpen) return existing;
-    final key = await _loadOrCreateKey();
-    final box = await Hive.openBox<String>(
-      boxName,
-      encryptionCipher: HiveAesCipher(key),
+    if (existing != null && existing.isOpen) return Future.value(existing);
+    return _opening ??= _openBox().whenComplete(() => _opening = null);
+  }
+
+  Future<Box<String>> _openBox() async {
+    final box = await openEncryptedBox(
+      name: boxName,
+      keyName: secureStorageKey,
+      secure: _secure,
+      random: _random,
     );
     _box = box;
     return box;
-  }
-
-  Future<List<int>> _loadOrCreateKey() async {
-    final existing = await _secure.read(key: secureStorageKey);
-    if (existing != null && existing.isNotEmpty) {
-      return base64Decode(existing);
-    }
-    // No key: a box left on disk was written under one that is gone (on the
-    // web it ends with the browser tab) and can't be opened with a new one.
-    // Start it empty.
-    try {
-      await Hive.deleteBoxFromDisk(boxName);
-    } on Object {
-      // Nothing on disk, or Hive isn't set up (unit tests).
-    }
-    final bytes = List<int>.generate(32, (_) => _random.nextInt(256));
-    await _secure.write(key: secureStorageKey, value: base64Encode(bytes));
-    return bytes;
   }
 
   /// Reads the cached tickets for [bookingId], evicting any expired
@@ -129,13 +121,7 @@ class TicketCache {
       await current.close();
     }
     _box = null;
-    try {
-      await Hive.deleteBoxFromDisk(boxName);
-    } on Object {
-      // Hive hasn't been initialised (unit tests, early boot before
-      // runApp): nothing on disk to delete. Rotating the key still
-      // invalidates any future reads.
-    }
+    await deleteEncryptedBox(boxName);
     await _secure.delete(key: secureStorageKey);
   }
 
