@@ -127,14 +127,23 @@ class LocationController extends _$LocationController {
   void _listen() {
     if (!_following || _moves != null) return;
     if (state.access != LocationAccess.granted) return;
-    _moves = _service.positionUpdates().listen((position) {
-      if (state.access != LocationAccess.granted) return;
-      state = LocationState(
-        LocationAccess.granted,
-        position: position,
-        locating: state.locating,
-      );
-    });
+    _moves = _service.positionUpdates().listen(
+      (position) {
+        if (state.access != LocationAccess.granted) {
+          // Access was lost while following: stop the GPS until it is back.
+          unawaited(_moves?.cancel());
+          _moves = null;
+          return;
+        }
+        state = LocationState(
+          LocationAccess.granted,
+          position: position,
+          locating: state.locating,
+        );
+      },
+      // A closed stream must not block the next startFollowing().
+      onDone: () => _moves = null,
+    );
   }
 
   LocationService get _service => ref.read(locationServiceProvider);

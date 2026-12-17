@@ -308,6 +308,22 @@ void main() {
       );
     });
 
+    testWidgets('the GPS stream closes: my-location starts following again', (
+      tester,
+    ) async {
+      final world = TestWorld();
+      world.location
+        ..permission = LocationPermissionStatus.granted
+        ..position = nearMadina;
+      await openHome(tester, world: world);
+      expect(world.location.followers, 1);
+
+      await world.location.moves.close();
+      await tester.pumpAndSettle();
+      await tapLabel(tester, 'My location');
+      expect(world.location.followers, 2);
+    });
+
     testWidgets('refused for good: my-location points to Settings', (
       tester,
     ) async {

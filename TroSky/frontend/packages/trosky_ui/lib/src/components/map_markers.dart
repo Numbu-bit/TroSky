@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import '../icons/trosky_icons.dart';
@@ -60,7 +62,7 @@ class TroskyBusPin extends StatelessWidget {
             if (heading case final degrees?)
               Positioned.fill(
                 child: Transform.rotate(
-                  angle: degrees * 3.141592653589793 / 180,
+                  angle: degrees * math.pi / 180,
                   child: CustomPaint(painter: _HeadingArrow(fill, _disc / 2)),
                 ),
               ),

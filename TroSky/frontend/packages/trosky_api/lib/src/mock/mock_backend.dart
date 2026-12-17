@@ -972,6 +972,8 @@ class MockBackend {
           longitude: lng,
           distanceM: (distance * 10).roundToDouble() / 10,
           availableSeats: seats,
+          // Each bus faces along its road, so mock builds show the pin's arrow.
+          heading: const [35.0, 250.0, 125.0][i],
           updatedAt: _now().toUtc().subtract(const Duration(seconds: 20)),
         ),
       );
