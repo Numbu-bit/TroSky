@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/passenger/subscribe/data/subscription_repository.dart';
+import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_core/trosky_core.dart';
 
 import 'subscribe_test_helpers.dart';
@@ -122,12 +125,15 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     var calls = 0;
+    final second = Completer<Result<List<FavouritePlaceResponse>>>();
     await tester.pumpWidget(
       subscribeHost(
         repo: const MockSubscriptionRepository(),
-        placesLoader: () async {
+        placesLoader: () {
           calls++;
-          return const Err(NetworkFailure());
+          return calls == 1
+              ? Future.value(const Err(NetworkFailure()))
+              : second.future;
         },
       ),
     );
@@ -135,8 +141,14 @@ void main() {
     expect(find.textContaining("Couldn't load your Home"), findsOneWidget);
     expect(find.text('Not set yet'), findsNothing);
     await tester.tap(find.text('Retry'));
-    await tester.pumpAndSettle();
+    await tester.pump();
     expect(calls, 2);
+    // While it reloads: loading, not "Not set yet".
+    expect(find.text('Not set yet'), findsNothing);
+    expect(find.text('Loading…'), findsNWidgets(2));
+    second.complete(Ok(designPlaces));
+    await tester.pumpAndSettle();
+    expect(find.text('Madina Junction, Accra'), findsOneWidget);
   });
 
   testWidgets('screen readers: days and plans say if they are chosen', (

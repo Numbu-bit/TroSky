@@ -329,7 +329,8 @@ class _RouteCard extends ConsumerWidget {
       ref.invalidate(favouritePlacesProvider);
     }
 
-    final loading = placesAsync.isLoading && placesAsync.value == null;
+    // Reloading after a failure is still loading, never "Not set yet".
+    final loading = placesAsync.isLoading && result is! Ok;
     if (failed) {
       return _Card(
         label: l10n.subscribeRouteLabel,
