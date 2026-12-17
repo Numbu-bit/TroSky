@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -128,13 +129,16 @@ class _HomeStack extends StatelessWidget {
     // fraction; exact map growth comes from the ValueListenableBuilder
     // below using the published sheet.size directly.
     final media = MediaQuery.of(context);
-    final stack =
-        (media.size.height -
-                media.padding.top -
-                148 -
-                60 -
-                media.viewPadding.bottom)
-            .clamp(400.0, media.size.height);
+    // At least 400; clamp(400, height) threw on a screen shorter than
+    // that (a phone turned sideways).
+    final stack = math.max(
+      400.0,
+      media.size.height -
+          media.padding.top -
+          148 -
+          60 -
+          media.viewPadding.bottom,
+    );
     final restFraction =
         ((stack - HomeMap.height + HomeScreen.sheetOverlap) / stack).clamp(
           HomeScreen.sheetCollapsedSize,
