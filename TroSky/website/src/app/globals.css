@@ -164,6 +164,42 @@ html.js .no-js-only {
   font-feature-settings: "tnum";
 }
 
+/* --- Cursor spotlight (dark mode): a glow and an edge-light that follow the
+   pointer. --x/--y are set per card by <SpotlightGroup>. ------------------ */
+.spotlight {
+  position: relative;
+  isolation: isolate;
+}
+.spotlight::before,
+.spotlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out-soft);
+}
+.spotlight::before {
+  z-index: -1;
+  background: radial-gradient(320px circle at var(--x, 50%) var(--y, 50%), var(--spot), transparent 62%);
+}
+.spotlight::after {
+  padding: 1px;
+  background: radial-gradient(220px circle at var(--x, 50%) var(--y, 50%), rgb(14 158 109 / 0.7), transparent 70%);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.spotlight-on .spotlight::before {
+  opacity: 1;
+}
+.dark .spotlight-on .spotlight::after {
+  opacity: 1;
+}
+
 /* Live dot: the one ambient animation on the page. */
 @keyframes live-pulse {
   0% {

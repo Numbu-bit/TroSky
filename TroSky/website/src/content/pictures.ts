@@ -42,6 +42,9 @@ export const appScreens = {
  * Ghana's roads and trotros, free to use under the Unsplash or Pexels
  * licence, until TroSky has its own. Chosen so that nobody in them can be
  * taken for a TroSky driver or rider: streets and vehicles, no posed people.
+ * Number plates, faces in windows and on the street, a billboard's faces and
+ * a police sign are blurred in the files here (17 Dec 2026), so no vehicle or
+ * person can be identified and no partnership is suggested.
  */
 export const photos = {
   windscreen: {

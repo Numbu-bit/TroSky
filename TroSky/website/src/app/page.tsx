@@ -1,6 +1,7 @@
 import { ArrowRight, Armchair, Car, Handshake, MapPinned, TrendingDown, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SpotlightGroup } from "@/components/motion/SpotlightGroup";
 import { BenefitCards } from "@/components/page/BenefitCards";
 import { FaqSection } from "@/components/page/FaqSection";
 import { AppScreen } from "@/components/page/HeroPicture";
@@ -108,12 +109,12 @@ export default function HomePage() {
       <section id="audiences" aria-labelledby="audiences-title" className="bg-(--surface) py-20 lg:py-28">
         <div className="mx-auto max-w-300 px-5 sm:px-8">
           <SectionHeading id="audiences-title" title="Passengers, drivers and vehicle owners" />
-          <div className="mt-12 grid gap-4 md:grid-cols-3">
+          <SpotlightGroup className="mt-12 grid gap-4 md:grid-cols-3">
             {audiences.map((a) => (
               <Link
                 key={a.title}
                 href={a.href}
-                className="group flex h-full flex-col rounded-[28px] border border-(--border) bg-(--surface-raised) p-8 transition-shadow duration-200 hover:shadow-(--shadow-card)"
+                className="spotlight group flex h-full flex-col rounded-[28px] border border-(--border) bg-(--surface-raised) p-8 transition-shadow duration-200 hover:shadow-(--shadow-card)"
               >
                 <a.icon className="size-8 text-route dark:text-emerald" strokeWidth={1.5} aria-hidden />
                 <h3 className="type-h3 mt-6 text-(--heading)">{a.title}</h3>
@@ -127,7 +128,7 @@ export default function HomePage() {
                 </span>
               </Link>
             ))}
-          </div>
+          </SpotlightGroup>
           <p className="mt-8 text-[15px] text-(--muted)">{partners.oneAccount}</p>
         </div>
       </section>

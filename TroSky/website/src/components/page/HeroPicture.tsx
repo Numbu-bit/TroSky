@@ -9,14 +9,14 @@ const HERO_SIZES = "(min-width: 1024px) 560px, 100vw";
 export function HeroPhoto({
   picture,
   position = "center",
-  priority = true,
+  preload = true,
   className,
 }: {
   picture: Picture;
   /** CSS object-position: which part stays in view when the box crops. */
   position?: string;
   /** Load at once: true in a hero, false further down the page. */
-  priority?: boolean;
+  preload?: boolean;
   className?: string;
 }) {
   return (
@@ -25,12 +25,13 @@ export function HeroPhoto({
         "relative aspect-6/5 w-full overflow-hidden rounded-4xl border border-(--border) bg-(--surface)",
         className,
       )}
+      data-placeholder="photo"
     >
       <Image
         src={picture.src}
         alt={picture.alt}
         fill
-        priority={priority}
+        preload={preload}
         sizes={HERO_SIZES}
         placeholder="blur"
         className="object-cover"
@@ -57,11 +58,11 @@ export function AppScreen({
   return (
     <figure className={cn("w-full", className)}>
       <div className="relative aspect-6/5 w-full overflow-hidden rounded-4xl border border-(--border) bg-(--surface)">
-        <div className="absolute top-[7%] left-1/2 w-[56%] max-w-[320px] -translate-x-1/2 rounded-[2.6rem] bg-navy p-[3%] shadow-(--shadow-card) dark:bg-black">
+        <div className="absolute top-[7%] left-1/2 w-[56%] max-w-[320px] -translate-x-1/2 rounded-[2.6rem] bg-navy p-[3%] shadow-(--shadow-card) dark:bg-night">
           <Image
             src={picture.src}
             alt={picture.alt}
-            priority
+            preload
             sizes="(min-width: 1024px) 320px, 56vw"
             placeholder="blur"
             className="block h-auto w-full rounded-[2.1rem]"

@@ -122,7 +122,11 @@ No stock photos of private cars: they would suggest ride-hailing.
 trotros, free to use under the Unsplash or Pexels licence (no credit needed;
 their sources are kept in `src/content/pictures.ts`). They show streets and
 vehicles, never posed people, so nobody in them can be taken for a TroSky
-driver or rider. Replace each with TroSky's own when there is one:
+driver or rider. Number plates and faces (in windows, on the street, on a
+billboard) and a "Ghana Police" sign are blurred in the site's copies, so no
+vehicle or person can be identified and no partnership is suggested. Each
+photo carries `data-placeholder="photo"`. Replace each with TroSky's own when
+there is one:
 
 | Page            | Photo                                   | Source                                                         |
 | --------------- | --------------------------------------- | -------------------------------------------------------------- |

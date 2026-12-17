@@ -43,8 +43,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       suppressHydrationWarning
     >
       <head>
-        {/* Marks that JavaScript runs, so scroll-reveal may hide content until
-            it is revealed. Without JS nothing is ever hidden. */}
+        {/* Marks that JavaScript runs (<html class="js">): .js-only content
+            shows and .no-js-only content hides. */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(organization) }} />
       </head>

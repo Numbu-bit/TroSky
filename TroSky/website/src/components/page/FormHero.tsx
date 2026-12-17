@@ -41,10 +41,11 @@ export function FormHero({
         src={picture.src}
         alt={picture.alt}
         fill
-        priority
+        preload
         sizes="100vw"
         placeholder="blur"
         className="-z-10 object-cover"
+        data-placeholder="photo"
         style={{ objectPosition: position }}
       />
       <div aria-hidden className="absolute inset-0 -z-10 bg-night/35" />
