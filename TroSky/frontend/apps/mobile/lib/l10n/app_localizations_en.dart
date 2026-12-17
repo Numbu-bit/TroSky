@@ -2733,6 +2733,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get favouritePlaceStopSearching => 'Searching stops…';
+
+  @override
   String get favouritePlaceStopPick => 'Tap a stop in the list to choose it.';
 
   @override

@@ -3094,6 +3094,8 @@
   "@favouritePlaceStopLabel": { "description": "Picker field label for the destination stop." },
   "favouritePlaceStopNoMatch": "No TroSky stop matches \"{query}\". Try another name, such as Madina or Circle.",
   "@favouritePlaceStopNoMatch": { "description": "Add-place sheet: the stop search found nothing. Places must be one of TroSky's stops.", "placeholders": { "query": { "type": "String" } } },
+  "favouritePlaceStopSearching": "Searching stops…",
+  "@favouritePlaceStopSearching": { "description": "Add-place sheet: a stop search is running." },
   "favouritePlaceStopPick": "Tap a stop in the list to choose it.",
   "@favouritePlaceStopPick": { "description": "Add-place sheet: matches are shown but none is chosen yet, so Save is off." },
   "favouritePlaceStopSearchFailed": "Couldn't search stops. Check your connection and type again.",

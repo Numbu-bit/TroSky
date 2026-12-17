@@ -583,7 +583,12 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
   void _onQuery(String q) {
     _debounce?.cancel();
     // Typing again un-picks the stop: Save only goes with a stop from the list.
-    if (_stop != null && q != _stop!.name) setState(() => _stop = null);
+    // The last result was for other text: clear it so no hint names text
+    // that hasn't been searched yet.
+    setState(() {
+      if (_stop != null && q != _stop!.name) _stop = null;
+      _search = q.trim().length < 2 ? _StopSearch.idle : _StopSearch.searching;
+    });
     _debounce = Timer(const Duration(milliseconds: 250), () async {
       if (q.trim().length < 2) {
         setState(() {
@@ -620,6 +625,7 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
         _stopQuery.text.trim(),
       ),
       _StopSearch.found => l10n.favouritePlaceStopPick,
+      _StopSearch.searching => l10n.favouritePlaceStopSearching,
       _ => null,
     };
   }

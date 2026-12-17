@@ -4842,6 +4842,12 @@ abstract class AppLocalizations {
   /// **'No TroSky stop matches \"{query}\". Try another name, such as Madina or Circle.'**
   String favouritePlaceStopNoMatch(String query);
 
+  /// Add-place sheet: a stop search is running.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching stops…'**
+  String get favouritePlaceStopSearching;
+
   /// Add-place sheet: matches are shown but none is chosen yet, so Save is off.
   ///
   /// In en, this message translates to:

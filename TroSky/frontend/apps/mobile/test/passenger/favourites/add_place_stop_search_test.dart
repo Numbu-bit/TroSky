@@ -2,6 +2,8 @@
 // 2026: "Old Barrier" typed, Save did nothing). A place must be one of
 // TroSky's stops, picked from the list.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -51,11 +53,15 @@ class _FakeUser implements UserRepository {
 class _FakeRoutes implements RouteRepository {
   bool fail = false;
 
+  /// When set, searches wait on these, so a test can finish them out of order.
+  Map<String, Completer<Result<List<StopResponse>>>>? held;
+
   @override
   Future<Result<List<StopResponse>>> searchStops(
     String query, {
     int limit = 20,
   }) async {
+    if (held?[query] case final c?) return c.future;
     if (fail) return const Err(NetworkFailure());
     return Ok([
       if ('accra madina'.contains(query.toLowerCase()))
@@ -162,5 +168,33 @@ void main() {
     await typeStop(tester, 'Madina');
     expect(find.textContaining("Couldn't search stops"), findsOneWidget);
     expect(saveEnabled(tester), isFalse);
+  });
+
+  testWidgets('says it is searching; a slow older search does not win', (
+    tester,
+  ) async {
+    await openAddHome(tester);
+    const madina = StopResponse(
+      id: 's-madina',
+      name: 'Accra Madina',
+      latitude: 5.68,
+      longitude: -0.17,
+    );
+    final first = Completer<Result<List<StopResponse>>>();
+    final second = Completer<Result<List<StopResponse>>>();
+    routes.held = {'Ol': first, 'Mad': second};
+
+    await tester.enterText(stopField(), 'Ol');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Searching stops…'), findsOneWidget);
+    await tester.enterText(stopField(), 'Mad');
+    await tester.pump(const Duration(milliseconds: 300));
+
+    second.complete(const Ok([madina]));
+    await tester.pump();
+    first.complete(const Ok([]));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ListTile, 'Accra Madina'), findsOneWidget);
+    expect(find.textContaining('No TroSky stop matches'), findsNothing);
   });
 }
