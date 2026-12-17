@@ -1,5 +1,5 @@
 name: mobile
-description: "TroSky mobile app for passengers and drivers (Android, iOS)."
+description: "TroSky mobile app for passengers and drivers (Android, iOS; web for passengers)."
 publish_to: none
 version: 0.1.0+1
 

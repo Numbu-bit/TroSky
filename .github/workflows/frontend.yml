@@ -83,7 +83,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [fleet_web]
+        # mobile: the passenger app's web build (apps/mobile/WEB.md); a
+        # browser-only compile error fails here, not on Render.
+        app: [fleet_web, mobile]
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2

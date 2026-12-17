@@ -87,8 +87,8 @@ class GeolocatorLocationService implements LocationService {
     }
   }
 
-  // A page can't open the browser's or the phone's settings: on the web the
-  // screen's own words tell the visitor where to allow location instead.
+  // A page can't open the browser's or the phone's settings, so on the web
+  // these do nothing. The screens don't explain that yet (WEB.md, "Not done").
   @override
   Future<void> openAppSettings() async {
     if (kIsWeb) return;

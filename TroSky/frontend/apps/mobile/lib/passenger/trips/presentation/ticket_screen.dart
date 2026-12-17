@@ -341,13 +341,29 @@ class _TicketPage extends ConsumerStatefulWidget {
   ConsumerState<_TicketPage> createState() => _TicketPageState();
 }
 
+/// What Save and Share hand to the share sheet: the ticket as a PNG named
+/// `ticket-<reference>.png`.
+///
+/// The name is passed twice on purpose. A browser keeps the name given to
+/// [XFile.fromData], but Android and iOS ignore it (the file's name is then
+/// empty), and share_plus writes the picture to a file named by
+/// `fileNameOverrides`: an empty override there fails on both phones.
+@visibleForTesting
+ShareParams ticketShareParams(Uint8List png, String ticketReference) {
+  final name = 'ticket-$ticketReference.png';
+  return ShareParams(
+    files: [XFile.fromData(png, mimeType: 'image/png', name: name)],
+    fileNameOverrides: [name],
+  );
+}
+
 class _TicketPageState extends ConsumerState<_TicketPage> {
   final GlobalKey _boundaryKey = GlobalKey();
 
   /// Grabs the RepaintBoundary as a 3× PNG, in memory, so sharing works the
   /// same on a phone and in a browser (which has no files to write). A null
   /// means capture failed.
-  Future<XFile?> _ticketImage() async {
+  Future<Uint8List?> _ticketImage() async {
     final context = _boundaryKey.currentContext;
     if (context == null) return null;
     final boundary = context.findRenderObject() as RenderRepaintBoundary?;
@@ -356,11 +372,7 @@ class _TicketPageState extends ConsumerState<_TicketPage> {
     try {
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       if (data == null) return null;
-      return XFile.fromData(
-        data.buffer.asUint8List(),
-        mimeType: 'image/png',
-        name: 'ticket-${widget.ticket.ticketReference}.png',
-      );
+      return data.buffer.asUint8List();
     } finally {
       image.dispose();
     }
@@ -375,13 +387,13 @@ class _TicketPageState extends ConsumerState<_TicketPage> {
   }
 
   Future<void> _share(String event) async {
-    final file = await _ticketImage();
-    if (file == null) return;
+    final png = await _ticketImage();
+    if (png == null) return;
     ref
         .read(telemetryProvider)
         .emit(TelemetryEvent(event, {'seat_index': widget.seatIndex}));
     await SharePlus.instance.share(
-      ShareParams(files: [file], fileNameOverrides: [file.name]),
+      ticketShareParams(png, widget.ticket.ticketReference),
     );
   }
 

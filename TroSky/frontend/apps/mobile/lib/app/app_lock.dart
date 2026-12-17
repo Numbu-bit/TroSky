@@ -68,7 +68,9 @@ class AppLockController extends Notifier<AppLockState> {
   /// tappable-but-broken.
   Future<bool> get supported async {
     final auth = _auth;
-    if (auth == null) return false;
+    // A browser has no local_auth plugin: asking would throw
+    // MissingPluginException, not PlatformException.
+    if (auth == null || kIsWeb) return false;
     try {
       final can = await auth.canCheckBiometrics;
       final isSupported = await auth.isDeviceSupported();

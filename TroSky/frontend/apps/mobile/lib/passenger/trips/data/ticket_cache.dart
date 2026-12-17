@@ -52,6 +52,14 @@ class TicketCache {
     if (existing != null && existing.isNotEmpty) {
       return base64Decode(existing);
     }
+    // No key: a box left on disk was written under one that is gone (on the
+    // web it ends with the browser tab) and can't be opened with a new one.
+    // Start it empty.
+    try {
+      await Hive.deleteBoxFromDisk(boxName);
+    } on Object {
+      // Nothing on disk, or Hive isn't set up (unit tests).
+    }
     final bytes = List<int>.generate(32, (_) => _random.nextInt(256));
     await _secure.write(key: secureStorageKey, value: base64Encode(bytes));
     return bytes;

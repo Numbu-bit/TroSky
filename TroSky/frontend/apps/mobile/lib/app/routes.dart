@@ -221,6 +221,12 @@ GoRouter router(Ref ref) {
       GoRoute(path: route.path, name: route.name, builder: builder);
 
   final router = GoRouter(
+    // In a browser a reload, or a #/ address opened in a new tab, would
+    // otherwise build that screen straight away, before the splash restores
+    // the session: its first calls go out without a token (WEB.md). The
+    // web always starts at the splash, like the phone.
+    initialLocation: AppRoute.splash.path,
+    overridePlatformDefaultLocation: kIsWeb,
     routes: [
       route(AppRoute.splash, (context, state) => const SplashScreen()),
       route(AppRoute.onboarding, (context, state) => const OnboardingScreen()),
