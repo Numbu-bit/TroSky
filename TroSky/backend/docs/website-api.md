@@ -117,6 +117,6 @@ Each new enquiry is announced on the admin stream as `enquiry.received`
 
 The forms post from the visitor's browser, so the website's address must be
 in `CORS_ALLOWED_ORIGINS`: its Render address (for example
-`https://trosky-web.onrender.com`) until TroSky has a domain, then the domain
+`https://troskiconnectgh.onrender.com`) until TroSky has a domain, then the domain
 with and without `www.`.
 The network pages are fetched by the website's server, which needs no CORS.

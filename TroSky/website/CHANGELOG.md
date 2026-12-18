@@ -58,3 +58,5 @@ the driver sign-up page `/drive/sign-up` with the vehicle question, and `/partne
   yet). The FAQ "How do I contact TroSky?" no longer sends people to trosky.africa/help: it
   points to this site's help centre and the address `troskiconnectgh@gmail.com`. The README, `render.yaml`
   and `docs/content-needed.md` say the site runs at its Render address until TroSky buys a domain.
+- **The Render service is `troskiconnectgh`** (was `trosky-web`), so the site's address until then
+  is https://troskiconnectgh.onrender.com (`render.yaml`, `NEXT_PUBLIC_SITE_URL`). Not deployed yet.

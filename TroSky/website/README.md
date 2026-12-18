@@ -185,7 +185,7 @@ What keeps the main thread light:
 ## Deploy (Render)
 
 `render.yaml` in this folder is the website's own Render Blueprint: one
-`trosky-web` web service (free plan for now), Node 22, `npm ci && npm run
+`troskiconnectgh` web service (free plan for now), Node 22, `npm ci && npm run
 build`, then `npm run start` on Render's `PORT`. It rebuilds on each merge to
 `main` that touches this folder. On Render: New, Blueprint, this repository,
 Blueprint path `TroSky/website/render.yaml`.
@@ -204,7 +204,7 @@ Its environment:
   Read at build time (it is also in the Content-Security-Policy), so change it
   and redeploy.
 - `NEXT_PUBLIC_SITE_URL`: the site's own address, for canonical links, link
-  previews, structured data and the sitemap. `https://trosky-web.onrender.com`
+  previews, structured data and the sitemap. `https://troskiconnectgh.onrender.com`
   until TroSky has a domain of its own. Read at build time: a production build
   stops with an error if it is missing.
 - `SITE_INDEXING`: off, so search engines are asked not to index the
@@ -214,7 +214,7 @@ Not deployed yet. When the service is created, add its address to the API's
 `CORS_ALLOWED_ORIGINS` (the root `render.yaml`) in the same change, or the
 forms fail in the browser; it isn't there before, so the API never trusts an
 address TroSky doesn't hold. If Render gives the service another address than
-`trosky-web.onrender.com` (the name was taken), use that one in both places.
+`troskiconnectgh.onrender.com` (the name was taken), use that one in both places.
 A free service sleeps after about 15 idle minutes; the next visit then waits
 about a minute. Upgrade before the public launch.
 

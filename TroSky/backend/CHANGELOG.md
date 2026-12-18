@@ -195,7 +195,10 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 - **TroSky's address is `troskiconnectgh@gmail.com`, not trosky.africa** (team decision, 2026-12-17;
   TroSky has no domain yet). `EMAIL_FROM_ADDRESS` now defaults to it (`config.py`,
   `.env.example`), SMTP Message-IDs end in the sender's own domain instead of a fixed
-  `trosky.africa`, and the docs and docstrings name the website by its folder. Unchanged on
+  `trosky.africa`, and the docs and docstrings name the website by its folder. The Kubernetes
+  example (sender and SMTP login) and `scripts/smoke_test.py`'s inbox use the same address
+  instead of `troskynoreply@gmail.com`; the website's Render address is now
+  `https://troskiconnectgh.onrender.com` in `docs/website-api.md`. Unchanged on
   purpose: `JWT_ISSUER` stays `trosky.africa` (it is only a label inside tokens; changing it
   would sign everyone out), and so do the seeded administrator's login and the example web
   addresses (API host, Kubernetes), which wait for TroSky's real addresses.
