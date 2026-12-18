@@ -1,4 +1,4 @@
-"""The public website's API (trosky.africa): see ``docs/website-api.md``.
+"""The public website's API (TroSky/website): see ``docs/website-api.md``.
 
 ``public_router`` needs no account: the published network the website shows,
 and its forms. Network answers carry ``Cache-Control: public`` for five

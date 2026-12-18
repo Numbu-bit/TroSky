@@ -15,6 +15,7 @@ const STATIC_PAGES = [
   "/drive",
   "/drive/sign-up",
   "/fleet-owners",
+  "/fleet-owners/sign-up",
   "/faq",
   "/help",
   "/contact",

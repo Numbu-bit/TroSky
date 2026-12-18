@@ -5,6 +5,7 @@
  * can never disagree.
  */
 import { facts, fig } from "@/lib/facts";
+import { site } from "@/lib/site";
 
 export type Faq = { q: string; a: string };
 export type FaqAudience = "passengers" | "drivers" | "owners" | "help";
@@ -142,7 +143,7 @@ export const faqGroups: FaqGroup[] = [
         "contact",
         "help",
         "How do I contact TroSky?",
-        "In the app, open Help to raise a complaint and message the support team. The help centre at trosky.africa/help answers common questions.",
+        `In the app, open Help to raise a complaint and message the support team. The help centre on this website answers common questions${site.supportEmail ? `, and you can email the team at ${site.supportEmail}` : ""}.`,
       ),
     ],
   },

@@ -41,4 +41,4 @@ def test_each_is_an_exact_origin(origins: list[str]) -> None:
 
 def test_the_dashboard_and_the_website_may_call_the_api(origins: list[str]) -> None:
     assert "https://trosky-admin.vercel.app" in origins
-    assert "https://trosky-web.onrender.com" in origins
+    assert "https://troskiconnectgh.onrender.com" in origins

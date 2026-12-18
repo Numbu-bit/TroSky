@@ -12,6 +12,7 @@ PUBLIC = {
     ("get", "/health/live"),
     ("get", "/health/ready"),
     ("get", "/health/details"),
+    ("get", "/health/worker"),  # the keep-awake workflow asks it, with no token
     ("post", "/api/v1/auth/register"),
     ("post", "/api/v1/auth/verify-otp"),
     ("post", "/api/v1/auth/resend-otp"),
