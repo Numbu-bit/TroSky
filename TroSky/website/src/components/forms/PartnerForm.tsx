@@ -17,7 +17,7 @@ import {
 
 type VehicleId = PartnerEnquiry["vehicle_types"][number];
 
-/** Fleet owner sign-up (/fleet-owners): one vehicle or many. The TroSky team sets owners up directly. */
+/** Fleet owner sign-up (/fleet-owners/sign-up): one vehicle or many. The TroSky team sets owners up directly. */
 export function PartnerForm() {
   const { errors, busy, slow, reference, send } = useEnquiry();
 

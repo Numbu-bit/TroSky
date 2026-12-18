@@ -28,11 +28,11 @@ data:
   # SMS provider is paid for (then set OTP_DELIVERY_CHANNEL to "sms"). The
   # app password is EMAIL_SMTP_PASSWORD in the Secret.
   EMAIL_PROVIDER: "smtp"
-  EMAIL_FROM_ADDRESS: "TroSky <troskynoreply@gmail.com>"
+  EMAIL_FROM_ADDRESS: "TroSky <troskiconnectgh@gmail.com>"
   EMAIL_SMTP_HOST: "smtp.gmail.com"
   EMAIL_SMTP_PORT: "587"
   EMAIL_SMTP_USE_TLS: "true"
-  EMAIL_SMTP_USERNAME: "troskynoreply@gmail.com"
+  EMAIL_SMTP_USERNAME: "troskiconnectgh@gmail.com"
   OTP_DELIVERY_CHANNEL: "email"
   REGISTRATION_EMAIL_DOMAINS: "gmail.com,googlemail.com"
   OTP_SEND_IN_BACKGROUND: "true"

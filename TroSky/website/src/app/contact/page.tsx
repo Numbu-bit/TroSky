@@ -31,7 +31,7 @@ export default function ContactPage() {
           </li>
           <li>
             <strong className="text-(--heading)">Own vehicles?</strong>{" "}
-            <Link href="/fleet-owners" className="link-grow font-semibold text-route dark:text-emerald">
+            <Link href="/fleet-owners/sign-up" className="link-grow font-semibold text-route dark:text-emerald">
               Sign up as a fleet owner
             </Link>
           </li>

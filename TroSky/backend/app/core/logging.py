@@ -131,7 +131,15 @@ def configure_logging(*, log_level: str = "INFO", json_logs: bool = True) -> Non
     root_logger.handlers = [handler]
     root_logger.setLevel(log_level.upper())
 
-    for noisy_logger in ("uvicorn.access", "uvicorn.error", "sqlalchemy.engine"):
+    # httpx logs every request's full URL at INFO, and some URLs hold a key
+    # (Healthchecks.io's ping key, app/core/alerts.py).
+    for noisy_logger in (
+        "uvicorn.access",
+        "uvicorn.error",
+        "sqlalchemy.engine",
+        "httpx",
+        "httpcore",
+    ):
         logging.getLogger(noisy_logger).setLevel(logging.WARNING)
 
 

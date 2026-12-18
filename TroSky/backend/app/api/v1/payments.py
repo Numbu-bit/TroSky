@@ -23,7 +23,9 @@ from app.api.dependencies import (
 )
 from app.api.payment_dependencies import PaymentMethodServiceDep
 from app.api.v1.views import payment_source
+from app.core import alerts
 from app.core.config import from_minor_units
+from app.core.exceptions import AppError
 from app.core.permissions import Permission
 from app.core.ratelimit import rate_limit
 from app.models.payments import Payment, WalletReferenceType
@@ -54,7 +56,24 @@ async def receive_payment_webhook(
     been seen to call back with either. An MTN callback is not believed
     itself: the payment it names is checked with MTN."""
     raw_body = await request.body()
-    await service.process_webhook(channel, dict(request.headers), raw_body)
+    try:
+        matched = await service.process_webhook(channel, dict(request.headers), raw_body)
+    except AppError as error:
+        # A bad signature or a body that isn't a callback is the sender's
+        # problem, and anyone can send one: no alert. A provider that is down
+        # while the payment is checked (502/503) is ours.
+        if error.status_code >= 500:
+            alerts.report_payment_callback(ok=False, channel=channel.value)
+        raise
+    except Exception:
+        alerts.report_payment_callback(ok=False, channel=channel.value)
+        raise
+    # Only a callback for one of our payments says callbacks work again. The
+    # request's commit comes after this (SQL errors surface above, as the
+    # repository flushes); if the commit itself fails, the reconciliation
+    # sweep asks the provider about the payment again.
+    if matched:
+        alerts.report_payment_callback(ok=True, channel=channel.value)
     return MessageResponse(message="Received.")
 
 

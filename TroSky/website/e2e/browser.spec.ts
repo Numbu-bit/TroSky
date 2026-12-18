@@ -17,7 +17,7 @@ for (const scheme of ["light", "dark"] as const) {
     // Every page template, sampled (see templateSample): axe takes seconds a page.
     const pages = templateSample(canonicalPages(readCrawl()));
     test.setTimeout(60_000 + pages.length * 10_000);
-    // Reduced motion shows scroll-reveal content at once, so axe checks all of it.
+    // Reduced motion stops the few remaining transitions, so axe sees the final colours.
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
     const problems: string[] = [];
     for (const p of pages) problems.push(...(await axeViolations(page, p.url)));
@@ -68,7 +68,7 @@ for (const width of [320, 360, 375, 768]) {
 }
 
 test("every link, button and form control shows the focus ring when reached with Tab", async ({ page }) => {
-  const pages = ["/", "/drive/sign-up", "/fleet-owners", "/contact", "/help", "/where-we-run"];
+  const pages = ["/", "/drive/sign-up", "/fleet-owners/sign-up", "/contact", "/help", "/where-we-run"];
   test.setTimeout(60_000 + pages.length * 20_000);
   const problems: string[] = [];
   for (const url of pages) {
@@ -119,7 +119,7 @@ test("every page is readable without JavaScript", async ({ browser }) => {
     if (!(await page.locator("h1").isVisible())) problems.push(`${p.url}: h1 hidden`);
     const hidden = await page.evaluate(
       () =>
-        [...document.querySelectorAll<HTMLElement>(".reveal, .faq-answer")].filter(
+        [...document.querySelectorAll<HTMLElement>(".faq-answer")].filter(
           (el) => getComputedStyle(el).opacity === "0" || el.offsetParent === null,
         ).length,
     );
@@ -334,6 +334,8 @@ test.describe("forms", () => {
   test("partner form checks its fields, then sends a partner enquiry", async ({ page }) => {
     const sent = await stubEnquiries(page);
     await page.goto("/fleet-owners");
+    await page.getByRole("link", { name: "Sign up as a fleet owner" }).first().click();
+    await expect(page).toHaveURL(/\/fleet-owners\/sign-up$/);
     const form = page.getByRole("form", { name: "Tell us about your vehicles" });
     await form.getByRole("button", { name: "Send" }).click();
     await expect(form.getByText("Choose at least one vehicle type.")).toBeVisible();
@@ -358,7 +360,7 @@ test.describe("forms", () => {
         vehicle_types: ["bus", "minibus"],
         area: "Kasoa",
         consent: true,
-        source_page: "/fleet-owners",
+        source_page: "/fleet-owners/sign-up",
       }),
     ]);
   });
@@ -399,6 +401,18 @@ test.describe("forms", () => {
         source_page: "/drive/sign-up",
       }),
     ]);
+  });
+
+  test("the home page opens each sign-up form on its own page", async ({ page }) => {
+    for (const [link, url, form] of [
+      ["Sign up to drive", /\/drive\/sign-up$/, "Your details"],
+      ["Sign up as a fleet owner", /\/fleet-owners\/sign-up$/, "Tell us about your vehicles"],
+    ] as const) {
+      await page.goto("/");
+      await page.locator("#audiences").getByRole("link", { name: link }).click();
+      await expect(page).toHaveURL(url);
+      await expect(page.getByRole("form", { name: form })).toBeVisible();
+    }
   });
 
   test("the old partners address goes to the fleet owners page", async ({ page }) => {

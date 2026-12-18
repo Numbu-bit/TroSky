@@ -3,10 +3,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DriverForm } from "@/components/forms/DriverForm";
 import { Breadcrumbs } from "@/components/page/Breadcrumbs";
-import { PageHero } from "@/components/page/PageHero";
+import { FormHero } from "@/components/page/FormHero";
 import { RouteSteps } from "@/components/page/RouteSteps";
 import { GetTheApp } from "@/components/sections/GetTheApp";
 import { drive } from "@/content/copy";
+import { photos } from "@/content/pictures";
 import { appIsLive } from "@/lib/site";
 import { pageMeta } from "@/lib/meta";
 
@@ -26,7 +27,9 @@ export const metadata: Metadata = pageMeta({
 export default function DriverSignUpPage() {
   return (
     <>
-      <PageHero
+      <FormHero
+        picture={photos.windscreen}
+        position="50% 55%"
         above={
           <Breadcrumbs
             trail={[
@@ -37,7 +40,7 @@ export default function DriverSignUpPage() {
         }
         title={drive.signUp.headline}
         lead={appIsLive ? drive.signUp.leadLive : drive.interest.lead}
-        art={appIsLive ? undefined : <DriverForm title="Your details" />}
+        form={appIsLive ? undefined : <DriverForm title="Your details" />}
       />
 
       <RouteSteps
@@ -58,7 +61,7 @@ export default function DriverSignUpPage() {
               Put them on TroSky as a fleet owner. The TroSky team sets owners up directly.
             </p>
             <Link
-              href="/fleet-owners"
+              href="/fleet-owners/sign-up"
               className="link-grow mt-4 inline-flex items-center gap-1.5 text-[17px] font-semibold text-route dark:text-emerald"
             >
               Sign up as a fleet owner <ArrowRight className="size-4" aria-hidden />

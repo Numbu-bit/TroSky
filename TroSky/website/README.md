@@ -1,6 +1,7 @@
 # TroSky website
 
-The public website for TroSky (trosky.africa). TroSky lets a passenger book
+The public website for TroSky (no domain yet; contact
+troskiconnectgh@gmail.com). TroSky lets a passenger book
 **one seat** on a trotro, minibus or bus running a set route at a set time, and
 pay a shared fare based on distance: "Book a seat, not a whole car." The site
 explains that to passengers, drivers and vehicle owners, lists the cities and
@@ -184,7 +185,7 @@ What keeps the main thread light:
 ## Deploy (Render)
 
 `render.yaml` in this folder is the website's own Render Blueprint: one
-`trosky-web` web service (free plan for now), Node 22, `npm ci && npm run
+`troskiconnectgh` web service (free plan for now), Node 22, `npm ci && npm run
 build`, then `npm run start` on Render's `PORT`. It rebuilds on each merge to
 `main` that touches this folder. On Render: New, Blueprint, this repository,
 Blueprint path `TroSky/website/render.yaml`.
@@ -203,17 +204,19 @@ Its environment:
   Read at build time (it is also in the Content-Security-Policy), so change it
   and redeploy.
 - `NEXT_PUBLIC_SITE_URL`: the site's own address, for canonical links, link
-  previews, structured data and the sitemap. `https://trosky-web.onrender.com`
-  until `trosky.africa` points here. Read at build time: a production build
+  previews, structured data and the sitemap. `https://troskiconnectgh.onrender.com`
+  until TroSky has a domain of its own. Read at build time: a production build
   stops with an error if it is missing.
 - `SITE_INDEXING`: off, so search engines are asked not to index the
   pre-launch site (`X-Robots-Tag: noindex`). Set `on` at the public launch.
 
-Not deployed yet. When the service is created, add its address to the API's
-`CORS_ALLOWED_ORIGINS` (the root `render.yaml`) in the same change, or the
-forms fail in the browser; it isn't there before, so the API never trusts an
-address TroSky doesn't hold. If Render gives the service another address than
-`trosky-web.onrender.com` (the name was taken), use that one in both places.
+Not deployed yet. The API's `CORS_ALLOWED_ORIGINS` (the root `render.yaml`)
+already allows `https://troskiconnectgh.onrender.com` (the owner's decision,
+18 Dec 2026), so the forms work as soon as the site is live. The API sets no
+cookies, so trusting the address before TroSky holds it exposes nothing. If
+Render gives the service another address (the name was taken by then), change
+it there, in `NEXT_PUBLIC_SITE_URL` and in the app's links
+(`Env.defaultHelpCentreUrl`, `about_screen.dart`) in the same change.
 A free service sleeps after about 15 idle minutes; the next visit then waits
 about a minute. Upgrade before the public launch.
 
