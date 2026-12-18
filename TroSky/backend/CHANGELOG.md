@@ -276,6 +276,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Security
 
+- **The public website may call the API from the browser.** `CORS_ALLOWED_ORIGINS` in the root
+  `render.yaml` adds `https://troskiconnectgh.onrender.com`, the website's Render address, so its forms
+  can post to `POST /enquiries`. Nothing else is added and never `*`.
+  `tests/unit/test_render_cors_origins.py` fails on `*`, on an entry with a path or a trailing
+  "/", and on duplicates.
+
 Gaps found by a pre-launch security review (2026-12-04).
 
 - **Production refuses the sandbox payment provider.** The sandbox believes any payment
