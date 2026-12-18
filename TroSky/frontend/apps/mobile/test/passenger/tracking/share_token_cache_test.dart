@@ -83,4 +83,24 @@ void main() {
     expect(RegExp(r'^\.\.\./[0-9a-f]{8}$').hasMatch(a), isTrue);
     expect(a.contains('abcdef'), isFalse);
   });
+
+  test('a lost key: the old box starts empty, then works', () async {
+    final cache = ShareTokenCache();
+    final link = TripShareLinkResponse(
+      url: 'https://trosky-api.onrender.com/share/abcd',
+      token: 'old-token',
+      expiresAt: DateTime.now().toUtc().add(const Duration(hours: 12)),
+    );
+    await cache.write('b1', link);
+    await cache.close();
+    await const FlutterSecureStorage().delete(
+      key: ShareTokenCache.secureStorageKey,
+    );
+
+    final fresh = ShareTokenCache();
+    expect(await fresh.read('b1'), isNull);
+    await fresh.write('b2', link);
+    expect((await fresh.read('b2'))?.token, 'old-token');
+    await fresh.close();
+  });
 }

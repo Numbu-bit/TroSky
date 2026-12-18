@@ -376,6 +376,12 @@ Response: `HTTP/1.1 500 INTERNAL_SERVER_ERROR`, body `{"error":{"code":"INTERNAL
 
 **Frontend impact:** small today (handled as a generic "try again"), gets cleaner the moment the typed error lands — the app can self-heal saved searches and favourites that point at removed stops.
 
+### G39 — Browsers can't read `Retry-After`
+
+**Needed by:** the passenger app on the web (`apps/mobile/WEB.md`). After a 429 the app waits as long as `Retry-After` says (`interceptors.dart`), but a browser only shows a cross-origin response header to the page when CORS exposes it, so the web app always waits its default time.
+
+**Expected:** add `Retry-After` to `expose_headers` in the API's CORS settings (`backend/app/main.py`, next to `X-Request-ID`). No other change; phones already read it.
+
 ### B5 — WebSocket auth via header or ticket, not `?token=`
 
 **Needed by:** the passenger live-tracking screen (`trip_tracking_service.dart`), which opens `wss://…/ws/trips/{id}/track?token=<access_token>` to receive vehicle position updates during a trip. H4 of the 21 Nov 2026 pre-launch audit.

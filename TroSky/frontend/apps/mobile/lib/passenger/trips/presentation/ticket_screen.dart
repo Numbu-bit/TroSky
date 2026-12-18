@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -6,7 +5,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:trosky_api/trosky_api.dart';
@@ -343,12 +341,29 @@ class _TicketPage extends ConsumerStatefulWidget {
   ConsumerState<_TicketPage> createState() => _TicketPageState();
 }
 
+/// What Save and Share hand to the share sheet: the ticket as a PNG named
+/// `ticket-<reference>.png`.
+///
+/// The name is passed twice on purpose. A browser keeps the name given to
+/// [XFile.fromData], but Android and iOS ignore it (the file's name is then
+/// empty), and share_plus writes the picture to a file named by
+/// `fileNameOverrides`: an empty override there fails on both phones.
+@visibleForTesting
+ShareParams ticketShareParams(Uint8List png, String ticketReference) {
+  final name = 'ticket-$ticketReference.png';
+  return ShareParams(
+    files: [XFile.fromData(png, mimeType: 'image/png', name: name)],
+    fileNameOverrides: [name],
+  );
+}
+
 class _TicketPageState extends ConsumerState<_TicketPage> {
   final GlobalKey _boundaryKey = GlobalKey();
 
-  /// Grabs the RepaintBoundary and writes it to a 3× PNG in the app temp
-  /// dir. Returns the temp-file path; a null means capture failed.
-  Future<String?> _writeImage() async {
+  /// Grabs the RepaintBoundary as a 3× PNG, in memory, so sharing works the
+  /// same on a phone and in a browser (which has no files to write). A null
+  /// means capture failed.
+  Future<Uint8List?> _ticketImage() async {
     final context = _boundaryKey.currentContext;
     if (context == null) return null;
     final boundary = context.findRenderObject() as RenderRepaintBoundary?;
@@ -357,12 +372,7 @@ class _TicketPageState extends ConsumerState<_TicketPage> {
     try {
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       if (data == null) return null;
-      final dir = await getTemporaryDirectory();
-      final file = File(
-        '${dir.path}/ticket-${widget.ticket.ticketReference}.png',
-      );
-      await file.writeAsBytes(data.buffer.asUint8List(), flush: true);
-      return file.path;
+      return data.buffer.asUint8List();
     } finally {
       image.dispose();
     }
@@ -377,12 +387,14 @@ class _TicketPageState extends ConsumerState<_TicketPage> {
   }
 
   Future<void> _share(String event) async {
-    final path = await _writeImage();
-    if (path == null) return;
+    final png = await _ticketImage();
+    if (png == null) return;
     ref
         .read(telemetryProvider)
         .emit(TelemetryEvent(event, {'seat_index': widget.seatIndex}));
-    await SharePlus.instance.share(ShareParams(files: [XFile(path)]));
+    await SharePlus.instance.share(
+      ticketShareParams(png, widget.ticket.ticketReference),
+    );
   }
 
   @override
