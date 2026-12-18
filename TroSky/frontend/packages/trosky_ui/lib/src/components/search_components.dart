@@ -187,7 +187,7 @@ class TroskyTripCard extends StatelessWidget {
                                     plate!,
                                     style: TroskyTypography.body10Regular
                                         .copyWith(
-                                          color: TroskyColors.textMuted,
+                                          color: TroskyColors.textSecondary,
                                         ),
                                   ),
                                 if (tag != null) _Tag(tag!),
