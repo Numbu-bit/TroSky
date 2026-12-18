@@ -64,6 +64,12 @@ services:
         value: "false"
       - key: EXPOSE_HEALTH_DETAILS
         value: "false"
+      # Alerts by email (Healthchecks.io): the project's ping key, asked for
+      # in the dashboard. Unset: no alerts. The keep-awake workflows need the
+      # same key as the GitHub secret HEALTHCHECKS_PING_KEY.
+      # TroSky/backend/docs/deploy-render.md, "Alerts".
+      - key: HEALTHCHECKS_PING_KEY
+        sync: false
       - key: LOG_JSON
         value: "true"
 
