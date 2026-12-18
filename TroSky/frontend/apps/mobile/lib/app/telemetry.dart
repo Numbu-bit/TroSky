@@ -137,8 +137,13 @@ class ConsoleTelemetryService implements TelemetryService {
   }
 }
 
+/// The app's telemetry sink. Swap it here: the provider below returns it,
+/// and the crash screen, which sits outside the ProviderScope, uses it
+/// directly.
+const TelemetryService appTelemetry = ConsoleTelemetryService();
+
 @Riverpod(keepAlive: true)
-TelemetryService telemetry(Ref ref) => const ConsoleTelemetryService();
+TelemetryService telemetry(Ref ref) => appTelemetry;
 
 /// The canonical list of analytics events the passenger app may emit.
 /// Keep alphabetical within each section. Adding a new emit site means
@@ -154,6 +159,10 @@ TelemetryService telemetry(Ref ref) => const ConsoleTelemetryService();
 /// here too (as empty entries in [_droppedEventNames]) so future reviews
 /// catch regressions where a drop becomes a leak.
 const Map<String, Set<String>> _telemetrySchema = {
+  // App. `cause` is `build` (a widget failed to build) or `start` (the app
+  // failed to start); never the error itself.
+  'crash_screen_shown': {'cause'},
+  'crash_screen_retry_tapped': {},
   // Account
   'account_delete_opened': {},
   'account_delete_confirmed': {},

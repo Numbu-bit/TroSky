@@ -721,3 +721,32 @@ The button variants are shared, so the fleet owner web app's Sign in (F-01) and 
 screenshots on 16 Dec 2026. Not changed: the buttons' coloured shadows, gradients, other greys, and green used for prices, icons
 and large text (which needs only 3:1). The red `danger` button (4.23:1) was not part of this
 change.
+
+## 40. Something went wrong (the crash screen)
+
+Before 15 Dec 2026 the app had no global error handler: a widget that failed to build left
+Flutter's grey box in release builds, and a failed start left a blank screen.
+
+1. **One screen for both.** A widget that fails to build (release and profile builds; debug keeps
+   Flutter's red screen) or a failed start shows "Something went wrong", "Sorry about that. Try
+   again, and if it keeps happening, close TroSky and open it again." and an outline "Try again"
+   button. It is app-wide: the whole app is swapped for it (`CrashBoundary`,
+   `apps/mobile/lib/app/crash_screen.dart`).
+2. **Try again** rebuilds the app from scratch, like opening it again: the session comes back from
+   secure storage and the app lock locks again. After a failed start it runs the start again.
+3. **It never locks people out.** If a widget fails again within 30 s of Try again, the app stays
+   up with Flutter's grey box where that widget was, and does so for every later failure until
+   the app is next opened, so SOS and the ticket stay in reach. A per-screen crash screen (with
+   Back) would be kinder; left for later. When the app lock's gate is wired, the protected
+   screens must be its child, not under an overlay, so a gate that fails to build shows nothing.
+4. **Not covered:** errors outside a build (a failed request, a tap handler that throws). The
+   action just fails, as before. All errors still go to crash reporting.
+5. **Crash reporting** is Sentry, on only when the build has a `SENTRY_DSN`, with nothing personal
+   in it (`crash_reporting.dart`, env/README.md).
+6. **Analytics:** `crash_screen_shown {cause: build | start}` and `crash_screen_retry_tapped`.
+7. The tester menu's "Test the crash screen" opens a screen that fails to build on purpose.
+
+Design: derived (no Figma), from the ticket screen's offline state (title heading20Bold, subline
+body14Regular in textSecondary, outline retry button) on the app's white background, with dark
+status bar icons. Golden: `design/S-11/derived/crash-screen.png` (also
+`apps/mobile/test/app/goldens/crash_screen_390.png`).

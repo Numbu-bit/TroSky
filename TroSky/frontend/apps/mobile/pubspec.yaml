@@ -41,6 +41,7 @@ dependencies:
   path_provider: ^2.1.5
   web_socket_channel: ^3.0.3
   local_auth: ^2.3.0
+  sentry_flutter: 10.8.0
   mobile_scanner: ^7.5.1
 
 dev_dependencies:
