@@ -51,7 +51,11 @@ celery_app.conf.update(
 celery_app.conf.beat_schedule = {
     "worker-heartbeat": {
         "task": "app.workers.tasks.health.heartbeat",
-        "schedule": crontab(minute="*/5"),
+        "schedule": 60.0,  # seconds -- /health/worker calls it stale after 15 min
+    },
+    "check-error-rate": {
+        "task": "app.workers.tasks.health.check_error_rate",
+        "schedule": 60.0,  # seconds -- the alert looks at the last 5 minutes
     },
     "expire-stale-bookings": {
         "task": "app.workers.tasks.bookings.expire_stale_bookings",

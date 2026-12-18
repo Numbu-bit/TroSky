@@ -1,17 +1,18 @@
 import { UserRound } from "lucide-react";
 import type { Metadata } from "next";
-import { PartnerForm } from "@/components/forms/PartnerForm";
 import { Breadcrumbs } from "@/components/page/Breadcrumbs";
 import { FaqSection } from "@/components/page/FaqSection";
 import { CheckList } from "@/components/page/FeatureGrid";
+import { HeroPhoto } from "@/components/page/HeroPicture";
 import { PageHero } from "@/components/page/PageHero";
 import { SectionHeading } from "@/components/sections/SectionHeading";
 import { partners } from "@/content/copy";
 import { faqs } from "@/content/faqs";
+import { photos } from "@/content/pictures";
 import { pageMeta } from "@/lib/meta";
 
 export const metadata: Metadata = pageMeta({
-  title: "Sign up as a fleet owner",
+  title: "TroSky for fleet owners",
   description:
     "Own one vehicle or a fleet? Put your vehicles on TroSky. Tell us about your vehicles and the TroSky team will contact you to set them up.",
   path: "/fleet-owners",
@@ -24,7 +25,8 @@ export default function FleetOwnersPage() {
         above={<Breadcrumbs trail={[{ name: "Fleet owners", href: "/fleet-owners" }]} />}
         title={partners.headline}
         lead={partners.body}
-        art={<PartnerForm />}
+        actions={[{ label: "Sign up as a fleet owner", href: "/fleet-owners/sign-up" }]}
+        art={<HeroPhoto picture={photos.stationFromAbove} position="50% 55%" />}
       />
 
       <section

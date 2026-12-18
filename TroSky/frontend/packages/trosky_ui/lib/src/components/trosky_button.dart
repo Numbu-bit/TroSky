@@ -35,27 +35,30 @@ class TroskyButtonVariant {
   );
 
   /// Green "Next" on Onboarding 2: 54 px pill, Plus Jakarta Sans 16/700,
-  /// `0 8px 24px rgba(14,158,109,0.4)`.
+  /// `0 8px 24px rgba(14,158,109,0.4)`. greenDark, not the design's green:
+  /// white text on green is 3.43:1, under the 4.5:1 small text needs
+  /// (decision 39).
   static final onboardingGreen = TroskyButtonVariant._(
     height: 54,
     radius: TroskyRadii.r27,
-    background: TroskyColors.green,
+    background: TroskyColors.greenDark,
     foreground: TroskyColors.white,
     textStyle: TroskyTypography.heading16Bold,
     shadow: TroskyShadows.onboardingGreenButton,
-    pressedBackground: TroskyColors.greenDark,
+    pressedBackground: TroskyColors.splashGreenDeep,
   );
 
   /// Green form CTA, "Send OTP" on Sign Up: 54 px pill, Plus Jakarta Sans
-  /// 15/700, `0 6px 20px rgba(14,158,109,0.35)`.
+  /// 15/700, `0 6px 20px rgba(14,158,109,0.35)`. greenDark for contrast
+  /// (decision 39).
   static final primary = TroskyButtonVariant._(
     height: 54,
     radius: TroskyRadii.r27,
-    background: TroskyColors.green,
+    background: TroskyColors.greenDark,
     foreground: TroskyColors.white,
     textStyle: TroskyTypography.heading15Bold,
     shadow: TroskyShadows.primaryButton,
-    pressedBackground: TroskyColors.greenDark,
+    pressedBackground: TroskyColors.splashGreenDeep,
   );
 
   /// Amber "Get Started" on Onboarding 3: 54 px pill, ink Plus Jakarta Sans
@@ -74,15 +77,15 @@ class TroskyButtonVariant {
   /// "Reserve Seat 4" on Seat Selection (P7): 52 px, fully rounded,
   /// Plus Jakarta Sans 14/700. With nothing to reserve it is grey with grey
   /// text, as the design draws it ("Select Seats to Continue"), instead of
-  /// the usual 70 % (decision 3).
+  /// the usual 70 % (decision 3). greenDark for contrast (decision 39).
   static final seatCta = TroskyButtonVariant._(
     height: 52,
     radius: TroskyRadii.r26,
-    background: TroskyColors.green,
+    background: TroskyColors.greenDark,
     foreground: TroskyColors.white,
     textStyle: TroskyTypography.heading14Bold,
     shadow: TroskyShadows.primaryButton,
-    pressedBackground: TroskyColors.greenDark,
+    pressedBackground: TroskyColors.splashGreenDeep,
     idleBackground: TroskyColors.border,
     idleForeground: TroskyColors.textSecondary,
   );
@@ -137,8 +140,8 @@ class TroskyButtonVariant {
   final BorderSide? border;
 
   /// Background while pressed. The design defines no pressed state; the green
-  /// buttons use greenDark, which globals.css pairs with green, and every
-  /// variant drops its shadow while pressed.
+  /// buttons (greenDark at rest, decision 39) press to splashGreenDeep, and
+  /// every variant drops its shadow while pressed.
   final Color? pressedBackground;
 
   /// A disabled look the design draws itself (P7). When set, a disabled
@@ -150,7 +153,7 @@ class TroskyButtonVariant {
 /// Full-width button in one of the [TroskyButtonVariant] styles.
 ///
 /// States:
-/// * pressed: shadow removed; green variants switch to greenDark.
+/// * pressed: shadow removed; green variants switch to splashGreenDeep.
 /// * disabled ([onPressed] null): 70 % opacity and no shadow, the pattern the
 ///   design uses for the "Go Offline" button (D1).
 /// * loading: the label is replaced by a spinner in the label colour and taps

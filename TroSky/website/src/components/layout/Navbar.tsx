@@ -4,7 +4,6 @@ import { ChevronDown, ChevronRight, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { Magnetic } from "@/components/motion/Magnetic";
 import { ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { getAppHref, siteMenu, type MenuLink } from "@/lib/site";
@@ -64,9 +63,9 @@ export function Navbar() {
           Help
         </Link>
         <ThemeToggle />
-        <Magnetic className="hidden sm:inline-block">
+        <span className="hidden sm:inline-block">
           <ButtonLink href={getAppHref}>Get the app</ButtonLink>
-        </Magnetic>
+        </span>
         <DesktopMenu />
         <MobileMenu />
         <a href="#site-map" className={cn(pill, "no-js-only flex")}>

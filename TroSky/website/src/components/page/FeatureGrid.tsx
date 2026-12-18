@@ -1,7 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { Check } from "lucide-react";
 import type { ReactNode } from "react";
-import { Reveal } from "@/components/motion/Reveal";
 import { SectionHeading } from "@/components/sections/SectionHeading";
 import { cn } from "@/lib/cn";
 
@@ -34,12 +33,12 @@ export function FeatureGrid({
     >
       <SectionHeading id={`${id}-title`} title={title} intro={intro} />
       <ul className={cn("mt-12 grid gap-x-10 gap-y-10 sm:grid-cols-2", columns === 3 && "lg:grid-cols-3")}>
-        {items.map((f, i) => (
-          <Reveal as="li" key={f.title} index={i}>
+        {items.map((f) => (
+          <li key={f.title}>
             {f.icon && <f.icon className="mb-4 size-7 text-route dark:text-emerald" strokeWidth={1.75} aria-hidden />}
             <h3 className="text-xl font-semibold tracking-[-0.01em] text-(--heading)">{f.title}</h3>
             <p className="mt-2 max-w-[48ch] text-[16px] leading-7 text-(--muted)">{f.body}</p>
-          </Reveal>
+          </li>
         ))}
       </ul>
       {after && <div className="mt-10 max-w-[65ch] text-[17px] leading-7 text-(--text)">{after}</div>}
@@ -64,12 +63,8 @@ export function PhaseColumns({
       <div className="mx-auto max-w-300 px-5 sm:px-8">
         <SectionHeading id={`${id}-title`} title={title} intro={intro} />
         <div className="mt-12 grid gap-6 lg:grid-cols-3">
-          {columns.map((c, i) => (
-            <Reveal
-              key={c.id}
-              index={i}
-              className="rounded-[28px] border border-(--border) bg-(--surface-raised) p-7 sm:p-8"
-            >
+          {columns.map((c) => (
+            <div key={c.id} className="rounded-[28px] border border-(--border) bg-(--surface-raised) p-7 sm:p-8">
               <section aria-labelledby={`${c.id}-title`}>
                 <h3 id={`${c.id}-title`} className="type-h3 text-(--heading)">
                   {c.title}
@@ -86,7 +81,7 @@ export function PhaseColumns({
                   ))}
                 </ul>
               </section>
-            </Reveal>
+            </div>
           ))}
         </div>
       </div>
