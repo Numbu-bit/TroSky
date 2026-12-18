@@ -325,8 +325,10 @@ class Env {
   }
 
   /// Default help centre URL when the env file doesn't override it.
-  /// Overridable per-env via `HELP_CENTRE_URL` in `env/<env>.json`.
-  static const String defaultHelpCentreUrl = 'https://trosky.africa/help';
+  /// Overridable per-env via `HELP_CENTRE_URL` in `env/<env>.json`. The
+  /// website's Render address until TroSky buys a domain (2026-12-18).
+  static const String defaultHelpCentreUrl =
+      'https://troskiconnectgh.onrender.com/help';
 
   static String _helpUrl(String? raw) {
     if (raw == null || raw.trim().isEmpty) return defaultHelpCentreUrl;
