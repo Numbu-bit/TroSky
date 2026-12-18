@@ -154,3 +154,18 @@ Notable changes to the TroSky admin dashboard, newest last. The dashboard as fir
 - **Demo mode:** driver enquiries have an answer, and enquiries come from the website's new pages.
 - **`openapi/openapi.json` and `src/api/schema.d.ts` refreshed from the backend** (PR #138):
   `vehicle_access`, no routes added or removed.
+
+## 2026-12-18 - Vite 8.3.7: the development server's security fix
+
+- **Vite 8.3.6 -> 8.3.7** (GHSA-p4f5-76q4-ffq7, critical; GitHub's Dependabot alert 26): a
+  development server reachable over the network (`vite --host`) could be made to run code. Only
+  development is affected: what Vercel and Docker serve is the built dashboard, static files. Its
+  bundler Rolldown moves from 1.2.16 to 1.2.19, as 8.3.7 requires, and the lockfile now also lists
+  optional WebAssembly builds (installed only on that platform). No other package changes.
+
+## 2026-12-18 - "View trip"
+
+- **Links to a trip say "View trip"** rather than "Open the trip" (a booking's drawer and a
+  complaint) or "Open trip" (the live map's trip drawer).
+- **Revenue: "1 payment"** rather than "1 payments" in the notes of By hour of the day, By route and
+  By fleet.
