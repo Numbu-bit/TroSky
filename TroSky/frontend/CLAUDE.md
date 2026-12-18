@@ -5,7 +5,7 @@ Read `docs/frontend-inventory.md` first. It maps every screen to its backend end
 ## Products
 | App | Path | Platform | Users |
 |---|---|---|---|
-| TroSky mobile | `apps/mobile` | Android, iOS | Passenger **and** Driver. A role chooser at entry leads to two fully separate interfaces |
+| TroSky mobile | `apps/mobile` | Android, iOS; web for passengers (`apps/mobile/WEB.md`) | Passenger **and** Driver. A role chooser at entry leads to two fully separate interfaces |
 | Fleet owner web | `apps/fleet_web` | Web | fleet_owner |
 
 Shared packages: `trosky_ui` (theme + widgets), `trosky_core`, `trosky_api`, `trosky_auth`. All of it is Flutter, using a Dart pub workspace with Melos scripts.

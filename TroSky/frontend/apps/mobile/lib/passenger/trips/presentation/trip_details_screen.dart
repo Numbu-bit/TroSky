@@ -310,7 +310,7 @@ class _Card extends StatelessWidget {
           Text(
             title.toUpperCase(),
             style: TroskyTypography.body12SemiBoldH133.copyWith(
-              color: TroskyColors.textMuted,
+              color: TroskyColors.textSecondary,
               letterSpacing: 1.2,
             ),
           ),
@@ -679,7 +679,7 @@ class _DriverCard extends ConsumerWidget {
             Text(
               l10n.tripDetailsDriverContactUnavailable,
               style: TroskyTypography.body12Regular.copyWith(
-                color: TroskyColors.textMuted,
+                color: TroskyColors.textSecondary,
               ),
             )
           else

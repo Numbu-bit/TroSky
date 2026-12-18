@@ -8,9 +8,14 @@ part of 'search_providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// On the web, in memory only: recent searches say where someone went, and a
+/// browser may be shared (WEB.md).
 
 @ProviderFor(searchHistoryStore)
 final searchHistoryStoreProvider = SearchHistoryStoreProvider._();
+
+/// On the web, in memory only: recent searches say where someone went, and a
+/// browser may be shared (WEB.md).
 
 final class SearchHistoryStoreProvider
     extends
@@ -20,6 +25,8 @@ final class SearchHistoryStoreProvider
           SearchHistoryStore
         >
     with $Provider<SearchHistoryStore> {
+  /// On the web, in memory only: recent searches say where someone went, and a
+  /// browser may be shared (WEB.md).
   SearchHistoryStoreProvider._()
     : super(
         from: null,
@@ -55,7 +62,7 @@ final class SearchHistoryStoreProvider
 }
 
 String _$searchHistoryStoreHash() =>
-    r'ba4c2f4ba0f832887af82019773ad0e5b15e4f83';
+    r'23d9bceb2563974fe85b97fc9c5d1a120ba8afbb';
 
 /// The last [SearchHistoryStore.max] searches, newest first.
 

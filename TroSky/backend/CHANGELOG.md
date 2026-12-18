@@ -207,6 +207,16 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **TroSky's address is `troskiconnectgh@gmail.com`, not trosky.africa** (team decision, 2026-12-17;
+  TroSky has no domain yet). `EMAIL_FROM_ADDRESS` now defaults to it (`config.py`,
+  `.env.example`), SMTP Message-IDs end in the sender's own domain instead of a fixed
+  `trosky.africa`, and the docs and docstrings name the website by its folder. The Kubernetes
+  example (sender and SMTP login) and `scripts/smoke_test.py`'s inbox use the same address
+  instead of `troskynoreply@gmail.com`; the website's Render address is now
+  `https://troskiconnectgh.onrender.com` in `docs/website-api.md`. Unchanged on
+  purpose: `JWT_ISSUER` stays `trosky.africa` (it is only a label inside tokens; changing it
+  would sign everyone out), and so do the seeded administrator's login and the example web
+  addresses (API host, Kubernetes), which wait for TroSky's real addresses.
 - **Booking and ticket references are easier to read out and type.** New `TRK-` and `TKT-`
   references leave out 0, O, 1 and I, which people mix up on a screen or over the phone
   (`app/utilities/references.py`: 2-9 and A-Z without I and O). References made before still work:
@@ -265,6 +275,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 - **Celery worker was crashing at every startup** (`kombu.exceptions.VersionMismatch: Redis transport requires redis-py versions 6.1.0 or later. You have 5.3.1`), which took the API with it through `render-start.sh`'s supervisor and put staging into a restart loop of about 80 s cycles (~22 s healthy, ~60 s 503). `celery[redis]` left `kombu` unpinned, so a new build pulled kombu 5.6+ next to the `redis<6.0.0` pin and the two didn't talk at runtime. `kombu>=5.4.0,<5.6.0` is now a direct dependency to hold the compatible pair together until redis-py moves to 6.x.
 
 ### Security
+
+- **The public website may call the API from the browser.** `CORS_ALLOWED_ORIGINS` in the root
+  `render.yaml` adds `https://troskiconnectgh.onrender.com`, the website's Render address, so its forms
+  can post to `POST /enquiries`. Nothing else is added and never `*`.
+  `tests/unit/test_render_cors_origins.py` fails on `*`, on an entry with a path or a trailing
+  "/", and on duplicates.
 
 Gaps found by a pre-launch security review (2026-12-04).
 

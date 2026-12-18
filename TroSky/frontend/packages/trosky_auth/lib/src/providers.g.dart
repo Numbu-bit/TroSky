@@ -949,12 +949,23 @@ final class SafetyRepositoryProvider
 
 String _$safetyRepositoryHash() => r'ed5bf1703ca3b76a08c0791a746c6924feae9daa';
 
+/// On the web, in memory only: like the sign-in (troskySecureStorage), who
+/// used the app last doesn't stay in the browser for the next person at a
+/// shared computer.
+
 @ProviderFor(userCache)
 final userCacheProvider = UserCacheProvider._();
+
+/// On the web, in memory only: like the sign-in (troskySecureStorage), who
+/// used the app last doesn't stay in the browser for the next person at a
+/// shared computer.
 
 final class UserCacheProvider
     extends $FunctionalProvider<UserCache, UserCache, UserCache>
     with $Provider<UserCache> {
+  /// On the web, in memory only: like the sign-in (troskySecureStorage), who
+  /// used the app last doesn't stay in the browser for the next person at a
+  /// shared computer.
   UserCacheProvider._()
     : super(
         from: null,
@@ -988,4 +999,4 @@ final class UserCacheProvider
   }
 }
 
-String _$userCacheHash() => r'ccb739315751dc7bf5dd9ef316147703d92c5408';
+String _$userCacheHash() => r'62dce46d1549689b2471b6b318f2ebb288549003';

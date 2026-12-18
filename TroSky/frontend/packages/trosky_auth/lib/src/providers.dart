@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trosky_api/trosky_api.dart';
@@ -225,6 +226,10 @@ SafetyRepository safetyRepository(Ref ref) =>
       ),
     };
 
+/// On the web, in memory only: like the sign-in (troskySecureStorage), who
+/// used the app last doesn't stay in the browser for the next person at a
+/// shared computer.
 @Riverpod(keepAlive: true)
-UserCache userCache(Ref ref) =>
-    SharedPreferencesUserCache(SharedPreferencesAsync());
+UserCache userCache(Ref ref) => kIsWeb
+    ? InMemoryUserCache()
+    : SharedPreferencesUserCache(SharedPreferencesAsync());

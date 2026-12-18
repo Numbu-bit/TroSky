@@ -23,7 +23,7 @@ export function Logo({ className, compact = false }: { className?: string; compa
         width={width}
         height={height}
         unoptimized
-        priority
+        preload
         className={cn(size, "dark:hidden")}
       />
       <Image
@@ -32,7 +32,7 @@ export function Logo({ className, compact = false }: { className?: string; compa
         width={width}
         height={height}
         unoptimized
-        priority
+        preload
         className={cn(size, "hidden dark:block")}
       />
     </span>

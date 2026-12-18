@@ -37,9 +37,12 @@ const Duration nearbyStopMaxAge = Duration(days: 1);
 @Riverpod(keepAlive: true)
 LocationService locationService(Ref ref) => const GeolocatorLocationService();
 
+/// On the web, in memory only: the nearest stop and favourite routes say
+/// where someone goes, and a browser may be shared (WEB.md).
 @Riverpod(keepAlive: true)
-HomeStore homeStore(Ref ref) =>
-    SharedPreferencesHomeStore(SharedPreferencesAsync());
+HomeStore homeStore(Ref ref) => kIsWeb
+    ? InMemoryHomeStore()
+    : SharedPreferencesHomeStore(SharedPreferencesAsync());
 
 /// Makes the tile source for one map. A [TileLayer] disposes its provider,
 /// so every map gets a new one.

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Reveal } from "@/components/motion/Reveal";
 import { SectionHeading } from "@/components/sections/SectionHeading";
 import { cn } from "@/lib/cn";
 
@@ -34,13 +33,7 @@ export function RouteSteps({
           {steps.map((s, i) => {
             const last = i === steps.length - 1;
             return (
-              <Reveal
-                as="li"
-                key={s.title}
-                index={i}
-                id={s.id}
-                className="relative flex scroll-mt-28 gap-5 pb-10 last:pb-0"
-              >
+              <li key={s.title} id={s.id} className="relative flex scroll-mt-28 gap-5 pb-10 last:pb-0">
                 {!last && (
                   <span aria-hidden className="absolute left-5.25 top-11 bottom-0 w-0.75 rounded-full bg-(--line)" />
                 )}
@@ -60,7 +53,7 @@ export function RouteSteps({
                   </h3>
                   <p className="mt-2 max-w-[60ch] text-[16px] leading-7 text-(--muted)">{s.body}</p>
                 </div>
-              </Reveal>
+              </li>
             );
           })}
         </ol>

@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Magnetic } from "@/components/motion/Magnetic";
 import { ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 
@@ -11,7 +10,7 @@ type Props = {
   title: string;
   /** One sentence. */
   lead: string;
-  /** One or two pills: the first is filled and magnetic, the second outlined. */
+  /** One or two pills: the first is filled, the second outlined. */
   actions?: [HeroAction] | [HeroAction, HeroAction];
   /** Hero image or illustration. */
   art?: ReactNode;
@@ -20,8 +19,6 @@ type Props = {
   /** Extra content under the actions, e.g. a search box. */
   children?: ReactNode;
 };
-
-const rise = (ms: number) => ({ "--rise-delay": `${ms}ms` }) as React.CSSProperties;
 
 /** Page template, parts 1 and 2: H1, one sentence, one or two pills, then the hero illustration. */
 export function PageHero({ eyebrow, title, lead, actions, art, above, children }: Props) {
@@ -35,20 +32,16 @@ export function PageHero({ eyebrow, title, lead, actions, art, above, children }
       >
         <div className="min-w-0">
           {above && <div className="mb-6">{above}</div>}
-          {eyebrow && <p className="eyebrow hero-rise mb-4 text-route dark:text-emerald">{eyebrow}</p>}
-          <h1 id="page-title" className="type-h1 hero-rise-text max-w-[18ch] text-(--heading)" style={rise(60)}>
+          {eyebrow && <p className="eyebrow mb-4 text-route dark:text-emerald">{eyebrow}</p>}
+          <h1 id="page-title" className="type-h1 max-w-[18ch] text-(--heading)">
             {title}
           </h1>
-          <p className="type-lead hero-rise-text mt-6 max-w-[52ch] text-(--muted)" style={rise(140)}>
-            {lead}
-          </p>
+          <p className="type-lead mt-6 max-w-[52ch] text-(--muted)">{lead}</p>
           {actions && (
-            <div className="hero-rise mt-9 flex flex-wrap gap-3" style={rise(220)}>
-              <Magnetic>
-                <ButtonLink href={actions[0].href} size="lg">
-                  {actions[0].label}
-                </ButtonLink>
-              </Magnetic>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <ButtonLink href={actions[0].href} size="lg">
+                {actions[0].label}
+              </ButtonLink>
               {actions[1] && (
                 <ButtonLink href={actions[1].href} size="lg" variant="secondary">
                   {actions[1].label}
@@ -58,11 +51,7 @@ export function PageHero({ eyebrow, title, lead, actions, art, above, children }
           )}
           {children}
         </div>
-        {art && (
-          <div className="hero-rise min-w-0" style={rise(260)}>
-            {art}
-          </div>
-        )}
+        {art && <div className="min-w-0">{art}</div>}
       </div>
     </section>
   );

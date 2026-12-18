@@ -189,7 +189,7 @@ automatically (`autoDeployTrigger: commit` with a build filter).
 | `DATABASE_POOL_SIZE=3`, `DATABASE_MAX_OVERFLOW=2`, `SEED_DEMO_DATA=true` | `render.yaml` |
 | `PASSENGER_SIGNUP_COUNTRIES=GH` | `render.yaml`: passengers sign up only from Ghana. See "Passenger sign-up" |
 | `BOOKING_ACCEPTANCE_REQUIRED=false` | `render.yaml`: bookings skip the driver's acceptance on this test server. See "Booking acceptance" |
-| `CORS_ALLOWED_ORIGINS` | `render.yaml`: `http://localhost:3000` and the admin dashboard on Vercel. Add the public website's address once it is created on Render. See "The admin dashboard" and `TroSky/website/README.md`, "Deploy (Render)" |
+| `CORS_ALLOWED_ORIGINS` | `render.yaml`: `http://localhost:3000`, the admin dashboard on Vercel and the public website on Render (`https://troskiconnectgh.onrender.com`). Never `*`. See "The admin dashboard" and `TroSky/website/README.md`, "Deploy (Render)" |
 | `DATABASE_URL_SYNC`, `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND`, `TRUSTED_HOSTS`, `MALLOC_ARENA_MAX` | Derived by `render-start.sh` |
 | `PORT`, `RENDER_EXTERNAL_HOSTNAME` | Set by Render |
 | `S3_*` | Not set: uploads don't work yet |
@@ -370,8 +370,9 @@ Google can authenticate gmail.com, so Brevo sends such mail from an address of i
 (`…@….brevosend.com`): codes still arrive, more often in spam. Good enough for testing. For real
 users, send from a domain you own: add it under **Senders, Domains & Dedicated IPs** →
 **Domains**, publish the DNS records Brevo shows (a Brevo code, DKIM and DMARC; they can take up
-to 48 hours), and set `EMAIL_FROM_ADDRESS` to an address on it, such as
-`no-reply@trosky.africa`.
+to 48 hours), and set `EMAIL_FROM_ADDRESS` to an address on it. TroSky has no domain
+yet (2026-12-17): until it does, the sender is its contact address, `troskiconnectgh@gmail.com`,
+added as a Brevo sender as above.
 
 Then in `render.yaml` (or the service's **Environment** tab) set `EMAIL_PROVIDER` to `brevo` or
 `resend` and `EMAIL_FROM_ADDRESS` to the verified sender, and add **`EMAIL_API_KEY`** in the

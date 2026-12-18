@@ -83,7 +83,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [fleet_web]
+        # mobile: the passenger app's web build (apps/mobile/WEB.md), made
+        # by tool/build_web.sh as on Render; a browser-only compile error or
+        # a bad setting fails here, not on Render.
+        app: [fleet_web, mobile]
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
@@ -94,8 +97,13 @@ jobs:
           pub-cache: true
       - run: flutter pub get
       - name: flutter build web
+        if: matrix.app != 'mobile'
         working-directory: TroSky/frontend/apps/${{ matrix.app }}
         run: flutter build web --release --no-pub --dart-define-from-file=../../env/dev.example.json
+      # The build Render deploys: settings checks, --csp, the page's policy.
+      - name: build_web.sh
+        if: matrix.app == 'mobile'
+        run: bash apps/mobile/tool/build_web.sh
 
   signing-config-check:
     name: Signing config check (mobile)

@@ -25,7 +25,7 @@ import urllib.request
 from typing import Any
 
 DEFAULT_BASE_URL = "http://127.0.0.1:8000"
-DEFAULT_INBOX = "troskynoreply@gmail.com"
+DEFAULT_INBOX = "troskiconnectgh@gmail.com"
 ADMIN_PHONE = "+233200000000"
 ADMIN_PASSWORD = "TroSkyDevAdmin!2026"  # noqa: S105 - local dev seed credential
 

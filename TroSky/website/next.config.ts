@@ -17,7 +17,7 @@ function requireSiteUrl() {
   }
   if (!url || !/^https?:$/.test(url.protocol)) {
     throw new Error(
-      `NEXT_PUBLIC_SITE_URL must be the site's public address, e.g. https://trosky-web.onrender.com (got ${
+      `NEXT_PUBLIC_SITE_URL must be the site's public address, e.g. https://troskiconnectgh.onrender.com (got ${
         value ? JSON.stringify(value) : "nothing"
       }). Set it in .env.local or the host's environment before building.`,
     );

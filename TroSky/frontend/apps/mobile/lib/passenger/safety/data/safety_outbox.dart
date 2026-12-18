@@ -25,6 +25,8 @@ import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 
+import '../../../app/encrypted_box.dart';
+
 /// Which kind of safety action is queued. `incident` also carries
 /// `tripId` for the URL.
 enum SafetyOutboxKind { sosTrip, sosOffTrip, incident }
@@ -72,6 +74,7 @@ class SafetyOutbox {
     FlutterSecureStorage secureStorage = troskySecureStorage,
     Random? random,
     this.maxAge = const Duration(days: 7),
+    this.storageTimeout = const Duration(seconds: 2),
   }) : _secure = secureStorage,
        _random = random ?? Random.secure();
 
@@ -81,27 +84,30 @@ class SafetyOutbox {
   final FlutterSecureStorage _secure;
   final Random _random;
   final Duration maxAge;
-  Box<String>? _box;
 
-  Future<Box<String>> _open() async {
+  /// The most [enqueue] waits on storage before the SOS is sent anyway.
+  final Duration storageTimeout;
+  Box<String>? _box;
+  Future<Box<String>>? _opening;
+
+  /// Opens the box once: callers that arrive while it opens share that
+  /// open (two first opens would each make a key).
+  Future<Box<String>> _open() {
     final existing = _box;
-    if (existing != null && existing.isOpen) return existing;
-    final key = await _loadOrCreateKey();
-    final box = await Hive.openBox<String>(
-      boxName,
-      encryptionCipher: HiveAesCipher(key),
+    if (existing != null && existing.isOpen) return Future.value(existing);
+    return _opening ??= _openBox().whenComplete(() => _opening = null);
+  }
+
+  Future<Box<String>> _openBox() async {
+    final box = await openEncryptedBox(
+      name: boxName,
+      keyName: secureStorageKey,
+      secure: _secure,
+      random: _random,
     );
     _box = box;
     await _evictStale(box);
     return box;
-  }
-
-  Future<List<int>> _loadOrCreateKey() async {
-    final existing = await _secure.read(key: secureStorageKey);
-    if (existing != null && existing.isNotEmpty) return base64Decode(existing);
-    final bytes = List<int>.generate(32, (_) => _random.nextInt(256));
-    await _secure.write(key: secureStorageKey, value: base64Encode(bytes));
-    return bytes;
   }
 
   Future<void> _evictStale(Box<String> box, {DateTime? now}) async {
@@ -125,21 +131,27 @@ class SafetyOutbox {
   }
 
   /// Persists the entry so SOS survives an app kill mid-send. A storage
-  /// failure never blocks the send — the live repository call still
-  /// fires and the UI sees its result.
+  /// failure, or storage slower than [storageTimeout], never blocks the
+  /// send: the live repository call still fires and the UI sees its result.
   Future<void> enqueue(SafetyOutboxEntry entry) async {
     try {
-      final box = await _open();
-      await box.put(entry.id, jsonEncode(entry.toJson()));
+      await () async {
+        final box = await _open();
+        await box.put(entry.id, jsonEncode(entry.toJson()));
+      }().timeout(storageTimeout);
     } on Object {
       // Outbox is best-effort; never fail the SOS because persistence did.
     }
   }
 
+  /// Drops a sent entry. Like [enqueue], it waits on storage at most
+  /// [storageTimeout]: the SOS screen confirms the alert only after this.
   Future<void> ack(String id) async {
     try {
-      final box = await _open();
-      await box.delete(id);
+      await () async {
+        final box = await _open();
+        await box.delete(id);
+      }().timeout(storageTimeout);
     } on Object {
       // Nothing to do — the entry is lost forever but the alert was sent.
     }

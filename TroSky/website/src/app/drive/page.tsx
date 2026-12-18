@@ -5,13 +5,14 @@ import { BenefitCards } from "@/components/page/BenefitCards";
 import { Breadcrumbs } from "@/components/page/Breadcrumbs";
 import { FaqSection } from "@/components/page/FaqSection";
 import { CheckList } from "@/components/page/FeatureGrid";
-import { HeroArt } from "@/components/page/HeroArt";
+import { HeroPhoto } from "@/components/page/HeroPicture";
 import { PageHero } from "@/components/page/PageHero";
 import { RouteSteps } from "@/components/page/RouteSteps";
 import { GetTheApp } from "@/components/sections/GetTheApp";
 import { SectionHeading } from "@/components/sections/SectionHeading";
 import { drive } from "@/content/copy";
 import { faqs } from "@/content/faqs";
+import { photos } from "@/content/pictures";
 import { fig } from "@/lib/facts";
 import { appIsLive } from "@/lib/site";
 import { pageMeta } from "@/lib/meta";
@@ -32,7 +33,7 @@ export default function DrivePage() {
         title={drive.headline}
         lead={`Passengers book ahead and pay in the app, and you keep ${fig.driverShare} of every fare.`}
         actions={[{ label: drive.button, href: appIsLive ? "#get-the-app" : "/drive/sign-up" }]}
-        art={<HeroArt motif="dashboard" />}
+        art={<HeroPhoto picture={photos.handOnWheel} position="50% 62%" />}
       />
 
       <BenefitCards
@@ -71,7 +72,7 @@ export default function DrivePage() {
           <p className="mt-8 text-[17px] font-medium text-(--heading)">{drive.vehicleTypes}</p>
           <p className="mt-3 text-[17px] text-(--text)">
             {drive.signUp.owners}{" "}
-            <Link href="/fleet-owners" className="link-grow font-semibold text-route dark:text-emerald">
+            <Link href="/fleet-owners/sign-up" className="link-grow font-semibold text-route dark:text-emerald">
               Sign up as a fleet owner
             </Link>
           </p>

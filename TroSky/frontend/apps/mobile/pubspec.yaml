@@ -1,5 +1,5 @@
 name: mobile
-description: "TroSky mobile app for passengers and drivers (Android, iOS)."
+description: "TroSky mobile app for passengers and drivers (Android, iOS; web for passengers)."
 publish_to: none
 version: 0.1.0+1
 
@@ -38,9 +38,9 @@ dependencies:
   hive_flutter: ^1.1.0
   flutter_secure_storage: ^11.2.0
   share_plus: ^13.0.0
-  path_provider: ^2.1.5
   web_socket_channel: ^3.0.3
   local_auth: ^2.3.0
+  sentry_flutter: 10.8.0
   mobile_scanner: ^7.5.1
 
 dev_dependencies:

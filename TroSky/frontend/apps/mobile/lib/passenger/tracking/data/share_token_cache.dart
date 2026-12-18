@@ -23,6 +23,8 @@ import 'package:hive/hive.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 
+import '../../../app/encrypted_box.dart';
+
 /// Short, non-reversible digest of a URL, for breadcrumbs. 8 hex
 /// chars of a 32-bit FNV-1a hash over the URL's bytes — enough to
 /// correlate two log entries about the same link and short enough
@@ -51,27 +53,25 @@ class ShareTokenCache {
   final Random _random;
 
   Box<String>? _box;
+  Future<Box<String>>? _opening;
 
-  Future<Box<String>> _open() async {
+  /// Opens the box once: callers that arrive while it opens share that
+  /// open (two first opens would each make a key).
+  Future<Box<String>> _open() {
     final existing = _box;
-    if (existing != null && existing.isOpen) return existing;
-    final key = await _loadOrCreateKey();
-    final box = await Hive.openBox<String>(
-      boxName,
-      encryptionCipher: HiveAesCipher(key),
+    if (existing != null && existing.isOpen) return Future.value(existing);
+    return _opening ??= _openBox().whenComplete(() => _opening = null);
+  }
+
+  Future<Box<String>> _openBox() async {
+    final box = await openEncryptedBox(
+      name: boxName,
+      keyName: secureStorageKey,
+      secure: _secure,
+      random: _random,
     );
     _box = box;
     return box;
-  }
-
-  Future<List<int>> _loadOrCreateKey() async {
-    final existing = await _secure.read(key: secureStorageKey);
-    if (existing != null && existing.isNotEmpty) {
-      return base64Decode(existing);
-    }
-    final bytes = List<int>.generate(32, (_) => _random.nextInt(256));
-    await _secure.write(key: secureStorageKey, value: base64Encode(bytes));
-    return bytes;
   }
 
   /// Reads the cached share link for [bookingId] if present AND not
@@ -119,12 +119,7 @@ class ShareTokenCache {
       await current.close();
     }
     _box = null;
-    try {
-      await Hive.deleteBoxFromDisk(boxName);
-    } on Object {
-      // Hive isn't initialised in some unit tests / early boot; the
-      // key rotation still invalidates any future reads.
-    }
+    await deleteEncryptedBox(boxName);
     await _secure.delete(key: secureStorageKey);
   }
 
