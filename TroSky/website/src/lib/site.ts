@@ -125,8 +125,14 @@ export const siteMenu: MenuTab[] = [
     intro: "Own one vehicle or a fleet? Put your vehicles on TroSky.",
     links: [
       {
-        title: "Sign up as a fleet owner",
+        title: "TroSky for fleet owners",
         href: "/fleet-owners",
+        description: "What owners can do with TroSky.",
+        icon: Bus,
+      },
+      {
+        title: "Sign up as a fleet owner",
+        href: "/fleet-owners/sign-up",
         description: "Tell us about your vehicles.",
         icon: Handshake,
       },
