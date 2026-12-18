@@ -1,6 +1,7 @@
 # TroSky website
 
-The public website for TroSky (trosky.africa). TroSky lets a passenger book
+The public website for TroSky (no domain yet; contact
+troskiconnectgh@gmail.com). TroSky lets a passenger book
 **one seat** on a trotro, minibus or bus running a set route at a set time, and
 pay a shared fare based on distance: "Book a seat, not a whole car." The site
 explains that to passengers, drivers and vehicle owners, lists the cities and
@@ -204,7 +205,7 @@ Its environment:
   and redeploy.
 - `NEXT_PUBLIC_SITE_URL`: the site's own address, for canonical links, link
   previews, structured data and the sitemap. `https://trosky-web.onrender.com`
-  until `trosky.africa` points here. Read at build time: a production build
+  until TroSky has a domain of its own. Read at build time: a production build
   stops with an error if it is missing.
 - `SITE_INDEXING`: off, so search engines are asked not to index the
   pre-launch site (`X-Robots-Tag: noindex`). Set `on` at the public launch.

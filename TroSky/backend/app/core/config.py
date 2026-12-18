@@ -143,7 +143,9 @@ class Settings(BaseSettings):
 
     # --- Email -----------------------------------------------------------
     EMAIL_PROVIDER: EmailProviderName = EmailProviderName.CONSOLE
-    EMAIL_FROM_ADDRESS: str = "no-reply@trosky.africa"
+    # TroSky's contact address (team decision, 2026-12-17): it has no domain
+    # of its own yet. Set the address verified with the email service.
+    EMAIL_FROM_ADDRESS: str = "troskiconnectgh@gmail.com"
     EMAIL_SMTP_HOST: str = "localhost"
     EMAIL_SMTP_PORT: int = 1025
     EMAIL_SMTP_USERNAME: str = ""

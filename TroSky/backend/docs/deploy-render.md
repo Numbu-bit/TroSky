@@ -317,8 +317,9 @@ Google can authenticate gmail.com, so Brevo sends such mail from an address of i
 (`…@….brevosend.com`): codes still arrive, more often in spam. Good enough for testing. For real
 users, send from a domain you own: add it under **Senders, Domains & Dedicated IPs** →
 **Domains**, publish the DNS records Brevo shows (a Brevo code, DKIM and DMARC; they can take up
-to 48 hours), and set `EMAIL_FROM_ADDRESS` to an address on it, such as
-`no-reply@trosky.africa`.
+to 48 hours), and set `EMAIL_FROM_ADDRESS` to an address on it. TroSky has no domain
+yet (2026-12-17): until it does, the sender is its contact address, `troskiconnectgh@gmail.com`,
+added as a Brevo sender as above.
 
 Then in `render.yaml` (or the service's **Environment** tab) set `EMAIL_PROVIDER` to `brevo` or
 `resend` and `EMAIL_FROM_ADDRESS` to the verified sender, and add **`EMAIL_API_KEY`** in the

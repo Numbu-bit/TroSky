@@ -27,6 +27,7 @@ import time
 import uuid
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from email.utils import parseaddr
 
 from app.core.config import Settings
 from app.core.exceptions import ProviderError
@@ -173,6 +174,10 @@ class SmtpEmailProvider:
     def __init__(self, settings: Settings) -> None:
         self._pool = _pool_for(settings)
         self._from_address = settings.EMAIL_FROM_ADDRESS
+        # Message-IDs end in the sender's own domain (RFC 5322 3.6.4), which
+        # also works for a display-name form such as "TroSky <x@y>".
+        address = parseaddr(self._from_address)[1]
+        self._message_id_domain = address.rpartition("@")[2] if "@" in address else "localhost"
 
     def _send_sync(self, to: str, subject: str, body_text: str, body_html: str | None) -> str:
         message: MIMEMultipart | MIMEText
@@ -185,7 +190,7 @@ class SmtpEmailProvider:
         message["Subject"] = subject
         message["From"] = self._from_address
         message["To"] = to
-        message_id = f"<{uuid.uuid4().hex}@trosky.africa>"
+        message_id = f"<{uuid.uuid4().hex}@{self._message_id_domain}>"
         message["Message-ID"] = message_id
         payload = message.as_string()
 

@@ -33,7 +33,7 @@ services:
       - key: NEXT_PUBLIC_API_URL
         value: https://trosky-api.onrender.com
       # The site's own address, for canonical links and structured data.
-      # https://trosky.africa once the domain points here.
+      # TroSky's own domain once it has one (none yet, 2026-12-17).
       - key: NEXT_PUBLIC_SITE_URL
         value: https://trosky-web.onrender.com
       # Not "on" before the public launch: every page says noindex.

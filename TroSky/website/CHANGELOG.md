@@ -51,3 +51,10 @@ the driver sign-up page `/drive/sign-up` with the vehicle question, and `/partne
 - **Checked at 320, 360, 375 and 768 px**, light and dark, by keyboard only. New end-to-end tests
   keep it that way: link previews on every page, the four widths, focus rings, the error page
   and a slow send.
+
+## 2026-12-18 - TroSky's contact address
+
+- **`troskiconnectgh@gmail.com` instead of trosky.africa** (team decision, 2026-12-17: TroSky has no domain
+  yet). The FAQ "How do I contact TroSky?" no longer sends people to trosky.africa/help: it
+  points to this site's help centre and the address `troskiconnectgh@gmail.com`. The README, `render.yaml`
+  and `docs/content-needed.md` say the site runs at its Render address until TroSky buys a domain.

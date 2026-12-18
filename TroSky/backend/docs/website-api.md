@@ -1,6 +1,6 @@
 # API for the public website
 
-The public website (trosky.africa) reads the same database as the app,
+The public website (`TroSky/website`) reads the same database as the app,
 through these endpoints. It needs one setting: `NEXT_PUBLIC_API_URL`, the
 backend's address (for example `https://trosky-api.onrender.com`). Code:
 `app/api/v1/website.py`, `app/services/website_service.py`.
@@ -116,5 +116,7 @@ Each new enquiry is announced on the admin stream as `enquiry.received`
 ## CORS
 
 The forms post from the visitor's browser, so the website's address must be
-in `CORS_ALLOWED_ORIGINS` (`https://trosky.africa`, `https://www.trosky.africa`).
+in `CORS_ALLOWED_ORIGINS`: its Render address (for example
+`https://trosky-web.onrender.com`) until TroSky has a domain, then the domain
+with and without `www.`.
 The network pages are fetched by the website's server, which needs no CORS.
