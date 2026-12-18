@@ -17,10 +17,12 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
 
-/// Marketing URLs — placeholder until legal pages publish. See PR body
-/// for the follow-up to wire real URLs when the pages ship.
-const String _termsUrl = 'https://trosky.africa/terms';
-const String _privacyUrl = 'https://trosky.africa/privacy';
+/// Pages on the public website (TroSky/website), at its Render address
+/// until TroSky buys a domain (owner, 2026-12-18; trosky.africa doesn't
+/// exist). The website has no Terms or Privacy pages yet: these open
+/// "not found" until they are written and the site is deployed.
+const String _termsUrl = 'https://troskiconnectgh.onrender.com/terms';
+const String _privacyUrl = 'https://troskiconnectgh.onrender.com/privacy';
 
 class AboutScreen extends ConsumerStatefulWidget {
   const AboutScreen({super.key});
