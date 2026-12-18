@@ -252,6 +252,12 @@ class Settings(BaseSettings):
     # everyone, and the counters are still kept.
     METRICS_TOKEN: SecretStr = SecretStr("")
     EXPOSE_HEALTH_DETAILS: bool = True
+    # Alerts (app/core/alerts.py, docs/deploy-render.md "Alerts"): the ping
+    # key of the Healthchecks.io project that emails someone when something
+    # breaks. Anyone holding it can ping the checks, so it is a secret.
+    # Empty: no alerts, and requests aren't counted for them.
+    HEALTHCHECKS_PING_KEY: SecretStr = SecretStr("")
+    HEALTHCHECKS_PING_URL: str = "https://hc-ping.com"
 
     # --- Earnings / withdrawals -------------------------------------------
     DRIVER_EARNINGS_SHARE_PERCENT: Decimal = Field(default=Decimal("80.00"), ge=0, le=100)

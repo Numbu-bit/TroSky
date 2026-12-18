@@ -284,6 +284,59 @@ Proposal, not built: `docs/minimum-app-version.md`.
 | The filesystem is ephemeral. | Nothing is written outside `/tmp` (beat's schedule). |
 | The region can't be changed after creation. | Moving away from Frankfurt means new resources. |
 
+## Alerts
+
+[Healthchecks.io](https://healthchecks.io) (free plan) emails you when something breaks. It
+watches four checks; TroSky "pings" each one to say all is well, or pings its `/fail` address to
+say it isn't (`app/core/alerts.py`).
+
+| Check | Pinged by | Goes down when |
+|---|---|---|
+| `trosky-staging-api` | the keep-awake workflows, every 15 minutes from 06:00 to 23:00 | the API or its database didn't answer after waking it (about 25 minutes of tries) |
+| `trosky-staging-worker` | the same workflows, right after the API answered | `GET /health/worker` had no fresh heartbeat from the background worker for 10 minutes of asking |
+| `trosky-staging-errors` | the worker, every minute while awake | over 5 % of at least 20 requests in the last 5 minutes, or 50 requests in all, were answered with a 5xx (health checks and `/metrics` aren't counted) |
+| `trosky-staging-payments` | the API, after payment callbacks | a callback failed with a server error, or the provider was down while it was checked; the next callback for a real payment brings it back up |
+
+**No false alarms while staging sleeps.** The API and worker are checked only right after the
+workflow has woken the server, so a nap between visits or the night (no pings from 23:00 to
+06:00) changes nothing. The errors and payments checks only go down on a real failure. A body
+that isn't a payment callback is answered 400 and is not a failed callback, so a stranger
+posting junk can't raise the payments alert, and only a callback for one of our payments can
+clear it.
+
+### Setting it up (once)
+
+1. Make a free account at healthchecks.io. In the project, **Settings → Ping key → Create**, and
+   copy the key.
+2. Create the four checks **before the key goes anywhere**: **Add Check** four times, named
+   `trosky-staging-api`, `trosky-staging-worker`, `trosky-staging-errors` and
+   `trosky-staging-payments` (the slug follows the name). Once the key is set, the first ping creates a missing check by itself,
+   with Healthchecks.io's default schedule; adding one by hand after that makes a second check
+   with the same name, and pings can't tell the two apart, so the hand-made one would go down
+   in a few days: a false alarm. (If that happened, delete the duplicate and edit the one the
+   ping made.) Give each one this schedule ("Simple"):
+
+   | Check | Period | Grace time |
+   |---|---|---|
+   | `trosky-staging-api` | 1 day | 1 day |
+   | `trosky-staging-worker` | 1 day | 1 day |
+   | `trosky-staging-errors` | 1 day | 2 days |
+   | `trosky-staging-payments` | 365 days | 365 days |
+
+   Real failures alert at once through `/fail`. The long periods only catch the pings stopping
+   altogether (GitHub skips scheduled runs at times, and turns them off after 60 days without
+   commits), and staging may go months without a payment callback.
+3. In Render, trosky-api → **Environment**, set `HEALTHCHECKS_PING_KEY` to the key from step 1, and save (it
+   redeploys).
+4. In GitHub, the repository's **Settings → Secrets and variables → Actions → New repository
+   secret**: name `HEALTHCHECKS_PING_KEY`, the same key.
+5. Under **Integrations**, email is on for the account's address; add anyone else who should
+   hear.
+
+To test: run "Keep staging awake" by hand (Actions → the workflow → **Run workflow**); the API and
+worker checks should turn green, and the errors check within a minute or two. Without the key
+nothing is sent and requests aren't counted.
+
 ## Reading verification codes in the logs
 
 With `EMAIL_PROVIDER=console` every code is written to the log instead of being sent.

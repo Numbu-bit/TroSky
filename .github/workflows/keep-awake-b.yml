@@ -16,11 +16,12 @@ jobs:
   ping:
     name: Wake the API and query the database
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 60 # waking (up to ~25 min) and the checks (up to ~33 min), so a failure is still reported
     env:
       API: https://trosky-api.onrender.com
     steps:
       - name: Wake the API (a cold start takes about 30 s, sometimes minutes)
+        id: wake
         run: |
           for i in $(seq 1 20); do
             if curl -fsS -m 60 -o /dev/null "$API/health/live"; then
@@ -33,6 +34,7 @@ jobs:
           echo "::error::$API/health/live did not answer"
           exit 1
       - name: Query the database through /health/ready
+        id: ready
         run: |
           for i in $(seq 1 10); do
             code=$(curl -s -m 60 -o ready.json -w '%{http_code}' "$API/health/ready" || true)
@@ -44,3 +46,49 @@ jobs:
           done
           echo "::error::/health/ready never answered 200: the database or Redis is not reachable"
           exit 1
+      # The worker starts after the API answers and checks in every minute.
+      - name: Check the background worker through /health/worker
+        id: worker
+        run: |
+          for i in $(seq 1 20); do
+            code=$(curl -s -m 30 -o worker.json -w '%{http_code}' "$API/health/worker" || true)
+            echo "try $i: HTTP $code $(cat worker.json 2>/dev/null)"
+            if [ "$code" = 200 ]; then
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::no fresh worker heartbeat after 10 minutes of asking (the worker checks in every minute)"
+          exit 1
+      # Alerts by email: TroSky/backend/docs/deploy-render.md, "Alerts". The
+      # API check fails when the API or database didn't answer; the worker
+      # check only when the API did and the worker didn't. A run cancelled by
+      # hand pings nothing.
+      - name: Tell Healthchecks.io
+        if: always()
+        env:
+          HC_PING_KEY: ${{ secrets.HEALTHCHECKS_PING_KEY }}
+          WAKE_OUTCOME: ${{ steps.wake.outcome }}
+          READY_OUTCOME: ${{ steps.ready.outcome }}
+          WORKER_OUTCOME: ${{ steps.worker.outcome }}
+        run: |
+          if [ -z "$HC_PING_KEY" ]; then
+            echo "HEALTHCHECKS_PING_KEY is not set: no alerts"
+            exit 0
+          fi
+          ping() {
+            curl -fsS -m 10 --retry 3 -o /dev/null "https://hc-ping.com/$HC_PING_KEY/$1?create=1" \
+              || echo "::warning::could not reach Healthchecks.io for $1"
+          }
+          if [ "$WAKE_OUTCOME" = success ] && [ "$READY_OUTCOME" = success ]; then
+            ping trosky-staging-api
+          elif [ "$WAKE_OUTCOME" = failure ] || [ "$READY_OUTCOME" = failure ]; then
+            ping trosky-staging-api/fail
+          else
+            echo "API not checked (run cancelled)"
+          fi
+          case "$WORKER_OUTCOME" in
+            success) ping trosky-staging-worker ;;
+            failure) ping trosky-staging-worker/fail ;;
+            *) echo "worker not checked" ;;
+          esac
