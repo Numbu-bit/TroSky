@@ -21,8 +21,8 @@ export default function FleetOwnerSignUpPage() {
   return (
     <>
       <FormHero
-        picture={photos.trotroOnRoad}
-        position="60% 50%"
+        picture={photos.blueCoach}
+        position="50% 50%"
         above={
           <Breadcrumbs
             trail={[

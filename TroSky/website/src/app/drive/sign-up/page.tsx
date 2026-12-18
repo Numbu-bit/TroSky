@@ -28,8 +28,8 @@ export default function DriverSignUpPage() {
   return (
     <>
       <FormHero
-        picture={photos.windscreen}
-        position="50% 55%"
+        picture={photos.driverFromBehind}
+        position="45% 50%"
         above={
           <Breadcrumbs
             trail={[

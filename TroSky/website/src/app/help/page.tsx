@@ -80,7 +80,7 @@ export default async function HelpPage({ searchParams }: Props) {
         above={<Breadcrumbs trail={[{ name: "Help centre", href: "/help" }]} />}
         title="How can we help?"
         lead="Answers to common questions from passengers, drivers and vehicle owners."
-        art={<HeroPhoto picture={photos.morningBus} position="45% 55%" />}
+        art={<HeroPhoto picture={photos.whiteCoach} position="50% 55%" />}
       >
         <Form action="/help" role="search" className="mt-9 flex max-w-xl flex-col gap-3 sm:flex-row">
           <label htmlFor="help-q" className="sr-only">
