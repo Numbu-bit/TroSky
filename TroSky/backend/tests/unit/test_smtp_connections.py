@@ -144,3 +144,23 @@ async def test_an_old_idle_connection_is_checked_first(
 
     assert server.sent == ["ama@example.com", "kofi@example.com"]
     assert len(server.connections) == 2
+
+
+@pytest.mark.parametrize(
+    ("sender", "domain"),
+    [
+        ("troskiconnectgh@gmail.com", "gmail.com"),
+        ("TroSky <no-reply@example.org>", "example.org"),
+        ("not-an-address", "localhost"),
+    ],
+)
+async def test_the_message_id_ends_in_the_senders_domain(
+    server: FakeServer, sender: str, domain: str
+) -> None:
+    settings = _settings().model_copy(update={"EMAIL_FROM_ADDRESS": sender})
+
+    result = await SmtpEmailProvider(settings).send_email("ama@example.com", "Your code", "123456")
+
+    assert result.provider_reference is not None
+    assert result.provider_reference.startswith("<")
+    assert result.provider_reference.endswith(f"@{domain}>")

@@ -53,4 +53,4 @@ final class TelemetryProvider
   }
 }
 
-String _$telemetryHash() => r'acfe5d8971f522448a51adeb0116c67c28199ad7';
+String _$telemetryHash() => r'88502c56b2642b8b7715d7c41a942d2733bcdd30';

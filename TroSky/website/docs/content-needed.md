@@ -22,7 +22,7 @@ Status: **Needed** = nothing on the site yet. **Placeholder** = a marked stand-i
 | Prices on route pages (7)     | No prices at launch                                                                                                  | None: keep `PUBLIC_FARES_ENABLED` off                                                          |
 | Emergency number (9)          | Yes: 112 on the Safety page                                                                                          | Done                                                                                           |
 | Partners "follow live" (9)    | Remove the claim                                                                                                     | Done                                                                                           |
-| Domain                        | `trosky.africa` is registered and the team controls it                                                               | Find out the registrar; point the domain at the site when it is hosted                         |
+| Domain                        | None yet (team decision, 2026-12-17): not `trosky.africa`; the contact address is `troskiconnectgh@gmail.com` | The site runs at its Render address; buy a domain and point it here before a public launch |
 | Hosting                       | Render, free plan for now (sleeps after about 15 idle minutes; first visit then takes about a minute)                | Connect `render.yaml` (this folder) on Render, in another workspace than the API (shared free hours) or on a paid plan; upgrade before a public launch |
 | Refund time (2)               | No time for now                                                                                                      | Add one once the team has measured real refunds                                                |
 | Reply time (4)                | No promise yet                                                                                                       | Name one person to check the dashboard's Enquiries inbox every day, then add a time            |
@@ -100,9 +100,8 @@ before those forms go live (Ghana's Data Protection Act, 2012, Act 843).
 | What                                   | Where it goes                                             | What the site does until then           |
 | -------------------------------------- | --------------------------------------------------------- | --------------------------------------- |
 | Final logo files (SVG, light and dark) | `src/components/layout/Logo.tsx`, `public/brand/`         | The app's official logo, cut from its raster image (see below) |
-| Hero photo: home and How it works      | replace `<SeatMapArt>` (`data-placeholder="hero-image"`)  | Seat-map illustration on the route line |
-| Hero photo: Drive with TroSky          | `<HeroArt motif="dashboard">` in `src/app/drive/page.tsx` | Route-line illustration                 |
-| Hero photo: Safety and Help centre     | `<HeroArt motif="support">`                               | Route-line illustration                 |
+| TroSky's own photos (vehicles, drivers, passengers, with consent) | `src/assets/photos/`, listed in `photos` in `src/content/pictures.ts` | Licensed photos of Ghana's roads and trotros (below) |
+| App screens from the live app          | `src/assets/app/`, listed in `appScreens` in `src/content/pictures.ts` | Real screens of the TroSky app, captured on staging with demo data |
 | Social sharing image (Open Graph)      | `public/brand/link-preview.png` (`npm run og:image`)      | Brand image: logo, tagline and route line, no photo |
 
 Since 2026-12-09 the site uses the app's brand (TroSky's decision): the app's
@@ -118,6 +117,38 @@ the designer's vector files exist.
 
 Photos must show real TroSky vehicles, drivers or passengers (with consent).
 No stock photos of private cars: they would suggest ride-hailing.
+
+**Until then (TroSky's decision, 2026-12-16):** real photos of Ghana's roads and
+trotros, free to use under the Unsplash or Pexels licence (no credit needed;
+their sources are kept in `src/content/pictures.ts`). They show streets and
+vehicles, never posed people, so nobody in them can be taken for a TroSky
+driver or rider. Number plates and faces (in windows, on the street, on a
+billboard), billboards and a "Ghana Police" sign are blurred in the site's
+copies, so no vehicle or person can be identified and no partnership is
+suggested. Each photo carries `data-placeholder="photo"`, and the video
+`data-placeholder="video"`. Replace each with TroSky's own when there is one:
+
+| Page            | Photo                                   | Source                                                         |
+| --------------- | --------------------------------------- | -------------------------------------------------------------- |
+| Home (video band) | Ten silent seconds of Accra from the air, looping: a flyover and the stations beside it (`public/media/accra-from-the-air.mp4`, 1.9 MB) | LG Sekyere, Pexels: https://www.pexels.com/video/29742817/ |
+| Home (cards), Fleet owners | Trotros and buses at an Accra station, from the air (a still from that video; billboards blurred) | LG Sekyere, Pexels: https://www.pexels.com/video/29742817/ |
+| Home (cards), Drive with TroSky | A driver's hand on a worn steering wheel | Vikesh zen, Pexels: https://www.pexels.com/photo/41117683/ |
+| Home (cards), Fleet-owner sign-up | A white trotro on a Ghanaian road | Kwaku Griffin, Pexels: https://www.pexels.com/photo/14346809/  |
+| Driver sign-up  | An Accra street through a minibus windscreen | Ato Aikins, Unsplash: https://unsplash.com/photos/69hPjGwapwg |
+| Help centre     | A green passenger bus in the morning    | Melvin Ankrah, Unsplash: https://unsplash.com/photos/ORCbSOf_wtA |
+| Where we run    | A road interchange at Kwabenya, Accra, from the air | Knobstudios Ghana, Pexels: https://www.pexels.com/photo/11601941/ |
+
+The video plays only when the reader's settings allow motion and data, only
+while it is on screen, and has a Pause button; otherwise its first frame
+shows as a still picture and the file is never downloaded.
+
+Home, How it works and Safety show screens of the real app instead
+(`design/*/built-*-live.png` in `TroSky/frontend`): the seat map, search
+results, and the home screen with the SOS button. On the home page the three
+also stand side by side in phones in the "Get the app" box. They were captured on
+staging with demo data ("Kwame Asante" is a test account); the fares in the
+search results say so under the picture. Capture them again from the live
+app before launch.
 
 ## 7. Single-rider price on route pages — Decision
 

@@ -268,6 +268,12 @@ class InvalidWebhookSignatureError(AppError):
     message = "The webhook signature could not be verified."
 
 
+class InvalidWebhookPayloadError(AppError):
+    code = "INVALID_WEBHOOK_PAYLOAD"
+    status_code = status.HTTP_400_BAD_REQUEST
+    message = "The webhook payload could not be read."
+
+
 class RefundNotAllowedError(AppError):
     code = "REFUND_NOT_ALLOWED"
     status_code = status.HTTP_409_CONFLICT

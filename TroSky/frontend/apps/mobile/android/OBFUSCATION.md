@@ -123,6 +123,20 @@ For Play Console crashes: upload the AAB's `mapping.txt` via **App
 bundle explorer → Downloads → ReTrace mapping**, and Play will
 de-obfuscate traces in the Crashes dashboard automatically.
 
+### Crash reports in Sentry
+
+A store build that has a `SENTRY_DSN` sends crashes to Sentry
+(`lib/app/crash_reporting.dart`). Because the build is obfuscated,
+those reports show scrambled names until Sentry has the same
+`build/symbols/<version>/` files. Sentry's `sentry_dart_plugin`
+uploads them (Dart symbols and the R8 mapping) after
+`tool/build_store.sh` has run. It needs a Sentry auth token, which
+stays out of the repo like the keystore.
+
+This is not wired into the build script yet: there is no Sentry
+project. Until it is, keep the symbols folder as above and
+symbolize a report's stack by hand with the commands in this section.
+
 ### Proving a build is shrinked + obfuscated
 
 After a store build, verify the AAB contains the expected artefacts:
