@@ -1,4 +1,4 @@
-"""What the public website (trosky.africa) needs beyond routes and stops.
+"""What the public website (TroSky/website) needs beyond routes and stops.
 
 - ``City``: a place the website lists routes under. Nothing about a city is
   public until staff publish it.

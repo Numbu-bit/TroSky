@@ -207,6 +207,16 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **TroSky's address is `troskiconnectgh@gmail.com`, not trosky.africa** (team decision, 2026-12-17;
+  TroSky has no domain yet). `EMAIL_FROM_ADDRESS` now defaults to it (`config.py`,
+  `.env.example`), SMTP Message-IDs end in the sender's own domain instead of a fixed
+  `trosky.africa`, and the docs and docstrings name the website by its folder. The Kubernetes
+  example (sender and SMTP login) and `scripts/smoke_test.py`'s inbox use the same address
+  instead of `troskynoreply@gmail.com`; the website's Render address is now
+  `https://troskiconnectgh.onrender.com` in `docs/website-api.md`. Unchanged on
+  purpose: `JWT_ISSUER` stays `trosky.africa` (it is only a label inside tokens; changing it
+  would sign everyone out), and so do the seeded administrator's login and the example web
+  addresses (API host, Kubernetes), which wait for TroSky's real addresses.
 - **Booking and ticket references are easier to read out and type.** New `TRK-` and `TKT-`
   references leave out 0, O, 1 and I, which people mix up on a screen or over the phone
   (`app/utilities/references.py`: 2-9 and A-Z without I and O). References made before still work:

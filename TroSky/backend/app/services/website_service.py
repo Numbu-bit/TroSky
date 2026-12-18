@@ -1,4 +1,4 @@
-"""The public website (trosky.africa): what it may show of the network, the
+"""The public website (TroSky/website): what it may show of the network, the
 messages people send through its forms, and the staff controls for both.
 
 What is public: a route shows on the website while staff have published it,
