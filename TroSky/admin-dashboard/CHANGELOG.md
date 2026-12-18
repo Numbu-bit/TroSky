@@ -77,7 +77,93 @@ Notable changes to the TroSky admin dashboard, newest last. The dashboard as fir
   the content area.
 - **Dispatch, What drivers did: a trip's link says "View"** rather than "Open".
 
-## 2026-11-11 - "View trip"
+## 2026-11-29 - Passengers' actions show up without a reload
+
+- **New bookings, payments, cancellations, expired holds, refund and cancellation requests,
+  sign-ups, incident reports and ratings refresh their screens as they happen,** from the
+  backend's new live events. Before, only SOS alerts, complaints, approvals, fraud flags and
+  drivers' answers did; the Bookings list refreshed on nothing at all.
+- **The open page re-checks what it shows every minute** (every 5 minutes with data saver on), in
+  case the live stream missed something while reconnecting, or nothing announces the change.
+
+## 2026-12-02 - minimatch security fix
+
+- **`minimatch` 11.0.5 to 11.0.10** in the lint tooling (`@typescript-eslint/typescript-estree`,
+  through the `overrides` entry, now `^11.0.7`). 11.0.0 to 11.0.6 compile long wildcard patterns in
+  quadratic time (Dependabot alert 20, high). Lint and build tooling only: nothing in the shipped
+  dashboard uses it.
+
+## 2026-12-04 - The live feed opens with a ticket, and comes back sooner
+
+- **The live feed no longer puts the sign-in token in its address.** It asks the backend for a
+  one-time ticket (`POST /auth/ws/ticket`) before each connection and opens the stream with that,
+  so the token stops appearing in the dev server's log (where a pasted log showed it) and in any
+  proxy's. The stream is also no longer dropped and reopened every 15 minutes when the token
+  expires.
+- **After a network drop it reconnects as soon as the browser is back online or the tab is shown
+  again,** instead of at the end of a wait that grows to a minute.
+- **`openapi/openapi.json` and `src/api/schema.d.ts` refreshed from the backend:** 9 routes added
+  since November, none removed.
+
+## 2026-12-04 - react-router and cross-spawn security fixes
+
+- **`react-router` 7.18.4 to 7.18.5** (and `package.json` now asks for `^7.18.5`). 7.18.4 has two
+  advisories, both in React Router's server features, which the dashboard doesn't use (it is a
+  browser-only app with no React Router server): prototype pollution in the vendored turbo-stream
+  deserializer (Dependabot alert 21, high) and a denial of service from route-manifest path
+  expansion during server rendering (alert 22, high).
+- **`cross-spawn` 7.0.6 to 7.1.2** in the lint tooling (ESLint). Before 7.1.0, arguments passed to
+  a batch file on Windows could run other commands (alert 23, critical). Development tooling only:
+  nothing in the shipped dashboard uses it.
+
+## 2026-12-07 - The public website: what it shows, and its enquiries
+
+- **Network, Website (`/network/website`):** the cities the public website lists routes under. Add
+  a city (it starts hidden), rename it, and publish or hide it, with how many of its routes the
+  website shows. Needs `routes:manage`.
+- **A route's page has a Website section:** the city it is listed under, whether it is published,
+  why it isn't on the website when it isn't (not published, no city, city hidden, retired), and its
+  page address. The routes list has a Website column.
+- **Enquiries (`/enquiries`, under Support):** what people send from the website's contact, partner
+  and city-request forms, newest first, filtered by status (new first) and kind. An enquiry shows
+  how to reply (call or email), the details and the team's status and notes. Needs
+  `complaints:manage`. New ones arrive live (`enquiry.received`).
+- **Demo mode** has two cities (Accra published, Kumasi hidden with its routes ready) and sixteen
+  enquiries.
+- **`openapi/openapi.json` and `src/api/schema.d.ts` refreshed from the backend** (backend PR #134):
+  10 routes added, none removed.
+
+## 2026-12-12 - Enquiries from people who want to drive
+
+- **Enquiries of kind "Driver"** come from the sign-up form on the website's Drive page, while the
+  app is not in the stores. The list shows where they drive and what they drive ("Drives in Madina
+  (minibus)"), the Kind filter has "Driver", and an enquiry shows "Where they drive" and "What they
+  drive". Call them back to sign them up in the app.
+- **Demo mode:** some of the sixteen enquiries are from drivers.
+- **`openapi/openapi.json` and `src/api/schema.d.ts` refreshed from the backend** (backend PR
+  #136): the `driver` enquiry kind; no routes added or removed.
+
+## 2026-12-13 - Does a driver have a vehicle? "Fleet owner" enquiries
+
+- **Driver enquiries say whether they have a vehicle** (backend PR #138): the website's driver
+  sign-up now asks. The list adds it to the driver's line ("Drives in Madina (minibus) · Needs a
+  vehicle"), and an enquiry shows "Has a vehicle": owns one, drives for an owner, needs one, or
+  "Not asked" for driver enquiries sent before the question existed.
+- **"Vehicle owner" enquiries are now "Fleet owner"**, as the website now calls them (its page moved
+  from `/partners` to `/fleet-owners`).
+- **Demo mode:** driver enquiries have an answer, and enquiries come from the website's new pages.
+- **`openapi/openapi.json` and `src/api/schema.d.ts` refreshed from the backend** (PR #138):
+  `vehicle_access`, no routes added or removed.
+
+## 2026-12-18 - Vite 8.3.7: the development server's security fix
+
+- **Vite 8.3.6 -> 8.3.7** (GHSA-p4f5-76q4-ffq7, critical; GitHub's Dependabot alert 26): a
+  development server reachable over the network (`vite --host`) could be made to run code. Only
+  development is affected: what Vercel and Docker serve is the built dashboard, static files. Its
+  bundler Rolldown moves from 1.2.16 to 1.2.19, as 8.3.7 requires, and the lockfile now also lists
+  optional WebAssembly builds (installed only on that platform). No other package changes.
+
+## 2026-12-18 - "View trip"
 
 - **Links to a trip say "View trip"** rather than "Open the trip" (a booking's drawer and a
   complaint) or "Open trip" (the live map's trip drawer).

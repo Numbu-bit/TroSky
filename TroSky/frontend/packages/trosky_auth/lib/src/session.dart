@@ -207,15 +207,31 @@ class SessionController extends _$SessionController {
     return me;
   }
 
+  /// Updates the in-memory session user when a call elsewhere (e.g.
+  /// P-24b `change-email/confirm`) returns a refreshed [UserResponse].
+  /// Also writes [user] to the on-device cache so a cold start reads
+  /// the new email / verification state, not a stale one. No-ops when
+  /// the session isn't currently authenticated.
+  Future<void> applyUpdatedUser(UserResponse user) async {
+    if (state.value is! SessionAuthenticated) return;
+    await _cache.write(user);
+    state = AsyncData(SessionAuthenticated(user));
+  }
+
   /// Signs out this device.
   ///
   /// The saved refresh token is deleted first: once the backend has
   /// revoked the session it would treat that token as stolen if it were
   /// ever used, and revoke every session of the account. The logout call
-  /// is best-effort; offline, the session simply expires on the server.
+  /// is best-effort and bounded by [logoutTimeout]: offline, or with the
+  /// server still waking, the session simply expires on the server and
+  /// the phone signs out anyway.
   Future<void> signOut() async {
     await _tokens.forgetRefreshToken();
-    await _auth.logout();
+    await _auth.logout().timeout(
+      logoutTimeout,
+      onTimeout: () => const Ok<void>(null),
+    );
     await _tokens.clear();
     await _cache.clear();
     state = const AsyncData(SessionUnauthenticated());

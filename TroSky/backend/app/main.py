@@ -29,6 +29,7 @@ from app.core.database import dispose_engine, get_engine
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging, get_logger
 from app.core.permissions import get_current_principal as placeholder_get_current_principal
+from app.core.pubsub_hub import close_hub
 from app.core.redis import close_redis, get_redis_client
 from app.core.telemetry import configure_telemetry
 from app.middleware.request_context import (
@@ -36,6 +37,7 @@ from app.middleware.request_context import (
     CorrelationIdMiddleware,
     RequestSizeLimitMiddleware,
 )
+from app.middleware.security_headers import SecurityHeadersMiddleware
 from app.providers.email.smtp import keep_smtp_warm
 
 logger = get_logger(__name__)
@@ -69,6 +71,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         with contextlib.suppress(asyncio.CancelledError):
             await warm_smtp
     await dispose_engine()
+    await close_hub()
     await close_redis()
 
 
@@ -104,6 +107,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(RequestSizeLimitMiddleware, settings=settings)
     app.add_middleware(AccessLogMiddleware)
     app.add_middleware(CorrelationIdMiddleware)
+    # Added last, so it wraps all the others: their own replies (a CORS
+    # preflight, the size limit's 413) get the headers too.
+    app.add_middleware(SecurityHeadersMiddleware, settings=settings)
 
     register_exception_handlers(app)
     configure_telemetry(app, settings)

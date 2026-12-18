@@ -189,6 +189,39 @@ class TestTheStream:
         assert booking not in seen_by_other
         assert trip not in seen_by_other
 
+    async def test_passengers_actions_to_those_who_handle_them(self, require_redis: None) -> None:
+        # Everyone also reviews SOS alerts, so the last event reaches them all.
+        streams = {
+            name: _stream(_principal(permission, Permission.SOS_REVIEW))
+            for name, permission in (
+                ("bookings", Permission.BOOKINGS_VIEW_ANY),
+                ("refunds", Permission.REFUNDS_APPROVE),
+                ("accounts", Permission.USERS_MANAGE),
+                ("incidents", Permission.INCIDENTS_MANAGE),
+                ("ratings", Permission.DRIVERS_APPROVE),
+            )
+        }
+        streams["sos only"] = _stream(_principal(Permission.SOS_REVIEW))
+        for chunks in streams.values():
+            await _next(chunks)
+        ids = {name: str(uuid.uuid4()) for name in ("bookings", "refunds", "accounts")}
+        ids |= {name: str(uuid.uuid4()) for name in ("incidents", "ratings", "sentinel")}
+
+        await _publish("booking.created", booking_id=ids["bookings"])
+        await _publish("refund.requested", refund_request_id=ids["refunds"])
+        await _publish("account.created", user_id=ids["accounts"])
+        await _publish("incident.reported", incident_id=ids["incidents"])
+        await _publish("rating.created", rating_id=ids["ratings"])
+        await _publish("sos.created", alert_id=ids["sentinel"])
+        seen = {}
+        for name, chunks in streams.items():
+            seen[name] = "".join(await _until(chunks, ids["sentinel"]))
+            await chunks.aclose()
+
+        for name, everything in seen.items():
+            for topic in ("bookings", "refunds", "accounts", "incidents", "ratings"):
+                assert (ids[topic] in everything) == (topic == name), (name, topic)
+
     async def test_a_reconnection_catches_up(self, require_redis: None) -> None:
         await _publish("sos.updated", alert_id=str(uuid.uuid4()))
         [(last_seen, _)] = await get_redis_client().xrevrange(STREAM_KEY, count=1)

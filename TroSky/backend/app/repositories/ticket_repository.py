@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import secrets
-import string
 import uuid
 from datetime import UTC, datetime
 
@@ -11,8 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.tickets import Ticket, TicketStatus
-
-_REFERENCE_ALPHABET = string.ascii_uppercase + string.digits
+from app.utilities.references import readable_code
 
 
 class TicketRepository:
@@ -20,8 +17,7 @@ class TicketRepository:
         self._session = session
 
     def generate_ticket_reference(self) -> str:
-        suffix = "".join(secrets.choice(_REFERENCE_ALPHABET) for _ in range(8))
-        return f"TKT-{suffix}"
+        return f"TKT-{readable_code()}"
 
     async def create_ticket(
         self,
@@ -49,6 +45,12 @@ class TicketRepository:
     async def get_for_update(self, ticket_id: uuid.UUID) -> Ticket | None:
         result = await self._session.execute(
             select(Ticket).where(Ticket.id == ticket_id).with_for_update()
+        )
+        return result.scalar_one_or_none()
+
+    async def get_by_reference_for_update(self, reference: str) -> Ticket | None:
+        result = await self._session.execute(
+            select(Ticket).where(Ticket.ticket_reference == reference).with_for_update()
         )
         return result.scalar_one_or_none()
 

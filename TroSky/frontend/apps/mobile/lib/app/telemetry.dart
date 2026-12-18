@@ -158,6 +158,27 @@ const Map<String, Set<String>> _telemetrySchema = {
   'account_delete_opened': {},
   'account_delete_confirmed': {},
   'account_delete_failed': {'reason'},
+  // Driver
+  'driver_home_opened': {},
+  'driver_went_online': {},
+  'driver_went_offline': {},
+  'driver_availability_refused': {'reason'},
+  'board_scan_opened': {},
+  'board_succeeded': {},
+  'board_failed': {'reason'},
+  'board_scan_again': {},
+  'board_open_settings': {},
+  'board_done': {},
+  'driver_qr_opened': {},
+  'driver_trip_started': {},
+  'driver_trip_step': {'step', 'ok'},
+  'driver_passenger_dropped': {'ok'},
+  'driver_ticket_typed': {'ok'},
+  'driver_earnings_opened': {},
+  'driver_onboarding_opened': {},
+  'driver_onboarding_submitted': {'ok'},
+  'driver_awaiting_approval_opened': {},
+  'driver_approval_checked': {'approved'},
   'pii_edit_opened': {'field'},
   'pii_edit_submitted': {'field'},
   'pii_edit_failed': {'field', 'reason'},
@@ -172,11 +193,38 @@ const Map<String, Set<String>> _telemetrySchema = {
   'about_licenses_tapped': {},
   'password_reset_requested': {},
   'password_reset_completed': {},
+  // P-23 Change password. `reason` is a stable slug, never the input
+  // (see [passwordChangeFailureReasons]). No password, email or OTP
+  // string EVER appears in these payloads.
+  'password_change_opened': {},
+  'password_change_submitted': {},
+  'password_change_success': {},
+  'password_change_failed': {'reason'},
+  // P-24 Change email (P-24a request + P-24b verify). Same shape and
+  // same hard rule: no email, password or OTP in payloads — `reason`
+  // only (see [emailChangeFailureReasons]).
+  'email_change_opened': {},
+  'email_change_submitted': {},
+  'email_change_verification_resent': {},
+  'email_change_confirmed': {},
+  'email_change_failed': {'reason'},
 
   // Favourites
   'favourites_opened': {'from'},
   'favourite_deleted': {'kind'},
   'favourites_empty_add_tapped': {},
+  'favourite_place_added': {'kind'},
+  'favourite_place_edited': {'kind'},
+  'favourite_place_deleted': {'kind'},
+  'favourite_home_set': {},
+  'favourite_work_set': {},
+
+  // Share trip
+  'share_trip_tapped': {},
+  'share_trip_minted': {},
+  'share_trip_reused_cache': {},
+  'share_trip_revoked': {},
+  'share_trip_failed': {'reason'},
 
   // Home
   'home_bell_tapped': {},
@@ -186,9 +234,11 @@ const Map<String, Set<String>> _telemetrySchema = {
   'notifications_opened': {'from'},
   'notifications_tab_changed': {'tab'},
   'notification_mark_all_read': {},
-  'notification_tapped': {'type', 'has_deep_link'},
-  'notification_unroutable': {'type'},
+  'notification_tapped': {'type', 'has_deep_link', 'routed'},
+  'notification_unroutable': {'type', 'path_pattern'},
   'notification_pref_toggled': {'category', 'enabled'},
+  'safety_pref_warning_shown': {},
+  'safety_pref_warning_confirmed': {},
 
   // Safety
   'rate_opened': {'from'},
@@ -253,6 +303,16 @@ const Map<String, Set<String>> _telemetrySchema = {
   'wallet_payment_method_removed': {'type'},
   'wallet_add_method_opened': {},
   'wallet_add_method_submitted': {'type'},
+  'home_subscribe_tapped': {},
+  'subscribe_opened': {},
+  'subscribe_set_place': {},
+  'subscribe_day_toggled': {'day', 'selected'},
+  'subscribe_slot_selected': {'slot', 'time'},
+  'subscribe_plan_selected': {'plan'},
+  'subscribe_submitted': {'plan'},
+  'wallet_add_method_network_warned': {'type'},
+  'wallet_add_method_refused': {'type', 'reason'},
+  'wallet_payment_method_action_failed': {'action', 'type'},
   'wallet_topup_opened': {},
   'wallet_topup_submitted': {'amount'},
   'wallet_topup_preset_picked': {'amount'},

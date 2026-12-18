@@ -14,4 +14,4 @@ env/*.json
 !env/*.example.json
 
 # Images flutter_test writes when a golden doesn't match.
-**/test/failures/
+**/test/**/failures/

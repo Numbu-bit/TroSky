@@ -297,6 +297,12 @@ String _$apiClientHash() => r'8b6de51fca3241397615d55e96e075b2cf128b31';
 /// requests, or answer as `--dart-define=MOCK_DRIVER=moveThenAccept` (or
 /// `decline`, `rotate` to take turns, or `none` for nobody) says. The
 /// seeded passenger has a week of bookings in every status (Trips tab).
+///
+/// H6 belt-and-braces: C4's `Env.parse` already rejects a prod build that
+/// asks for mock mode, so this provider is normally never read in a store
+/// APK. If a future wiring bug ever selects it anyway, the `StateError`
+/// here aborts at the point of damage instead of silently serving
+/// MockBackend's seed fixtures to real users.
 
 @ProviderFor(mockBackend)
 final mockBackendProvider = MockBackendProvider._();
@@ -305,6 +311,12 @@ final mockBackendProvider = MockBackendProvider._();
 /// requests, or answer as `--dart-define=MOCK_DRIVER=moveThenAccept` (or
 /// `decline`, `rotate` to take turns, or `none` for nobody) says. The
 /// seeded passenger has a week of bookings in every status (Trips tab).
+///
+/// H6 belt-and-braces: C4's `Env.parse` already rejects a prod build that
+/// asks for mock mode, so this provider is normally never read in a store
+/// APK. If a future wiring bug ever selects it anyway, the `StateError`
+/// here aborts at the point of damage instead of silently serving
+/// MockBackend's seed fixtures to real users.
 
 final class MockBackendProvider
     extends $FunctionalProvider<MockBackend, MockBackend, MockBackend>
@@ -313,6 +325,12 @@ final class MockBackendProvider
   /// requests, or answer as `--dart-define=MOCK_DRIVER=moveThenAccept` (or
   /// `decline`, `rotate` to take turns, or `none` for nobody) says. The
   /// seeded passenger has a week of bookings in every status (Trips tab).
+  ///
+  /// H6 belt-and-braces: C4's `Env.parse` already rejects a prod build that
+  /// asks for mock mode, so this provider is normally never read in a store
+  /// APK. If a future wiring bug ever selects it anyway, the `StateError`
+  /// here aborts at the point of damage instead of silently serving
+  /// MockBackend's seed fixtures to real users.
   MockBackendProvider._()
     : super(
         from: null,
@@ -346,7 +364,7 @@ final class MockBackendProvider
   }
 }
 
-String _$mockBackendHash() => r'fe6bfea9dedda239d771116ff5defe6bd9883a04';
+String _$mockBackendHash() => r'7179be56cf0923ff7393325b7013042e0103d37c';
 
 /// How long each mock call takes, so loading states can be seen.
 
@@ -521,6 +539,59 @@ final class DriverRepositoryProvider
 }
 
 String _$driverRepositoryHash() => r'3ab08914ea9fe4807f573b420f3a52b08f4f824f';
+
+/// The driver's trips, booking requests, boarding and earnings.
+
+@ProviderFor(driverTripRepository)
+final driverTripRepositoryProvider = DriverTripRepositoryProvider._();
+
+/// The driver's trips, booking requests, boarding and earnings.
+
+final class DriverTripRepositoryProvider
+    extends
+        $FunctionalProvider<
+          DriverTripRepository,
+          DriverTripRepository,
+          DriverTripRepository
+        >
+    with $Provider<DriverTripRepository> {
+  /// The driver's trips, booking requests, boarding and earnings.
+  DriverTripRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'driverTripRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$driverTripRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<DriverTripRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  DriverTripRepository create(Ref ref) {
+    return driverTripRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(DriverTripRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<DriverTripRepository>(value),
+    );
+  }
+}
+
+String _$driverTripRepositoryHash() =>
+    r'85be5ea3671b34b61adf390b03078358b5f0cca0';
 
 /// Stops and routes. The mock answers from fixed Accra stops.
 
@@ -724,6 +795,56 @@ final class TicketRepositoryProvider
 }
 
 String _$ticketRepositoryHash() => r'28a1fe7ff544343d7c28b937b5456868d4843533';
+
+/// The fleet owner's fleets, vehicles, documents, seat layouts and drivers
+/// (the fleet web app).
+
+@ProviderFor(fleetRepository)
+final fleetRepositoryProvider = FleetRepositoryProvider._();
+
+/// The fleet owner's fleets, vehicles, documents, seat layouts and drivers
+/// (the fleet web app).
+
+final class FleetRepositoryProvider
+    extends
+        $FunctionalProvider<FleetRepository, FleetRepository, FleetRepository>
+    with $Provider<FleetRepository> {
+  /// The fleet owner's fleets, vehicles, documents, seat layouts and drivers
+  /// (the fleet web app).
+  FleetRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'fleetRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$fleetRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<FleetRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  FleetRepository create(Ref ref) {
+    return fleetRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(FleetRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<FleetRepository>(value),
+    );
+  }
+}
+
+String _$fleetRepositoryHash() => r'732f6b9ae02d08865b5327f55fb6112f2a12c441';
 
 /// Paying for bookings, the wallet and saved mobile money numbers.
 

@@ -70,6 +70,15 @@ export function RoutesPanel() {
           : '—',
     },
     {
+      header: 'Website',
+      cell: ({ row }) =>
+        row.original.website_published ? (
+          'Published'
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        ),
+    },
+    {
       header: 'Created',
       cell: ({ row }) => (
         <span className="whitespace-nowrap">{formatDate(row.original.created_at)}</span>

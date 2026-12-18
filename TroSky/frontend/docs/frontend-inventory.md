@@ -138,21 +138,22 @@ Use the **Screen ID** as the screenshot filename (e.g. `S-04.png`). "Figma" is t
 | P-24 | Complaints (file + list) | `POST/GET /complaints` | ✅ |
 | P-25 | Settings (sessions, sign out, delete account, switch mode) | `/auth/sessions`, `/auth/logout`, `DELETE /users/me` | ✅ |
 | P-26 | Favourite routes | `GET/POST/DELETE /users/me/favourite-routes` | ✅ (G4 done in backend 0.12.0) |
-| P-27 | Subscribe (recurring commute) | none | ❌ G14 |
+| P-27 | Subscribe (recurring commute), Figma P10. Built 17 Dec 2026 (decision 38): Home banner → route (Home/Work places), days, times, plans | `GET /users/me/favourite-places`; no subscription endpoints (G14) | ✅ screen; ❌ G14 subscribing (live builds say "coming soon") |
+| P-28 | **Scan to board** (decision 34). **Design: derived** from the driver's D6 boarding screen. From Booking details ("Scan to board" on a paid trip ahead or under way): the camera reads the driver's QR, the app checks it is for this trip, then sends it with the phone's position; boarded, refused (another trip, expired, too far, already boarded), location or camera refused. Behind `BOARD_BY_SCAN_ENABLED` | `POST /bookings/{id}/board` | ✅ |
 
 ### 4c. Driver
 | ID | Screen | Endpoints | API |
 |---|---|---|---|
-| D-01 | Driver onboarding (licence details) | `POST /drivers/me` | ✅ |
+| D-01 | Driver onboarding (licence details). **Design: derived** (S-06 form, P-07 header), built Dec 2026 | `POST /drivers/me` | ✅ |
 | D-02 | Upload documents (licence, insurance, photo…) | `POST/GET /drivers/me/documents` | ✅ |
-| D-03 | Awaiting approval / rejected | `GET /drivers/me` (approval status) | ✅ |
-| D-04 | Driver dashboard (today's trips) | `GET /drivers/me/trips` | ✅ (G2 done) |
-| D-05 | Active trip (start / pause / resume / end + map) | `/driver-trips/{id}/start, pause, resume, end`, `/location` (GPS every 5–10 s) | ✅ |
+| D-03 | Awaiting approval / rejected. **Design: derived** (P-07 waiting state), built Dec 2026 | `GET /drivers/me` (approval status) | ✅ |
+| D-04 | Driver dashboard (today's trips). Home built from Figma D1 with the Online/Offline switch; the Trips tab list is **Design: derived** | `GET /drivers/me/trips` | ✅ (G2 done) |
+| D-05 | Active trip (start / pause / resume / end + map). Built from Figma D3 | `/driver-trips/{id}/start, pause, resume, end`, `/location` (GPS every 5–10 s) | ✅ |
 | D-06 | Passenger list (manifest) | `GET /driver-trips/{trip_id}/passengers` (with drop-off, G33) | ✅ (G3 done) |
-| D-07 | QR scanner + result | `POST /driver-trips/{id}/tickets/validate` | ✅ |
-| D-08 | Earnings (daily / weekly / monthly) | `GET /drivers/me/earnings?period=day\|week\|month` | ✅ (G7 done) |
+| D-07 | QR scanner + result. **Replaced Dec 2026:** passengers scan the driver's rotating boarding QR (Figma D6, `GET /driver-trips/{id}/boarding-code`, `POST /bookings/{id}/board`); the driver keeps "Type a ticket" as a fallback | `POST /driver-trips/{id}/tickets/validate` | ✅ |
+| D-08 | Earnings (daily / weekly / monthly). Built from Figma D4 (week view; withdraw not yet) | `GET /drivers/me/earnings?period=day\|week\|month` | ✅ (G7 done) |
 | D-09 | Wallet + withdraw | `GET /wallet`, `POST/GET /wallet/withdrawals` | ✅ |
-| D-10 | Driver profile + vehicle | `GET/PATCH /drivers/me`, `GET /drivers/me/assignments` | ✅ |
+| D-10 | Driver profile + vehicle. Built from Figma D5 (16 Dec 2026): ratings, licence, documents, vehicle | `GET /drivers/me`, `/drivers/me/rating-summary`, `/drivers/me/documents`, `/drivers/me/assignments` | ✅ |
 | D-11 | Driver SOS / incident | `POST /trips/{id}/sos`, `/incidents` | ✅ |
 | D-12 | Driver settings / notifications | same as P-20, P-23, P-25 | ✅ |
 | D-13 | **Booking requests: accept or decline** (Figma D2 "Ride request"). Added 20 Oct 2026: since backend 0.20.0 a new booking waits up to 120 s for its trip's driver (decision E2's "no ride requests" predates it) | `GET /driver-trips/booking-requests`; `POST /driver-trips/{trip_id}/bookings/{booking_id}/accept` or `/decline` | ✅ |
@@ -169,15 +170,15 @@ and its planned screens A-01 to A-14 were removed (`design-decisions.md`, 26).
 ### 5b. Fleet owner web (`fleet_web`)
 | ID | Screen | Endpoints | API |
 |---|---|---|---|
-| F-01 | Fleet owner sign up / login | `POST /auth/register` (role `fleet_owner`), `/auth/login` | ✅ |
-| F-02 | Company profile setup | `POST/GET /fleet-owners/me` | ✅ |
-| F-03 | Fleets (create / list / edit) | `POST/GET/PATCH /fleets` | ✅ |
-| F-04 | Fleet dashboard (revenue, trips, ratings) | `GET /fleets/{id}/analytics` | ✅ |
-| F-05 | Vehicles (list, add, edit) | `/fleets/{id}/vehicles`, `/vehicles/{id}` | ✅ |
-| F-06 | Vehicle documents | `/vehicles/{id}/documents` | ✅ |
-| F-07 | Seat layout editor | `PUT/GET /vehicles/{id}/seat-layout` | ✅ |
-| F-08 | Assign / unassign driver | `GET /fleets/{fleet_id}/drivers` (search by phone) for the `driver_id`, then `/vehicles/{id}/assign-driver` | ✅ (G10 done) |
-| F-09 | Live fleet status | `GET /fleets/{fleet_id}/live-trips` | ✅ (G8 done) |
+| F-01 | Fleet owner login (sign up is in the mobile app). **Design: derived** (decision 35); built 15 Dec 2026 | `POST /auth/login` (accounts are made in the mobile app) | ✅ |
+| F-02 | Company profile setup. **Design: derived** (decision 35); built 15 Dec 2026 | `POST/GET /fleet-owners/me` | ✅ |
+| F-03 | Fleets (create / list; rename not built yet). **Design: derived** (decision 35); built 15 Dec 2026 | `POST/GET/PATCH /fleets` | ✅ |
+| F-04 | Fleet dashboard (revenue, trips, ratings). **Design: derived** (decision 35); built 15 Dec 2026 | `GET /fleets/{id}/analytics` | ✅ |
+| F-05 | Vehicles (list, add; edit not built yet). **Design: derived** (decision 35); built 15 Dec 2026 | `/fleets/{id}/vehicles`, `/vehicles/{id}` | ✅ |
+| F-06 | Vehicle documents. **Design: derived** (decision 35); built 15 Dec 2026 | `/vehicles/{id}/documents` | ✅ |
+| F-07 | Seat layout editor. **Design: derived** (decision 35); built 15 Dec 2026 | `PUT/GET /vehicles/{id}/seat-layout` | ✅ |
+| F-08 | Assign / unassign driver. **Design: derived** (decision 35); built 15 Dec 2026 | `GET /fleets/driver-lookup?phone=` for the `driver_id`, `GET /fleets/{fleet_id}/drivers`, then `/vehicles/{id}/assign-driver` | ✅ (G10 done) |
+| F-09 | Live fleet status. **Design: derived** (decision 35); built 15 Dec 2026 | `GET /fleets/{fleet_id}/live-trips` | ✅ (G8 done) |
 
 ---
 
@@ -203,6 +204,7 @@ Ranked by how badly each blocks the frontend. Most are small additions to router
 | ✅ G13 | **Done (backend 0.12.0).** The rating is a single score. The SRS asked for safety, cleanliness, professionalism and timeliness | P-14 (only if the Figma "Rate Driver" screen shows categories) | Optional category scores |
 | G19 (done, 0.13.0) | An SOS needs a trip (`POST /trips/{trip_id}/sos`), but Home shows SOS at all times | P-01's SOS button, P-12 outside a trip | `POST /sos` with an optional `trip_id` (decision 18) |
 | G34 | A booking doesn't say how long a driver has to answer, or why it moved | P-07 (the app works them out; decision 28) | `accept_timeout_seconds` and `last_move_reason` on `BookingResponse` (backend-requests.md) |
+| G37 | The fleet creates (`POST /fleet-owners/me`, `/fleets`, `/fleets/{id}/vehicles`, `/vehicles/{id}/documents`) take no `Idempotency-Key`, so a lost answer and a second press can make a second fleet or upload a document twice. Vehicles (409 on the registration number) and the owner profile (409) are safe; the web app looks for the new fleet before showing an error (decision 35.9) | F-03, F-06 | Accept `Idempotency-Key` on these routes, as bookings and payments do |
 | G35 | A passenger can't see a cancel waiting for review or a refund's way back; "Past" takes two filters | P-15, P-16 (decision 30) | `cancellation` and `payment_channel` on `BookingResponse`, `?history=true` (backend-requests.md) |
 
 ### Gaps the Figma design creates (it shows features the backend doesn't have)

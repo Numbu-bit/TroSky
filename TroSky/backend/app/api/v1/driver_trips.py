@@ -22,7 +22,7 @@ from app.api.dependencies import (
     TrackingServiceDep,
     TripServiceDep,
 )
-from app.api.tracking_dependencies import TripAutopilotDep
+from app.api.tracking_dependencies import BoardingServiceDep, TripAutopilotDep
 from app.api.trip_dependencies import AlightingServiceDep, BookingAcceptanceServiceDep
 from app.api.v1.views import booking_responses
 from app.core.permissions import SystemRole, require_roles
@@ -40,6 +40,7 @@ from app.schemas.acceptance import (
 from app.schemas.booking import BookingResponse
 from app.schemas.common import MessageResponse, PaginatedResponse
 from app.schemas.driver import (
+    BoardingCodeResponse,
     ChannelTotalResponse,
     SeatReceiptResponse,
     TripPaymentsResponse,
@@ -52,6 +53,7 @@ from app.schemas.trip import (
     PauseTripRequest,
     TripResponse,
 )
+from app.services.driver_share import driver_share
 
 router = APIRouter(dependencies=[Depends(require_roles(SystemRole.DRIVER))])
 
@@ -87,6 +89,9 @@ def booking_request(request: BookingRequest) -> BookingRequestResponse:
         destination_stop_name=request.destination_stop_name,
         fare_amount=request.fare_amount,
         attempt=request.attempt,
+        driver_earning=driver_share(request.fare_amount),
+        distance_km=request.distance_km,
+        duration_minutes=request.duration_minutes,
     )
 
 
@@ -318,11 +323,19 @@ async def validate_ticket(
     """Boards a passenger: verifies the scanned QR code's signature, that
     it actually belongs to this trip, and that it hasn't already been used,
     expired, or been revoked — then marks it validated. Restricted to the
-    trip's actively assigned driver, same guard as start/pause/resume/end."""
+    trip's actively assigned driver, same guard as start/pause/resume/end.
+
+    When the code can't be scanned, send the ``ticket_reference`` shown
+    under it instead of ``qr_token``: the same checks follow."""
     driver_id = await trips.assert_is_assigned_driver(trip_id, principal.user_id)
-    ticket = await tickets.validate_qr(
-        body.qr_token, trip_id=trip_id, validated_by=principal.user_id
-    )
+    if body.qr_token is not None:
+        ticket = await tickets.validate_qr(
+            body.qr_token, trip_id=trip_id, validated_by=principal.user_id
+        )
+    else:
+        ticket = await tickets.validate_reference(
+            body.ticket_reference or "", trip_id=trip_id, validated_by=principal.user_id
+        )
     await trips.record_ticket_scan(
         trip_id,
         driver_id=driver_id,
@@ -341,6 +354,27 @@ async def validate_ticket(
         expires_at=ticket.expires_at,
         validated_at=ticket.validated_at,
         qr_token=tickets.get_qr_token(ticket),
+    )
+
+
+@router.get(
+    "/{trip_id}/boarding-code",
+    response_model=BoardingCodeResponse,
+    dependencies=[Depends(rate_limit("tickets:boarding_code"))],
+)
+async def get_boarding_code(
+    trip_id: uuid.UUID, principal: CurrentPrincipal, boarding: BoardingServiceDep
+) -> BoardingCodeResponse:
+    """The code passengers scan to board (``POST /bookings/{id}/board``).
+    Only the trip's active driver, online, from ``BOARDING_OPENS_MINUTES``
+    before departure until the trip ends. It changes every
+    ``BOARDING_CODE_ROTATE_SECONDS``: fetch a new one after
+    ``refresh_after_seconds``. Never cache or log it."""
+    issued = await boarding.issue(trip_id, principal.user_id)
+    return BoardingCodeResponse(
+        code=issued.code,
+        expires_at=issued.expires_at,
+        refresh_after_seconds=issued.refresh_after_seconds,
     )
 
 

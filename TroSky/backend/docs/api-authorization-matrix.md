@@ -19,9 +19,11 @@ per-row below for that reason, not because it's excluded.
 | Route | Notes |
 |---|---|
 | `GET /health/live`, `GET /health/ready`, `GET /health/details` | Liveness/readiness; `details` gated by `EXPOSE_HEALTH_DETAILS` (false in production). |
-| `GET /metrics` | Prometheus scrape endpoint. |
+| `GET /metrics` | Prometheus scrape endpoint. Not public: it needs `METRICS_TOKEN` as a bearer token, and answers 404 while none is set. |
 | `POST /auth/register`, `/auth/login`, `/auth/login/otp/request`, `/auth/login/otp/verify`, `/auth/verify-otp`, `/auth/refresh`, `/auth/password-reset/request`, `/auth/password-reset/confirm` | Rate-limited (see `docs/production-readiness-checklist.md`). |
 | `GET /routes`, `/stops`, `/routes/{id}`, `/trips/search`, `/trips/{id}`, `/trips/{id}/seats` | Deliberately public — browsing doesn't require an account (`app.api.v1.routes`'s module docstring). |
+| `GET /network/cities`, `/network/cities/{slug}`, `/network/routes/{slug}`, `/network/stops/{slug}` | The public website's view of what staff published: no fares, coordinates or ids, and 404 for anything unpublished (`docs/website-api.md`). Rate-limited (`website:network`). |
+| `POST /enquiries` | The public website's forms. Honeypot, consent required, rate-limited (`website:enquiry`, 5 an hour per address). |
 | `POST /payments/webhooks/{channel}` | Provider-to-server, not user-to-server — signature-verified instead of bearer-authenticated (see `app.api.v1.payments`'s module docstring). |
 
 ## Authenticated, no specific role (any logged-in user)
@@ -35,10 +37,12 @@ per-row below for that reason, not because it's excluded.
 | `GET/POST /payments*`, `GET/POST /wallet*`, `GET/POST /wallet/withdrawals*` | Caller's own payments/wallet only, unless `payments:review` / `withdrawals:review`. Wallet topup rate-limited (`payments:initiate`). |
 | `GET /tickets/{id}` | 404 on another passenger's ticket unless `bookings:view_any`. |
 | `GET /trips/{id}/location`, `/eta`, `WS /ws/trips/{id}/track` | Gated by `TrackingService.can_watch_trip` — the trip's assigned driver, a passenger with an active booking on it, or `trips:monitor_live`. Not a role/permission decorator; an in-service check (Phase 8). The socket is opened with `?ticket=` (one use, 60 s) from `POST /auth/ws/ticket`; the deprecated `?token=` works while `WS_QUERY_TOKEN_ALLOWED` is on. Either way the session checks rerun every `WS_AUTH_RECHECK_SECONDS`. |
-| `POST /auth/ws/ticket` | Any signed-in caller; the ticket carries their session, and the socket still applies `can_watch_trip`. Rate-limited (`auth:ws_ticket`). |
+| `POST /auth/ws/ticket` | Any signed-in caller; the ticket carries their session, and the socket (or admin stream) still applies its own checks: `can_watch_trip`, or the stream's topic permissions. Rate-limited (`auth:ws_ticket`). |
+| `GET /admin/stream` | Events filtered by the caller's permissions (see `app/api/v1/admin_stream.py`). A browser opens it with `?ticket=` from `POST /auth/ws/ticket`; the deprecated `?token=` works while `WS_QUERY_TOKEN_ALLOWED` is on. Access is rechecked every `WS_AUTH_RECHECK_SECONDS`. |
 | `GET/POST /notifications*` | Caller's own inbox only. |
 | `POST/GET /complaints*` | 404 on another user's complaint unless `complaints:manage`. |
 | `POST /trips/{id}/incidents`, `/sos`, `GET /incidents/{id}`, `/sos/{id}` | `SafetyService._assert_trip_participant` — the trip's assigned driver or a passenger with an active booking on it; reads 404 for non-owners unless `incidents:manage`/`sos:review`. SOS trigger rate-limited (`sos:trigger`). |
+| `POST /sos/{id}/resolved` | Only the person who raised the alert ("I'm safe now"); 404 for anyone else, `sos:review` included (admins use `/admin/sos-alerts/{id}/resolve`). |
 
 ## `driver` role required (router-level, `app/api/v1/drivers.py` + `app/api/v1/driver_trips.py`)
 
@@ -64,11 +68,11 @@ just role membership. Includes `GET /fleets/{id}/analytics`.
 |---|---|
 | `drivers:approve` | `GET /admin/drivers/pending`, `POST /admin/drivers/{id}/approve`, `/reject`, `GET /admin/drivers/{id}/rating-summary` |
 | `vehicles:approve` | `GET /admin/vehicles/pending`, `POST /admin/vehicles/{id}/approve`, `/reject` |
-| `routes:manage` | `POST /admin/stops`, `/admin/routes`, `/admin/routes/{id}/schedules` |
+| `routes:manage` | `POST /admin/stops`, `/admin/routes`, `/admin/routes/{id}/schedules`; the public website's cities and publishing: `GET/POST /admin/website/cities`, `PATCH /admin/website/cities/{id}`, `GET/PUT /admin/routes/{id}/website` |
 | `trips:manage` | `POST /admin/trips`, `/admin/trips/from-schedule`, `/admin/trips/{id}/assign-driver`, `/assign-vehicle`, `/cancel` |
 | `bookings:view_any` | `GET /admin/bookings`, plus the read-bypass on every passenger-owned booking/ticket/payment route above |
 | `refunds:approve` | `GET /admin/refund-requests`, `POST /admin/refund-requests/{id}/approve`, `/reject`; `GET /admin/cancellation-requests`, `POST /admin/cancellation-requests/{id}/review` |
-| `complaints:manage` | `GET /admin/complaints`, `POST /admin/complaints/{id}/resolve`, `/dismiss` |
+| `complaints:manage` | `GET /admin/complaints`, `POST /admin/complaints/{id}/resolve`, `/dismiss`; messages from the public website's forms: `GET /admin/website/enquiries`, `GET/PATCH /admin/website/enquiries/{id}` |
 | `incidents:manage` | `GET /admin/incidents`, `POST /admin/incidents/{id}/resolve` |
 | `sos:review` | `GET /admin/sos-alerts`, `POST /admin/sos-alerts/{id}/acknowledge`, `/resolve` |
 | `users:manage` | `GET /admin/users` |

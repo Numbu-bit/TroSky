@@ -189,17 +189,94 @@ automatically (`autoDeployTrigger: commit` with a build filter).
 | `DATABASE_POOL_SIZE=3`, `DATABASE_MAX_OVERFLOW=2`, `SEED_DEMO_DATA=true` | `render.yaml` |
 | `PASSENGER_SIGNUP_COUNTRIES=GH` | `render.yaml`: passengers sign up only from Ghana. See "Passenger sign-up" |
 | `BOOKING_ACCEPTANCE_REQUIRED=false` | `render.yaml`: bookings skip the driver's acceptance on this test server. See "Booking acceptance" |
-| `CORS_ALLOWED_ORIGINS=http://localhost:3000` | `render.yaml`, the backend default for now. Add the admin dashboard's URL once it is deployed. See "The admin dashboard" |
+| `CORS_ALLOWED_ORIGINS` | `render.yaml`: `http://localhost:3000` and the admin dashboard on Vercel. Add the public website's address once it is created on Render. See "The admin dashboard" and `TroSky/website/README.md`, "Deploy (Render)" |
 | `DATABASE_URL_SYNC`, `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND`, `TRUSTED_HOSTS`, `MALLOC_ARENA_MAX` | Derived by `render-start.sh` |
 | `PORT`, `RENDER_EXTERNAL_HOSTNAME` | Set by Render |
 | `S3_*` | Not set: uploads don't work yet |
+
+## Rolling back
+
+When a deploy breaks staging, go back to the last good deploy first, then fix forward on a branch.
+A rollback changes the code only. **It never changes the database**, so check the migrations
+first (step 2).
+
+1. **Find the last good deploy.** trosky-api → **Events** lists each deploy with its commit.
+   Pick the newest one that worked.
+2. **Check the migrations** between that deploy and now (below, "The database"). Usually there
+   are none, or they only add, and there is nothing to do.
+3. **Roll back.** On that deploy click **Rollback**, then **Rollback to this deploy**. Render
+   starts a new deploy from that deploy's build, without rebuilding.
+4. **Watch the Logs** until `[render-start] <time> starting the API`. If the bad deploy had added
+   a migration, the start first says `the database is at <revision>, newer than this version's
+   last migration (<revision>) ... Starting without migrating`. That is expected. Then check
+   `/health/ready` answers `"database":true`.
+5. **Turn auto-deploy back on once the fix is merged.** A rollback from the dashboard switches
+   it off, so the next merge doesn't undo the rollback. Merge the fix to `main`, then
+   trosky-api → **Settings** → **Auto-Deploy: On Commit**, and **Manual Deploy → Deploy latest
+   commit**. Until then, merges to `main` don't deploy.
+
+Good to know:
+
+- **Environment variables.** Render's docs say a rollback deploy runs with the environment
+  variables that deploy had. The service's own settings are kept for the next normal deploy. A variable added since
+  the good deploy is missing until then.
+- **How far back.** Render keeps the builds of a limited number of recent deploys, and only those
+  have a **Rollback** button. To go back further, revert the commits
+  on a branch (`git revert`), open a PR and merge it. That is a normal deploy, and its migrations
+  run forward.
+- **Deploys older than `scripts/migrate_on_start.py` can't start after a newer migration.** Their
+  start script stops with `Can't locate revision identified by '<revision>'`, and Render keeps the
+  bad deploy running. That script lets a version start without migrating when the database is
+  newer. To go back past it, revert on a branch instead.
+- If a rollback deploy fails, Render keeps the current deploy running, so staging is no worse off.
+
+### The database
+
+A rollback works without touching the database because **TroSky's migrations only add**: new
+tables, new columns that are nullable or have a server default, new indexes. Older code never
+reads what it doesn't know. A rename, a drop, or `NOT NULL` without a default is split over two
+releases:
+
+1. Add the new thing, and write to both old and new.
+2. Later, when no running version uses the old thing any more, remove it.
+
+Write each migration so that the version before it still runs on the new schema.
+
+| The bad deploy's migrations | What to do |
+|---|---|
+| None | Roll back. |
+| Only add (tables, nullable or defaulted columns, indexes) | Roll back and leave the schema as it is. When the fixed version deploys, it finds the database already at its migration (or behind it) and carries on. |
+| Remove or rename something the older code uses, or add `NOT NULL` without a default | A rollback alone fails: the older code breaks on the new schema. **Prefer fixing forward**: a PR that makes the schema work for both versions again. If you must go back, see below. |
+
+Going back past a migration that doesn't only add:
+
+1. **Tell the project owner before running anything against Supabase from a computer.**
+2. **Take a backup** ("Taking a backup by hand").
+3. **Find the good deploy's last migration:** in a checkout of its commit, run `alembic heads`.
+4. **Downgrade with the newer code.** Only the newer code has the `downgrade()`. Free Render has
+   no Shell, so run this from a checkout of the bad commit, with the Session pooler URI in
+   `SUPABASE_DB_URL`. Use the `postgresql+psycopg://…?sslmode=require` form:
+   ```sh
+   alembic -x db_url="$SUPABASE_DB_URL" downgrade <good deploy's revision>
+   ```
+   Anything written into the tables or columns this drops is lost.
+5. **Roll back** as above.
+
+### The phone apps can't be rolled back
+
+An installed app stays on the phone, so the API has to keep answering the versions people still
+have. Change API fields only by adding: a new field, a new endpoint, a new optional parameter.
+Remove a field only once the apps that read it are gone.
+
+A minimum app version check would let us make people update when there is no other way.
+Proposal, not built: `docs/minimum-app-version.md`.
 
 ## Free-tier limits
 
 | Limit | What it means for TroSky |
 |---|---|
 | **The web service sleeps after 15 minutes** without inbound requests. | The first request waits for Render's wake-up plus TroSky's start (migration check, reference data, booting the API). Measured on Render: 88–90 s (26–27 Oct), and 106 s on 27 Oct with the demo seed in the start. Under a hard 0.1-CPU limit locally (`docker run --cpus=0.1`), `/health/live` answered after 153 s before 28 Oct 2026 and after 70 s since (one Python process instead of two, compiled modules, the demo seed after the API); see "Start time" below. The app waits up to 2 minutes and shows "Waking up the server…" meanwhile. While asleep **Celery doesn't run either**: seat holds aren't released, unanswered bookings aren't moved and trips don't change status until a request wakes it. |
-| 750 free instance hours per workspace per month | One service awake all month uses about 744. A second free service would run out. |
+| 750 free instance hours per workspace per month | One service awake all month uses about 744. A second free service would run out. The public website therefore has its own Blueprint (`TroSky/website/render.yaml`, its README, "Deploy (Render)"): put it in another workspace or on a paid plan. |
 | **The free Render database expires 30 days after it is created**, then has a 14-day grace period before Render deletes it. | That's why the data moved to Supabase. trosky-db is no longer used and expires on **10 Nov 2026**; then remove its block from `render.yaml`. Supabase's own limits are under "Database: Supabase". |
 | Free Key Value keeps nothing on restart. 25 MB. | A restart forgets rate-limit counters, live positions and queued tasks. Nothing permanent lives there. |
 | **SMTP is blocked** (ports 25, 465 and 587 on free web services). | Verification codes go to the console provider: read them in the logs (below). |
@@ -549,7 +626,10 @@ the resource's page. Prices change; check [render.com/pricing](https://render.co
 | Uploads | S3-compatible storage | Avatars, documents, photos | Set `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_REGION`, `S3_USE_SSL=true`. |
 
 For production proper, use `APP_ENV=production` on a separate Blueprint or environment. The
-backend then refuses to start with `DEBUG`, `EXPOSE_HEALTH_DETAILS` or weak secrets.
+backend then refuses to start with `DEBUG`, `EXPOSE_HEALTH_DETAILS`, weak secrets, or the sandbox
+payment provider (it believes unsigned payment callbacks, so set `PAYMENTS_ACTIVE_PROVIDER=mtn_momo`
+and MTN's keys). `/metrics` answers 404 until `METRICS_TOKEN` is set; a scraper then sends it as
+a bearer token.
 
 ## Rotating secrets
 

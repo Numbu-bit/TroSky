@@ -554,3 +554,154 @@ Project owner, 16 Nov 2026.
    {from, to}`, `ticket_saved {seat_index}`, `ticket_shared {seat_index}`, `ticket_fetch_failed
    {reason}` where reason is `network | timeout | server_5xx | server_4xx | decode`.
    Payload sanitiser drops any key matching `/token|phone|name|email|lat|lng|coord|address/i`.
+
+## 34. Driver app: passengers scan the driver's QR; Online/Offline (Dec 2026)
+
+1. **Who scans.** The owner chose (15 Dec 2026) that passengers scan the driver, not the other way
+   round, so the driver isn't scanning a whole bus. The driver shows a boarding QR (Figma D6) that
+   the backend signs for one trip and changes every 30 seconds (`GET
+   /driver-trips/{id}/boarding-code`). A passenger's app sends it with their position to `POST
+   /bookings/{id}/board`; the server checks the signature, the trip, the paid booking and the
+   distance to the vehicle. The QR screen blocks screenshots (`TroskySecureScreen`). "Type a
+   ticket" stays as the driver's fallback for a phone that can't scan.
+2. **Online/Offline.** The switch on Driver Home (Figma D1) is `PUT /drivers/me/availability`.
+   The server refuses Offline while a trip is under way or anyone is aboard (`PASSENGERS_ON_BOARD`);
+   the app shows the button greyed with "Drop off passengers first" before it would ask.
+3. **Derived screens** (goldens in `design/<ID>/derived/`, for the owner to approve): D-01 sign-up
+   (S-06 form fields under the P-07 header), D-03 waiting for approval (P-07 waiting state), the
+   Trips tab list (D-04, rows from D4) and a first Profile tab (D-10, licence details only; since
+   16 Dec built from Figma D5, see point 6). No new
+   tokens or icons: the lucide icons added to `TroskyIcons` (bus, banknote, QR, scan, lock, user,
+   hourglass, log-out) match the emoji in the Figma Make code.
+4. **Scan to board (P-28, derived).** Booking details shows "Scan to board" on a paid booking
+   once boarding is open (trip under way, or within 60 minutes of departure, the backend's
+   `BOARDING_OPENS_MINUTES` default) and until its tickets are used. The screen is D6's dark scanner frame with the camera in place of the QR
+   (mobile_scanner, QR only). Before any request the app reads which trip the code names and
+   stops at "another trip"; everything else is the server's to check. It needs location to prove
+   the phone is at the vehicle, and says so when refused. Every camera error ends in a state with
+   a way out (camera off: Open settings and Scan again, rechecked on return to the app; camera not
+   working: Scan again). A lost answer is checked against the tickets before it shows as a
+   failure, since the endpoint has no idempotency key. The two icons in the frame use 36, the
+   largest icon size already in the app (`checkCircle`'s default, the clock on P-08); no new
+   sizes. Behind `BOARD_BY_SCAN_ENABLED`
+   (kill-switch: build without it; the button goes and the route returns to Trips). Goldens in
+   `design/P-28/derived/` (scanning, boarded, another trip, camera off).
+5. **Not in the designs, left out:** "Withdraw to MoMo" on Earnings (withdrawals aren't wired in
+   the app yet) and the Daily/Weekly toggle (week view only for now).
+
+6. **Profile tab from Figma D5 (16 Dec 2026).** D-10 now follows D5: the avatar (the initial, as
+   Profile P11 does, for D5's emoji) with a green tick and "Verified driver" once approved; Driver
+   ratings with the overall score and one bar per aspect the backend rates (safety, cleanliness,
+   professionalism and timeliness; D5 draws three, the fourth uses the same bar); the licence;
+   Documents with each one's review status (`GET /drivers/me/documents`); and the active vehicle
+   (`GET /drivers/me/assignments`). Under the overall score the app adds how many passengers rated
+   ("126 ratings"), so a 5.0 from one trip reads as such. Each card loads and fails on its own. The document glyph is
+   lucide "file-text" for D5's emoji. The derived first cut's screenshot is retired.
+
+## 35. The fleet owner web app (F-01 to F-09)
+
+**Date:** 15 Dec 2026. **Status:** built, waiting for the owner's approval of the screenshots.
+
+There are no Figma frames for the fleet app, so every F screen is **Design: derived**. They copy
+the admin dashboard design (the A:Login, A:Shell, A:Overview and A:Fleet frames of the Figma
+Make file, the only web layouts in it) and use only `trosky_ui` tokens and components: the
+`adminLogin` gradient and the white form card for sign in and company setup, the navy sidebar,
+white cards with the `adminCard` shadow, upper-case table headers, `TroskyStatusChip` for every
+status, `TroskySeat` and the P7 cab for the seat editor, lucide icons already in use (house, bus,
+user, map, wallet, star). Screenshots: `design/F-01/derived/` to `design/F-08/derived/` (F-09 is
+the table on the F-04 overview).
+
+1. **Contrast.** The design's 35–50 % white sidebar labels fail AA on navy; they use `whiteA70`
+   (as decision 30 did for the chips).
+2. **New layout numbers (flagged).** Sidebar 240 px, form card 420 px, sidebar becomes the D1 tab
+   bar below 900 px, totals 4 across from 880 px and 2 from 440 px, tables scroll sideways below
+   640 px. They are widths, not new colours, sizes or radii.
+3. **Session in memory only.** The web app keeps the access and refresh tokens in memory, never in
+   `localStorage`, `sessionStorage` or cookies, so a script injected into the page later can't
+   read a stored token. A reload or a new tab signs out. The cost is signing in again; the fix if
+   owners mind is an httpOnly refresh cookie, which needs backend work.
+4. **No sign up on the web.** An account is made in the TroSky app (phone and OTP). Signing in
+   with an account that lacks the `fleet_owner` role leads to company setup
+   (`POST /fleet-owners/me`), which grants it; every other page needs the role, checked in the
+   router on every navigation, and the backend checks it again.
+5. **Documents.** Only PDF, JPEG and PNG up to 10 MB, checked before the file is read (as the
+   backend checks). A document opens only if its URL is http(s), in a new tab.
+6. **Drivers.** Found by phone number only; the result shows the number masked as the backend
+   sends it (`+23320•••4567`).
+7. **Seats.** Places are numbered across each row, front to back, when saved; the driver's
+   place starts empty.
+8. **Analytics.** Events and keys are in `apps/fleet_web/lib/app/telemetry.dart`; keys matching
+   `token|phone|email|lat|lng|coord|address|password|otp|secret|name|file` are dropped before
+   emit, and no event carries a registration number, a name or a phone number.
+9. **Lost answers.** The fleet routes take no `Idempotency-Key` (gap G37). When the answer to
+   New fleet is lost (offline or timed out), the app lists the fleets again and opens the new one
+   if it was made, instead of asking the owner to press again. A document upload can still be
+   sent twice; the admin sees both and rejects one.
+10. **Offline.** The web app keeps no cache, so offline is the page's error card ("Can't reach
+    TroSky…", Try again) rather than decision 9's banner over old data. Each card fails on its
+    own: a vehicle page whose documents fail still shows its details and seats.
+11. **Document links.** Opened in a new tab only if `https`, or `http` outside production (local
+    MinIO), and only with a host.
+
+
+## 36. Passenger Profile (P11): the driver's compact header (Dec 2026)
+
+The owner's phone test (17 Dec 2026) found the Figma P11 header (80 px centred avatar, name,
+phone and email with their Verified pills) took too much of the screen. The passenger Profile
+now uses the driver Profile's (D5) header: the navy header gradient up behind the status bar,
+a 64 px initial avatar and the name in one row. The phone and email, with their pills, are on
+Personal information (P-22), one tap away. Both Profiles now look the same, as the owner asked.
+The screenshot in `design/P-11/` keeps the old header; this decision overrides it.
+
+## 37. Payment networks show their own logos (Dec 2026)
+
+The owner asked for the real network logos in place of the yellow "M" tile
+(phone test, 17 Dec 2026). `TroskyPaymentBrandLogo` (`trosky_ui`, files in
+`packages/trosky_ui/assets/brands/`) shows them in a 40 px rounded square:
+
+- **MTN MoMo:** MoMo's app mark (navy and yellow), taken from mtn.com.gh,
+  scaled to 160 px. `TroskyMomoLogo` now draws this file too, so the Wallet,
+  top-up and Pay screens all match. It replaces the yellow tile drawn from
+  the Figma P9 SVG.
+- **Telecel Cash:** the red Telecel "t", cut from the Telecel Group logo on
+  telecelgroup.com (telecel.com.gh refuses automated visits), on a white tile
+  with the 1 px border.
+- **Visa:** the 2021 wordmark (Wikimedia Commons, public domain), white tile
+  with the border.
+
+AirtelTigo and the TroSky Wallet keep their letter or wallet tiles. Telecel
+Cash and Visa stay "Coming soon" in the add-method list (owner: no Telecel,
+AirtelTigo or card processor yet). The logos are trademarks of their owners:
+they appear only beside that way to pay and are never recoloured or redrawn.
+MTN's MoMo API terms also ask for brand approval of artwork; check with MTN
+when the MoMo partnership is signed.
+
+## 38. Subscribe your commute (P10 / P-27) is in the app (Dec 2026)
+
+The owner asked for the Subscribe screen from Figma P10 (17 Dec 2026). The Home banner (decision 16,
+hidden in Step 21/B2 because it led to a "Coming soon" page) is back in every build and opens it.
+
+- **Route:** the passenger's saved Home and Work places (`GET /users/me/favourite-places`). A missing
+  one reads "Not set yet" with **Set**, which opens Favourites.
+- **Days and times:** Mon to Sat, a morning and an evening time, as drawn. Each chip has a 48 dp touch
+  area, so the rows sit a little further apart than in P10.
+- **Plans:** Weekly and Monthly (Monthly chosen, "BEST VALUE"), then the savings card and the button.
+  The backend has no subscriptions (gap G14), so a live build shows "Price soon", no savings card, a
+  note, and a disabled "Subscriptions coming soon" button. Mock builds show P10's prices and a demo
+  message that nothing was paid. `SubscriptionRepository` has a live and a mock twin; when G14 lands,
+  only the live twin changes.
+- **Deviations:** the header uses the shared page header (with a back button; P10 has none). The
+  evening green, the "BEST VALUE" badge and the selected evening chip use `greenDark`, and "Save ₵…"
+  uses `amberTextDeep`, for WCAG AA contrast. Prices are whole cedis as drawn ("₵260").
+- **Sizes:** the 10 px dots, 20 px radio, 44 px day chips and 1 px gaps are P10's own values; every
+  chip has a 48 dp touch height. On a 360 dp phone six day chips are 45 dp wide (no room for 48 with
+  the drawn margins); the day name shrinks to fit at large text.
+- **Places that fail to load** show "Couldn't load your Home and Work places" with Retry, never "Not
+  set yet". The **Set** link appears only in builds with `FAVOURITES_ENABLED`.
+- **Design files:** the owner's P10 screenshots are in `design/P-27/`.
+- **Banner copy:** "Save up to 40% with a monthly plan" became "A guaranteed seat on your daily
+  route": there are no prices to back a saving yet.
+
+Telemetry: `home_subscribe_tapped`, `subscribe_opened`, `subscribe_set_place`,
+`subscribe_day_toggled {day, selected}`, `subscribe_slot_selected {slot, time}`,
+`subscribe_plan_selected {plan}`, `subscribe_submitted {plan}`. No places or names.

@@ -31,6 +31,12 @@ PUBLIC = {
     # Opened by family and friends from a shared link; the token is the key.
     ("get", "/api/v1/shared-trips/{token}"),
     ("post", "/api/v1/payments/webhooks/{channel}"),
+    # The public website: what it has published, and its forms.
+    ("get", "/api/v1/network/cities"),
+    ("get", "/api/v1/network/cities/{slug}"),
+    ("get", "/api/v1/network/routes/{slug}"),
+    ("get", "/api/v1/network/stops/{slug}"),
+    ("post", "/api/v1/enquiries"),
 }
 
 

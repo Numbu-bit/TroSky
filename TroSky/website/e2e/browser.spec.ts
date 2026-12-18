@@ -1,0 +1,467 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { canonicalPages, readCrawl, templateSample } from "./crawl";
+
+const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+async function axeViolations(page: Page, url: string): Promise<string[]> {
+  await page.goto(url, { waitUntil: "networkidle" });
+  const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  return violations.flatMap((v) =>
+    v.nodes.slice(0, 3).map((n) => `${url} [${v.id}] ${v.help}: ${n.target.join(" ")} ${n.failureSummary ?? ""}`),
+  );
+}
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`WCAG 2.2 AA (axe), ${scheme} mode`, async ({ page }) => {
+    // Every page template, sampled (see templateSample): axe takes seconds a page.
+    const pages = templateSample(canonicalPages(readCrawl()));
+    test.setTimeout(60_000 + pages.length * 10_000);
+    // Reduced motion shows scroll-reveal content at once, so axe checks all of it.
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    const problems: string[] = [];
+    for (const p of pages) problems.push(...(await axeViolations(page, p.url)));
+    expect(problems).toEqual([]);
+  });
+}
+
+for (const width of [320, 360, 375, 768]) {
+  test(`at ${width} px nothing scrolls sideways, buttons keep their text on one line, and pages share one left edge`, async ({
+    browser,
+  }) => {
+    test.setTimeout(60_000 + canonicalPages(readCrawl()).length * 4_000);
+    const ctx = await browser.newContext({ viewport: { width, height: 780 }, reducedMotion: "reduce" });
+    const page = await ctx.newPage();
+    const problems: string[] = [];
+    for (const p of canonicalPages(readCrawl())) {
+      await page.goto(p.url, { waitUntil: "networkidle" });
+      const found = await page.evaluate(() => {
+        const out: string[] = [];
+        const vw = document.documentElement.clientWidth;
+        const overflow = document.documentElement.scrollWidth - vw;
+        if (overflow > 0) out.push(`${overflow}px too wide`);
+        const shown = (el: Element) =>
+          el.getBoundingClientRect().width > 2 && getComputedStyle(el).visibility !== "hidden";
+        // Buttons (and button-styled links) never wrap; their text must fit inside them and on the screen.
+        for (const el of document.querySelectorAll<HTMLElement>("main a, main button, header a, header button")) {
+          if (!shown(el) || getComputedStyle(el).whiteSpace !== "nowrap") continue;
+          const r = el.getBoundingClientRect();
+          if (el.scrollWidth > el.clientWidth + 1 || r.right > vw + 0.5)
+            out.push(`"${el.innerText.trim()}" does not fit`);
+        }
+        // The header logo, breadcrumbs and page heading start on the same left edge.
+        const edges = [
+          document.querySelector("header a[href='/']"),
+          document.querySelector("main nav[aria-label=Breadcrumb]"),
+          document.querySelector("main h1"),
+        ]
+          .filter((el): el is Element => !!el && shown(el))
+          .map((el) => Math.round(el.getBoundingClientRect().left));
+        if (new Set(edges).size > 1) out.push(`left edges differ: ${edges.join(", ")}px`);
+        return out;
+      });
+      problems.push(...found.map((f) => `${p.url}: ${f}`));
+    }
+    await ctx.close();
+    expect(problems).toEqual([]);
+  });
+}
+
+test("every link, button and form control shows the focus ring when reached with Tab", async ({ page }) => {
+  const pages = ["/", "/drive/sign-up", "/fleet-owners", "/contact", "/help", "/where-we-run"];
+  test.setTimeout(60_000 + pages.length * 20_000);
+  const problems: string[] = [];
+  for (const url of pages) {
+    await page.goto(url, { waitUntil: "networkidle" });
+    for (let i = 0; i < 120; i++) {
+      await page.keyboard.press("Tab");
+      const f = await page.evaluate(() => {
+        const el = document.activeElement;
+        if (!el || el === document.body) return null;
+        // A radio card or vehicle-type pill shows the ring on its label.
+        const ringOn = (e: Element) => {
+          const cs = getComputedStyle(e);
+          return cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) >= 2;
+        };
+        const label = el.closest("label");
+        return {
+          name: `${el.tagName.toLowerCase()} ${el.getAttribute("name") ?? ""} "${(el.textContent ?? "").trim().slice(0, 30)}"`,
+          ring: ringOn(el) || (!!label && ringOn(label)),
+        };
+      });
+      if (!f) break;
+      if (!f.ring) problems.push(`${url}: ${f.name} has no focus ring`);
+    }
+  }
+  expect([...new Set(problems)]).toEqual([]);
+});
+
+test("a page the API cannot serve shows the error page: plain words and Try again", async ({ page, request }) => {
+  // With the API running, an unknown route is a plain 404; this checks the case with no API (as in CI).
+  const res = await request.get("/routes/e2e-error-check", { failOnStatusCode: false });
+  test.skip(res.status() === 404, "the API is running, so the page is a 404 rather than an error");
+  await page.goto("/routes/e2e-error-check");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page did not load");
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Try again" })).toBeFocused();
+  await expect(page.getByRole("link", { name: "Go to the home page" })).toBeVisible();
+  await expect(page.locator("main")).not.toContainText(/error|digest|fetch|ECONNREFUSED|\b5\d\d\b/i);
+});
+
+test("every page is readable without JavaScript", async ({ browser }) => {
+  test.setTimeout(60_000 + canonicalPages(readCrawl()).length * 4_000);
+  const ctx = await browser.newContext({ javaScriptEnabled: false });
+  const page = await ctx.newPage();
+  const problems: string[] = [];
+  for (const p of canonicalPages(readCrawl())) {
+    await page.goto(p.url);
+    if (!(await page.locator("h1").isVisible())) problems.push(`${p.url}: h1 hidden`);
+    const hidden = await page.evaluate(
+      () =>
+        [...document.querySelectorAll<HTMLElement>(".reveal, .faq-answer")].filter(
+          (el) => getComputedStyle(el).opacity === "0" || el.offsetParent === null,
+        ).length,
+    );
+    if (hidden) problems.push(`${p.url}: ${hidden} content blocks hidden`);
+    if (!(await page.locator('header a[href="#site-map"]').isVisible())) problems.push(`${p.url}: no menu link`);
+    if (await page.locator(".js-only").first().isVisible()) problems.push(`${p.url}: a JS-only control is shown`);
+  }
+  await ctx.close();
+  expect(problems).toEqual([]);
+});
+
+test("nothing covers a link or button: each is hit at its centre and near every edge", async ({ page }) => {
+  // Invisible boxes (such as a hover catch zone) laid over a neighbour make
+  // part of that neighbour unclickable. Checked at desktop width with motion on.
+  const pages = canonicalPages(readCrawl());
+  test.setTimeout(60_000 + pages.length * 4_000);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const covered: string[] = [];
+  for (const p of pages) {
+    await page.goto(p.url, { waitUntil: "networkidle" });
+    const found = await page.evaluate(() => {
+      const out: string[] = [];
+      const describe = (el: Element) =>
+        `<${el.tagName.toLowerCase()}${el.className && typeof el.className === "string" ? ` class="${el.className.slice(0, 60)}"` : ""}>`;
+      for (const el of document.querySelectorAll<HTMLElement>(
+        "header a, header button, main a, main button, footer a",
+      )) {
+        if (el.closest("[aria-hidden='true'], [inert]")) continue;
+        const style = getComputedStyle(el);
+        if (style.visibility === "hidden" || style.pointerEvents === "none") continue;
+        el.scrollIntoView({ block: "center", inline: "nearest" });
+        const r = el.getClientRects()[0]; // first line box of a wrapped inline link
+        if (!r || r.width < 8 || r.height < 8) continue; // not shown, or visually hidden
+        const midX = r.left + r.width / 2;
+        const midY = r.top + r.height / 2;
+        const points: [string, number, number][] = [
+          ["centre", midX, midY],
+          ["left edge", r.left + 3, midY],
+          ["right edge", r.right - 3, midY],
+          ["top edge", midX, r.top + 3],
+          ["bottom edge", midX, r.bottom - 3],
+        ];
+        for (const [where, x, y] of points) {
+          const hit = document.elementFromPoint(x, y);
+          if (hit && !el.contains(hit)) {
+            const name = (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40);
+            out.push(`"${name}" ${where} is covered by ${describe(hit)}`);
+            break;
+          }
+        }
+      }
+      return out;
+    });
+    covered.push(...found.map((f) => `${p.url}: ${f}`));
+  }
+  expect(covered).toEqual([]);
+});
+
+test.describe("header", () => {
+  test("desktop menu opens on click, switches tabs and closes with Escape", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    const trigger = page.getByRole("button", { name: "Menu", exact: true });
+    await trigger.click();
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    for (const tab of ["Passengers", "Drivers", "Owners", "Help"]) {
+      await expect(page.getByRole("button", { name: tab, exact: true })).toBeVisible();
+    }
+    await expect(page.getByRole("link", { name: /How it works/ }).first()).toBeVisible();
+    await page.getByRole("button", { name: "Drivers", exact: true }).click();
+    await expect(page.getByRole("link", { name: /Getting paid/ }).first()).toBeVisible();
+    await page.getByRole("button", { name: "Owners", exact: true }).click();
+    await expect(page.getByRole("link", { name: /Sign up as a fleet owner/ }).first()).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await trigger.click();
+    await page.getByRole("button", { name: "Help", exact: true }).click();
+    await page
+      .getByRole("link", { name: /Help centre/ })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/help$/);
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("mobile menu opens a sheet and its links navigate", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Menu", exact: true }).click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole("button", { name: "Drivers" }).click();
+    await sheet.getByRole("link", { name: /Getting paid/ }).click();
+    await expect(page).toHaveURL(/\/drive#getting-paid$/);
+    await expect(sheet).toBeHidden();
+  });
+
+  test("desktop menu: arrow keys move between tabs; a click outside or tabbing out closes it", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    const trigger = page.getByRole("button", { name: "Menu", exact: true });
+
+    await trigger.click();
+    const passengers = page.getByRole("button", { name: "Passengers", exact: true });
+    await expect(passengers).toHaveAttribute("aria-expanded", "true");
+    await passengers.focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("button", { name: "Drivers", exact: true })).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(page.getByRole("button", { name: "Help", exact: true })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(passengers).toBeFocused();
+
+    await page.mouse.click(5, 790); // empty page margin, below the open panel
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+
+    await trigger.click();
+    const links = page.getByRole("navigation", { name: "Main" }).getByRole("link");
+    await links.last().focus();
+    await page.keyboard.press("Tab");
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("mobile sheet: Escape closes it and returns focus; the page behind does not scroll; the backdrop closes it", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const trigger = page.getByRole("button", { name: "Menu", exact: true });
+    const sheet = page.getByRole("dialog", { name: "Menu" });
+    const pageScrolls = () => page.evaluate(() => getComputedStyle(document.documentElement).overflow !== "hidden");
+
+    await trigger.click();
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Close menu" })).toBeFocused();
+    expect(await pageScrolls()).toBe(false);
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(await pageScrolls()).toBe(true);
+
+    await trigger.click();
+    await expect(sheet).toBeVisible();
+    await page.mouse.click(2, 400); // the strip of backdrop left of the sheet
+    await expect(sheet).toBeHidden();
+  });
+
+  test("the open menus pass WCAG 2.2 AA (axe), light and dark", async ({ page }) => {
+    const problems: string[] = [];
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto("/");
+      await page.getByRole("button", { name: "Menu", exact: true }).click();
+      await page.getByRole("button", { name: "Owners", exact: true }).click();
+      const desktop = await new AxeBuilder({ page }).withTags(WCAG).include("header").analyze();
+      problems.push(...desktop.violations.map((v) => `desktop ${scheme} [${v.id}] ${v.help}`));
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto("/");
+      await page.getByRole("button", { name: "Menu", exact: true }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Drivers" }).click();
+      const sheet = await new AxeBuilder({ page }).withTags(WCAG).include("dialog").analyze();
+      problems.push(...sheet.violations.map((v) => `sheet ${scheme} [${v.id}] ${v.help}`));
+    }
+    expect(problems).toEqual([]);
+  });
+
+  test("Get the app goes to the download section", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/drive");
+    await page.getByRole("banner").getByRole("link", { name: "Get the app" }).click();
+    await expect(page).toHaveURL(/\/#get-the-app$/);
+    await expect(page.locator("#get-the-app")).toBeInViewport();
+  });
+});
+
+test.describe("help centre", () => {
+  test("search finds answers and the FAQ opens", async ({ page }) => {
+    await page.goto("/help");
+    await page.getByRole("searchbox", { name: "Search help" }).fill("cancel");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/help\?q=cancel/);
+    await expect(page.getByRole("heading", { level: 2, name: /answers? for “cancel”/ })).toBeVisible();
+
+    await page.goto("/help");
+    const question = page.getByRole("button", { name: "How do I pay? Can I pay cash?" });
+    await question.click();
+    await expect(question).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByText(/no cash on board/i).first()).toBeVisible();
+  });
+});
+
+/** Forms: the API is stubbed so the checks add no rows to the database. */
+test.describe("forms", () => {
+  async function stubEnquiries(page: import("@playwright/test").Page) {
+    const sent: Record<string, unknown>[] = [];
+    await page.route("**/v1/enquiries", async (route) => {
+      sent.push(route.request().postDataJSON() as Record<string, unknown>);
+      await route.fulfill({
+        status: 202,
+        contentType: "application/json",
+        headers: { "access-control-allow-origin": "*" },
+        body: JSON.stringify({ received: true, reference: "ENQ-TEST01" }),
+      });
+    });
+    return sent;
+  }
+
+  test("partner form checks its fields, then sends a partner enquiry", async ({ page }) => {
+    const sent = await stubEnquiries(page);
+    await page.goto("/fleet-owners");
+    const form = page.getByRole("form", { name: "Tell us about your vehicles" });
+    await form.getByRole("button", { name: "Send" }).click();
+    await expect(form.getByText("Choose at least one vehicle type.")).toBeVisible();
+    expect(sent).toHaveLength(0);
+
+    await form.getByLabel("Full name").fill("Ama Mensah");
+    await form.getByLabel("Phone number").fill("024 123 4567");
+    await form.getByLabel("Email").fill("ama@example.com");
+    await form.getByLabel("Number of vehicles").fill("3");
+    await form.getByLabel("Area").fill("Kasoa");
+    await form.getByLabel("Minibus").check();
+    await form.getByLabel("Bus", { exact: true }).check();
+    await form.getByRole("checkbox", { name: /partnering with TroSky/ }).check();
+    await form.getByRole("button", { name: "Send" }).click();
+
+    await expect(page.getByRole("status")).toContainText("The TroSky team will contact you");
+    await expect(page.getByRole("status")).toContainText("ENQ-TEST01");
+    expect(sent).toEqual([
+      expect.objectContaining({
+        kind: "partner",
+        vehicle_count: 3,
+        vehicle_types: ["bus", "minibus"],
+        area: "Kasoa",
+        consent: true,
+        source_page: "/fleet-owners",
+      }),
+    ]);
+  });
+
+  test("driver sign-up asks for a phone number, where they drive and whether they have a vehicle", async ({ page }) => {
+    const sent = await stubEnquiries(page);
+    await page.goto("/drive");
+    await page.getByRole("link", { name: "Sign up to drive" }).first().click();
+    await expect(page).toHaveURL(/\/drive\/sign-up$/);
+    const form = page.getByRole("form", { name: "Your details" });
+    await form.getByLabel("Full name").fill("Yaw Boateng");
+    await form.getByLabel("Email (optional)").fill("yaw@example.com");
+    await form.getByRole("button", { name: "Send" }).click();
+    await expect(form.getByText("Enter your phone number so the TroSky team can call you.")).toBeVisible();
+    await expect(form.getByText("Enter the town or area where you drive.")).toBeVisible();
+    await expect(form.getByText("Choose whether you have a vehicle.")).toBeVisible();
+    expect(sent).toHaveLength(0);
+
+    await form.getByLabel("Phone number").fill("024 123 4567");
+    await form.getByLabel("Where you drive").fill("Madina");
+    await form.getByRole("radio", { name: "No, I don’t have a vehicle yet" }).check();
+    await form.getByLabel("Minibus").check();
+    await form.getByRole("checkbox", { name: /driving with TroSky/ }).check();
+    await form.getByRole("button", { name: "Send" }).click();
+
+    await expect(page.getByRole("status")).toContainText("call you when you can sign up");
+    await expect(page.getByRole("status")).toContainText("ENQ-TEST01");
+    expect(sent).toEqual([
+      expect.objectContaining({
+        kind: "driver",
+        phone_number: "024 123 4567",
+        email: "yaw@example.com",
+        area: "Madina",
+        vehicle_access: "needs_vehicle",
+        vehicle_types: ["minibus"],
+        message: null,
+        consent: true,
+        source_page: "/drive/sign-up",
+      }),
+    ]);
+  });
+
+  test("the old partners address goes to the fleet owners page", async ({ page }) => {
+    const res = await page.request.get("/partners", { maxRedirects: 0 });
+    expect(res.status()).toBe(308);
+    expect(res.headers().location).toBe("/fleet-owners");
+  });
+
+  test("city request form sends the city and a phone number or email", async ({ page }) => {
+    const sent = await stubEnquiries(page);
+    await page.goto("/where-we-run");
+    const form = page.getByRole("form", { name: "Coming to your city? Tell us" });
+    await form.getByLabel("Full name").fill("Efua Owusu");
+    await form.getByLabel("City or town").fill("Cape Coast");
+    await form.getByLabel("Phone number or email").fill("efua@example.com");
+    await form.getByRole("button", { name: "Send" }).click();
+    await expect(form.getByText("Tick the box so the TroSky team can contact you.")).toBeVisible();
+    expect(sent).toHaveLength(0);
+    await form.getByRole("checkbox").check();
+    await form.getByRole("button", { name: "Send" }).click();
+    await expect(page.getByRole("status")).toContainText("ENQ-TEST01");
+    expect(sent).toEqual([
+      expect.objectContaining({
+        kind: "city_request",
+        city: "Cape Coast",
+        email: "efua@example.com",
+        phone_number: null,
+      }),
+    ]);
+  });
+
+  test("a slow send says it is still sending, then shows the reference", async ({ page }) => {
+    await page.route("**/v1/enquiries", async (route) => {
+      await new Promise((r) => setTimeout(r, 7_500));
+      await route.fulfill({
+        status: 202,
+        contentType: "application/json",
+        headers: { "access-control-allow-origin": "*" },
+        body: JSON.stringify({ received: true, reference: "ENQ-SLOW01" }),
+      });
+    });
+    await page.goto("/contact");
+    const form = page.getByRole("form", { name: "Send the TroSky team a question" });
+    await form.getByLabel("Full name").fill("Kofi Boateng");
+    await form.getByLabel("Email").fill("kofi@example.com");
+    await form.getByLabel("Your question").fill("Does TroSky run on Sundays?");
+    await form.getByRole("checkbox").check();
+    await form.getByRole("button", { name: "Send" }).click();
+    await expect(form.getByRole("button", { name: "Sending…" })).toBeDisabled();
+    await expect(form.getByRole("status")).toHaveText(/Still sending/, { timeout: 10_000 });
+    await expect(page.getByRole("status")).toContainText("ENQ-SLOW01", { timeout: 10_000 });
+  });
+
+  test("contact form sends a general question", async ({ page }) => {
+    const sent = await stubEnquiries(page);
+    await page.goto("/contact");
+    const form = page.getByRole("form", { name: "Send the TroSky team a question" });
+    await form.getByLabel("Full name").fill("Kofi Boateng");
+    await form.getByLabel("Email").fill("kofi@example.com");
+    await form.getByLabel("Your question").fill("Does TroSky run on Sundays?");
+    await form.getByRole("checkbox").check();
+    await form.getByRole("button", { name: "Send" }).click();
+    await expect(page.getByRole("status")).toContainText("ENQ-TEST01");
+    expect(sent).toEqual([expect.objectContaining({ kind: "general", email: "kofi@example.com", consent: true })]);
+  });
+});

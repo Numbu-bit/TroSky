@@ -68,6 +68,19 @@ class BookingRequestResponse(ApiModel):
     attempt: int = Field(
         ..., description="1 on the trip the passenger chose; 2 or more once moved to another."
     )
+    driver_earning: Decimal = Field(
+        ...,
+        description=(
+            "The driver's share of the fare (DRIVER_EARNINGS_SHARE_PERCENT), credited when "
+            "the passenger's ride ends: an estimate until then."
+        ),
+    )
+    distance_km: Decimal | None = Field(
+        ..., description="How far the passenger rides. None when the route's stops aren't measured."
+    )
+    duration_minutes: int | None = Field(
+        ..., description="How long that takes on the timetable, else the whole route's time."
+    )
 
 
 class AlightRequest(RequestModel):

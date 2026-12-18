@@ -62,6 +62,42 @@ class TestProductionSafety:
                 **_base_env(),
             )  # type: ignore[arg-type]
 
+    def test_production_rejects_the_sandbox_payment_provider(self) -> None:
+        # The sandbox believes unsigned payment callbacks: anyone could mark
+        # their own payment as paid.
+        with pytest.raises(ValidationError, match="sandbox is not allowed in production"):
+            Settings(
+                APP_ENV=AppEnv.PRODUCTION,
+                DEBUG=False,
+                EXPOSE_HEALTH_DETAILS=False,
+                PAYMENTS_ACTIVE_PROVIDER=PaymentProviderName.SANDBOX,
+                **_base_env(),
+            )  # type: ignore[arg-type]
+
+    def test_production_starts_with_a_real_provider_and_strong_secrets(self) -> None:
+        settings = Settings(
+            APP_ENV=AppEnv.PRODUCTION,
+            DEBUG=False,
+            EXPOSE_HEALTH_DETAILS=False,
+            PAYMENTS_ACTIVE_PROVIDER=PaymentProviderName.MTN_MOMO,
+            PAYMENTS_MTN_MOMO_API_KEY="k" * 32,
+            METRICS_TOKEN="m" * 40,
+            **_base_env(),
+        )  # type: ignore[arg-type]
+        assert settings.is_production
+
+    def test_production_rejects_a_short_metrics_token(self) -> None:
+        with pytest.raises(ValidationError, match="METRICS_TOKEN must be at least 32"):
+            Settings(
+                APP_ENV=AppEnv.PRODUCTION,
+                DEBUG=False,
+                EXPOSE_HEALTH_DETAILS=False,
+                PAYMENTS_ACTIVE_PROVIDER=PaymentProviderName.MTN_MOMO,
+                PAYMENTS_MTN_MOMO_API_KEY="k" * 32,
+                METRICS_TOKEN="short",
+                **_base_env(),
+            )  # type: ignore[arg-type]
+
     def test_development_allows_debug_and_short_secrets(self) -> None:
         settings = Settings(APP_ENV=AppEnv.DEVELOPMENT, DEBUG=True, **_base_env())  # type: ignore[arg-type]
         assert settings.APP_ENV == AppEnv.DEVELOPMENT

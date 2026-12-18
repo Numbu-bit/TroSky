@@ -35,6 +35,7 @@ from app.api.v1 import (
     tickets,
     tracking,
     users,
+    website,
 )
 from app.core.audit import audit_admin_requests
 
@@ -105,3 +106,10 @@ api_router.include_router(
 # ... additional domain routers are attached here as each phase lands.
 
 api_router.include_router(shared_trips.router, prefix="/shared-trips", tags=["shared trips"])
+
+# The public website (trosky.africa): its published network and forms, open
+# to anyone; and the staff controls for both, audited like every admin write.
+api_router.include_router(website.public_router)
+api_router.include_router(
+    website.admin_router, prefix="/admin", tags=["admin"], dependencies=_AUDITED
+)

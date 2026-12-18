@@ -32,7 +32,7 @@ repeated.
       scaffolding, wired to its target endpoints in Phase 11).
 - [x] Structured JSON logs with automatic sensitive-field redaction
       (`app/core/logging.py`, `app/core/config.py::redact_secrets`).
-- [x] Prometheus metrics (`/metrics`) covering HTTP request/latency
+- [x] Prometheus metrics (`/metrics`, behind `METRICS_TOKEN`) covering HTTP request/latency
       (generic, via `prometheus-fastapi-instrumentator`) plus
       domain-specific counters — payment events, webhook events,
       booking events, reservation expirations, GPS ingestion,

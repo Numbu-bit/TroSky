@@ -1,0 +1,948 @@
+{
+  "@@locale": "en",
+  "appTitle": "TroSky Fleet",
+  "@appTitle": {
+    "description": "Browser tab title."
+  },
+  "brand": "TroSky",
+  "@brand": {
+    "description": "The brand name next to the logo."
+  },
+  "consoleLabel": "Fleet console",
+  "@consoleLabel": {
+    "description": "Small label under the brand in the sidebar."
+  },
+  "loading": "Loading",
+  "@loading": {
+    "description": "Read out while a page loads."
+  },
+  "dash": "—",
+  "@dash": {
+    "description": "Shown when a value is missing."
+  },
+  "optional": "Optional",
+  "@optional": {
+    "description": "Helper under an optional field."
+  },
+  "cancel": "Cancel",
+  "@cancel": {
+    "description": "Closes a dialog without saving."
+  },
+  "save": "Save",
+  "@save": {
+    "description": "Saves a form."
+  },
+  "retry": "Try again",
+  "@retry": {
+    "description": "Loads a part of a page again after an error."
+  },
+  "refresh": "Refresh",
+  "@refresh": {
+    "description": "Loads the trips on the road again."
+  },
+  "signOut": "Sign out",
+  "@signOut": {
+    "description": "Signs the owner out."
+  },
+  "priceCedis": "₵{amount}",
+  "@priceCedis": {
+    "description": "An amount in Ghana cedis.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "todayAt": "Today, {time}",
+  "@todayAt": {
+    "description": "A time today.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayAt": "{day}, {time}",
+  "@dayAt": {
+    "description": "A time on another day.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "sizeMb": "{size} MB",
+  "@sizeMb": {
+    "description": "A file size in megabytes.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "sizeKb": "{size} KB",
+  "@sizeKb": {
+    "description": "A file size in kilobytes.",
+    "placeholders": {
+      "size": {
+        "type": "int"
+      }
+    }
+  },
+  "errorOffline": "Can't reach TroSky. Check your connection and try again.",
+  "@errorOffline": {
+    "description": "No network or a timeout."
+  },
+  "errorRateLimited": "Too many tries. Wait a minute and try again.",
+  "@errorRateLimited": {
+    "description": "The backend rate-limited the request."
+  },
+  "errorForbidden": "This account can't do that.",
+  "@errorForbidden": {
+    "description": "A 403."
+  },
+  "errorNotFound": "We couldn't find that. It may have been removed.",
+  "@errorNotFound": {
+    "description": "A 404."
+  },
+  "errorVehicleTaken": "A vehicle with this registration number is already on TroSky.",
+  "@errorVehicleTaken": {
+    "description": "VEHICLE_ALREADY_REGISTERED."
+  },
+  "errorSeatsOverCapacity": "There are more seats than the vehicle carries. Take some out, or change its capacity.",
+  "@errorSeatsOverCapacity": {
+    "description": "SEAT_LAYOUT_EXCEEDS_CAPACITY."
+  },
+  "errorConflict": "That has changed since you opened it. Reload and try again.",
+  "@errorConflict": {
+    "description": "Another 409."
+  },
+  "errorValidation": "Some details aren't right. Check them and try again.",
+  "@errorValidation": {
+    "description": "A 422."
+  },
+  "errorGeneric": "Something went wrong. Try again.",
+  "@errorGeneric": {
+    "description": "Any other failure."
+  },
+  "signInTitle": "Fleet Console",
+  "@signInTitle": {
+    "description": "F-01 title."
+  },
+  "signInSubtitle": "Sign in to manage your vehicles and drivers",
+  "@signInSubtitle": {
+    "description": "F-01 line under the title."
+  },
+  "signInIdentifier": "Phone number or email",
+  "@signInIdentifier": {
+    "description": "F-01 field."
+  },
+  "signInIdentifierHint": "024 123 4567",
+  "@signInIdentifierHint": {
+    "description": "F-01 field hint."
+  },
+  "signInPassword": "Password",
+  "@signInPassword": {
+    "description": "F-01 field."
+  },
+  "signInShowPassword": "Show",
+  "@signInShowPassword": {
+    "description": "Shows the password."
+  },
+  "signInHidePassword": "Hide",
+  "@signInHidePassword": {
+    "description": "Hides the password."
+  },
+  "signInButton": "Sign in",
+  "@signInButton": {
+    "description": "F-01 button."
+  },
+  "signInMissing": "Enter your phone number or email, and your password.",
+  "@signInMissing": {
+    "description": "F-01 with a field empty."
+  },
+  "signInWrong": "That phone number or email and password don't match.",
+  "@signInWrong": {
+    "description": "F-01 wrong details; never says which was wrong."
+  },
+  "signInLocked": "Too many wrong tries. This account is locked for a while.",
+  "@signInLocked": {
+    "description": "F-01 locked account."
+  },
+  "signInSuspended": "This account is suspended. Contact TroSky support.",
+  "@signInSuspended": {
+    "description": "F-01 suspended account."
+  },
+  "signInNoAccount": "New to TroSky? Create your account in the TroSky app, then sign in here.",
+  "@signInNoAccount": {
+    "description": "F-01 note under the card."
+  },
+  "companyTitle": "Set up your company",
+  "@companyTitle": {
+    "description": "F-02 title."
+  },
+  "companySubtitle": "Your business name is shown to TroSky when we check your vehicles",
+  "@companySubtitle": {
+    "description": "F-02 line under the title."
+  },
+  "companyName": "Business name",
+  "@companyName": {
+    "description": "F-02 field."
+  },
+  "companyNameHint": "Asante Transport Ltd",
+  "@companyNameHint": {
+    "description": "F-02 field hint."
+  },
+  "companyNameInvalid": "Enter your business name (2 to 200 characters).",
+  "@companyNameInvalid": {
+    "description": "F-02 invalid name."
+  },
+  "companyRegistration": "Registration number",
+  "@companyRegistration": {
+    "description": "F-02 field (Registrar-General)."
+  },
+  "companyRegistrationHint": "CS123456789",
+  "@companyRegistrationHint": {
+    "description": "F-02 field hint."
+  },
+  "companyRegistrationInvalid": "The registration number can be up to 50 characters.",
+  "@companyRegistrationInvalid": {
+    "description": "F-02 invalid number."
+  },
+  "companyButton": "Continue",
+  "@companyButton": {
+    "description": "F-02 button."
+  },
+  "navOverview": "Overview",
+  "@navOverview": {
+    "description": "Sidebar page."
+  },
+  "navVehicles": "Vehicles",
+  "@navVehicles": {
+    "description": "Sidebar page."
+  },
+  "navDrivers": "Drivers",
+  "@navDrivers": {
+    "description": "Sidebar page."
+  },
+  "fleetLabel": "Fleet",
+  "@fleetLabel": {
+    "description": "Label over the fleet picker."
+  },
+  "fleetNone": "No fleet yet",
+  "@fleetNone": {
+    "description": "The fleet picker before there is a fleet."
+  },
+  "fleetPickerHint": "Switch fleet",
+  "@fleetPickerHint": {
+    "description": "Tooltip of the fleet picker."
+  },
+  "fleetNew": "New fleet",
+  "@fleetNew": {
+    "description": "Opens the new fleet dialog."
+  },
+  "fleetNewTitle": "New fleet",
+  "@fleetNewTitle": {
+    "description": "F-03 dialog title."
+  },
+  "fleetName": "Fleet name",
+  "@fleetName": {
+    "description": "F-03 field."
+  },
+  "fleetNameHint": "Madina – Circle Express",
+  "@fleetNameHint": {
+    "description": "F-03 field hint."
+  },
+  "fleetNameInvalid": "Enter a fleet name (2 to 200 characters).",
+  "@fleetNameInvalid": {
+    "description": "F-03 invalid name."
+  },
+  "fleetDescription": "Description",
+  "@fleetDescription": {
+    "description": "F-03 field."
+  },
+  "fleetDescriptionHint": "The routes or area it serves",
+  "@fleetDescriptionHint": {
+    "description": "F-03 field hint."
+  },
+  "fleetCreate": "Create fleet",
+  "@fleetCreate": {
+    "description": "F-03 button."
+  },
+  "fleetFirstTitle": "Welcome to TroSky Fleet",
+  "@fleetFirstTitle": {
+    "description": "Page title with no fleet yet."
+  },
+  "fleetFirstBody": "Create your first fleet to add vehicles and drivers.",
+  "@fleetFirstBody": {
+    "description": "Empty state with no fleet yet."
+  },
+  "kpiVehicles": "Vehicles",
+  "@kpiVehicles": {
+    "description": "F-04 card."
+  },
+  "kpiTrips": "Trips completed of {total}",
+  "@kpiTrips": {
+    "description": "F-04 card.",
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "kpiRevenue": "Revenue, all time",
+  "@kpiRevenue": {
+    "description": "F-04 card."
+  },
+  "kpiRating": "Average rating, {count} ratings",
+  "@kpiRating": {
+    "description": "F-04 card.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "kpiNoRating": "No ratings yet",
+  "@kpiNoRating": {
+    "description": "F-04 rating card with no rating."
+  },
+  "liveTitle": "On the road now",
+  "@liveTitle": {
+    "description": "F-09 card title."
+  },
+  "liveEmpty": "No trips on the road",
+  "@liveEmpty": {
+    "description": "F-09 empty."
+  },
+  "liveEmptyBody": "Trips show here while they are boarding or driving.",
+  "@liveEmptyBody": {
+    "description": "F-09 empty line."
+  },
+  "noDriver": "No driver",
+  "@noDriver": {
+    "description": "A trip without a driver."
+  },
+  "tripScheduled": "Scheduled",
+  "@tripScheduled": {
+    "description": "Trip status."
+  },
+  "tripBoarding": "Boarding",
+  "@tripBoarding": {
+    "description": "Trip status."
+  },
+  "tripOnTheRoad": "On the road",
+  "@tripOnTheRoad": {
+    "description": "Trip status in progress."
+  },
+  "tripPaused": "Paused",
+  "@tripPaused": {
+    "description": "Trip status."
+  },
+  "tripCompleted": "Completed",
+  "@tripCompleted": {
+    "description": "Trip status."
+  },
+  "tripCancelled": "Cancelled",
+  "@tripCancelled": {
+    "description": "Trip status."
+  },
+  "tripNoSignal": "No signal",
+  "@tripNoSignal": {
+    "description": "No position for a minute or more."
+  },
+  "colVehicle": "Vehicle",
+  "@colVehicle": {
+    "description": "Table column."
+  },
+  "colDriver": "Driver",
+  "@colDriver": {
+    "description": "Table column."
+  },
+  "colRoute": "Route",
+  "@colRoute": {
+    "description": "Table column."
+  },
+  "colStatus": "Status",
+  "@colStatus": {
+    "description": "Table column."
+  },
+  "colLastSeen": "Last seen",
+  "@colLastSeen": {
+    "description": "Table column."
+  },
+  "colRegistration": "Registration",
+  "@colRegistration": {
+    "description": "Table column."
+  },
+  "colType": "Type",
+  "@colType": {
+    "description": "Table column."
+  },
+  "colMakeModel": "Make and model",
+  "@colMakeModel": {
+    "description": "Table column."
+  },
+  "colSeats": "Seats",
+  "@colSeats": {
+    "description": "Table column."
+  },
+  "colDocument": "Document",
+  "@colDocument": {
+    "description": "Table column."
+  },
+  "colExpires": "Expires",
+  "@colExpires": {
+    "description": "Table column."
+  },
+  "colUploaded": "Uploaded",
+  "@colUploaded": {
+    "description": "Table column."
+  },
+  "colPhone": "Phone",
+  "@colPhone": {
+    "description": "Table column."
+  },
+  "colVehicles": "Vehicles",
+  "@colVehicles": {
+    "description": "Table column."
+  },
+  "statusPending": "Pending",
+  "@statusPending": {
+    "description": "Approval or document status."
+  },
+  "statusUnderReview": "Under review",
+  "@statusUnderReview": {
+    "description": "Approval or document status."
+  },
+  "statusApproved": "Approved",
+  "@statusApproved": {
+    "description": "Approval or document status."
+  },
+  "statusRejected": "Rejected",
+  "@statusRejected": {
+    "description": "Approval or document status."
+  },
+  "statusSuspended": "Suspended",
+  "@statusSuspended": {
+    "description": "Approval or document status."
+  },
+  "statusExpired": "Expired",
+  "@statusExpired": {
+    "description": "Approval or document status."
+  },
+  "vehiclesCount": "{all, plural, =1{1 vehicle} other{{all} vehicles}} · {approved} approved",
+  "@vehiclesCount": {
+    "description": "F-05 line under the title.",
+    "placeholders": {
+      "all": {
+        "type": "int"
+      },
+      "approved": {
+        "type": "int"
+      }
+    }
+  },
+  "vehiclesEmpty": "No vehicles yet",
+  "@vehiclesEmpty": {
+    "description": "F-05 empty."
+  },
+  "vehiclesEmptyBody": "Add a vehicle. TroSky checks it and its documents before it can run trips.",
+  "@vehiclesEmptyBody": {
+    "description": "F-05 empty line."
+  },
+  "vehicleRowLabel": "{registration}, {status}. Open",
+  "@vehicleRowLabel": {
+    "description": "A vehicle row read out.",
+    "placeholders": {
+      "registration": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "vehicleAdd": "Add vehicle",
+  "@vehicleAdd": {
+    "description": "F-05 button."
+  },
+  "vehicleAddTitle": "Add a vehicle",
+  "@vehicleAddTitle": {
+    "description": "F-05 dialog title."
+  },
+  "vehicleRegistration": "Registration number",
+  "@vehicleRegistration": {
+    "description": "F-05 field."
+  },
+  "vehicleRegistrationHint": "GR 4821-22",
+  "@vehicleRegistrationHint": {
+    "description": "F-05 field hint."
+  },
+  "vehicleRegistrationInvalid": "Enter the registration number (3 to 20 characters).",
+  "@vehicleRegistrationInvalid": {
+    "description": "F-05 invalid."
+  },
+  "vehicleType": "Type",
+  "@vehicleType": {
+    "description": "F-05 field."
+  },
+  "vehicleCapacity": "Passenger seats",
+  "@vehicleCapacity": {
+    "description": "F-05 field."
+  },
+  "vehicleCapacityHint": "14",
+  "@vehicleCapacityHint": {
+    "description": "F-05 field hint."
+  },
+  "vehicleCapacityInvalid": "Enter the number of passenger seats (1 to 200).",
+  "@vehicleCapacityInvalid": {
+    "description": "F-05 invalid."
+  },
+  "vehicleMake": "Make",
+  "@vehicleMake": {
+    "description": "F-05 field."
+  },
+  "vehicleMakeHint": "Toyota",
+  "@vehicleMakeHint": {
+    "description": "F-05 field hint."
+  },
+  "vehicleModel": "Model",
+  "@vehicleModel": {
+    "description": "F-05 field."
+  },
+  "vehicleModelHint": "Hiace",
+  "@vehicleModelHint": {
+    "description": "F-05 field hint."
+  },
+  "vehicleYear": "Year",
+  "@vehicleYear": {
+    "description": "F-05 field."
+  },
+  "vehicleYearHint": "2019",
+  "@vehicleYearHint": {
+    "description": "F-05 field hint."
+  },
+  "vehicleYearInvalid": "Enter a year from 1970.",
+  "@vehicleYearInvalid": {
+    "description": "F-05 invalid."
+  },
+  "vehicleAdded": "Added",
+  "@vehicleAdded": {
+    "description": "Vehicle detail: when it was added."
+  },
+  "vehicleDetails": "Details",
+  "@vehicleDetails": {
+    "description": "Vehicle detail card title."
+  },
+  "vehicleSubtitle": "{type} · {makeModel}",
+  "@vehicleSubtitle": {
+    "description": "Vehicle detail line under the title.",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "makeModel": {
+        "type": "String"
+      }
+    }
+  },
+  "vehicleNotApproved": "TroSky checks this vehicle and its documents before it can run trips. Upload its registration, insurance and roadworthiness certificate below.",
+  "@vehicleNotApproved": {
+    "description": "Vehicle detail note until approved."
+  },
+  "vehicleNoDrivers": "No drivers on this vehicle",
+  "@vehicleNoDrivers": {
+    "description": "Vehicle detail drivers empty."
+  },
+  "vehicleNoDriversPending": "You can assign drivers now; they can drive it once it's approved.",
+  "@vehicleNoDriversPending": {
+    "description": "Vehicle detail drivers empty, vehicle not approved."
+  },
+  "backToVehicles": "Back to vehicles",
+  "@backToVehicles": {
+    "description": "Back link on a vehicle."
+  },
+  "vehicleTypeBus": "Bus",
+  "@vehicleTypeBus": {
+    "description": "Vehicle type."
+  },
+  "vehicleTypeMinibus": "Minibus (trotro)",
+  "@vehicleTypeMinibus": {
+    "description": "Vehicle type."
+  },
+  "vehicleTypeShuttle": "Shuttle",
+  "@vehicleTypeShuttle": {
+    "description": "Vehicle type."
+  },
+  "vehicleTypeSedan": "Car",
+  "@vehicleTypeSedan": {
+    "description": "Vehicle type."
+  },
+  "vehicleTypeOther": "Other",
+  "@vehicleTypeOther": {
+    "description": "Vehicle type."
+  },
+  "docTitle": "Documents",
+  "@docTitle": {
+    "description": "F-06 card title."
+  },
+  "docEmpty": "No documents yet",
+  "@docEmpty": {
+    "description": "F-06 empty."
+  },
+  "docEmptyBody": "Upload the registration, insurance and roadworthiness certificate.",
+  "@docEmptyBody": {
+    "description": "F-06 empty line."
+  },
+  "docRowLabel": "{type}, {status}. Open",
+  "@docRowLabel": {
+    "description": "A document row read out.",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "docUpload": "Upload",
+  "@docUpload": {
+    "description": "F-06 button."
+  },
+  "docUploadTitle": "Upload a document",
+  "@docUploadTitle": {
+    "description": "F-06 dialog title."
+  },
+  "docType": "Document",
+  "@docType": {
+    "description": "F-06 field."
+  },
+  "docExpiry": "Expires on",
+  "@docExpiry": {
+    "description": "F-06 field."
+  },
+  "docExpiryChoose": "Choose date",
+  "@docExpiryChoose": {
+    "description": "F-06 picks the expiry date."
+  },
+  "docNoExpiry": "No expiry date",
+  "@docNoExpiry": {
+    "description": "F-06 with no date."
+  },
+  "docFile": "File",
+  "@docFile": {
+    "description": "F-06 field."
+  },
+  "docFileHint": "PDF, JPG or PNG, up to 10 MB",
+  "@docFileHint": {
+    "description": "F-06 with no file."
+  },
+  "docFileChoose": "Choose file",
+  "@docFileChoose": {
+    "description": "F-06 opens the file chooser."
+  },
+  "docFileChosen": "{name} ({size})",
+  "@docFileChosen": {
+    "description": "F-06 the chosen file.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "docChooseFirst": "Choose the file to upload.",
+  "@docChooseFirst": {
+    "description": "F-06 with no file."
+  },
+  "docWrongType": "Upload a PDF, JPG or PNG.",
+  "@docWrongType": {
+    "description": "F-06 wrong file type."
+  },
+  "docTooLarge": "The file must be 10 MB or smaller.",
+  "@docTooLarge": {
+    "description": "F-06 file too large or empty."
+  },
+  "docUnreadable": "We couldn't read that file. Choose it again.",
+  "@docUnreadable": {
+    "description": "F-06 file couldn't be read."
+  },
+  "docOpenFailed": "The document couldn't be opened. Try again.",
+  "@docOpenFailed": {
+    "description": "F-06 view failed."
+  },
+  "docInsurance": "Insurance",
+  "@docInsurance": {
+    "description": "Document type."
+  },
+  "docRegistration": "Vehicle registration",
+  "@docRegistration": {
+    "description": "Document type."
+  },
+  "docRoadworthy": "Roadworthiness certificate",
+  "@docRoadworthy": {
+    "description": "Document type."
+  },
+  "docDriverLicense": "Driver's licence",
+  "@docDriverLicense": {
+    "description": "Document type."
+  },
+  "docProfilePhoto": "Profile photo",
+  "@docProfilePhoto": {
+    "description": "Document type."
+  },
+  "docGhanaCard": "Ghana Card",
+  "@docGhanaCard": {
+    "description": "Document type."
+  },
+  "docPoliceReport": "Police report",
+  "@docPoliceReport": {
+    "description": "Document type."
+  },
+  "docOther": "Other",
+  "@docOther": {
+    "description": "Document type."
+  },
+  "seatsTitle": "Seat layout",
+  "@seatsTitle": {
+    "description": "F-07 card title."
+  },
+  "seatsEmpty": "No seat layout yet",
+  "@seatsEmpty": {
+    "description": "F-07 empty."
+  },
+  "seatsEmptyBody": "Passengers pick their seat from it when they book.",
+  "@seatsEmptyBody": {
+    "description": "F-07 empty line."
+  },
+  "seatsSetUp": "Set up",
+  "@seatsSetUp": {
+    "description": "F-07 opens the editor with no layout."
+  },
+  "seatsEdit": "Edit",
+  "@seatsEdit": {
+    "description": "F-07 opens the editor."
+  },
+  "seatsEditTitle": "Seats in {registration}",
+  "@seatsEditTitle": {
+    "description": "F-07 dialog title.",
+    "placeholders": {
+      "registration": {
+        "type": "String"
+      }
+    }
+  },
+  "seatsSummary": "{seats, plural, =1{1 seat} other{{seats} seats}} in {rows} rows of {columns}{name, select, other{ · {name}} empty{}}",
+  "@seatsSummary": {
+    "description": "F-07 summary.",
+    "placeholders": {
+      "seats": {
+        "type": "int"
+      },
+      "rows": {
+        "type": "int"
+      },
+      "columns": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "seatsName": "Layout name",
+  "@seatsName": {
+    "description": "F-07 field."
+  },
+  "seatsNameHint": "Hiace 14",
+  "@seatsNameHint": {
+    "description": "F-07 field hint."
+  },
+  "seatsRows": "Rows",
+  "@seatsRows": {
+    "description": "F-07 field."
+  },
+  "seatsColumns": "Seats across",
+  "@seatsColumns": {
+    "description": "F-07 field."
+  },
+  "seatsBrush": "Tap a place to make it",
+  "@seatsBrush": {
+    "description": "F-07 label over the seat kinds."
+  },
+  "seatsCount": "{count} of {capacity} seats",
+  "@seatsCount": {
+    "description": "F-07 count.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "capacity": {
+        "type": "int"
+      }
+    }
+  },
+  "seatsNone": "Add at least one seat.",
+  "@seatsNone": {
+    "description": "F-07 with no seat."
+  },
+  "seatNone": "No seat",
+  "@seatNone": {
+    "description": "F-07 kind that takes a seat out."
+  },
+  "seatStandard": "Seat",
+  "@seatStandard": {
+    "description": "Seat kind."
+  },
+  "seatWindow": "Window",
+  "@seatWindow": {
+    "description": "Seat kind."
+  },
+  "seatAisle": "Aisle",
+  "@seatAisle": {
+    "description": "Seat kind."
+  },
+  "seatVip": "VIP",
+  "@seatVip": {
+    "description": "Seat kind."
+  },
+  "placeEmpty": "Row {row}, place {column}: no seat",
+  "@placeEmpty": {
+    "description": "F-07 empty place read out.",
+    "placeholders": {
+      "row": {
+        "type": "int"
+      },
+      "column": {
+        "type": "int"
+      }
+    }
+  },
+  "placeSeat": "Seat {number}, {type}, row {row}, place {column}",
+  "@placeSeat": {
+    "description": "F-07 seat read out.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "type": {
+        "type": "String"
+      },
+      "row": {
+        "type": "int"
+      },
+      "column": {
+        "type": "int"
+      }
+    }
+  },
+  "driversTitle": "Drivers",
+  "@driversTitle": {
+    "description": "F-08 card title."
+  },
+  "driversEmpty": "No drivers yet",
+  "@driversEmpty": {
+    "description": "F-08 empty."
+  },
+  "driversEmptyBody": "Assign a driver to a vehicle by their phone number.",
+  "@driversEmptyBody": {
+    "description": "F-08 empty line."
+  },
+  "driversEmptyNoVehicles": "Add a vehicle first, then assign drivers to it.",
+  "@driversEmptyNoVehicles": {
+    "description": "F-08 empty with no vehicle."
+  },
+  "driverAssign": "Assign driver",
+  "@driverAssign": {
+    "description": "F-08 button."
+  },
+  "driverAssignTitle": "Assign a driver",
+  "@driverAssignTitle": {
+    "description": "F-08 dialog title."
+  },
+  "driverAssignTo": "Assign a driver to {registration}",
+  "@driverAssignTo": {
+    "description": "F-08 dialog title for one vehicle.",
+    "placeholders": {
+      "registration": {
+        "type": "String"
+      }
+    }
+  },
+  "driverPhone": "Driver's phone number",
+  "@driverPhone": {
+    "description": "F-08 field."
+  },
+  "driverPhoneHint": "020 123 4567",
+  "@driverPhoneHint": {
+    "description": "F-08 field hint."
+  },
+  "driverPhoneHelp": "The number they signed up to TroSky with",
+  "@driverPhoneHelp": {
+    "description": "F-08 field helper."
+  },
+  "driverPhoneInvalid": "Enter a Ghana phone number, like 020 123 4567.",
+  "@driverPhoneInvalid": {
+    "description": "F-08 invalid phone."
+  },
+  "driverFind": "Find driver",
+  "@driverFind": {
+    "description": "F-08 searches."
+  },
+  "driverNotFound": "No approved TroSky driver uses this number.",
+  "@driverNotFound": {
+    "description": "F-08 not found."
+  },
+  "driverVehicle": "Vehicle",
+  "@driverVehicle": {
+    "description": "F-08 field."
+  },
+  "driverNoVehicle": "Choose a vehicle.",
+  "@driverNoVehicle": {
+    "description": "F-08 with no vehicle."
+  },
+  "driverNoName": "Driver",
+  "@driverNoName": {
+    "description": "A driver with no name."
+  },
+  "driverAlreadyAssigned": "This driver is already on this vehicle.",
+  "@driverAlreadyAssigned": {
+    "description": "F-08 conflict."
+  },
+  "unassign": "Remove",
+  "@unassign": {
+    "description": "Takes a driver off a vehicle."
+  },
+  "unassignLabel": "Remove {name} from this vehicle",
+  "@unassignLabel": {
+    "description": "Remove read out.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "unassignTitle": "Remove driver?",
+  "@unassignTitle": {
+    "description": "Confirm title."
+  },
+  "unassignBody": "{name} won't drive {registration} any more. You can assign them again later.",
+  "@unassignBody": {
+    "description": "Confirm text.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "registration": {
+        "type": "String"
+      }
+    }
+  }
+}

@@ -100,6 +100,7 @@ class StopRepository:
         address: str | None,
         city: str | None,
         region: str | None,
+        slug: str | None = None,
     ) -> Stop:
         stop = Stop(
             name=name,
@@ -108,6 +109,7 @@ class StopRepository:
             address=address,
             city=city,
             region=region,
+            slug=slug,
         )
         self._session.add(stop)
         await self._session.flush()
@@ -159,6 +161,7 @@ class RouteRepository:
         distance_km: Decimal | None,
         estimated_duration_minutes: int | None,
         created_by: uuid.UUID | None,
+        slug: str | None = None,
     ) -> Route:
         route = Route(
             name=name,
@@ -167,6 +170,7 @@ class RouteRepository:
             distance_km=distance_km,
             estimated_duration_minutes=estimated_duration_minutes,
             created_by=created_by,
+            slug=slug,
         )
         self._session.add(route)
         await self._session.flush()

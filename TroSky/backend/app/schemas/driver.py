@@ -39,7 +39,28 @@ class DriverResponse(ApiModel):
     license_class: str | None
     years_of_experience: int | None
     status: ApprovalStatus
+    is_online: bool = Field(
+        default=False, description="The Online/Offline switch (PUT /drivers/me/availability)."
+    )
     created_at: datetime
+
+
+class DriverAvailabilityRequest(RequestModel):
+    online: bool
+
+
+class DriverAvailabilityResponse(ApiModel):
+    online: bool
+    changed_at: datetime | None
+
+
+class BoardingCodeResponse(ApiModel):
+    """The code the driver's phone shows for passengers to scan. Fetch a new
+    one after ``refresh_after_seconds``; it stops working at ``expires_at``."""
+
+    code: str
+    expires_at: datetime
+    refresh_after_seconds: int
 
 
 class DriverDocumentResponse(ApiModel):
@@ -127,6 +148,16 @@ class TripPaymentsResponse(ApiModel):
     total_collected: Decimal = Field(..., description="Fares paid for this trip, fees excluded.")
     by_channel: list[ChannelTotalResponse]
     receipts: list[SeatReceiptResponse]
+
+
+class EarningsTripResponse(ApiModel):
+    trip_id: uuid.UUID
+    route_name: str
+    origin_stop_name: str
+    destination_stop_name: str
+    departure_at: datetime = Field(..., description="Scheduled departure.")
+    passengers: int = Field(..., description="Riders on the bookings you earned from.")
+    amount: Decimal = Field(..., description="Your share, credited as each ride ended.")
 
 
 class EarningsBucketResponse(ApiModel):

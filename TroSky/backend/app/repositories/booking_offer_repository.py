@@ -17,6 +17,11 @@ from app.models.bookings import Booking, BookingOffer, BookingPassenger, OfferSt
 from app.models.routes import Stop
 from app.models.trips import Trip, TripDriverAssignment
 from app.models.vehicles import VehicleSeat
+from app.repositories.route_geometry import RouteGeometry, RouteGeometryRepository
+
+# The pending offer of a booking whose trip's driver was offline: due at
+# once, never shown to them, and moved on by the next sweep.
+DRIVER_OFFLINE_REASON = "Driver offline"
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,6 +45,20 @@ class BookingRequest:
     fare_amount: Decimal
     # 1 for the trip the passenger chose; 2 or more once moved to another.
     attempt: int
+    # How far and how long they ride with this vehicle; None where the
+    # route's stops were never measured.
+    distance_km: Decimal | None = None
+    duration_minutes: int | None = None
+
+
+def _ride(geometry: RouteGeometry | None, booking: Booking) -> tuple[Decimal | None, int | None]:
+    """Kilometres and minutes the booking rides (a booking for the whole
+    route rides from its first stop to its last)."""
+    if geometry is None:
+        return None, None
+    boards = booking.origin_stop_id or geometry.origin_stop_id
+    alights = booking.destination_stop_id or geometry.destination_stop_id
+    return geometry.ride_km(boards, alights), geometry.ride_minutes(boards, alights)
 
 
 class BookingOfferRepository:
@@ -53,6 +72,7 @@ class BookingOfferRepository:
         trip_id: uuid.UUID,
         driver_id: uuid.UUID | None,
         expires_at: datetime,
+        reason: str | None = None,
     ) -> BookingOffer:
         offer = BookingOffer(
             # The moment it was made, not the transaction's start (``now()``):
@@ -63,6 +83,7 @@ class BookingOfferRepository:
             driver_id=driver_id,
             status=OfferStatus.PENDING,
             expires_at=expires_at,
+            reason=reason,
         )
         self._session.add(offer)
         await self._session.flush()
@@ -131,7 +152,11 @@ class BookingOfferRepository:
         ``driver_id``: only those on trips that driver is assigned to now."""
         origin = aliased(Stop)
         destination = aliased(Stop)
-        conditions = [BookingOffer.status == OfferStatus.PENDING]
+        conditions = [
+            BookingOffer.status == OfferStatus.PENDING,
+            # Not put to the driver (they were offline): not a request of theirs.
+            BookingOffer.reason.is_distinct_from(DRIVER_OFFLINE_REASON),
+        ]
         if trip_id is not None:
             conditions.append(BookingOffer.trip_id == trip_id)
         if driver_id is not None:
@@ -159,6 +184,7 @@ class BookingOfferRepository:
                 BookingOffer,
                 Booking,
                 Trip.scheduled_departure_at,
+                Trip.route_id,
                 TripDriverAssignment.driver_id,
                 origin.name,
                 destination.name,
@@ -180,35 +206,43 @@ class BookingOfferRepository:
         )
         found = rows.all()
         seats = await self._seats_and_names([booking.id for _, booking, *_ in found])
-        requests = [
-            BookingRequest(
-                offer_id=offer.id,
-                booking_id=booking.id,
-                booking_reference=booking.booking_reference,
-                trip_id=offer.trip_id,
-                trip_departure_at=departure,
-                driver_id=assigned_driver_id,
-                expires_at=offer.expires_at,
-                passenger_count=booking.passenger_count,
-                passenger_name=seats.get(booking.id, (None, []))[0],
-                seat_numbers=seats.get(booking.id, (None, []))[1],
-                origin_stop_id=booking.origin_stop_id,
-                origin_stop_name=origin_name,
-                destination_stop_id=booking.destination_stop_id,
-                destination_stop_name=destination_name,
-                fare_amount=booking.fare_amount,
-                attempt=attempt,
+        geometries = await RouteGeometryRepository(self._session).for_routes(
+            [route_id for _, _, _, route_id, *_ in found]
+        )
+        requests = []
+        for (
+            offer,
+            booking,
+            departure,
+            route_id,
+            assigned_driver_id,
+            origin_name,
+            destination_name,
+            attempt,
+        ) in found:
+            distance_km, duration_minutes = _ride(geometries.get(route_id), booking)
+            requests.append(
+                BookingRequest(
+                    offer_id=offer.id,
+                    booking_id=booking.id,
+                    booking_reference=booking.booking_reference,
+                    trip_id=offer.trip_id,
+                    trip_departure_at=departure,
+                    driver_id=assigned_driver_id,
+                    expires_at=offer.expires_at,
+                    passenger_count=booking.passenger_count,
+                    passenger_name=seats.get(booking.id, (None, []))[0],
+                    seat_numbers=seats.get(booking.id, (None, []))[1],
+                    origin_stop_id=booking.origin_stop_id,
+                    origin_stop_name=origin_name,
+                    destination_stop_id=booking.destination_stop_id,
+                    destination_stop_name=destination_name,
+                    fare_amount=booking.fare_amount,
+                    attempt=attempt,
+                    distance_km=distance_km,
+                    duration_minutes=duration_minutes,
+                )
             )
-            for (
-                offer,
-                booking,
-                departure,
-                assigned_driver_id,
-                origin_name,
-                destination_name,
-                attempt,
-            ) in found
-        ]
         return requests, total
 
     async def _seats_and_names(

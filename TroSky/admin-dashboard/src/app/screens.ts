@@ -8,6 +8,7 @@ import {
   FileSpreadsheet,
   Flame,
   Gauge,
+  Inbox,
   LayoutDashboard,
   MapPinned,
   MessageSquareWarning,
@@ -195,6 +196,15 @@ export const SCREENS: Screen[] = [
     group: 'support',
     permissions: ['complaints:manage'],
     Component: lazy(() => import('@/features/complaints/ComplaintsScreen')),
+  },
+  {
+    key: 'enquiries',
+    path: 'enquiries',
+    label: 'Enquiries',
+    icon: Inbox,
+    group: 'support',
+    permissions: ['complaints:manage'],
+    Component: lazy(() => import('@/features/enquiries/EnquiriesScreen')),
   },
   {
     key: 'accounts',

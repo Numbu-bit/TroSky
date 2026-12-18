@@ -150,6 +150,8 @@ export const endpoint = {
     http.post(apiPath(path), handle(access, resolve, path)),
   patch: (path: string, access: Access, resolve: (context: Context) => Answer | Promise<Answer>) =>
     http.patch(apiPath(path), handle(access, resolve, path)),
+  put: (path: string, access: Access, resolve: (context: Context) => Answer | Promise<Answer>) =>
+    http.put(apiPath(path), handle(access, resolve, path)),
   delete: (path: string, access: Access, resolve: (context: Context) => Answer | Promise<Answer>) =>
     http.delete(apiPath(path), handle(access, resolve, path)),
 }

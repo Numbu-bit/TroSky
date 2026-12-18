@@ -1,10 +1,10 @@
-"""Upload validation: file size, MIME type, and extension allowlists.
+"""Upload validation: file size, MIME type, extension, and contents.
 
-Applied before any bytes are written to object storage. This is
-content-declared validation (trusts the client's declared content-type and
-the filename extension) — it is a first line of defense, not a substitute
-for the malware-scanning step that also runs before persistence (see
-``app.services.document_service``).
+Applied before any bytes are written to object storage. The declared
+content type and the filename's extension come from the client, so
+``check_contents`` also looks at the file's first bytes: a file sent as a
+JPEG must start like a JPEG. None of this replaces the malware scan that
+also runs before persistence (see ``app.services.document_service``).
 """
 
 from __future__ import annotations
@@ -16,6 +16,13 @@ _MIME_TO_EXTENSIONS: dict[str, set[str]] = {
     "image/jpeg": {"jpg", "jpeg"},
     "image/png": {"png"},
     "application/pdf": {"pdf"},
+}
+
+# How each allowed type's file starts (its "magic number").
+_MIME_TO_SIGNATURE: dict[str, bytes] = {
+    "image/jpeg": b"\xff\xd8\xff",
+    "image/png": b"\x89PNG\r\n\x1a\n",
+    "application/pdf": b"%PDF-",
 }
 
 
@@ -45,4 +52,19 @@ def validate_upload(
         raise FileValidationError(
             f"File extension for '{filename}' does not match its declared type.",
             details={"expected_extensions": sorted(allowed_extensions)},
+        )
+
+
+def check_contents(*, data: bytes, content_type: str) -> None:
+    """Refuse a file whose first bytes don't match its declared type.
+
+    The type comes from the client, so without this a page or a script
+    could be stored as an "image". A type with no known signature is
+    refused too, rather than taken on trust.
+    """
+    signature = _MIME_TO_SIGNATURE.get(content_type)
+    if signature is None or not data.startswith(signature):
+        raise FileValidationError(
+            "The file's contents don't match its type. Upload a real JPEG, PNG or PDF.",
+            details={"declared_type": content_type},
         )

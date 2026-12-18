@@ -1,4 +1,6 @@
 import 'package:flutter/services.dart';
+import 'package:flutter/material.dart' show MaterialApp, Text;
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/entry/auth/presentation/sign_in_screen.dart';
 import 'package:mobile/passenger/home/data/home_store.dart';
@@ -102,10 +104,26 @@ void main() {
         ..position = nearMadina;
       await openHome(tester, world: world);
 
-      expect(find.text('Madina, Accra'), findsOneWidget);
+      // At 360 px the chip has room for the stop only; the city follows
+      // when it fits. Screen readers always hear both.
+      expect(find.text('Madina'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Madina, Accra')), findsOneWidget);
       expect(find.byType(TroskyLocationDot), findsOneWidget);
       // Low data: the answer is kept for next time.
       expect(world.home.nearbyStop?.stop?.name, 'Madina');
+    });
+
+    testWidgets('on a wider phone the chip names the city too, one line', (
+      tester,
+    ) async {
+      final world = TestWorld();
+      world.location
+        ..permission = LocationPermissionStatus.granted
+        ..position = nearMadina;
+      await openHome(tester, world: world, size: const Size(412, 915));
+
+      final chip = tester.widget<Text>(find.text('Madina, Accra'));
+      expect(chip.maxLines, 1);
     });
 
     testWidgets('on, but no stop near: "Accra"', (tester) async {
@@ -192,7 +210,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(world.location.dialogs, 1);
-      expect(find.text('Madina, Accra'), findsOneWidget);
+      expect(find.text('Madina'), findsOneWidget);
       expect(find.byType(TroskyLocationDot), findsOneWidget);
     });
 
@@ -218,7 +236,7 @@ void main() {
 
       await tapLabel(tester, 'My location');
       expect(world.location.dialogs, 1);
-      expect(find.text('Madina, Accra'), findsOneWidget);
+      expect(find.text('Madina'), findsOneWidget);
     });
 
     testWidgets('refused for good: my-location points to Settings', (
@@ -306,15 +324,13 @@ void main() {
     });
   });
 
-  group('subscribe banner (decision 16, removed in step 21/B2)', () {
-    testWidgets('no longer renders — even with FEATURES=subscriptions', (
-      tester,
-    ) async {
+  group('subscribe banner (decision 38: back, opens Subscribe)', () {
+    testWidgets('shows under the favourite routes', (tester) async {
       await openHome(tester);
-      expect(find.text('Subscribe your commute'), findsNothing);
+      expect(find.text('Subscribe your commute'), findsOneWidget);
     });
 
-    testWidgets('off when FEATURES leaves it out', (tester) async {
+    testWidgets('shows whatever FEATURES says', (tester) async {
       await openHome(
         tester,
         env: Env.parse(
@@ -325,7 +341,7 @@ void main() {
           features: '',
         ),
       );
-      expect(find.text('Subscribe your commute'), findsNothing);
+      expect(find.text('Subscribe your commute'), findsOneWidget);
       expect(find.text('Madina → Circle'), findsOneWidget);
     });
   });
@@ -344,7 +360,7 @@ void main() {
       );
     });
 
-    testWidgets('live mode with no vehicles on the road: no pins, no banner', (
+    testWidgets('live mode with no vehicles on the road: no pins', (
       tester,
     ) async {
       final world = TestWorld();
@@ -358,7 +374,8 @@ void main() {
       );
       expect(tracking.calls, 1);
       expect(find.byType(TroskyBusPin), findsNothing);
-      expect(find.text('Subscribe your commute'), findsNothing);
+      // The Subscribe banner shows in live builds too (decision 38).
+      expect(find.text('Subscribe your commute'), findsOneWidget);
       // Favourites still come from the backend.
       expect(find.text('Madina → Circle'), findsOneWidget);
     });
@@ -504,6 +521,47 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SignInScreen), findsOneWidget);
       expect(world.tokens.token, isNull);
+    });
+
+    testWidgets('signing out from any screen leads to Sign in', (tester) async {
+      // Profile's Sign out, Delete account and a session the server ended
+      // all end in the session controller; the app, not each screen, moves
+      // on (the phone sat on a spinner before).
+      final world = await openHome(tester);
+      await tester.tap(find.text('Trips'));
+      await tester.pumpAndSettle();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(MaterialApp)),
+      );
+      await container.read(sessionControllerProvider.notifier).signOut();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SignInScreen), findsOneWidget);
+      expect(world.tokens.token, isNull);
+    });
+
+    testWidgets('a session the server ends also leads to Sign in', (
+      tester,
+    ) async {
+      final world = await openHome(tester);
+      // Someone used the refresh token behind the phone's back.
+      world.backend.refresh(RefreshRequest(refreshToken: world.tokens.token!));
+      world.backend.expireAccessTokens();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(MaterialApp)),
+      );
+      await tester.runAsync(
+        () => container.read(userRepositoryProvider).getMe(),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        container.read(sessionControllerProvider).value,
+        isA<SessionExpired>(),
+      );
+      expect(find.byType(SignInScreen), findsOneWidget);
     });
 
     testWidgets('Android back: another tab → Home → leaves the app', (

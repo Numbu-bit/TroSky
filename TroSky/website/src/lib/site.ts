@@ -1,0 +1,153 @@
+/**
+ * Site-wide settings and the site map.
+ *
+ * PLACEHOLDERS: app-store links, support contact details, the privacy policy,
+ * the terms and social accounts have not been supplied by TroSky. They are
+ * `null`/empty here and the UI leaves them out rather than inventing them.
+ * Every placeholder is listed in docs/content-needed.md.
+ */
+import type { LucideIcon } from "lucide-react";
+import {
+  MapPinned,
+  Banknote,
+  CircleHelp,
+  ClipboardList,
+  Handshake,
+  LifeBuoy,
+  ListOrdered,
+  Mail,
+  ShieldCheck,
+  Sparkles,
+  Bus,
+  UserPlus,
+  Wallet,
+} from "lucide-react";
+import { facts } from "./facts";
+
+const tagline = "Book a seat, not a whole car.";
+
+export const site = {
+  name: "TroSky",
+  tagline,
+  /** The home page's title, and the title of pages that set none. */
+  defaultTitle: `TroSky: ${tagline}`,
+  description: `TroSky is ${facts.country}’s shared transport app. Find a trotro, minibus or bus going your way, book one seat, and pay only for the distance you ride.`,
+  /** The public address, for canonical links, link previews and the sitemap.
+      A production build stops if NEXT_PUBLIC_SITE_URL is not set (see
+      next.config.ts), so the fallback only ever applies to `next dev`. */
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  appStoreUrl: null as string | null,
+  playStoreUrl: null as string | null,
+  supportEmail: "troskiconnectgh@gmail.com" as string | null,
+  supportPhone: "059 900 5939" as string | null,
+  /** Privacy policy and terms: linked in the footer once they exist. */
+  legal: [] as { label: string; href: string }[],
+  /** Official social accounts: linked in the footer once confirmed. */
+  socials: [] as { label: string; href: string }[],
+};
+
+export const appIsLive = Boolean(site.appStoreUrl || site.playStoreUrl);
+
+export type MenuLink = { title: string; href: string; description: string; icon: LucideIcon };
+export type MenuTab = { id: string; title: string; intro: string; links: MenuLink[] };
+
+/**
+ * The site map, one tab per audience. The header's mega menu and the footer
+ * columns both read this, so they never disagree. Link only pages that exist.
+ */
+export const siteMenu: MenuTab[] = [
+  {
+    id: "passengers",
+    title: "Passengers",
+    intro: "Book one seat on a vehicle going your way, and pay only for the distance you ride.",
+    links: [
+      {
+        title: "How it works",
+        href: "/how-it-works",
+        description: "From sign-up to a seat in eight steps.",
+        icon: ListOrdered,
+      },
+      {
+        title: "Fares and payments",
+        href: "/fares",
+        description: "What you pay, how to pay, cancelling and refunds.",
+        icon: Wallet,
+      },
+      {
+        title: "Safety",
+        href: "/safety",
+        description: "Checked drivers and vehicles, live tracking, SOS.",
+        icon: ShieldCheck,
+      },
+      {
+        title: "Where we run",
+        href: "/where-we-run",
+        description: `${facts.country} only. Tell us where you want TroSky next.`,
+        icon: MapPinned,
+      },
+    ],
+  },
+  {
+    id: "drivers",
+    title: "Drivers",
+    intro: "Drive with TroSky. Fill more seats on every trip.",
+    links: [
+      { title: "Drive with TroSky", href: "/drive", description: "How driving with TroSky works.", icon: Bus },
+      {
+        title: "Sign up to drive",
+        href: "/drive/sign-up",
+        description: "Leave your details and the TroSky team will call you.",
+        icon: UserPlus,
+      },
+      {
+        title: "Why drive",
+        href: "/drive#why-drive",
+        description: "Passengers book ahead and pay in the app.",
+        icon: Sparkles,
+      },
+      {
+        title: "What you need",
+        href: "/drive#what-you-need",
+        description: "Your documents and your vehicle’s.",
+        icon: ClipboardList,
+      },
+      {
+        title: "Getting paid",
+        href: "/drive#getting-paid",
+        description: "Your share of each fare, and cashing out.",
+        icon: Banknote,
+      },
+    ],
+  },
+  {
+    id: "owners",
+    title: "Owners",
+    intro: "Own one vehicle or a fleet? Put your vehicles on TroSky.",
+    links: [
+      {
+        title: "Sign up as a fleet owner",
+        href: "/fleet-owners",
+        description: "Tell us about your vehicles.",
+        icon: Handshake,
+      },
+    ],
+  },
+  {
+    id: "help",
+    title: "Help",
+    intro: "Answers to common questions, and how to reach the TroSky team.",
+    links: [
+      { title: "FAQ", href: "/faq", description: "Questions from passengers, drivers and owners.", icon: CircleHelp },
+      {
+        title: "Help centre",
+        href: "/help",
+        description: "Search answers and find where to get help.",
+        icon: LifeBuoy,
+      },
+      { title: "Contact us", href: "/contact", description: "Send the TroSky team a question.", icon: Mail },
+    ],
+  },
+];
+
+/** Where "Get the app" points: the download section, until store links exist. */
+export const getAppHref = "/#get-the-app";

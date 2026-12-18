@@ -7,6 +7,65 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Passengers board by scanning the driver's code: `GET /driver-trips/{id}/boarding-code` and
+  `POST /bookings/{id}/board`.** The driver's phone shows a code signed with a key derived from
+  `TICKET_QR_SIGNING_SECRET` (so it never passes for a ticket token), naming the trip and its
+  driver; it changes every `BOARDING_CODE_ROTATE_SECONDS` (30) and is accepted for at most two of
+  them. Only the trip's active, online driver gets one, from `BOARDING_OPENS_MINUTES` (60) before
+  departure. Boarding takes the code and the phone's position and boards every unused ticket of the
+  caller's own paid booking, once each, with the ticket's usual checks under its lock. Refused:
+  someone else's booking (404), unpaid or already boarded (409), a forged, expired or replaced
+  driver's code (400 `BOARDING_CODE_INVALID`), another vehicle's (400 `WRONG_VEHICLE`), and a phone
+  more than `BOARDING_MAX_DISTANCE_METERS` (200) from the vehicle while its position is fresher
+  than `BOARDING_LOCATION_MAX_AGE_SECONDS` (422 `TOO_FAR_FROM_VEHICLE`). 10 a minute per passenger.
+  The driver's own scan and typed reference stay as the fallback. The scan is logged as
+  `ticket_scanned` with `details.via: "driver_code"`.
+- **The driver's Online/Offline switch: `PUT /drivers/me/availability`.** Online needs an approved,
+  unblocked driver (403 `DRIVER_NOT_APPROVED` / `DRIVER_BLOCKED`). Offline is refused with 409
+  `PASSENGERS_ON_BOARD` while a trip of theirs is boarding, under way or paused, or anyone boarded
+  hasn't got off. Starting a trip turns it on. `DriverResponse.is_online` shows it. With
+  `DRIVER_ONLINE_REQUIRED_FOR_REQUESTS` on (off by default, so nothing changes at deploy), a
+  booking for an offline driver's trip isn't put to them but moved at the next sweep, and moves
+  skip offline drivers. Migration `20261215_0029` adds `drivers.is_online` and
+  `drivers.online_changed_at`.
+- **Shared trip links get a preview card on WhatsApp and other apps.** `GET /share/{token}` now
+  has Open Graph and Twitter tags and a 1200 x 630 TroSky picture (`GET /share/link-preview.png`,
+  kept by apps for up to a week), so a shared link no longer shows as a bare address. The card is
+  the same for every trip: "TroSky live trip" and a generic line, no name, route or place. The
+  page still tells search engines not to index it.
+- **Driver enquiries say whether they have a vehicle: `vehicle_access`.** The website's driver
+  sign-up asks whether they own a vehicle (`owns_vehicle`), drive a fleet owner's
+  (`drives_for_owner`) or need one (`needs_vehicle`); it is required for `kind: "driver"` and
+  returned by the inbox (`null` for other kinds). Migration `20261213_0028` adds the column.
+- **The website's Drive page collects people who want to drive: enquiry kind `driver`.** Until the
+  app is in the stores, `POST /enquiries` takes `kind: "driver"` with a phone number (required),
+  where they drive (`area`), and optionally an email, the vehicle types they drive and a message.
+  They land in the same inbox (`GET /admin/website/enquiries?kind=driver`). Drivers still sign up
+  and are verified in the app. Migration `20261211_0027` lets the table accept the new kind.
+- **The public website reads the real network: `/network/*` and `POST /enquiries`.** The
+  website (trosky.africa) shows the cities and routes staff publish, from the same database as the
+  app: `GET /network/cities`, `/network/cities/{slug}`, `/network/routes/{slug}` (its stops in
+  order) and `/network/stops/{slug}` (routes from and to it). No fares, coordinates or ids; anything
+  unpublished answers 404; cached for five minutes. Its contact, partner and city-request forms post
+  to `POST /enquiries` (honeypot, consent, 5 an hour per address). Contract: `docs/website-api.md`.
+- **Publishing to the website** (`routes:manage`): cities (`/admin/website/cities`) and, per route,
+  the city it is listed under and whether it is published (`GET/PUT /admin/routes/{id}/website`).
+  A route shows while published, active and in a published city.
+- **The website's messages for the team** (`complaints:manage`): `GET /admin/website/enquiries`
+  (filter by `kind`, `status`) and `GET/PATCH /admin/website/enquiries/{id}` (status, notes, who
+  handled it). Each new one is announced on the admin stream as `enquiry.received`.
+- **Page addresses (slugs) for stops and routes**, made from the name when created and kept through
+  renames. Migration `20261207_0026` gives every existing stop and route one, adds the `cities` and
+  `website_enquiries` tables, and leaves every route unpublished. `slug` (and, on routes,
+  `website_city_id` and `website_published`) are added to the route and stop responses.
+
+- **"I'm safe now" after an SOS: `POST /sos/{id}/resolved`** (G-sos-marked-safe). The person who
+  raised the alert closes it themselves: it ends as `resolved`, with `resolved_by` them and a
+  `resolution_notes` line telling the operations team the sender marked themselves safe. The
+  emergency contacts texted about the alert get a second text saying the sender is safe. Anyone
+  else gets 404; calling it again, or after the team closed the alert, returns the alert unchanged
+  and texts no one.
+
 - **Stop sharing a live trip: `DELETE /bookings/{id}/share`.** Every link made for the booking so
   far answers 410; a link made afterwards works. Links now carry when they were issued (64
   characters instead of 54); older links still open until they expire or are stopped.
@@ -81,6 +140,42 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   is signed in and allowed to watch the trip: it is not cut at the access token's 15 minutes, and
   a logout or suspension still closes it within `WS_AUTH_RECHECK_SECONDS`. Rate limit
   `auth:ws_ticket`, 30 a minute.
+- **Stop names in the Search links of notifications** (G-notification-deep-link-stop-names).
+  "Booking not accepted" now carries the booking's pickup and destination
+  (`origin_stop_id`/`origin_stop_name`, `destination_stop_id`/`destination_stop_name`) in `data`,
+  and its `deep_link` is `/search?` with all four (it was a bare `/search`). "You're at {stop}"
+  adds `stop_name`, and its link adds `origin_stop_name`. Names are percent-encoded (`%20` for a
+  space). The app can fill in the Search form straight from the link. Older notifications keep
+  their id-only links.
+- **Passengers' actions on the admin live stream** (`GET /admin/stream`). The dashboard heard only
+  of SOS alerts, complaints, approvals, fraud flags and drivers' answers, so a new booking, a
+  payment or a sign-up showed up only when an admin reloaded the page. New events:
+  `booking.created`, `booking.confirmed` (paid), `booking.cancelled`, `booking.expired` (an unpaid
+  hold ran out), `cancellation.requested` (waiting for review), `refund.requested`,
+  `account.created`, `incident.reported` and `rating.created`. Each goes to the admins who can see
+  that screen: new topics `bookings` (`bookings:view_any`; every `booking.*` event goes there as
+  well as to `dispatch`), `refunds` (`refunds:approve`), `accounts` (`users:manage` or
+  `users:suspend`), `incidents` (`incidents:manage`) and `ratings` (`drivers:approve`). Events
+  carry ids and statuses only, no names or phone numbers.
+- **Driver screens (Figma D2, D4, D6, D8): the four backend gaps.**
+  - *Passengers hear of an incident their driver reports* (D8 "All will be notified"). Everyone
+    booked and paid on the trip and not yet off it, aboard or still waiting to board, gets a
+    `safety` notification ("Your driver reported a breakdown"), so it can't be switched off. It's
+    in TroSky's words, never the driver's description. A passenger issue isn't told to the other
+    passengers, and a passenger's own report isn't told to anyone else.
+  - *A ticket reference typed in instead of a scan* (D6 "Manual entry", for a cracked screen or a
+    failing camera). `POST /driver-trips/{id}/tickets/validate` takes `ticket_reference` (as
+    shown under the QR code, any case, with or without `TKT-`) in place of `qr_token`, and the
+    same checks follow: this trip, not used, not revoked or expired. Exactly one of the two.
+  - *A ride request's length, time and the driver's share* (D2). `BookingRequestResponse` adds
+    `distance_km` and `duration_minutes` for the passenger's part of the route (None where the
+    route's stops aren't measured), and `driver_earning`, the driver's share of the fare
+    (`DRIVER_EARNINGS_SHARE_PERCENT`) as an estimate. The share is now worked out in one place
+    for this and for the credit at the end of a ride.
+  - *Earnings per trip* (D4 "Today: 4 trips"): `GET /drivers/me/earnings/trips?from=&to=`,
+    paginated, latest departure first, today's by default. Each trip has its route, scheduled
+    departure, passengers and amount, counted by when the earnings were credited, as
+    `GET /drivers/me/earnings` counts them, so for the same dates they add up to its `total`.
 
 ### Deprecated
 
@@ -88,9 +183,19 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   logs `ws_query_token_deprecated` (without the token). Once the apps open the socket with
   `?ticket=`, set `WS_QUERY_TOKEN_ALLOWED=false`: a `?token=` socket is then closed with 1008
   "Use ?ticket= from POST /auth/ws/ticket".
+- **`?token=<access token>` on the admin live stream** (`GET /admin/stream`). The dashboard now
+  opens it with `?ticket=` from `POST /auth/ws/ticket`, a new one for each connection, so the
+  access token no longer lands in the dev server's log or any proxy's. `?token=` still works, logs
+  `admin_stream_query_token_deprecated`, and is refused under the same
+  `WS_QUERY_TOKEN_ALLOWED=false`. A ticket-opened stream follows its session, so it is no longer
+  cut every time the 15-minute access token expires.
 
 ### Changed
 
+- **Booking and ticket references are easier to read out and type.** New `TRK-` and `TKT-`
+  references leave out 0, O, 1 and I, which people mix up on a screen or over the phone
+  (`app/utilities/references.py`: 2-9 and A-Z without I and O). References made before still work:
+  lookups compare the whole reference as stored, and nothing rewrites an old one.
 - **A shared trip link ends when the passenger arrives,** or the trip ends, rather than showing
   "arrived" until it expires. Every 410 from `GET /shared-trips/{token}` now says why in
   `details.reason`: `expired`, `stopped`, `arrived`, `ended` or `cancelled`.
@@ -103,8 +208,39 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   topic are both on. Safety and account notifications still always go out, and the in-app inbox
   still gets everything.
 
+### Added
+
+- **`WS_TRACK_MAX_SOCKETS_PER_USER` (default 5).** One account may hold at most this many open
+  `/ws/trips/{id}/track` sockets across all workers (a Redis counter, cleared by a 6 h TTL if a
+  worker dies). A socket past the cap is closed with 1008 before `accept()`; the app then falls
+  back to polling.
+
 ### Fixed
 
+- **A rollback on Render couldn't start after a newer migration.** Every start runs `alembic
+  upgrade head`, and an older version doesn't know the newer revision in the database. It stopped
+  with "Can't locate revision", so Render kept the bad deploy running. Reproduced with the code
+  from before `20261213_0028` on a database at `20261213_0028`. The start now goes through
+  `scripts/migrate_on_start.py`: when the database is newer than the code, it logs that this is a
+  rollback and starts without migrating. Fresh and older databases migrate as before.
+- **Docs: how to roll back on Render.** `docs/deploy-render.md`, "Rolling back", covers:
+  - the dashboard steps, and turning auto-deploy back on afterwards;
+  - what to do about migrations: they only add, and when a downgrade is the exception;
+  - why the phone apps can't be rolled back.
+
+  `docs/incident-response.md` pointed only at Kubernetes; it now points there too. A minimum app
+  version check is proposed in `docs/minimum-app-version.md`; it is not built.
+- **Live tracking no longer runs Redis out of connections.** Each `/ws/trips/{id}/track` socket
+  held a pooled Redis connection for its whole life, so past `REDIS_MAX_CONNECTIONS` (50) watchers
+  on one worker every Redis call there failed (rate limits, OTPs, seat-hold locks). Sockets now
+  share one subscriber per process (`app/core/pubsub_hub.py`), outside the shared pool; a slow
+  phone keeps only the latest positions. See `docs/scale-review-dec-2026.md`.
+- **Flaky tests: trip history and booking offers read back in a fixed order.** Rows written in one
+  transaction share its `created_at` (Postgres `now()` is the transaction's start), so sorting by
+  it could return them in any order: `test_quiet_on_the_road_is_paused_and_quiet_at_the_end_is_arrived`
+  failed on main after #123 and passed on a re-run. The trip autopilot tests now follow each
+  change's `from_status` to the one before it, and the move-a-booking test tells its two offers
+  apart by trip. Tests only; the app never reads either back by time.
 - **The driver's phone and "Verified" pill on Trip details were always empty.** Both read new
   columns that nothing filled (`drivers.phone_number`, `drivers.verification_status`), so every
   driver showed `phone_number: null` and `unverified`. A passenger booked on the trip now gets the
@@ -112,6 +248,32 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   team shows as `verified` (`pending` under review, `rejected` if refused) unless a check recorded
   on the driver says otherwise.
 - **Celery worker was crashing at every startup** (`kombu.exceptions.VersionMismatch: Redis transport requires redis-py versions 6.1.0 or later. You have 5.3.1`), which took the API with it through `render-start.sh`'s supervisor and put staging into a restart loop of about 80 s cycles (~22 s healthy, ~60 s 503). `celery[redis]` left `kombu` unpinned, so a new build pulled kombu 5.6+ next to the `redis<6.0.0` pin and the two didn't talk at runtime. `kombu>=5.4.0,<5.6.0` is now a direct dependency to hold the compatible pair together until redis-py moves to 6.x.
+
+### Security
+
+Gaps found by a pre-launch security review (2026-12-04).
+
+- **Production refuses the sandbox payment provider.** The sandbox believes any payment
+  callback, signed or not, so with `PAYMENTS_ACTIVE_PROVIDER=sandbox` a passenger could post
+  "succeeded" for their own payment and ride without paying. Nothing stopped production from
+  starting that way; `APP_ENV=production` now refuses to. Staging keeps the sandbox, where
+  payments approve themselves anyway. The Kubernetes example now names `mtn_momo`.
+- **`/metrics` is no longer public.** It names every route and counts payments, bookings and SOS
+  alerts. A scraper now sends `METRICS_TOKEN` as a bearer token (32+ characters in production);
+  while none is set, `/metrics` answers 404 and the counters are still kept.
+- **Security headers on every reply** (`app/middleware/security_headers.py`):
+  `Strict-Transport-Security` (`SECURITY_HSTS_SECONDS`, a year by default),
+  `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
+  `Referrer-Policy: strict-origin-when-cross-origin`, a `Content-Security-Policy` that lets a JSON
+  reply load nothing, and `Cache-Control: no-store` on API replies that don't set their own.
+  Render and Cloudflare forced HTTPS but sent none of them.
+- **Uploads are checked by their contents, not only their label.** The type and the file name
+  come from the phone, so a page or a script could be stored as an "image". A JPEG must now start
+  like a JPEG, a PNG like a PNG and a PDF like a PDF (driver and vehicle documents, incident
+  photos, avatars).
+- **Five unused packages removed:** `pydantic-extra-types`, `qrcode[pil]` (and with it Pillow),
+  `pyotp`, `tenacity` and `orjson`. Nothing imported them; each was one more thing to keep
+  patched.
 
 ### Phase 1 — Foundation (2026-08-04)
 

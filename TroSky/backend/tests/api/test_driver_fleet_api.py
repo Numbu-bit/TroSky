@@ -75,7 +75,7 @@ class TestDriverApi:
         upload_response = await client.post(
             "/api/v1/drivers/me/documents",
             data={"document_type": "driver_license"},
-            files={"file": ("license.jpg", b"fake-bytes", "image/jpeg")},
+            files={"file": ("license.jpg", b"\xff\xd8\xff\xe0fake-bytes", "image/jpeg")},
             headers=headers,
         )
         assert upload_response.status_code == 201, upload_response.text

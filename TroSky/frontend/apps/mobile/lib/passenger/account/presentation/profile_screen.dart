@@ -102,243 +102,252 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       value: TroskySystemUi.lightIcons,
       child: Scaffold(
         backgroundColor: TroskyColors.background,
-        body: SafeArea(
-          bottom: false,
-          child: user == null
-              ? const Center(child: CircularProgressIndicator())
-              : ListView(
-                  padding: EdgeInsets.zero,
-                  children: [
-                    _Header(user: user),
-                    const SizedBox(height: TroskySpacing.s16),
-                    _Section(
-                      title: l10n.profileSectionAccount,
-                      rows: [
-                        _Row(
-                          icon: Icons.person_outline,
-                          title: l10n.profileRowPersonalInfo,
-                          onTap: () {
-                            _trackSection(ProfileSection.personalInfo);
-                            context.pushNamed(AppRoute.personalInfo.name);
-                          },
-                        ),
-                        _Row(
-                          icon: Icons.lock_outline,
-                          title: l10n.profileRowChangePassword,
-                          subtitle: l10n.profileNextBackendRelease,
-                          onTap: null, // Backend-blocked: G-change-password.
-                        ),
-                        _Row(
-                          icon: Icons.email_outlined,
-                          title: l10n.profileRowChangeEmail,
-                          subtitle: l10n.profileNextBackendRelease,
-                          onTap: null, // Backend-blocked: G-change-email.
-                        ),
-                        // A Change-phone row belongs here when the
-                        // backend ships G-change-phone. Hidden until
-                        // then to keep the section honest.
-                      ],
-                    ),
-                    _Section(
-                      title: l10n.profileSectionPreferences,
-                      rows: [
-                        _Row(
-                          icon: Icons.notifications_outlined,
-                          title: l10n.profileRowNotifications,
-                          subtitle: notificationsEnabled
-                              ? null
-                              : l10n.profileComingSoon,
-                          onTap: notificationsEnabled
-                              ? () {
-                                  _trackSection(ProfileSection.notifications);
+        // No SafeArea on top: the navy header runs up behind the status
+        // bar, as on the driver Profile, and pads itself below it.
+        body: user == null
+            ? const Center(child: CircularProgressIndicator())
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Pinned like the driver Profile's, so nothing light
+                  // ever scrolls under the status bar.
+                  _Header(key: const Key('profileHeader'), user: user),
+                  Expanded(
+                    // The header bleeds to the edges; the rows keep clear
+                    // of a side cutout in landscape.
+                    child: SafeArea(
+                      top: false,
+                      bottom: false,
+                      child: ListView(
+                        padding: EdgeInsets.zero,
+                        children: [
+                          const SizedBox(height: TroskySpacing.s16),
+                          _Section(
+                            title: l10n.profileSectionAccount,
+                            rows: [
+                              _Row(
+                                icon: Icons.person_outline,
+                                title: l10n.profileRowPersonalInfo,
+                                onTap: () {
+                                  _trackSection(ProfileSection.personalInfo);
+                                  context.pushNamed(AppRoute.personalInfo.name);
+                                },
+                              ),
+                              _Row(
+                                icon: Icons.lock_outline,
+                                title: l10n.profileRowChangePassword,
+                                onTap: () {
+                                  _trackSection(ProfileSection.changePassword);
                                   context.pushNamed(
-                                    AppRoute.notifications.name,
+                                    AppRoute.changePassword.name,
                                   );
-                                }
-                              : null,
-                        ),
-                        _Row(
-                          icon: Icons.favorite_outline,
-                          title: l10n.profileRowFavourites,
-                          subtitle: favouritesEnabled
-                              ? null
-                              : l10n.profileComingSoon,
-                          onTap: favouritesEnabled
-                              ? () {
-                                  _trackSection(ProfileSection.favourites);
+                                },
+                              ),
+                              _Row(
+                                icon: Icons.email_outlined,
+                                title: l10n.profileRowChangeEmail,
+                                onTap: () {
+                                  _trackSection(ProfileSection.changeEmail);
+                                  context.pushNamed(AppRoute.changeEmail.name);
+                                },
+                              ),
+                              // A Change-phone row belongs here when the
+                              // backend ships G-change-phone. Hidden until
+                              // then to keep the section honest.
+                            ],
+                          ),
+                          _Section(
+                            title: l10n.profileSectionPreferences,
+                            rows: [
+                              _Row(
+                                icon: Icons.notifications_outlined,
+                                title: l10n.profileRowNotifications,
+                                subtitle: notificationsEnabled
+                                    ? null
+                                    : l10n.profileComingSoon,
+                                onTap: notificationsEnabled
+                                    ? () {
+                                        _trackSection(
+                                          ProfileSection.notifications,
+                                        );
+                                        context.pushNamed(
+                                          AppRoute.notifications.name,
+                                        );
+                                      }
+                                    : null,
+                              ),
+                              _Row(
+                                icon: Icons.favorite_outline,
+                                title: l10n.profileRowFavourites,
+                                subtitle: favouritesEnabled
+                                    ? null
+                                    : l10n.profileComingSoon,
+                                onTap: favouritesEnabled
+                                    ? () {
+                                        _trackSection(
+                                          ProfileSection.favourites,
+                                        );
+                                        context.pushNamed(
+                                          AppRoute.favouriteRoutes.name,
+                                        );
+                                      }
+                                    : null,
+                              ),
+                              _Row(
+                                icon: Icons.language_outlined,
+                                title: l10n.profileRowLanguage,
+                                onTap: () {
+                                  _trackSection(ProfileSection.language);
+                                  context.pushNamed(AppRoute.language.name);
+                                },
+                              ),
+                            ],
+                          ),
+                          _Section(
+                            title: l10n.profileSectionPayments,
+                            rows: [
+                              _Row(
+                                icon: Icons.account_balance_wallet_outlined,
+                                title: l10n.profileRowPaymentMethods,
+                                onTap: () {
+                                  _trackSection(ProfileSection.paymentMethods);
+                                  context.goNamed(AppRoute.wallet.name);
+                                },
+                              ),
+                              _Row(
+                                icon: Icons.receipt_long_outlined,
+                                title: l10n.profileRowTransactions,
+                                onTap: () {
+                                  _trackSection(ProfileSection.transactions);
+                                  context.goNamed(AppRoute.wallet.name);
+                                },
+                              ),
+                            ],
+                          ),
+                          _Section(
+                            title: l10n.profileSectionSupport,
+                            rows: [
+                              _Row(
+                                icon: Icons.help_outline,
+                                title: l10n.profileRowHelpCentre,
+                                onTap: () async {
+                                  _trackSection(ProfileSection.helpCentre);
+                                  await launchUrl(
+                                    Uri.parse(
+                                      ref.read(envProvider).helpCentreUrl,
+                                    ),
+                                  );
+                                },
+                              ),
+                              _Row(
+                                icon: Icons.flag_outlined,
+                                title: l10n.profileRowReportProblem,
+                                onTap: () {
+                                  _trackSection(ProfileSection.reportProblem);
+                                  ref
+                                      .read(telemetryProvider)
+                                      .emit(
+                                        TelemetryEvent(
+                                          'profile_report_problem_opened',
+                                        ),
+                                      );
                                   context.pushNamed(
-                                    AppRoute.favouriteRoutes.name,
+                                    AppRoute.reportGeneral.name,
                                   );
-                                }
-                              : null,
-                        ),
-                        _Row(
-                          icon: Icons.language_outlined,
-                          title: l10n.profileRowLanguage,
-                          onTap: () {
-                            _trackSection(ProfileSection.language);
-                            context.pushNamed(AppRoute.language.name);
-                          },
-                        ),
-                      ],
+                                },
+                              ),
+                              _Row(
+                                icon: Icons.info_outline,
+                                title: l10n.profileRowAbout,
+                                onTap: () {
+                                  _trackSection(ProfileSection.about);
+                                  context.pushNamed(AppRoute.about.name);
+                                },
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: TroskySpacing.s16),
+                          _DangerZone(
+                            onSignOut: _confirmSignOut,
+                            onDeleteAccount: () {
+                              context.pushNamed(AppRoute.deleteAccount.name);
+                            },
+                          ),
+                          const SizedBox(height: TroskySpacing.s24),
+                        ],
+                      ),
                     ),
-                    _Section(
-                      title: l10n.profileSectionPayments,
-                      rows: [
-                        _Row(
-                          icon: Icons.account_balance_wallet_outlined,
-                          title: l10n.profileRowPaymentMethods,
-                          onTap: () {
-                            _trackSection(ProfileSection.paymentMethods);
-                            context.goNamed(AppRoute.wallet.name);
-                          },
-                        ),
-                        _Row(
-                          icon: Icons.receipt_long_outlined,
-                          title: l10n.profileRowTransactions,
-                          onTap: () {
-                            _trackSection(ProfileSection.transactions);
-                            context.goNamed(AppRoute.wallet.name);
-                          },
-                        ),
-                      ],
-                    ),
-                    _Section(
-                      title: l10n.profileSectionSupport,
-                      rows: [
-                        _Row(
-                          icon: Icons.help_outline,
-                          title: l10n.profileRowHelpCentre,
-                          onTap: () async {
-                            _trackSection(ProfileSection.helpCentre);
-                            await launchUrl(
-                              Uri.parse(ref.read(envProvider).helpCentreUrl),
-                            );
-                          },
-                        ),
-                        _Row(
-                          icon: Icons.flag_outlined,
-                          title: l10n.profileRowReportProblem,
-                          onTap: () {
-                            _trackSection(ProfileSection.reportProblem);
-                            ref
-                                .read(telemetryProvider)
-                                .emit(
-                                  TelemetryEvent(
-                                    'profile_report_problem_opened',
-                                  ),
-                                );
-                            context.pushNamed(AppRoute.reportGeneral.name);
-                          },
-                        ),
-                        _Row(
-                          icon: Icons.info_outline,
-                          title: l10n.profileRowAbout,
-                          onTap: () {
-                            _trackSection(ProfileSection.about);
-                            context.pushNamed(AppRoute.about.name);
-                          },
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: TroskySpacing.s16),
-                    _DangerZone(
-                      onSignOut: _confirmSignOut,
-                      onDeleteAccount: () {
-                        context.pushNamed(AppRoute.deleteAccount.name);
-                      },
-                    ),
-                    const SizedBox(height: TroskySpacing.s24),
-                  ],
-                ),
-        ),
+                  ),
+                ],
+              ),
       ),
     );
   }
 }
 
+/// The driver Profile's compact header: avatar and name in one row. The
+/// phone and email live on Personal information, with their verified
+/// pills (owner's phone test, 17 Dec 2026: the tall header took too much
+/// of the screen).
 class _Header extends StatelessWidget {
-  const _Header({required this.user});
+  const _Header({super.key, required this.user});
   final UserResponse user;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final name = user.profile?.fullName ?? l10n.profileAnonymousName;
-    final initial = name.isNotEmpty ? name.substring(0, 1).toUpperCase() : '?';
-    return Container(
-      padding: const EdgeInsets.fromLTRB(
-        TroskySpacing.s20,
-        TroskySpacing.s16,
-        TroskySpacing.s20,
-        TroskySpacing.s24,
-      ),
-      color: TroskyColors.navyDeep,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          CircleAvatar(
-            radius: 40,
-            backgroundColor: TroskyColors.whiteA20,
-            child: Text(
-              initial,
-              style: TroskyTypography.heading32ExtraBold.copyWith(
-                color: TroskyColors.surface,
+    final trimmed = user.profile?.fullName.trim() ?? '';
+    final name = trimmed.isEmpty ? l10n.profileAnonymousName : trimmed;
+    final initial = name.characters.first.toUpperCase();
+    return DecoratedBox(
+      decoration: BoxDecoration(gradient: TroskyGradients.navyHeader),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          TroskySpacing.s18,
+          MediaQuery.paddingOf(context).top + TroskySpacing.s8,
+          TroskySpacing.s18,
+          TroskySpacing.s24,
+        ),
+        child: Row(
+          children: [
+            ExcludeSemantics(
+              child: Container(
+                width: 64,
+                height: 64,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: TroskyColors.whiteA12,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: TroskyColors.whiteA20,
+                    width: TroskyBorders.w2,
+                  ),
+                ),
+                child: Text(
+                  initial,
+                  style: TroskyTypography.heading26ExtraBold.copyWith(
+                    color: TroskyColors.white,
+                  ),
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: TroskySpacing.s12),
-          Text(
-            name,
-            style: TroskyTypography.heading22ExtraBold.copyWith(
-              color: TroskyColors.surface,
+            const SizedBox(width: TroskySpacing.s14),
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TroskyTypography.heading19ExtraBold.copyWith(
+                    color: TroskyColors.white,
+                  ),
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: TroskySpacing.s8),
-          _VerifiedRow(label: user.phoneNumber, verified: user.phoneVerified),
-          if (user.email case final email?)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: _VerifiedRow(label: email, verified: user.emailVerified),
-            ),
-        ],
+          ],
+        ),
       ),
-    );
-  }
-}
-
-class _VerifiedRow extends StatelessWidget {
-  const _VerifiedRow({required this.label, required this.verified});
-  final String label;
-  final bool verified;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          label,
-          style: TroskyTypography.body14Regular.copyWith(
-            color: TroskyColors.whiteA75,
-          ),
-        ),
-        const SizedBox(width: TroskySpacing.s8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-          decoration: BoxDecoration(
-            color: verified ? TroskyColors.success : TroskyColors.whiteA20,
-            borderRadius: BorderRadius.circular(TroskyRadii.r12),
-          ),
-          child: Text(
-            verified ? l10n.profileVerified : l10n.profileUnverified,
-            style: TroskyTypography.body12SemiBoldH133.copyWith(
-              color: TroskyColors.surface,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

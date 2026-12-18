@@ -41,6 +41,7 @@ const SCREENS = [
   '/dispatch',
   '/network',
   '/network/stops',
+  '/network/website',
   '/approvals',
   '/approvals?queue=vehicles',
   '/fleet/vehicles',
@@ -53,6 +54,7 @@ const SCREENS = [
   '/revenue',
   '/wallets',
   '/complaints',
+  '/enquiries?status=any',
   '/accounts',
   '/driver-ratings',
   '/driver-performance',
@@ -96,6 +98,11 @@ const RECORDS: { what: string; list: string; open: (page: Page) => Promise<void>
   },
   { what: 'a vehicle', list: '/fleet/vehicles', open: (page) => openFirstRow(page, 'Vehicles') },
   { what: 'a complaint', list: '/complaints', open: (page) => openFirstRow(page, 'Complaints') },
+  {
+    what: 'an enquiry',
+    list: '/enquiries?status=any',
+    open: (page) => openFirstRow(page, 'Enquiries'),
+  },
   { what: 'an account', list: '/accounts', open: (page) => openFirstRow(page, 'Accounts') },
   { what: 'a fraud flag', list: '/fraud', open: (page) => openFirstRow(page, 'Fraud flags') },
   {

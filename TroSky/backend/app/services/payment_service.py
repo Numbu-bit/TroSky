@@ -28,6 +28,7 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.admin_events import announce
 from app.core.config import Settings, get_settings
 from app.core.exceptions import (
     ConflictError,
@@ -500,10 +501,17 @@ class PaymentService:
                 return candidate  # idempotent: don't create a second request
 
         refundable = payment.amount - payment.refunded_amount
-        return await self._payments.create_refund_request(
+        refund_request = await self._payments.create_refund_request(
             payment_id=payment.id,
             booking_id=booking.id,
             requested_by=requested_by,
             amount=refundable,
             reason="Booking cancelled before departure.",
         )
+        announce(
+            self._session,
+            "refund.requested",
+            refund_request_id=refund_request.id,
+            booking_id=booking.id,
+        )
+        return refund_request

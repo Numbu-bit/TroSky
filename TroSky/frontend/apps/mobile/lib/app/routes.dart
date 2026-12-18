@@ -1,9 +1,19 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:trosky_api/trosky_api.dart';
 
 import '../debug/design_gallery.dart';
+import '../driver/presentation/active_trip_screen.dart';
+import '../driver/presentation/awaiting_approval_screen.dart';
+import '../driver/presentation/boarding_qr_screen.dart';
+import '../driver/presentation/driver_home_screen.dart';
+import '../driver/presentation/driver_onboarding_screen.dart';
+import '../driver/presentation/driver_profile_screen.dart';
+import '../driver/presentation/driver_trips_screen.dart';
+import '../driver/presentation/earnings_screen.dart';
+import '../driver/shell/driver_shell.dart';
 import '../entry/auth/domain/auth_inputs.dart';
 import '../entry/auth/presentation/details_screen.dart';
 import '../entry/auth/presentation/sign_in_screen.dart';
@@ -12,6 +22,8 @@ import '../entry/auth/presentation/welcome_screen.dart';
 import '../entry/onboarding/presentation/onboarding_screen.dart';
 import '../entry/splash/presentation/splash_screen.dart';
 import '../l10n/app_localizations.dart';
+import '../passenger/boarding/application/boarding_providers.dart';
+import '../passenger/boarding/presentation/board_scan_screen.dart';
 import '../passenger/booking/presentation/payment_screen.dart';
 import '../passenger/home/presentation/home_screen.dart';
 import '../passenger/search/domain/journey.dart';
@@ -31,12 +43,15 @@ import '../passenger/trips/presentation/trip_details_screen.dart';
 import '../passenger/trips/presentation/trips_screen.dart';
 import '../passenger/account/domain/account_args.dart';
 import '../passenger/account/presentation/about_screen.dart';
+import '../passenger/account/presentation/change_email_screen.dart';
+import '../passenger/account/presentation/change_password_screen.dart';
 import '../passenger/account/presentation/delete_account_screen.dart';
 import '../passenger/account/presentation/language_screen.dart';
 import '../passenger/account/presentation/personal_info_screen.dart';
 import '../passenger/account/presentation/profile_screen.dart';
 import '../passenger/account/presentation/reset_password_screen.dart';
 import '../passenger/favourites/presentation/favourites_screen.dart';
+import '../passenger/subscribe/presentation/subscribe_screen.dart';
 import '../passenger/notifications/presentation/notifications_screen.dart';
 import '../passenger/safety/domain/safety_args.dart';
 import '../passenger/safety/presentation/rate_screen.dart';
@@ -95,6 +110,10 @@ enum AppRoute {
   /// `extra` is a [TicketArgs]. Gated by `TICKET_QR_ENABLED`.
   ticket('/bookings/:bookingId/ticket'),
 
+  /// Board by scanning the driver's QR (decision 34). `extra` is the
+  /// [BookingResponse]. Gated by `BOARD_BY_SCAN_ENABLED`.
+  boardScan('/bookings/:bookingId/board'),
+
   /// Trip details (P-04, derived): the whole trip around a booking
   /// (route, stops, vehicle, driver, seats). `extra` is a
   /// [TripDetailsArgs]. Gated by `TRIP_DETAILS_ENABLED`.
@@ -124,6 +143,18 @@ enum AppRoute {
   /// `ACCOUNT_ENABLED`.
   personalInfo('/profile/personal-info'),
 
+  /// Change password (P-23) — signed-in rotate. Gated by
+  /// `ACCOUNT_ENABLED`.
+  changePassword('/profile/change-password'),
+
+  /// Change email, step a (P-24a) — new email + current password.
+  /// Gated by `ACCOUNT_ENABLED`.
+  changeEmail('/profile/change-email'),
+
+  /// Change email, step b (P-24b) — OTP verify. `extra` is a
+  /// [ChangeEmailVerifyArgs]. Gated by `ACCOUNT_ENABLED`.
+  changeEmailVerify('/profile/change-email/verify'),
+
   /// Delete account (P-25) — type-to-confirm + password. Gated by
   /// `ACCOUNT_ENABLED`.
   deleteAccount('/profile/delete'),
@@ -152,10 +183,23 @@ enum AppRoute {
   subscribe('/subscribe'),
   sos('/sos'),
 
-  /// D-01, driver registration (placeholder).
+  /// D-01, driver registration.
   driverOnboarding('/driver/onboarding'),
+
+  /// D-03, waiting for an admin to approve the driver.
   driverAwaitingApproval('/driver/awaiting-approval'),
+
+  /// The driver's tabs (D1, trips, D4, profile).
   driverHome('/driver/home'),
+  driverTrips('/driver/trips'),
+  driverEarnings('/driver/earnings'),
+  driverProfile('/driver/profile'),
+
+  /// D3, one trip: manifest, start, drop off, complete.
+  driverTrip('/driver/trip/:tripId'),
+
+  /// D6, the rotating boarding QR passengers scan.
+  driverBoardingQr('/driver/trip/:tripId/boarding-qr'),
 
   /// Debug builds only: every trosky_ui token and component. Open it with
   /// `flutter run --route /_gallery`.
@@ -165,6 +209,12 @@ enum AppRoute {
 
   final String path;
 }
+
+/// A UUID, as the backend's ids are.
+final RegExp _uuid = RegExp(
+  r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+  caseSensitive: false,
+);
 
 @Riverpod(keepAlive: true)
 GoRouter router(Ref ref) {
@@ -289,6 +339,17 @@ GoRouter router(Ref ref) {
             TicketScreen(args: state.extra! as TicketArgs),
       ),
       GoRoute(
+        path: AppRoute.boardScan.path,
+        name: AppRoute.boardScan.name,
+        redirect: (context, state) =>
+            ref.read(boardByScanEnabledProvider) &&
+                state.extra is BookingResponse
+            ? null
+            : AppRoute.trips.path,
+        builder: (context, state) =>
+            BoardScanScreen(booking: state.extra! as BookingResponse),
+      ),
+      GoRoute(
         path: AppRoute.tripDetails.path,
         name: AppRoute.tripDetails.name,
         redirect: (context, state) =>
@@ -348,6 +409,33 @@ GoRouter router(Ref ref) {
         builder: (context, state) => const PersonalInfoScreen(),
       ),
       GoRoute(
+        path: AppRoute.changePassword.path,
+        name: AppRoute.changePassword.name,
+        redirect: (context, state) =>
+            accountEnabled ? null : AppRoute.profile.path,
+        builder: (context, state) => const ChangePasswordScreen(),
+      ),
+      GoRoute(
+        path: AppRoute.changeEmail.path,
+        name: AppRoute.changeEmail.name,
+        redirect: (context, state) =>
+            accountEnabled ? null : AppRoute.profile.path,
+        builder: (context, state) => const ChangeEmailRequestScreen(),
+      ),
+      GoRoute(
+        path: AppRoute.changeEmailVerify.path,
+        name: AppRoute.changeEmailVerify.name,
+        redirect: (context, state) {
+          if (!accountEnabled) return AppRoute.profile.path;
+          return state.extra is ChangeEmailVerifyArgs
+              ? null
+              : AppRoute.changeEmail.path;
+        },
+        builder: (context, state) => ChangeEmailVerifyScreen(
+          args: state.extra! as ChangeEmailVerifyArgs,
+        ),
+      ),
+      GoRoute(
         path: AppRoute.deleteAccount.path,
         name: AppRoute.deleteAccount.name,
         redirect: (context, state) =>
@@ -404,31 +492,64 @@ GoRouter router(Ref ref) {
             reportEnabled ? null : AppRoute.profile.path,
         builder: (context, state) => const ReportScreen(args: ReportArgs()),
       ),
-      // AppRoute.sos and AppRoute.subscribe are retained as defensive
-      // placeholders: no UI in this build pushes to either (Home SOS
-      // now pushes AppRoute.sosAlert; the Subscribe promo banner was
-      // removed in step 21/B2). A persistent deep link from an older
+      // Subscribe your commute (P10, decision 38): the Home banner opens it.
+      route(AppRoute.subscribe, (context, state) => const SubscribeScreen()),
+      // AppRoute.sos is retained as a defensive placeholder: Home SOS now
+      // pushes AppRoute.sosAlert. A persistent deep link from an older
       // version still lands here instead of 404.
       for (final (pushed, title)
           in <(AppRoute, String Function(AppLocalizations))>[
             (AppRoute.sos, (l10n) => l10n.placeholderSos),
-            (AppRoute.subscribe, (l10n) => l10n.placeholderSubscribe),
           ])
         route(
           pushed,
           (context, state) =>
               PushedPlaceholder(title: title(AppLocalizations.of(context))),
         ),
-      // Placeholders until these screens are built.
-      for (final signedIn in [
+      route(
         AppRoute.driverOnboarding,
+        (context, state) => const DriverOnboardingScreen(),
+      ),
+      route(
         AppRoute.driverAwaitingApproval,
-        AppRoute.driverHome,
-      ])
-        route(
-          signedIn,
-          (context, state) => SignedInPlaceholder(routeName: signedIn.name),
-        ),
+        (context, state) => const AwaitingApprovalScreen(),
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => DriverShell(shell: shell),
+        branches: [
+          for (final (tab, screen) in <(AppRoute, Widget)>[
+            (AppRoute.driverHome, const DriverHomeScreen()),
+            (AppRoute.driverTrips, const DriverTripsScreen()),
+            (AppRoute.driverEarnings, const EarningsScreen()),
+            (AppRoute.driverProfile, const DriverProfileScreen()),
+          ])
+            StatefulShellBranch(
+              routes: [route(tab, (context, state) => screen)],
+            ),
+        ],
+      ),
+      GoRoute(
+        path: AppRoute.driverTrip.path,
+        name: AppRoute.driverTrip.name,
+        // Only a trip id the server sent; anything else goes home.
+        redirect: (context, state) =>
+            _uuid.hasMatch(state.pathParameters['tripId'] ?? '')
+            ? null
+            : AppRoute.driverHome.path,
+        builder: (context, state) =>
+            ActiveTripScreen(tripId: state.pathParameters['tripId']!),
+      ),
+      GoRoute(
+        path: AppRoute.driverBoardingQr.path,
+        name: AppRoute.driverBoardingQr.name,
+        // Only a trip id the server sent; anything else goes home.
+        redirect: (context, state) =>
+            _uuid.hasMatch(state.pathParameters['tripId'] ?? '')
+            ? null
+            : AppRoute.driverHome.path,
+        builder: (context, state) =>
+            BoardingQrScreen(tripId: state.pathParameters['tripId']!),
+      ),
       if (kDebugMode)
         route(AppRoute.gallery, (context, state) => const DesignGallery()),
     ],

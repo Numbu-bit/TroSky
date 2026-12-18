@@ -191,13 +191,33 @@ class _LocationChip extends ConsumerWidget {
                 )
               else
                 Flexible(
-                  child: Text(
-                    place,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TroskyTypography.body11Medium.copyWith(
-                      color: TroskyColors.whiteA90,
-                    ),
+                  // One line: "Madina, Accra" when it fits, else just
+                  // "Madina" (it used to break onto two lines on small
+                  // phones).
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final style = TroskyTypography.body11Medium.copyWith(
+                        color: TroskyColors.whiteA90,
+                      );
+                      final short = stop.value?.name;
+                      final shown =
+                          short != null &&
+                              !_fits(
+                                context,
+                                place,
+                                style,
+                                constraints.maxWidth,
+                              )
+                          ? short
+                          : place;
+                      return Text(
+                        shown,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        style: style,
+                      );
+                    },
                   ),
                 ),
             ],
@@ -206,6 +226,19 @@ class _LocationChip extends ConsumerWidget {
       ),
     );
   }
+}
+
+bool _fits(BuildContext context, String text, TextStyle style, double width) {
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    maxLines: 1,
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    locale: Localizations.maybeLocaleOf(context),
+  )..layout();
+  final fits = painter.width <= width;
+  painter.dispose();
+  return fits;
 }
 
 /// The stop's name, with its city when the name doesn't already say it:

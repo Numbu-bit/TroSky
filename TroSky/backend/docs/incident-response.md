@@ -26,7 +26,7 @@ Don't confuse them:
 
 | Symptom | Where to look |
 |---|---|
-| Elevated error rate / latency | `/metrics` (Prometheus) — generic HTTP metrics from `prometheus-fastapi-instrumentator`, plus this app's own counters (`trosky_payment_events_total`, `trosky_webhook_events_total`, `trosky_booking_events_total`, `trosky_gps_ingest_total`, `trosky_notification_delivery_total`, `trosky_sos_events_total`) — see `app/core/telemetry.py` for the full list. |
+| Elevated error rate / latency | `/metrics` (Prometheus; send `Authorization: Bearer <METRICS_TOKEN>`, as it answers 404 while no token is set) — generic HTTP metrics from `prometheus-fastapi-instrumentator`, plus this app's own counters (`trosky_payment_events_total`, `trosky_webhook_events_total`, `trosky_booking_events_total`, `trosky_gps_ingest_total`, `trosky_notification_delivery_total`, `trosky_sos_events_total`) — see `app/core/telemetry.py` for the full list. |
 | A specific request's failure | Structured JSON logs (`app/core/logging.py`) — every log line carries a `request_id`; the same id is returned to the client in every error envelope (`app/core/exceptions.py::_error_body`), so a user-reported error id is directly greppable. |
 | A slow or hanging endpoint | OpenTelemetry traces, if `OTEL_ENABLED=true` and an OTLP collector is configured — disabled by default (see `README.md`'s Environment configuration section). |
 | Database/Redis reachability | `GET /health/ready` (503 if either is unreachable — checked directly, not inferred). |
@@ -80,6 +80,10 @@ suspended account can't keep using a token minted before the suspension.
 Reactivate with `POST /admin/users/{id}/reactivate` once resolved.
 
 ## Rollback
+
+**On Render**, where TroSky runs today: `docs/deploy-render.md`, "Rolling back". It covers the
+dashboard steps, the migrations and the phone apps. What follows is for the Kubernetes setup in
+`deployments/kubernetes`.
 
 Application: redeploy the previous image tag (`kustomize edit set image
 ... :<previous-tag>` — see `deployments/kubernetes/README.md`).

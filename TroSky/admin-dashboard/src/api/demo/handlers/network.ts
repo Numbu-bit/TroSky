@@ -4,6 +4,7 @@ import type { Schemas } from '@/api/types'
 
 import { getDb, index, touch } from '../db'
 import type { RouteRec, StopRec } from '../db/model'
+import { routeSite, stopSlug } from '../db/website'
 import { offsets } from '../geo'
 import {
   conflict,
@@ -30,10 +31,12 @@ export function stopResponse(stop: StopRec): Schemas['StopResponse'] {
     region: stop.region,
     latitude: stop.latitude,
     longitude: stop.longitude,
+    slug: stopSlug(stop),
   }
 }
 
 export function routeResponse(route: RouteRec): Schemas['RouteResponse'] {
+  const site = routeSite(route)
   return {
     id: route.id,
     name: route.name,
@@ -43,6 +46,9 @@ export function routeResponse(route: RouteRec): Schemas['RouteResponse'] {
     estimated_duration_minutes: route.minutes,
     is_active: route.is_active,
     created_at: route.created_at,
+    slug: site.slug,
+    website_city_id: site.city_id,
+    website_published: site.published,
   }
 }
 

@@ -1,4 +1,4 @@
-"""One-time tickets for opening a WebSocket (B5).
+"""One-time tickets for opening a WebSocket (B5) or the admin live stream.
 
 A WebSocket handshake can't carry an ``Authorization`` header from a
 browser, so the tracking socket used to take the access token itself as
@@ -13,6 +13,9 @@ authenticated request (``POST /auth/ws/ticket``) and opens the socket with
 * dies unused after ``WS_TICKET_TTL_SECONDS`` (60 s by default);
 * names the session it was issued to, so the socket is held to that
   session's checks (logout, suspension) while it stays open.
+
+The admin dashboard's live stream (``GET /admin/stream``) is opened the same
+way: a browser's ``EventSource`` can't send headers either.
 
 Redis keeps only a hash of each ticket, never the ticket itself.
 """

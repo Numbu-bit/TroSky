@@ -97,12 +97,16 @@ class Settings(BaseSettings):
     # HTTP re-validates on every request; a socket has no requests, so this
     # bounds how long a logout, suspension or token expiry can go unnoticed.
     WS_AUTH_RECHECK_SECONDS: int = Field(default=30, gt=0, le=3600)
+    # Open tracking WebSockets one account may hold at once (several phones,
+    # a family watching a trip). Past it the new socket is refused, so one
+    # account can't pile up sockets on a worker.
+    WS_TRACK_MAX_SOCKETS_PER_USER: int = Field(default=5, ge=1, le=100)
     # How long a ticket from POST /auth/ws/ticket can wait before opening its
     # (one) socket.
     WS_TICKET_TTL_SECONDS: int = Field(default=60, ge=5, le=300)
-    # The tracking socket's old ?token=<access token>. Deprecated: the token
-    # lands in proxy and edge logs. Turn off once the apps open it with
-    # ?ticket= instead.
+    # The old ?token=<access token> on the tracking socket and the admin live
+    # stream. Deprecated: the token lands in proxy, edge and dev-server logs.
+    # Turn off once the apps and the dashboard open them with ?ticket=.
     WS_QUERY_TOKEN_ALLOWED: bool = True
 
     # --- Database --------------------------------------------------------
@@ -242,6 +246,11 @@ class Settings(BaseSettings):
     OTEL_EXPORTER_OTLP_ENDPOINT: str = "http://localhost:4318"
     OTEL_SERVICE_NAME: str = "trosky-backend"
     METRICS_ENABLED: bool = True
+    # `/metrics` names every route and counts payments, bookings and SOS
+    # alerts, so it is not public: a scraper sends this as a bearer token
+    # (`Authorization: Bearer <token>`). Empty: `/metrics` answers 404 to
+    # everyone, and the counters are still kept.
+    METRICS_TOKEN: SecretStr = SecretStr("")
     EXPOSE_HEALTH_DETAILS: bool = True
 
     # --- Earnings / withdrawals -------------------------------------------
@@ -378,10 +387,35 @@ class Settings(BaseSettings):
 
     # --- Ticketing -----------------------------------------------------
     TICKET_QR_SIGNING_SECRET: SecretStr
+    # Passengers board by scanning the code the driver's phone shows. It is
+    # signed with a key derived from TICKET_QR_SIGNING_SECRET, names the
+    # trip and its driver, and changes every BOARDING_CODE_ROTATE_SECONDS;
+    # one is accepted until the end of the window after the one it was
+    # made in, so it lives at most twice that long.
+    BOARDING_CODE_ROTATE_SECONDS: int = Field(default=30, ge=10, le=120)
+    # The driver may show the code this long before a scheduled departure.
+    BOARDING_OPENS_MINUTES: int = Field(default=60, ge=0, le=240)
+    # The passenger's phone must be this close to the vehicle's last
+    # position, when that position is fresher than the age below.
+    BOARDING_MAX_DISTANCE_METERS: int = Field(default=200, ge=25, le=2000)
+    BOARDING_LOCATION_MAX_AGE_SECONDS: int = Field(default=120, ge=10, le=900)
+
+    # --- Drivers going online and offline ----------------------------
+    # On: a booking for an offline driver's trip isn't put to them; it is
+    # moved to another vehicle at the next sweep, and moves skip offline
+    # drivers. Off (the default until the driver app ships the switch):
+    # booking requests ignore the switch, as before. A driver can never go
+    # offline with a trip under way or passengers aboard either way.
+    DRIVER_ONLINE_REQUIRED_FOR_REQUESTS: bool = False
 
     # --- Request limits --------------------------------------------------
     MAX_REQUEST_BODY_BYTES: int = Field(default=5 * 1024 * 1024, gt=0)
     REQUEST_TIMEOUT_SECONDS: int = Field(default=30, gt=0)
+
+    # --- Security headers (app/middleware/security_headers.py) -----------
+    # How long a browser keeps to HTTPS for the API after seeing it once
+    # (Strict-Transport-Security). 0 leaves the header out.
+    SECURITY_HSTS_SECONDS: int = Field(default=365 * 24 * 3600, ge=0)
 
     # ------------------------------------------------------------------
     # Derived helpers
@@ -545,6 +579,8 @@ class Settings(BaseSettings):
         }
         if self.JWT_SECRET_KEY is not None:
             secrets_to_check["JWT_SECRET_KEY"] = self.JWT_SECRET_KEY.get_secret_value()
+        if self.METRICS_TOKEN.get_secret_value():
+            secrets_to_check["METRICS_TOKEN"] = self.METRICS_TOKEN.get_secret_value()
 
         for name, value in secrets_to_check.items():
             if len(value) < 32:
@@ -553,7 +589,15 @@ class Settings(BaseSettings):
             if any(marker in lowered for marker in _INSECURE_DEFAULT_MARKERS):
                 errors.append(f"{name} looks like a development placeholder value")
 
-        if self.PAYMENTS_ACTIVE_PROVIDER != PaymentProviderName.SANDBOX and not any(
+        if self.PAYMENTS_ACTIVE_PROVIDER == PaymentProviderName.SANDBOX:
+            # The sandbox believes any payment callback, signed or not, so a
+            # passenger could post "succeeded" for their own payment and
+            # ride without paying.
+            errors.append(
+                "PAYMENTS_ACTIVE_PROVIDER=sandbox is not allowed in production: its "
+                "payment callbacks are not verified"
+            )
+        elif not any(
             [
                 self.PAYMENTS_MTN_MOMO_API_KEY.get_secret_value(),
                 self.PAYMENTS_TELECEL_CASH_API_KEY.get_secret_value(),

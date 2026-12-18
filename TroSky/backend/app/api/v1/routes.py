@@ -64,6 +64,7 @@ def _stop_response(stop: Stop) -> StopResponse:
         region=stop.region,
         latitude=latitude,
         longitude=longitude,
+        slug=stop.slug,
     )
 
 

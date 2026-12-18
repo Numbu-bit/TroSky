@@ -13,6 +13,7 @@ import { queueHandlers } from './queues'
 import { safetyHandlers } from './safety'
 import { supportHandlers } from './support'
 import { tripHandlers } from './trips'
+import { websiteHandlers } from './website'
 
 /**
  * Every demo endpoint. Order matters where paths overlap: the fixed
@@ -26,6 +27,7 @@ export const handlers = [
   ...safetyHandlers,
   ...queueHandlers,
   ...networkHandlers,
+  ...websiteHandlers,
   ...tripHandlers,
   ...dispatchHandlers,
   ...bookingHandlers,

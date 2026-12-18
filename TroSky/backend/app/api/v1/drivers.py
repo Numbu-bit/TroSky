@@ -22,10 +22,12 @@ from app.api.dependencies import (
     RatingServiceDep,
     WalletServiceDep,
 )
+from app.api.tracking_dependencies import DriverAvailabilityServiceDep
 from app.api.v1.views import driver_response, rating_summary
 from app.core.config import get_settings
 from app.core.exceptions import ValidationAppError
 from app.core.permissions import SystemRole, require_roles
+from app.core.ratelimit import rate_limit
 from app.models.drivers import DocumentType
 from app.models.trips import TripStatus
 from app.models.vehicles import Vehicle
@@ -34,11 +36,14 @@ from app.schemas.driver import (
     AssignedVehicleResponse,
     DocumentDownloadUrlResponse,
     DriverAssignmentResponse,
+    DriverAvailabilityRequest,
+    DriverAvailabilityResponse,
     DriverDocumentResponse,
     DriverRegisterRequest,
     DriverResponse,
     DriverUpdateRequest,
     EarningsSummaryResponse,
+    EarningsTripResponse,
     InsuranceStandingResponse,
 )
 from app.schemas.feedback import DriverRatingSummaryResponse
@@ -75,6 +80,25 @@ async def get_my_driver_profile(
 ) -> DriverResponse:
     driver = await drivers.get_own_profile(principal.user_id)
     return await driver_response(driver, drivers)
+
+
+@router.put(
+    "/me/availability",
+    response_model=DriverAvailabilityResponse,
+    dependencies=[Depends(rate_limit("drivers:availability"))],
+)
+async def set_my_availability(
+    body: DriverAvailabilityRequest,
+    principal: CurrentPrincipal,
+    availability: DriverAvailabilityServiceDep,
+) -> DriverAvailabilityResponse:
+    """The Online/Offline switch. Online needs an approved driver (403
+    ``DRIVER_NOT_APPROVED`` / ``DRIVER_BLOCKED``). Offline is refused with
+    409 ``PASSENGERS_ON_BOARD`` while a trip of yours is boarding, under way
+    or paused, or anyone you boarded hasn't got off. Starting a trip turns
+    it on."""
+    driver = await availability.set_online(principal.user_id, online=body.online)
+    return DriverAvailabilityResponse(online=driver.is_online, changed_at=driver.online_changed_at)
 
 
 @router.patch("/me", response_model=DriverResponse)
@@ -237,3 +261,40 @@ async def get_my_earnings(
         raise ValidationAppError("Ask for at most 366 days at a time.")
     summary = await wallets.earnings_summary(principal.user_id, period=period, start=start, end=end)
     return EarningsSummaryResponse.model_validate(summary)
+
+
+@router.get("/me/earnings/trips", response_model=PaginatedResponse[EarningsTripResponse])
+async def list_my_trip_earnings(
+    principal: CurrentPrincipal,
+    wallets: WalletServiceDep,
+    pagination: Pagination,
+    from_date: Annotated[
+        date | None, Query(alias="from", description="First day to include. Default: today.")
+    ] = None,
+    to_date: Annotated[
+        date | None, Query(alias="to", description="Last day to include. Default: today.")
+    ] = None,
+) -> PaginatedResponse[EarningsTripResponse]:
+    """What each trip earned you between ``from`` and ``to`` (inclusive, UTC
+    -- Ghana time), latest departure first: by when the earnings were
+    credited, as ``GET /drivers/me/earnings`` counts them, so for the same
+    dates the trips add up to its ``total``. With no dates, today's."""
+    end = to_date or datetime.now(UTC).date()
+    start = from_date or end
+    if start > end:
+        raise ValidationAppError("'from' must not be after 'to'.")
+    if (end - start).days > 366:
+        raise ValidationAppError("Ask for at most 366 days at a time.")
+    trips, total = await wallets.earnings_per_trip(
+        principal.user_id,
+        start=start,
+        end=end,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )
+    return PaginatedResponse(
+        items=[EarningsTripResponse.model_validate(trip) for trip in trips],
+        total=total,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )

@@ -10,6 +10,7 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.admin_events import announce
 from app.core.exceptions import ConflictError, NotFoundError
 from app.core.logging import get_logger
 from app.models.bookings import BookingStatus
@@ -61,6 +62,14 @@ class RatingService:
                 "This booking has already been rated.", code="ALREADY_RATED"
             ) from exc
 
+        announce(
+            self._session,
+            "rating.created",
+            rating_id=rating.id,
+            booking_id=booking.id,
+            driver_id=driver_id,
+            score=score,
+        )
         logger.info("booking_rated", booking_id=str(booking_id), score=score)
         return rating
 

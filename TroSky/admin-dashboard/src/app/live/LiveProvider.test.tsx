@@ -7,7 +7,7 @@ import { tokenStore } from '@/api/tokens'
 import { server } from '@/test/server'
 
 import { AuthContext, type AdminMe } from '../auth/auth-context'
-import { LiveProvider } from './LiveProvider'
+import { LiveProvider, RECHECK_MS } from './LiveProvider'
 
 // The stream is only opened against a real backend, never in demo mode.
 vi.mock(import('@/lib/env'), async (original) => {
@@ -43,18 +43,34 @@ class FakeEventSource {
   }
 }
 
-function tokenOf(source: FakeEventSource | undefined): string | null {
-  return source?.url.searchParams.get('token') ?? null
+function ticketOf(source: FakeEventSource | undefined): string | null {
+  return source?.url.searchParams.get('ticket') ?? null
 }
 
-function renderLive() {
+/** Hands out t1, t2, ... from POST /auth/ws/ticket; ``down`` makes it unreachable. */
+function issuesTickets(network = { down: false }) {
+  let issued = 0
+  server.use(
+    http.post('*/api/v1/auth/ws/ticket', () => {
+      if (network.down) return HttpResponse.error()
+      issued += 1
+      return HttpResponse.json(
+        { ticket: `t${issued}`, expires_in: 60, expires_at: '2026-12-04T00:01:00Z' },
+        { status: 201 },
+      )
+    }),
+  )
+  return network
+}
+
+function renderLive(client = new QueryClient()) {
   const auth = {
     state: { status: 'signed-in' as const, me: {} as AdminMe, permissions: new Set<string>() },
     login: async () => {},
     logout: async () => {},
   }
   return render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <AuthContext value={auth}>
         <LiveProvider>{null}</LiveProvider>
       </AuthContext>
@@ -80,6 +96,7 @@ function renewsTo(access: string, refresh: string, counter?: { calls: number }) 
 beforeEach(() => {
   FakeEventSource.opened = []
   vi.stubGlobal('EventSource', FakeEventSource)
+  issuesTickets()
 })
 
 afterEach(() => {
@@ -87,34 +104,107 @@ afterEach(() => {
 })
 
 describe('the live feed', () => {
-  it('reconnects with a renewed token when the server ends it', async () => {
-    // The server ends the stream once the access token has expired; the
-    // dashboard used to stop there and poll for the rest of the session.
+  it('opens with a one-time ticket, never the token', async () => {
+    // A token in the URL ended up in the dev server's log, and in any proxy's.
     tokenStore.set({ access_token: 'a1', refresh_token: 'r1' })
-    renewsTo('a2', 'r2')
     renderLive()
     await waitFor(() => expect(FakeEventSource.opened).toHaveLength(1))
-    expect(tokenOf(FakeEventSource.opened[0])).toBe('a1')
 
-    act(() => FakeEventSource.opened[0]?.emit('end', '{"reason": "Token has expired."}'))
+    const url = FakeEventSource.opened[0]?.url
+    expect(ticketOf(FakeEventSource.opened[0])).toBe('t1')
+    expect(url?.searchParams.has('token')).toBe(false)
+    expect(url?.href).not.toContain('a1')
+  })
+
+  it('asks for a new ticket when the server ends the stream', async () => {
+    tokenStore.set({ access_token: 'a1', refresh_token: 'r1' })
+    renderLive()
+    await waitFor(() => expect(FakeEventSource.opened).toHaveLength(1))
+
+    act(() => FakeEventSource.opened[0]?.emit('end', '{"reason": "Session revoked."}'))
 
     await waitFor(() => expect(FakeEventSource.opened).toHaveLength(2))
     expect(FakeEventSource.opened[0]?.closed).toBe(true)
-    expect(tokenOf(FakeEventSource.opened[1])).toBe('a2')
+    expect(ticketOf(FakeEventSource.opened[1])).toBe('t2')
   })
 
-  it('uses a token the requests already renewed, without renewing again', async () => {
-    tokenStore.set({ access_token: 'a1', refresh_token: 'r1' })
-    const refresh = { calls: 0 }
-    renewsTo('a3', 'r3', refresh)
+  it('renews an expired token before asking for the ticket', async () => {
+    tokenStore.set({ access_token: 'expired', refresh_token: 'r1' })
+    renewsTo('a2', 'r2')
+    server.use(
+      http.post('*/api/v1/auth/ws/ticket', ({ request }) =>
+        request.headers.get('Authorization') === 'Bearer a2'
+          ? HttpResponse.json(
+              { ticket: 'fresh', expires_in: 60, expires_at: '2026-12-04T00:01:00Z' },
+              { status: 201 },
+            )
+          : HttpResponse.json({ error: { code: 'TOKEN_EXPIRED' } }, { status: 401 }),
+      ),
+    )
     renderLive()
+
     await waitFor(() => expect(FakeEventSource.opened).toHaveLength(1))
-    tokenStore.set({ access_token: 'a2', refresh_token: 'r2' })
+    expect(ticketOf(FakeEventSource.opened[0])).toBe('fresh')
+  })
 
-    act(() => FakeEventSource.opened[0]?.emit('end'))
+  it('reconnects as soon as the browser is back online', async () => {
+    tokenStore.set({ access_token: 'a1', refresh_token: 'r1' })
+    const network = issuesTickets({ down: true })
+    renderLive()
+    // Offline: no ticket, so nothing opened, and a retry waits.
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(FakeEventSource.opened).toHaveLength(0)
 
-    await waitFor(() => expect(FakeEventSource.opened).toHaveLength(2))
-    expect(tokenOf(FakeEventSource.opened[1])).toBe('a2')
-    expect(refresh.calls).toBe(0)
+    network.down = false
+    act(() => {
+      window.dispatchEvent(new Event('online'))
+    })
+
+    await waitFor(() => expect(FakeEventSource.opened).toHaveLength(1))
+  })
+})
+
+describe("passengers' actions", () => {
+  it.each([
+    ['booking.created', 'bookings'],
+    ['booking.confirmed', 'revenue'],
+    ['booking.cancelled', 'bookings'],
+    ['booking.expired', 'bookings'],
+    ['booking.accepted', 'bookings'],
+    ['cancellation.requested', 'bookings'],
+    ['refund.requested', 'bookings'],
+    ['account.created', 'accounts'],
+    ['account.created', 'user-growth'],
+    ['incident.reported', 'incidents'],
+    ['rating.created', 'driver-ratings'],
+    ['passenger.alighted', 'bookings'],
+  ])('%s refreshes %s', async (type, root) => {
+    tokenStore.set({ access_token: 'a1', refresh_token: 'r1' })
+    const client = new QueryClient()
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
+    renderLive(client)
+    await waitFor(() => expect(FakeEventSource.opened).toHaveLength(1))
+
+    act(() => FakeEventSource.opened[0]?.emit(type))
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: [root] })
+  })
+
+  it('re-checks what the page shows every minute', () => {
+    vi.useFakeTimers()
+    try {
+      tokenStore.set({ access_token: 'a1', refresh_token: 'r1' })
+      const client = new QueryClient()
+      const invalidate = vi.spyOn(client, 'invalidateQueries')
+      renderLive(client)
+
+      act(() => vi.advanceTimersByTime(RECHECK_MS - 1))
+      expect(invalidate).not.toHaveBeenCalled()
+      act(() => vi.advanceTimersByTime(1))
+      expect(invalidate).toHaveBeenCalledTimes(1)
+      expect(invalidate).toHaveBeenCalledWith()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

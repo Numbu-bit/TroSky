@@ -1,7 +1,7 @@
 """Shared document upload/validation logic used by both driver and vehicle
 document upload flows.
 
-Pipeline: validate (size/MIME/extension) → malware scan → store in the
+Pipeline: validate (size/MIME/extension/contents) → malware scan → store in the
 private object-storage bucket → caller persists the resulting metadata row
 and, separately, logs an audit event for the access/upload (audit logging
 for document access is a spec requirement — see callers in
@@ -18,7 +18,7 @@ from app.core.exceptions import FileValidationError, ValidationAppError
 from app.core.logging import get_logger
 from app.providers.storage.base import ObjectStorageProvider, UploadedObject
 from app.providers.storage.malware_scan import MalwareScanner
-from app.utilities.file_validation import validate_upload
+from app.utilities.file_validation import check_contents, validate_upload
 
 logger = get_logger(__name__)
 
@@ -47,6 +47,7 @@ async def store_uploaded_document(
     validate_upload(
         filename=filename, content_type=content_type, size_bytes=len(data), settings=settings
     )
+    check_contents(data=data, content_type=content_type)
 
     scan_result = await scanner.scan(data)
     if not scan_result.is_clean:

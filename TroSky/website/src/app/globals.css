@@ -1,0 +1,369 @@
+@import "tailwindcss";
+
+/* Dark mode follows the `dark` class that next-themes puts on <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------------------------------------------------------------------------
+   TroSky design tokens: the app's brand (trosky_ui TroskyColors and
+   TroskyTypography), chosen by TroSky on 2026-12-09 for the site as well.
+   Brand green #0E9E6D (app `green`) is for the logo, icons, lines and focus
+   rings. White text on it is only 3.4:1, so filled buttons and green text on
+   light backgrounds use the app's dark green #0B7E57 (`greenDark`, 5.1:1)
+   and hover to #0A6E4C (`splashGreenDeep`). On dark backgrounds green text
+   uses the app's bright green #12B87E (`splashGreenBright`): #0E9E6D is
+   under 4.5:1 on the raised dark cards.
+--------------------------------------------------------------------------- */
+@theme {
+  /* Inter from next/font (src/app/fonts.ts), then its size-matched fallback. */
+  --font-sans: var(--font-inter, "inter"), ui-sans-serif, system-ui, sans-serif;
+  /* Headings: Plus Jakarta Sans, then Inter for any character it lacks. */
+  --font-heading: var(--font-jakarta, "jakarta"), var(--font-inter, "inter"), ui-sans-serif, system-ui, sans-serif;
+
+  --color-emerald: #0e9e6d;
+  --color-route: #0b7e57;
+  --color-route-dark: #0a6e4c;
+  --color-navy: #12263b;
+  --color-night: #0d1f35;
+  --color-night-2: #12263b;
+  --color-gold: #f4b333;
+  --color-mist: #f5f7fa;
+  --color-ink: #1d2027;
+  --color-danger: #c12b2b;
+  --color-success: #0b7e57;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-soft: cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* Semantic tokens that switch with the theme. */
+:root {
+  --bg: #ffffff;
+  --surface: #f5f7fa;
+  --surface-raised: #ffffff;
+  --text: #1d2027;
+  --heading: #12263b;
+  --muted: #5b6472;
+  --border: rgb(18 38 59 / 0.12);
+  --line: #0e9e6d;
+  --nav-glass: rgb(255 255 255 / 0.72);
+  --shadow-card: 0 1px 2px rgb(18 38 59 / 0.06), 0 8px 24px rgb(18 38 59 / 0.08);
+  --spot: rgb(18 38 59 / 0.06);
+  --nav-h: 80px;
+  --nav-h-scrolled: 64px;
+  color-scheme: light;
+}
+
+/* The app has no dark theme. The site's dark mode uses the app's navies:
+   navyDeep, navy and seatHeaderNavyEnd. */
+.dark {
+  --bg: #0d1f35;
+  --surface: #12263b;
+  --surface-raised: #1a3358;
+  --text: #e8eef4;
+  --heading: #ffffff;
+  --muted: #a3b3c4;
+  --border: rgb(255 255 255 / 0.09);
+  --line: #0e9e6d;
+  --nav-glass: rgb(13 31 53 / 0.68);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px rgb(0 0 0 / 0.28);
+  --spot: rgb(18 184 126 / 0.16);
+  /* Tailwind reads these through var(), so they switch with the theme. */
+  --color-emerald: #12b87e;
+  --color-danger: #f87171;
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+  /* In-page anchors land below the shrunk sticky nav. */
+  [id] {
+    scroll-margin-top: calc(var(--nav-h-scrolled) + 16px);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-emerald);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  ::selection {
+    background: rgb(14 158 109 / 0.25);
+  }
+  /* The app sets its titles in Plus Jakarta Sans. Inter's character
+     variants (cv11, ss01 on body) mean other glyphs in this font. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-heading);
+    font-feature-settings: normal;
+  }
+}
+
+/* --- Type scale. H1 64–72 px, H2 44–48 px, H3 28–30 px on desktop, scaled
+   down for phones; lead text 18 px. Headings in Plus Jakarta Sans (800 for
+   H1, as the app's titles), body text in Inter. ------------------------- */
+@utility type-h1 {
+  font-family: var(--font-heading);
+  font-size: clamp(2.5rem, 1.6rem + 3.6vw, 4.5rem);
+  line-height: 1.04;
+  /* Plus Jakarta Sans is wide; tighter than this runs short words together. */
+  letter-spacing: -0.01em;
+  font-weight: 800;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+@utility type-h2 {
+  font-family: var(--font-heading);
+  font-size: clamp(2rem, 1.3rem + 2.4vw, 3rem);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  font-weight: 700;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+@utility type-h3 {
+  font-family: var(--font-heading);
+  font-size: clamp(1.5rem, 1.2rem + 0.9vw, 1.875rem);
+  line-height: 1.15;
+  letter-spacing: -0.005em;
+  font-weight: 700;
+  overflow-wrap: break-word;
+}
+@utility type-lead {
+  font-size: 1.125rem;
+  line-height: 1.7;
+}
+@utility eyebrow {
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Controls that need JavaScript are hidden without it, and their plain-link
+   fallbacks are hidden with it. <html class="js"> is set before first paint. */
+html:not(.js) .js-only {
+  display: none !important;
+}
+html.js .no-js-only {
+  display: none !important;
+}
+
+/* Numbers that line up: fares, times, counts. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* --- Cursor spotlight (dark mode): a glow and an edge-light that follow the
+   pointer. --x/--y are set per card by <SpotlightGroup>. ------------------ */
+.spotlight {
+  position: relative;
+  isolation: isolate;
+}
+.spotlight::before,
+.spotlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out-soft);
+}
+.spotlight::before {
+  z-index: -1;
+  background: radial-gradient(320px circle at var(--x, 50%) var(--y, 50%), var(--spot), transparent 62%);
+}
+.spotlight::after {
+  padding: 1px;
+  background: radial-gradient(220px circle at var(--x, 50%) var(--y, 50%), rgb(14 158 109 / 0.7), transparent 70%);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.spotlight-on .spotlight::before {
+  opacity: 1;
+}
+.dark .spotlight-on .spotlight::after {
+  opacity: 1;
+}
+
+/* Live dot: the one ambient animation on the page. */
+@keyframes live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(249 168 37 / 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 9px rgb(249 168 37 / 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(249 168 37 / 0);
+  }
+}
+.live-dot {
+  animation: live-pulse 2s var(--ease-out-soft) infinite;
+}
+
+/* Links: underline grows from the left on hover. */
+.link-grow {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1.5px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition:
+    background-size 200ms var(--ease-out-soft),
+    color 150ms;
+}
+.link-grow:hover,
+.link-grow:focus-visible {
+  background-size: 100% 1.5px;
+}
+
+/* FAQ accordion height animation (Radix exposes its measured height). */
+@keyframes accordion-down {
+  from {
+    height: 0;
+    opacity: 0;
+  }
+  to {
+    height: var(--radix-accordion-content-height);
+    opacity: 1;
+  }
+}
+@keyframes accordion-up {
+  from {
+    height: var(--radix-accordion-content-height);
+    opacity: 1;
+  }
+  to {
+    height: 0;
+    opacity: 0;
+  }
+}
+.accordion-content[data-state="open"] {
+  animation: accordion-down 250ms var(--ease-out-soft);
+}
+.accordion-content[data-state="closed"] {
+  animation: accordion-up 200ms var(--ease-in-soft);
+}
+/* FAQ answers stay in the HTML; closed ones are hidden only when JS runs. */
+.js .faq-answer[data-state="closed"] {
+  display: none;
+}
+
+/* Desktop menu panel enter/leave (Navbar.tsx). The leave animation holds its
+   end state until the panel is removed. */
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes menu-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+.menu-panel[data-state="open"] {
+  animation: menu-in 200ms var(--ease-out-soft);
+}
+.menu-panel[data-state="closed"] {
+  animation: menu-out 150ms var(--ease-in-soft) forwards;
+}
+
+/* The phone menu is a modal <dialog> (Navbar.tsx); the page behind it does
+   not scroll while it is open. */
+html:has(.menu-sheet[open]) {
+  overflow: hidden;
+}
+
+/* Everything above respects reduced-motion preferences. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after,
+  ::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .live-dot {
+    animation: none;
+  }
+}
+
+/* --- Scroll reveal from below. Content is only hidden once JavaScript has
+   marked the page (<html class="js">), so it is always readable without JS. */
+.js .reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 600ms var(--ease-out-soft),
+    transform 600ms var(--ease-out-soft);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.js .reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .js .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Hero: the page's one orchestrated entrance, on load (never on scroll). */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hero-rise {
+  animation: rise 700ms var(--ease-out-soft) both;
+  animation-delay: var(--rise-delay, 0ms);
+}
+/* The headline and lead are each page's largest content: they rise without
+   fading in, because text held at opacity 0 delays Largest Contentful Paint
+   until the animation's first frame runs. */
+@keyframes rise-text {
+  from {
+    transform: translateY(16px);
+  }
+  to {
+    transform: none;
+  }
+}
+.hero-rise-text {
+  animation: rise-text 700ms var(--ease-out-soft) both;
+  animation-delay: var(--rise-delay, 0ms);
+}
