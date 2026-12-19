@@ -4,14 +4,17 @@ import { api, unwrap } from '@/api/client'
 import type { Schemas } from '@/api/types'
 
 export type QueueKind = 'drivers' | 'vehicles'
+/** Every queue on the Approvals screen: people's Ghana Cards too. */
+export type ApprovalQueue = QueueKind | 'cards'
 export type DocumentType = Schemas['DocumentType']
 
 export const approvalKeys = {
   all: ['approvals'] as const,
-  queue: (kind: QueueKind) => ['approvals', 'queue', kind] as const,
+  queue: (kind: ApprovalQueue) => ['approvals', 'queue', kind] as const,
   driver: (id: string) => ['approvals', 'driver', id] as const,
   vehicle: (id: string) => ['approvals', 'vehicle', id] as const,
   document: (id: string) => ['approvals', 'document', id] as const,
+  card: (id: string) => ['approvals', 'card', id] as const,
 }
 
 const QUEUE_LIMIT = 100
@@ -41,6 +44,41 @@ export function usePendingVehicles(enabled = true) {
         }),
       ),
     enabled,
+  })
+}
+
+/** Ghana Cards waiting to be checked, oldest first. */
+export function usePendingCards(enabled = true) {
+  return useQuery({
+    queryKey: approvalKeys.queue('cards'),
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/admin/ghana-card-verifications', {
+          params: { query: { status: 'pending', limit: QUEUE_LIMIT, offset: 0 } },
+        }),
+      ),
+    enabled,
+  })
+}
+
+/**
+ * One Ghana Card with links to its photos. The backend records every request
+ * for it as a look at someone's card, so only opening it asks: 'static' keeps
+ * the minute-by-minute re-check of the open page (LiveProvider) away from it.
+ * Photos stay on screen once loaded; one that didn't load offers a new link.
+ * Closed, it is forgotten, as its links run out after 5 minutes.
+ */
+export function useCardRequest(id: string) {
+  return useQuery({
+    queryKey: approvalKeys.card(id),
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/admin/ghana-card-verifications/{request_id}', {
+          params: { path: { request_id: id } },
+        }),
+      ),
+    staleTime: 'static',
+    gcTime: 0,
   })
 }
 
@@ -120,6 +158,19 @@ export function useDecide() {
           : api.POST('/api/v1/admin/vehicles/{vehicle_id}/reject', { params, body }),
       )
     },
+  )
+}
+
+/** Verify someone's Ghana Card, or reject it with a reason they see. */
+export function useReviewCard() {
+  return useApprovalMutation(
+    ({ id, ...body }: { id: string } & Schemas['GhanaCardReviewRequest']) =>
+      unwrap(
+        api.POST('/api/v1/admin/ghana-card-verifications/{request_id}/review', {
+          params: { path: { request_id: id } },
+          body,
+        }),
+      ),
   )
 }
 

@@ -75,6 +75,20 @@ export const QUEUES: Queue[] = [
       (await unwrap(api.GET('/api/v1/admin/vehicles/pending', { params: { query: one } }))).total,
   },
   {
+    key: 'ghana-cards',
+    label: 'Ghana Cards waiting to be checked',
+    to: '/approvals?queue=cards',
+    permissions: ['identity:verify'],
+    count: async () =>
+      (
+        await unwrap(
+          api.GET('/api/v1/admin/ghana-card-verifications', {
+            params: { query: { status: 'pending', ...one } },
+          }),
+        )
+      ).total,
+  },
+  {
     key: 'refunds',
     label: 'Refunds awaiting a decision',
     to: '/bookings/refunds',
