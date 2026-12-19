@@ -169,3 +169,10 @@ Notable changes to the TroSky admin dashboard, newest last. The dashboard as fir
   complaint) or "Open trip" (the live map's trip drawer).
 - **Revenue: "1 payment"** rather than "1 payments" in the notes of By hour of the day, By route and
   By fleet.
+
+## 2026-12-19 - semver security fix
+
+- **`semver` 6.3.1 -> 6.3.2 and 7.8.5 -> 7.8.6** (GHSA-rfgr-cjwv-66j6, moderate: a range string built
+  to be slow could hang the parser). Only in the build and lint tools (`@typescript-eslint`, Babel),
+  never in what the browser loads. `npm audit` now finds 0 vulnerabilities. Lockfile written by npm 10,
+  as CI uses.
