@@ -326,6 +326,28 @@ class AppLocalizationsEn extends AppLocalizations {
       'Too many tries. Wait a moment and try again.';
 
   @override
+  String errorRateLimitedMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Too many tries. Wait $minutes minutes and try again.',
+      one: 'Too many tries. Wait a minute and try again.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String errorRateLimitedHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: 'Too many tries. Wait $hours hours and try again.',
+      one: 'Too many tries. Wait an hour and try again.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get errorNetwork =>
       'No connection. Check your internet and try again.';
 
