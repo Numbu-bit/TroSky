@@ -207,6 +207,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **`scripts/smoke_test.py` works against staging again.** Sign-up needs the phone's location in
+  Ghana, so its throwaway passenger now signs up from Accra (it got 422 `LOCATION_REQUIRED`).
+  The admin checks take `--admin IDENTIFIER:PASSWORD`; without it, the local seed's account is
+  used only against localhost, and against any other server the run checks that the seed's
+  password (public in this repository) is refused. On staging, 19 Dec: 8 of 8 checks pass.
+
 - **TroSky's address is `troskiconnectgh@gmail.com`, not trosky.africa** (team decision, 2026-12-17;
   TroSky has no domain yet). `EMAIL_FROM_ADDRESS` now defaults to it (`config.py`,
   `.env.example`), SMTP Message-IDs end in the sender's own domain instead of a fixed
