@@ -7,6 +7,7 @@ import secrets
 import pytest
 from httpx import AsyncClient
 
+from app.core.config import get_settings
 from app.core.redis import get_redis_client
 from app.providers.email.sandbox import SandboxEmailProvider
 from app.providers.sms.sandbox import SandboxSmsProvider
@@ -194,7 +195,10 @@ class TestPasswordlessLogin:
             "/api/v1/auth/resend-otp", json={"target": local, "purpose": "login"}
         )
         assert response.status_code == 200
-        assert response.json() == {"message": "A new verification code has been sent."}
+        assert response.json() == {
+            "message": "A new verification code has been sent.",
+            "channel": get_settings().OTP_DELIVERY_CHANNEL,
+        }
         assert SandboxSmsProvider.get_sent_messages("+233" + local[1:]) == []
         assert SandboxSmsProvider.get_sent_messages(local) == []
 
