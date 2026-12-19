@@ -68,7 +68,7 @@ export const photos = {
   },
   blueCoach: {
     src: blueCoach,
-    alt: "A new blue coach with its door open, parked beside trees.",
+    alt: "A new blue coach parked beside trees.",
     source: "Safi Erneste, Pexels licence: https://www.pexels.com/photo/18029611/ (number plate blurred)",
   },
   whiteCoach: {

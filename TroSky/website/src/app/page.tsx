@@ -27,7 +27,7 @@ const audiences = [
     href: "/how-it-works",
     cta: "How it works",
     picture: photos.whiteMinibus,
-    position: "35% 60%",
+    position: "center",
   },
   {
     icon: Car,
