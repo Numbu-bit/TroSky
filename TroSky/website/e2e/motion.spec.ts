@@ -154,22 +154,44 @@ test.describe("app screens on How it works", () => {
     await expect(tour(page)).toContainText("The fares in these pictures are examples.");
   });
 
-  test("the old screen fades out while the new one fades in and settles from 102%", async ({ page }) => {
+  test("the new screen fades in over the old one and settles from 102%", async ({ page }) => {
     await page.goto("/how-it-works");
-    const transition = () =>
+    const screens = () =>
       tour(page)
         .locator("img")
         .evaluateAll((els) =>
           els.map((el) => {
             const cs = getComputedStyle(el);
-            return [cs.opacity, cs.scale, cs.transitionProperty, cs.transitionDuration].join(" | ");
+            return [cs.opacity, cs.scale, cs.transitionDuration, cs.transitionDelay].join(" | ");
           }),
         );
-    const on = "1 | 1 | opacity, scale | 0.5s, 0.5s";
-    const off = "0 | 1.02 | opacity, scale | 0.5s, 0s";
-    expect(await transition()).toEqual([on, off, off]);
-    await tour(page).getByRole("button", { name: "Next screen" }).click();
-    await expect.poll(transition).toEqual([off, on, off]);
+    const on = "1 | 1 | 0.5s, 0.5s | 0s, 0s";
+    const off = "0 | 1.02 | 0s, 0s | 0.5s, 0.5s";
+    expect(await screens()).toEqual([on, off, off]);
+
+    // Frozen 100 ms after the click: the old screen is still whole, underneath, so the phone never darkens.
+    const [old, fresh] = await tour(page).evaluate(async (el) => {
+      el.querySelector<HTMLElement>("[aria-label='Next screen']")!.click();
+      await new Promise(requestAnimationFrame);
+      const imgs = [...el.querySelectorAll("img")].slice(0, 2);
+      for (const a of imgs.flatMap((img) => img.getAnimations())) {
+        a.pause();
+        a.currentTime = 100;
+      }
+      const now = imgs.map((img) => {
+        const cs = getComputedStyle(img);
+        return { opacity: +cs.opacity, scale: +cs.scale, z: cs.zIndex };
+      });
+      imgs.flatMap((img) => img.getAnimations()).forEach((a) => a.play());
+      return now;
+    });
+    expect(old).toEqual({ opacity: 1, scale: 1, z: "auto" });
+    expect(fresh.z).toBe("1");
+    expect(fresh.opacity).toBeGreaterThan(0.1);
+    expect(fresh.opacity).toBeLessThan(0.95);
+    expect(fresh.scale).toBeGreaterThan(1);
+    expect(fresh.scale).toBeLessThan(1.02);
+    await expect.poll(screens).toEqual([off, on, off]);
   });
 
   test("works with the keyboard, the focus following the active dot", async ({ page }) => {

@@ -53,7 +53,7 @@ export function AppTour({
       className={cn("mx-auto w-full max-w-68", className)}
     >
       <div className="rounded-[2.4rem] bg-navy p-2.5 shadow-(--shadow-card) dark:bg-night">
-        <div className="grid overflow-hidden rounded-[1.9rem]">
+        <div className="isolate grid overflow-hidden rounded-[1.9rem]">
           {screens.map((s, i) => (
             <Image
               key={s.title}

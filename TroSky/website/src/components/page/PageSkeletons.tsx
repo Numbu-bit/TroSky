@@ -200,14 +200,18 @@ export function CitySkeleton({ name }: { name: string }) {
   );
 }
 
-/** `name` is the route's, read from the page address: "Madina Circle". */
+/**
+ * `name` is the route's, read from the page address: "Madina Circle". The page
+ * writes "Madina – Circle" and names the stops at both ends, so the samples
+ * make room for the dash and for "Station".
+ */
 export function RouteSkeleton({ name }: { name: string }) {
   return (
     <>
       <Hero
         trail={["Where we run", "Accra", name]}
-        title={name}
-        lead={`From ${name.replace(/ (\S+)$/, " Station to $1")}, calling at 5 stops in Accra.`}
+        title={name.replace(" ", " – ")}
+        lead={`From ${name.replace(/ (\S+)$/, " Station to $1")} Station, calling at 5 stops in Accra.`}
         button
       />
       <div className={cn(CONTAINER, "grid gap-12 pb-20 lg:grid-cols-[1.1fr_1fr]")}>

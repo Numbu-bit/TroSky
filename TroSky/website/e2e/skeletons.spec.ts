@@ -29,12 +29,12 @@ function answer(path: string): { status: number; body: unknown } | null {
   if (slug.endsWith("-nowhere")) return { status: 404, body: { error: { code: "not_found", message: "Not found" } } };
   if (slug.endsWith("-down")) return { status: 503, body: { error: { code: "unavailable", message: "Down" } } };
   const city = { slug: "stub-accra", name: "Accra", region: "Greater Accra" };
-  const name = nameOf(slug); // "Stub 1 Madina Circle" runs from "Stub 1 Madina Station" to "Circle"
+  const name = nameOf(slug); // "Stub 1 Madina Circle" runs from "Stub 1 Madina Station" to "Circle Station"
   const origin = place(name.replace(/ \w+$/, " Station"));
-  const stops = ["Madina Station", "Legon", "Okponglo", "Shiashie", "Circle"].map(place);
+  const stops = ["Madina Station", "Legon", "Okponglo", "Shiashie", "Circle Station"].map(place);
   const route = { slug, name, city, origin, destination: stops[4], stop_count: 5 };
   if (path.includes("/stops/")) return { status: 200, body: { stop: stops[0], routes_from: [], routes_to: [] } };
-  if (path.includes("/routes/")) return { status: 200, body: { ...route, stops } };
+  if (path.includes("/routes/")) return { status: 200, body: { ...route, name: name.replace(" ", " – "), stops } };
   return { status: 200, body: { ...city, slug, name, routes: [route, route, route] } };
 }
 

@@ -357,20 +357,21 @@ html:has(.menu-sheet[open]) {
   }
 }
 
-/* --- App screens (AppTour.tsx): the old screen fades out while the new one
-   fades in and settles from 102% to 100%. The old one drops back to 102% once
-   it can no longer be seen. ---------------------------------------------- */
+/* --- App screens (AppTour.tsx): the new screen fades in over the old one and
+   settles from 102% to 100%. The old one stays whole underneath and goes once
+   it is covered: fading both would let the dark phone show through. ------- */
 .app-screen {
   opacity: 0;
 }
 .app-screen[data-current="true"] {
+  z-index: 1;
   opacity: 1;
 }
 @media (prefers-reduced-motion: no-preference) {
   .app-screen {
     scale: 1.02;
     transition:
-      opacity 500ms var(--ease-out-soft),
+      opacity 0s 500ms,
       scale 0s 500ms;
   }
   .app-screen[data-current="true"] {

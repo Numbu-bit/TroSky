@@ -123,9 +123,9 @@ until scrolled) or buttons that follow the pointer: both were removed on
   768 px wide; browsers without it show the video at full size.
 - **App screens** (`AppTour.tsx`, on `/how-it-works`): one phone, three screens,
   changed with Previous, Next, the dots or the arrow keys, never by itself. The
-  old screen fades out while the new one fades in and settles from 102%. Each
-  change is read out ("Screen 2 of 3: Pick a trip"). Without JavaScript the
-  first screen shows and the controls are hidden.
+  new screen fades in over the old one and settles from 102%. Each change is
+  read out ("Screen 2 of 3: Pick a trip"). Without JavaScript the first screen
+  shows and the controls are hidden.
 - **Skeletons** (`PageLoading.tsx`, `PageSkeletons.tsx`, `ui/Skeleton.tsx`): when
   a link leads to `/where-we-run`, a city or a route and that page has not
   arrived after 200 ms, grey blocks in its layout take the place of the current
