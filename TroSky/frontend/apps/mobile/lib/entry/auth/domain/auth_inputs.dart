@@ -67,9 +67,15 @@ class CodeRequest {
     this.identifier,
     this.password,
     this.alreadySent = true,
+    this.channel,
   });
 
   final CodePurpose purpose;
+
+  /// How the server said it sends codes (`channel` of the code request's
+  /// answer), when it said. [OtpChannel.email] with a phone [target] means
+  /// the code went to the account's email.
+  final OtpChannel? channel;
 
   /// Where the code went: `otp_sent_to`, ACCOUNT_NOT_VERIFIED's
   /// `details.target`, or the phone for sign-in codes. Also the target the

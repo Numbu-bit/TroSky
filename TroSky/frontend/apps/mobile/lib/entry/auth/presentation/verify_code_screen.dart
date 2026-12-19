@@ -158,12 +158,17 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
     final l10n = AppLocalizations.of(context);
     final masked = maskTarget(_request.target);
     final byEmail = _request.target.contains('@');
+    // The server sends codes by email (until SMS is paid for): a phone
+    // number's code is in the account's inbox, not a text.
+    final toAccountEmail = !byEmail && _request.channel == OtpChannel.email;
     return TroskySecureScreen(
       child: AuthLayout(
         actionKey: _actionKey,
         header: TroskyAuthHeader(
           title: l10n.codeTitle,
-          subtitle: byEmail
+          subtitle: toAccountEmail
+              ? l10n.codeSentToAccountEmail
+              : byEmail
               ? l10n.codeSentByEmail(masked)
               : l10n.codeSentByText(masked),
           onBack: () => context.pop(),
