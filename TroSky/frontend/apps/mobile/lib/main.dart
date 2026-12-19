@@ -4,10 +4,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 import 'app/crash_reporting.dart';
 import 'app/crash_screen.dart';
+import 'app/push/push_service.dart';
 import 'app/trosky_mobile_app.dart';
 
 Future<void> main() async {
@@ -55,7 +57,16 @@ Future<void> _start() async {
   runApp(
     CrashBoundary(
       key: key,
-      child: const ProviderScope(child: TroskyMobileApp()),
+      child: ProviderScope(
+        overrides: [
+          // Before signing out, take this phone's push token off the
+          // account (app/push/push_service.dart).
+          signOutHooksProvider.overrideWith(
+            (ref) => [() async => ref.read(pushServiceProvider)?.signingOut()],
+          ),
+        ],
+        child: const TroskyMobileApp(),
+      ),
     ),
   );
 }

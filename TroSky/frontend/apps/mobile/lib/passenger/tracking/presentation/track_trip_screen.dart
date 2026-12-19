@@ -18,6 +18,7 @@ import '../../../app/app_providers.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../home/application/home_providers.dart';
 import '../../safety/domain/safety_args.dart';
 import '../application/tracking_providers.dart';
 import '../data/trip_tracking_service.dart';
@@ -37,6 +38,10 @@ class TrackTripScreen extends ConsumerStatefulWidget {
 class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
     with WidgetsBindingObserver {
   final MapController _map = MapController();
+
+  /// The same 30-day tile cache as Home: a rider watching the bus doesn't
+  /// download the same streets again on every trip.
+  late final TileProvider _tiles = ref.read(mapTileProviderFactoryProvider)();
   StreamSubscription<TripTrackingUpdate>? _sub;
   LatLng? _busPosition;
   TripTrackingSource _source = TripTrackingSource.webSocket;
@@ -192,6 +197,7 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
                   TileLayer(
                     urlTemplate: env.mapTileUrl,
                     userAgentPackageName: 'com.trosky.app',
+                    tileProvider: _tiles,
                   ),
                   PolylineLayer(
                     polylines: [
