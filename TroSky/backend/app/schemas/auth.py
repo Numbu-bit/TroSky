@@ -9,7 +9,7 @@ from enum import StrEnum
 from pydantic import EmailStr, Field, field_validator, model_validator
 
 from app.models.identity import DevicePlatform, OtpChannel, OtpPurpose
-from app.schemas.common import ApiModel, RequestModel
+from app.schemas.common import ApiModel, MessageResponse, RequestModel
 from app.utilities.phone import InvalidPhoneNumberError, normalize_phone_number
 
 
@@ -104,6 +104,16 @@ class ResendOtpRequest(RequestModel):
     @classmethod
     def _public_purpose(cls, value: OtpPurpose) -> OtpPurpose:
         return _not_email_change(value)
+
+
+class CodeSentResponse(MessageResponse):
+    """The answer to a code request. ``channel`` is how this server sends
+    codes (``OTP_DELIVERY_CHANNEL``), the same for every target, so it says
+    nothing about whether an account exists. With ``email`` the code goes to
+    the account's email address even when a phone number was given: the app
+    says "check your email", not "we texted you"."""
+
+    channel: OtpChannel
 
 
 class DeviceContext(RequestModel):
