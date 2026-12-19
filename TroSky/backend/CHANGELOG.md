@@ -213,6 +213,14 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   used only against localhost, and against any other server the run checks that the seed's
   password (public in this repository) is refused. On staging, 19 Dec: 8 of 8 checks pass.
 
+- **Keep-awake waits out Render's wake-up 429s.** Waking the free staging API, Render answers 429
+  at once, sometimes for several minutes; the wake step's 20 quick tries (about 5 minutes) all got
+  429 on 18 Dec (3 failed runs, and with the Healthchecks.io key set each would have been a false
+  "API down" email). Both keep-awake workflows now wait by time, up to 25 minutes, pausing a minute
+  after each 429, and log each try's status. CI workflows move to Node 24 actions
+  (`checkout`, `setup-node`, `setup-python`, `upload-artifact` v7); GitHub had been forcing the old
+  Node 20 ones onto Node 24 with a deprecation warning.
+
 - **TroSky's address is `troskiconnectgh@gmail.com`, not trosky.africa** (team decision, 2026-12-17;
   TroSky has no domain yet). `EMAIL_FROM_ADDRESS` now defaults to it (`config.py`,
   `.env.example`), SMTP Message-IDs end in the sender's own domain instead of a fixed
