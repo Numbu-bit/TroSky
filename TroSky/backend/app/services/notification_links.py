@@ -54,6 +54,8 @@ def deep_link_for(data: Mapping[str, Any]) -> str | None:
         return "/driver/documents" if "driver_id" in data else None
 
     # Anyone
+    if kind == "ghana_card_reviewed":
+        return "/profile/ghana-card"
     if kind == "complaint_message" and data.get("complaint_id"):
         return f"/complaints/{data['complaint_id']}"
     if booking_id:

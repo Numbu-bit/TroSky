@@ -62,6 +62,8 @@ DEFAULT_RULES: dict[str, RateLimitRule] = {
     "account:change_email_confirm": RateLimitRule(
         "account:change_email_confirm", limit=10, window_seconds=300
     ),
+    # Two photos each, and the app asks for at most three tries a day.
+    "identity:ghana_card": RateLimitRule("identity:ghana_card", limit=5, window_seconds=86400),
     "payments:initiate": RateLimitRule("payments:initiate", limit=10, window_seconds=300),
     "tickets:validate": RateLimitRule("tickets:validate", limit=60, window_seconds=60),
     # A passenger scanning the driver's code: a few tries per boarding.

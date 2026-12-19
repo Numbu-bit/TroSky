@@ -322,6 +322,10 @@ class Settings(BaseSettings):
     # served through signed URLs valid for this long.
     AVATAR_MAX_SIZE_BYTES: int = Field(default=5 * 1024 * 1024, gt=0)
     AVATAR_URL_TTL_SECONDS: int = Field(default=3600, gt=0, le=604800)
+    # Ghana Card check (POST /users/me/ghana-card): each of its two photos
+    # up to this size, and how many times a person may send it in 24 hours.
+    GHANA_CARD_PHOTO_MAX_SIZE_BYTES: int = Field(default=5 * 1024 * 1024, gt=0)
+    GHANA_CARD_TRIES_PER_DAY: int = Field(default=3, gt=0)
     FAVOURITE_ROUTES_MAX_PER_USER: int = Field(default=20, gt=0)
     # Home and work count towards it.
     FAVOURITE_PLACES_MAX_PER_USER: int = Field(default=20, gt=0)

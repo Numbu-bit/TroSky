@@ -187,7 +187,16 @@ class UserProfile(UUIDAuditBase):
 
     user: Mapped[User] = relationship(back_populates="profile")
 
-    __table_args__ = (UniqueConstraint("user_id", name="uq_user_profiles_user_id"),)
+    __table_args__ = (
+        UniqueConstraint("user_id", name="uq_user_profiles_user_id"),
+        # One card verifies one account.
+        Index(
+            "uq_user_profiles_verified_ghana_card",
+            "ghana_card_number",
+            unique=True,
+            postgresql_where=text("ghana_card_verified_at IS NOT NULL"),
+        ),
+    )
 
 
 class UserPermission(UUIDAuditBase):
@@ -476,5 +485,73 @@ class FavouritePlace(UUIDAuditBase):
             "kind",
             unique=True,
             postgresql_where=text("kind IN ('home', 'work')"),
+        ),
+    )
+
+
+class GhanaCardStatus(StrEnum):
+    """Where a person's card stands, as they see it."""
+
+    UNVERIFIED = "unverified"
+    PENDING = "pending"
+    VERIFIED = "verified"
+    REJECTED = "rejected"
+
+
+class GhanaCardRequestStatus(StrEnum):
+    """What became of one request to check a card."""
+
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
+class GhanaCardVerification(UUIDAuditBase):
+    """One time a person sent their Ghana Card to be checked: the number,
+    a photo of the card and a selfie, and what the admin decided.
+
+    The photos are in the private bucket. Their keys are cleared once the
+    photos are deleted, which a rejection does; an approved card's photos
+    stay until the account is deleted."""
+
+    __tablename__ = "ghana_card_verifications"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    card_number: Mapped[str] = mapped_column(String(20), nullable=False)
+    status: Mapped[GhanaCardRequestStatus] = mapped_column(
+        PgEnum(
+            GhanaCardRequestStatus,
+            name="ghana_card_request_status",
+            native_enum=True,
+            values_callable=enum_values,
+        ),
+        nullable=False,
+        default=GhanaCardRequestStatus.PENDING,
+    )
+    card_front_key: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    selfie_key: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    rejection_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    reviewed_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    reviewed_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+    # A resend after a lost answer carries the same key and the same body.
+    idempotency_key: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
+    idempotency_request_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id", "idempotency_key", name="uq_ghana_card_verifications_user_idempotency_key"
+        ),
+        Index("ix_ghana_card_verifications_user_id_created_at", "user_id", "created_at"),
+        Index("ix_ghana_card_verifications_status_created_at", "status", "created_at"),
+        # One waiting at a time, whatever two requests at once do.
+        Index(
+            "uq_ghana_card_verifications_user_pending",
+            "user_id",
+            unique=True,
+            postgresql_where=text("status = 'pending'"),
         ),
     )
