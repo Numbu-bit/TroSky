@@ -725,8 +725,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get earningsByFleet => 'Revenue by fleet';
 
   @override
-  String earningsFleetTrips(String count) {
-    return '$count trips completed';
+  String earningsFleetTrips(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString trips completed',
+      one: '1 trip completed',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -823,11 +833,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String accountRegistration(String number) {
-    return 'Reg. $number';
-  }
-
-  @override
   String get accountYou => 'Signed in as';
 
   @override
@@ -844,4 +849,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountFleets => 'Fleets';
+
+  @override
+  String alertsRowTitle(String plate, String title) {
+    return '$plate · $title';
+  }
+
+  @override
+  String get alertsUnavailableTitle => 'Papers not loaded';
+
+  @override
+  String get alertsUnavailable =>
+      'Couldn\'t load this vehicle\'s papers. Refresh to try again.';
+
+  @override
+  String accountRegistrationSince(String number, String date) {
+    return 'Reg. $number · Partner since $date';
+  }
 }

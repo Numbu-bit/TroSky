@@ -1,14 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../app/layout.dart';
 import '../app/telemetry.dart';
 import '../common/failure_copy.dart';
 import '../common/fleet_widgets.dart';
 import '../common/format.dart';
 import '../fleet/fleet_page.dart';
+import '../fleet/fleet_providers.dart';
 import '../fleet/owner_providers.dart';
 import '../l10n/app_localizations.dart';
+
+/// Loads every fleet's totals again: each fleet's analytics, then the
+/// sum (a failed one stays cached until it is invalidated itself).
+void refreshOwnerTotals(WidgetRef ref) {
+  for (final f in ref.read(fleetsProvider).value ?? const <FleetResponse>[]) {
+    ref.invalidate(fleetSummaryProvider(f.id));
+  }
+  ref.invalidate(ownerTotalsProvider);
+}
 
 /// V4 (Figma "Fleet Earnings"): what the owner's fleets have earned, all
 /// fleets combined, then fleet by fleet. The backend reports each fleet's
@@ -64,7 +76,7 @@ class _EarningsScreenState extends ConsumerState<EarningsScreen> {
                       .emit(
                         TelemetryEvent('fleet_retry', {'screen': 'earnings'}),
                       );
-                  ref.invalidate(ownerTotalsProvider);
+                  refreshOwnerTotals(ref);
                 },
               ),
             ),
@@ -85,10 +97,7 @@ class _TotalCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final revenue = fleets.fold(
-      0,
-      (sum, f) => sum + (pesewas(f.summary.totalRevenue) ?? 0),
-    );
+    final revenue = fleets.fold(0, (sum, f) => sum + f.revenue);
     final completed = fleets.fold(0, (s, f) => s + f.summary.completedTrips);
     final vehicles = fleets.fold(0, (s, f) => s + f.summary.vehicleCount);
     final perTrip = completed == 0 ? null : revenue ~/ completed;
@@ -148,9 +157,8 @@ class _TotalCard extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   total,
-                  style: TroskyTypography.heading28ExtraBoldH100.copyWith(
+                  style: TroskyTypography.heading38ExtraBoldH100.copyWith(
                     color: TroskyColors.amber,
-                    fontSize: 38,
                   ),
                 ),
               ),
@@ -199,9 +207,7 @@ class _ByFleet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final amounts = [
-      for (final f in fleets) pesewas(f.summary.totalRevenue) ?? 0,
-    ];
+    final amounts = [for (final f in fleets) f.revenue];
     final total = amounts.fold(0, (a, b) => a + b);
     return FleetCard(
       child: Column(
@@ -213,7 +219,7 @@ class _ByFleet extends StatelessWidget {
               container: true,
               label:
                   '${f.fleet.name}: ${cedis(l10n, fromPesewas(amounts[i]))}, '
-                  '${l10n.earningsFleetTrips(count(f.summary.completedTrips))}',
+                  '${l10n.earningsFleetTrips(f.summary.completedTrips)}',
               excludeSemantics: true,
               child: Container(
                 padding: const EdgeInsets.symmetric(
@@ -229,8 +235,8 @@ class _ByFleet extends StatelessWidget {
                 child: Row(
                   children: [
                     Container(
-                      width: 10,
-                      height: 10,
+                      width: FleetLayout.dot,
+                      height: FleetLayout.dot,
                       decoration: BoxDecoration(
                         color: _colors[i % _colors.length],
                         shape: BoxShape.circle,
@@ -254,16 +260,14 @@ class _ByFleet extends StatelessWidget {
                             borderRadius: BorderRadius.circular(TroskyRadii.r2),
                             child: LinearProgressIndicator(
                               value: total == 0 ? 0 : amounts[i] / total,
-                              minHeight: 4,
+                              minHeight: FleetLayout.shareBar,
                               color: _colors[i % _colors.length],
                               backgroundColor: TroskyColors.border,
                             ),
                           ),
                           const SizedBox(height: TroskySpacing.s4),
                           Text(
-                            l10n.earningsFleetTrips(
-                              count(f.summary.completedTrips),
-                            ),
+                            l10n.earningsFleetTrips(f.summary.completedTrips),
                             style: TroskyTypography.body12Regular.copyWith(
                               color: TroskyColors.textSecondary,
                             ),

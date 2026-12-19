@@ -319,7 +319,7 @@ class _Company extends ConsumerWidget {
               excludeSemantics: true,
               child: InkWell(
                 borderRadius: BorderRadius.circular(TroskyRadii.r10),
-                onTap: () => context.go(FleetRoute.account.path),
+                onTap: () => openAccount(context, ref, from: 'sidebar'),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 48),
                   child: Align(
@@ -364,12 +364,20 @@ class _SignOut extends ConsumerWidget {
   );
 }
 
-/// A narrow window's top bar: the fleet picker and Sign out.
-class _TopBar extends StatelessWidget {
+/// Goes to Account (V7), saying where it was opened from.
+void openAccount(BuildContext context, WidgetRef ref, {required String from}) {
+  ref
+      .read(telemetryProvider)
+      .emit(TelemetryEvent('fleet_account_opened', {'from': from}));
+  context.go(FleetRoute.account.path);
+}
+
+/// A narrow window's top bar: the fleet picker, Account and Sign out.
+class _TopBar extends ConsumerWidget {
   const _TopBar();
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context, WidgetRef ref) => Container(
     padding: const EdgeInsets.fromLTRB(
       TroskySpacing.s12,
       TroskySpacing.s4,
@@ -385,7 +393,7 @@ class _TopBar extends StatelessWidget {
         const Expanded(child: FleetPicker(onNavy: false)),
         IconButton(
           tooltip: AppLocalizations.of(context).navAccount,
-          onPressed: () => context.go(FleetRoute.account.path),
+          onPressed: () => openAccount(context, ref, from: 'top_bar'),
           icon: TroskyIcons.userRound(
             color: TroskyColors.navy,
             size: FleetLayout.iconSize,

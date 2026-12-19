@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../app/layout.dart';
 import '../app/telemetry.dart';
 import '../common/failure_copy.dart';
 import '../common/fleet_widgets.dart';
 import '../common/format.dart';
 import '../common/status_copy.dart';
+import '../earnings/earnings_screen.dart' show refreshOwnerTotals;
 import '../fleet/fleet_page.dart';
 import '../fleet/fleet_providers.dart';
 import '../fleet/owner_providers.dart';
@@ -24,12 +26,6 @@ class AccountScreen extends ConsumerStatefulWidget {
 }
 
 class _AccountScreenState extends ConsumerState<AccountScreen> {
-  @override
-  void initState() {
-    super.initState();
-    ref.read(telemetryProvider).emit(TelemetryEvent('fleet_account_opened'));
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -124,8 +120,8 @@ class _Company extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 64,
-            height: 64,
+            width: FleetLayout.avatar,
+            height: FleetLayout.avatar,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: TroskyColors.whiteA10,
@@ -152,8 +148,7 @@ class _Company extends StatelessWidget {
                 Text(
                   registration == null
                       ? l10n.accountSince(since)
-                      : '${l10n.accountRegistration(registration!)} · '
-                            '${l10n.accountSince(since)}',
+                      : l10n.accountRegistrationSince(registration!, since),
                   style: TroskyTypography.body12Regular.copyWith(
                     color: TroskyColors.whiteA70,
                   ),
@@ -189,7 +184,7 @@ class _Line extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          width: 120,
+          width: FleetLayout.labelColumn,
           child: Text(
             label,
             style: TroskyTypography.body13Regular.copyWith(
@@ -240,12 +235,7 @@ class _FleetsInNumbers extends ConsumerWidget {
                   l10n.kpiRevenue,
                   cedis(
                     l10n,
-                    fromPesewas(
-                      value.fold(
-                        0,
-                        (s, f) => s + (pesewas(f.summary.totalRevenue) ?? 0),
-                      ),
-                    ),
+                    fromPesewas(value.fold(0, (s, f) => s + f.revenue)),
                   ),
                 ),
               ],
@@ -253,7 +243,16 @@ class _FleetsInNumbers extends ConsumerWidget {
             AsyncError(:final error) => FleetMessage(
               title: failureCopy(l10n, error),
               actionLabel: l10n.retry,
-              onAction: () => ref.invalidate(ownerTotalsProvider),
+              onAction: () {
+                ref
+                    .read(telemetryProvider)
+                    .emit(
+                      TelemetryEvent('fleet_retry', {
+                        'screen': 'account_totals',
+                      }),
+                    );
+                refreshOwnerTotals(ref);
+              },
             ),
             _ => const FleetLoadingRows(rows: 2),
           },

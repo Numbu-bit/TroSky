@@ -55,7 +55,7 @@ final class OwnerTotalsProvider
   }
 }
 
-String _$ownerTotalsHash() => r'1e0633061aa7be1a01732ac1bb51ec331f55bec8';
+String _$ownerTotalsHash() => r'8faecedaad402c85c52fe2dbed59922182977bf3';
 
 /// V6: what needs attention across [fleetId]'s vehicles, the most urgent
 /// first. One documents call per vehicle, run together.
@@ -120,7 +120,7 @@ final class FleetAlertsProvider
   }
 }
 
-String _$fleetAlertsHash() => r'5d1d2c55bf7deeaf400e4d83d3b2d9cf32a60faf';
+String _$fleetAlertsHash() => r'81b3b3190f9aca7b4b6864d7edabe467d4eae15e';
 
 /// V6: what needs attention across [fleetId]'s vehicles, the most urgent
 /// first. One documents call per vehicle, run together.

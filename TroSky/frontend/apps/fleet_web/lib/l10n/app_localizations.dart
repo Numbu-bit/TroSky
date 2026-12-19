@@ -1363,8 +1363,8 @@ abstract class AppLocalizations {
   /// V4 row: one fleet's completed trips.
   ///
   /// In en, this message translates to:
-  /// **'{count} trips completed'**
-  String earningsFleetTrips(String count);
+  /// **'{count, plural, =1{1 trip completed} other{{count} trips completed}}'**
+  String earningsFleetTrips(int count);
 
   /// V4 note: what is not shown yet.
   ///
@@ -1510,12 +1510,6 @@ abstract class AppLocalizations {
   /// **'Partner since {date}'**
   String accountSince(String date);
 
-  /// V7: business registration number.
-  ///
-  /// In en, this message translates to:
-  /// **'Reg. {number}'**
-  String accountRegistration(String number);
-
   /// V7 card title: the person.
   ///
   /// In en, this message translates to:
@@ -1551,6 +1545,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fleets'**
   String get accountFleets;
+
+  /// V6 row: the vehicle and what the alert is about.
+  ///
+  /// In en, this message translates to:
+  /// **'{plate} · {title}'**
+  String alertsRowTitle(String plate, String title);
+
+  /// V6 alert when one vehicle's papers failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Papers not loaded'**
+  String get alertsUnavailableTitle;
+
+  /// V6 alert detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load this vehicle\'s papers. Refresh to try again.'**
+  String get alertsUnavailable;
+
+  /// V7 under the company name, with a registration number.
+  ///
+  /// In en, this message translates to:
+  /// **'Reg. {number} · Partner since {date}'**
+  String accountRegistrationSince(String number, String date);
 }
 
 class _AppLocalizationsDelegate

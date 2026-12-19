@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../app/layout.dart';
+import '../app/routes.dart';
 import '../app/telemetry.dart';
 import '../common/failure_copy.dart';
 import '../common/fleet_widgets.dart';
@@ -18,100 +20,110 @@ import '../l10n/app_localizations.dart';
 /// vehicle's papers, missing, expired, rejected, expiring within
 /// [expiresSoonWithin] or waiting for TroSky's check. V6's mileage, fuel
 /// and service dates have no source yet (decision 42).
-class AlertsScreen extends ConsumerStatefulWidget {
+class AlertsScreen extends StatelessWidget {
   const AlertsScreen({super.key});
 
   @override
-  ConsumerState<AlertsScreen> createState() => _AlertsScreenState();
+  Widget build(BuildContext context) => FleetGate(
+    screen: 'alerts',
+    builder: (context, fleet) => _Alerts(key: ValueKey(fleet.id), fleet: fleet),
+  );
 }
 
-class _AlertsScreenState extends ConsumerState<AlertsScreen> {
-  bool _reported = false;
+class _Alerts extends ConsumerStatefulWidget {
+  const _Alerts({super.key, required this.fleet});
 
+  final FleetResponse fleet;
+
+  @override
+  ConsumerState<_Alerts> createState() => _AlertsState();
+}
+
+class _AlertsState extends ConsumerState<_Alerts> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return FleetGate(
-      screen: 'alerts',
-      builder: (context, fleet) {
-        final alerts = ref.watch(fleetAlertsProvider(fleet.id));
-        if (alerts case AsyncData(:final value) when !_reported) {
-          _reported = true;
-          ref
-              .read(telemetryProvider)
-              .emit(
-                TelemetryEvent('fleet_alerts_opened', {
-                  'count': value.length,
-                  'urgent': value
-                      .where((a) => a.level == AlertLevel.high)
-                      .length,
-                }),
-              );
-        }
-        final urgent = alerts.value
-            ?.where((a) => a.level == AlertLevel.high)
-            .length;
-        return FleetPage(
-          children: [
-            FleetPageTitle(
-              title: l10n.alertsTitle,
-              subtitle: urgent == null
-                  ? fleet.name
-                  : urgent == 0
-                  ? l10n.alertsNoneUrgent
-                  : l10n.alertsUrgent(urgent),
-            ),
-            FleetCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  FleetCardTitle(
-                    l10n.alertsPapers,
-                    trailing: FleetTextButton(
-                      label: l10n.refresh,
-                      onPressed: () => _refresh(fleet.id),
-                    ),
-                  ),
-                  switch (alerts) {
-                    AsyncData(:final value) when value.isEmpty => FleetMessage(
-                      title: l10n.alertsEmpty,
-                      body: l10n.alertsEmptyBody,
-                    ),
-                    AsyncData(:final value) => Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final (i, alert) in value.indexed)
-                          _AlertRow(alert: alert, first: i == 0),
-                      ],
-                    ),
-                    AsyncError(:final error) => FleetMessage(
-                      title: failureCopy(l10n, error),
-                      actionLabel: l10n.retry,
-                      onAction: () {
-                        ref
-                            .read(telemetryProvider)
-                            .emit(
-                              TelemetryEvent('fleet_retry', {
-                                'screen': 'alerts',
-                              }),
-                            );
-                        _refresh(fleet.id);
-                      },
-                    ),
-                    _ => const FleetLoadingRows(),
+    final fleet = widget.fleet;
+    // Once per fleet shown: its first answer, not each refresh.
+    ref.listen(fleetAlertsProvider(fleet.id), (previous, next) {
+      if (previous?.hasValue ?? false) return;
+      if (next case AsyncData(:final value)) {
+        ref
+            .read(telemetryProvider)
+            .emit(
+              TelemetryEvent('fleet_alerts_opened', {
+                'count': value.length,
+                'urgent': value.where((a) => a.level == AlertLevel.high).length,
+              }),
+            );
+      }
+    });
+    final alerts = ref.watch(fleetAlertsProvider(fleet.id));
+    final urgent = alerts.value
+        ?.where((a) => a.level == AlertLevel.high)
+        .length;
+    return FleetPage(
+      children: [
+        FleetPageTitle(
+          title: l10n.alertsTitle,
+          subtitle: urgent == null
+              ? fleet.name
+              : urgent == 0
+              ? l10n.alertsNoneUrgent
+              : l10n.alertsUrgent(urgent),
+        ),
+        FleetCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FleetCardTitle(
+                l10n.alertsPapers,
+                trailing: FleetTextButton(
+                  label: l10n.refresh,
+                  onPressed: () {
+                    ref
+                        .read(telemetryProvider)
+                        .emit(TelemetryEvent('fleet_alerts_refreshed'));
+                    _refresh(fleet.id);
                   },
-                ],
+                ),
               ),
-            ),
-            FleetCard(
-              child: FleetMessage(
-                title: l10n.alertsMoreSoon,
-                body: l10n.alertsMoreSoonBody,
-              ),
-            ),
-          ],
-        );
-      },
+              switch (alerts) {
+                AsyncData(:final value) when value.isEmpty => FleetMessage(
+                  title: l10n.alertsEmpty,
+                  body: l10n.alertsEmptyBody,
+                ),
+                AsyncData(:final value) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (i, alert) in value.indexed)
+                      _AlertRow(alert: alert, first: i == 0),
+                  ],
+                ),
+                AsyncError(:final error) => FleetMessage(
+                  title: failureCopy(l10n, error),
+                  actionLabel: l10n.retry,
+                  onAction: () {
+                    ref
+                        .read(telemetryProvider)
+                        .emit(
+                          TelemetryEvent('fleet_retry', {'screen': 'alerts'}),
+                        );
+                    _refresh(fleet.id);
+                  },
+                ),
+                _ => const FleetLoadingRows(),
+              },
+            ],
+          ),
+        ),
+        FleetCard(
+          child: FleetMessage(
+            title: l10n.alertsMoreSoon,
+            body: l10n.alertsMoreSoonBody,
+          ),
+        ),
+      ],
     );
   }
 
@@ -130,14 +142,14 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
 
 /// One alert: a severity dot, the vehicle, what is wrong, and a link to
 /// the vehicle's page, where the paper is uploaded.
-class _AlertRow extends StatelessWidget {
+class _AlertRow extends ConsumerWidget {
   const _AlertRow({required this.alert, required this.first});
 
   final FleetAlert alert;
   final bool first;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final (tone, levelLabel) = switch (alert.level) {
       AlertLevel.high => (TroskyTagTone.red, l10n.alertsLevelHigh),
@@ -150,6 +162,10 @@ class _AlertRow extends StatelessWidget {
         l10n.alertsMissing(
           types.map((t) => documentTypeLabel(l10n, t)).join(', '),
         ),
+      ),
+      PapersUnavailable() => (
+        l10n.alertsUnavailableTitle,
+        l10n.alertsUnavailable,
       ),
       DocumentAlert(:final document, :final kind) => (
         documentTypeLabel(l10n, document.documentType),
@@ -175,9 +191,23 @@ class _AlertRow extends StatelessWidget {
       label: '$levelLabel. $plate, $title: $detail',
       excludeSemantics: true,
       child: InkWell(
-        onTap: () => context.go('/vehicles/${alert.vehicle.id}'),
+        onTap: () {
+          ref
+              .read(telemetryProvider)
+              .emit(
+                TelemetryEvent('fleet_alert_opened', {
+                  'level': alert.level.name,
+                }),
+              );
+          context.go(
+            FleetRoute.vehicle.path.replaceFirst(
+              ':vehicleId',
+              Uri.encodeComponent(alert.vehicle.id),
+            ),
+          );
+        },
         child: Container(
-          constraints: const BoxConstraints(minHeight: 56),
+          constraints: const BoxConstraints(minHeight: FleetLayout.alertRow),
           padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s12),
           decoration: BoxDecoration(
             border: first
@@ -193,7 +223,7 @@ class _AlertRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '$plate · $title',
+                      l10n.alertsRowTitle(plate, title),
                       style: TroskyTypography.body13SemiBold.copyWith(
                         color: TroskyColors.ink,
                       ),

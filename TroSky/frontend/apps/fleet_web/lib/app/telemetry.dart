@@ -123,7 +123,9 @@ const Map<String, Set<String>> _telemetrySchema = {
 
   'fleet_earnings_opened': {},
   'fleet_alerts_opened': {'count', 'urgent'},
-  'fleet_account_opened': {},
+  'fleet_account_opened': {'from'},
+  'fleet_alerts_refreshed': {},
+  'fleet_alert_opened': {'level'},
 };
 
 @visibleForTesting
