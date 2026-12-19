@@ -1293,6 +1293,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} won\'t drive {registration} any more. You can assign them again later.'**
   String unassignBody(String name, String registration);
+
+  /// Sidebar and tab bar: the Earnings page (V4).
+  ///
+  /// In en, this message translates to:
+  /// **'Earnings'**
+  String get navEarnings;
+
+  /// Sidebar and tab bar: the Alerts page (V6).
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts'**
+  String get navAlerts;
+
+  /// Opens the Account page (V7).
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get navAccount;
+
+  /// V4 page title.
+  ///
+  /// In en, this message translates to:
+  /// **'Fleet earnings'**
+  String get earningsTitle;
+
+  /// V4 line under the title.
+  ///
+  /// In en, this message translates to:
+  /// **'All your fleets combined'**
+  String get earningsSubtitle;
+
+  /// V4 when the owner has no fleet.
+  ///
+  /// In en, this message translates to:
+  /// **'No fleets yet, so nothing earned yet.'**
+  String get earningsEmpty;
+
+  /// V4 navy card label.
+  ///
+  /// In en, this message translates to:
+  /// **'Total fleet revenue'**
+  String get earningsTotal;
+
+  /// V4 under the total: what it covers.
+  ///
+  /// In en, this message translates to:
+  /// **'All time, from completed trips. TroSky\'s fee is not included.'**
+  String get earningsAllTime;
+
+  /// V4 and V7: completed trips.
+  ///
+  /// In en, this message translates to:
+  /// **'Trips completed'**
+  String get earningsTrips;
+
+  /// V4: average revenue per completed trip.
+  ///
+  /// In en, this message translates to:
+  /// **'Per completed trip'**
+  String get earningsPerTrip;
+
+  /// V4 card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue by fleet'**
+  String get earningsByFleet;
+
+  /// V4 row: one fleet's completed trips.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} trips completed'**
+  String earningsFleetTrips(String count);
+
+  /// V4 note: what is not shown yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily and per-vehicle earnings are coming'**
+  String get earningsMoreSoon;
+
+  /// V4 note body.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky reports each fleet\'s totals today. Charts by day and by vehicle will show here once it reports those.'**
+  String get earningsMoreSoonBody;
+
+  /// V6 page title.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance and alerts'**
+  String get alertsTitle;
+
+  /// V6 subtitle with urgent alerts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 urgent item needs attention} other{{count} urgent items need attention}}'**
+  String alertsUrgent(int count);
+
+  /// V6 subtitle with no urgent alerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing urgent'**
+  String get alertsNoneUrgent;
+
+  /// V6 card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle papers'**
+  String get alertsPapers;
+
+  /// V6 when nothing needs attention.
+  ///
+  /// In en, this message translates to:
+  /// **'All papers are in order'**
+  String get alertsEmpty;
+
+  /// V6 empty body.
+  ///
+  /// In en, this message translates to:
+  /// **'Every vehicle has its registration, insurance and roadworthy certificate, approved and in date.'**
+  String get alertsEmptyBody;
+
+  /// V6 severity chip: missing, expired or rejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Urgent'**
+  String get alertsLevelHigh;
+
+  /// V6 severity chip: expires soon.
+  ///
+  /// In en, this message translates to:
+  /// **'Soon'**
+  String get alertsLevelMedium;
+
+  /// V6 severity chip: waiting for TroSky.
+  ///
+  /// In en, this message translates to:
+  /// **'In review'**
+  String get alertsLevelLow;
+
+  /// V6 alert title: required papers not uploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Papers missing'**
+  String get alertsMissingTitle;
+
+  /// V6 alert detail: which papers are missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload: {types}'**
+  String alertsMissing(String types);
+
+  /// V6 alert detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired on {date}. Upload the renewed paper.'**
+  String alertsExpired(String date);
+
+  /// V6 alert detail with no date.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired. Upload the renewed paper.'**
+  String get alertsExpiredNoDate;
+
+  /// V6 alert detail with TroSky's reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected: {reason}'**
+  String alertsRejected(String reason);
+
+  /// V6 alert detail with no reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected. Upload a new copy.'**
+  String get alertsRejectedNoReason;
+
+  /// V6 alert detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires on {date}. Renew it before then.'**
+  String alertsExpiresSoon(String date);
+
+  /// V6 alert detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for TroSky to check it.'**
+  String get alertsInReview;
+
+  /// V6 row link to the vehicle page.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get alertsOpen;
+
+  /// V6 note: what is not shown yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Service and mileage alerts are coming'**
+  String get alertsMoreSoon;
+
+  /// V6 note body.
+  ///
+  /// In en, this message translates to:
+  /// **'Once vehicles report mileage and service dates, due services will show here too.'**
+  String get alertsMoreSoonBody;
+
+  /// V7 page title.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get accountTitle;
+
+  /// V7: when the company joined.
+  ///
+  /// In en, this message translates to:
+  /// **'Partner since {date}'**
+  String accountSince(String date);
+
+  /// V7: business registration number.
+  ///
+  /// In en, this message translates to:
+  /// **'Reg. {number}'**
+  String accountRegistration(String number);
+
+  /// V7 card title: the person.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in as'**
+  String get accountYou;
+
+  /// V7 row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get accountName;
+
+  /// V7 row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get accountPhone;
+
+  /// V7 row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get accountEmail;
+
+  /// V7 card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Fleet summary'**
+  String get accountSummary;
+
+  /// V7 row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Fleets'**
+  String get accountFleets;
 }
 
 class _AppLocalizationsDelegate

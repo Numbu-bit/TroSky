@@ -120,6 +120,10 @@ const Map<String, Set<String>> _telemetrySchema = {
   'fleet_driver_unassigned': {},
   // Any screen's Retry
   'fleet_retry': {'screen'},
+
+  'fleet_earnings_opened': {},
+  'fleet_alerts_opened': {'count', 'urgent'},
+  'fleet_account_opened': {},
 };
 
 @visibleForTesting

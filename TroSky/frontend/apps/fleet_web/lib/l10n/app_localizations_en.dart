@@ -689,4 +689,159 @@ class AppLocalizationsEn extends AppLocalizations {
   String unassignBody(String name, String registration) {
     return '$name won\'t drive $registration any more. You can assign them again later.';
   }
+
+  @override
+  String get navEarnings => 'Earnings';
+
+  @override
+  String get navAlerts => 'Alerts';
+
+  @override
+  String get navAccount => 'Account';
+
+  @override
+  String get earningsTitle => 'Fleet earnings';
+
+  @override
+  String get earningsSubtitle => 'All your fleets combined';
+
+  @override
+  String get earningsEmpty => 'No fleets yet, so nothing earned yet.';
+
+  @override
+  String get earningsTotal => 'Total fleet revenue';
+
+  @override
+  String get earningsAllTime =>
+      'All time, from completed trips. TroSky\'s fee is not included.';
+
+  @override
+  String get earningsTrips => 'Trips completed';
+
+  @override
+  String get earningsPerTrip => 'Per completed trip';
+
+  @override
+  String get earningsByFleet => 'Revenue by fleet';
+
+  @override
+  String earningsFleetTrips(String count) {
+    return '$count trips completed';
+  }
+
+  @override
+  String get earningsMoreSoon => 'Daily and per-vehicle earnings are coming';
+
+  @override
+  String get earningsMoreSoonBody =>
+      'TroSky reports each fleet\'s totals today. Charts by day and by vehicle will show here once it reports those.';
+
+  @override
+  String get alertsTitle => 'Maintenance and alerts';
+
+  @override
+  String alertsUrgent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count urgent items need attention',
+      one: '1 urgent item needs attention',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get alertsNoneUrgent => 'Nothing urgent';
+
+  @override
+  String get alertsPapers => 'Vehicle papers';
+
+  @override
+  String get alertsEmpty => 'All papers are in order';
+
+  @override
+  String get alertsEmptyBody =>
+      'Every vehicle has its registration, insurance and roadworthy certificate, approved and in date.';
+
+  @override
+  String get alertsLevelHigh => 'Urgent';
+
+  @override
+  String get alertsLevelMedium => 'Soon';
+
+  @override
+  String get alertsLevelLow => 'In review';
+
+  @override
+  String get alertsMissingTitle => 'Papers missing';
+
+  @override
+  String alertsMissing(String types) {
+    return 'Upload: $types';
+  }
+
+  @override
+  String alertsExpired(String date) {
+    return 'Expired on $date. Upload the renewed paper.';
+  }
+
+  @override
+  String get alertsExpiredNoDate => 'Expired. Upload the renewed paper.';
+
+  @override
+  String alertsRejected(String reason) {
+    return 'Rejected: $reason';
+  }
+
+  @override
+  String get alertsRejectedNoReason => 'Rejected. Upload a new copy.';
+
+  @override
+  String alertsExpiresSoon(String date) {
+    return 'Expires on $date. Renew it before then.';
+  }
+
+  @override
+  String get alertsInReview => 'Waiting for TroSky to check it.';
+
+  @override
+  String get alertsOpen => 'Open';
+
+  @override
+  String get alertsMoreSoon => 'Service and mileage alerts are coming';
+
+  @override
+  String get alertsMoreSoonBody =>
+      'Once vehicles report mileage and service dates, due services will show here too.';
+
+  @override
+  String get accountTitle => 'Account';
+
+  @override
+  String accountSince(String date) {
+    return 'Partner since $date';
+  }
+
+  @override
+  String accountRegistration(String number) {
+    return 'Reg. $number';
+  }
+
+  @override
+  String get accountYou => 'Signed in as';
+
+  @override
+  String get accountName => 'Name';
+
+  @override
+  String get accountPhone => 'Phone';
+
+  @override
+  String get accountEmail => 'Email';
+
+  @override
+  String get accountSummary => 'Fleet summary';
+
+  @override
+  String get accountFleets => 'Fleets';
 }

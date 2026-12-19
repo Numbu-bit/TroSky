@@ -180,6 +180,9 @@ and its planned screens A-01 to A-14 were removed (`design-decisions.md`, 26).
 | F-07 | Seat layout editor. **Design: derived** (decision 35); built 15 Dec 2026 | `PUT/GET /vehicles/{id}/seat-layout` | ✅ |
 | F-08 | Assign / unassign driver. **Design: derived** (decision 35); built 15 Dec 2026 | `GET /fleets/driver-lookup?phone=` for the `driver_id`, `GET /fleets/{fleet_id}/drivers`, then `/vehicles/{id}/assign-driver` | ✅ (G10 done) |
 | F-09 | Live fleet status. **Design: derived** (decision 35); built 15 Dec 2026 | `GET /fleets/{fleet_id}/live-trips` | ✅ (G8 done) |
+| F-10 | Fleet earnings. **Design: Figma V4** (decision 42); built 19 Dec 2026 with all-time totals by fleet | `GET /fleets`, `GET /fleets/{id}/analytics` per fleet | ⚠️ G41 (no daily or per-vehicle earnings) |
+| F-11 | Maintenance and alerts (vehicle papers). **Design: Figma V6** (decision 42); built 19 Dec 2026 | `GET /fleets/{id}/vehicles`, `GET /vehicles/{id}/documents` per vehicle | ⚠️ G41 (no mileage or service data) |
+| F-12 | Owner account. **Design: Figma V7** (decision 42); built 19 Dec 2026, read-only | `GET /fleet-owners/me`, `GET /users/me`, analytics per fleet | ✅ (editing the company: no endpoint) |
 
 ---
 
@@ -207,6 +210,7 @@ Ranked by how badly each blocks the frontend. Most are small additions to router
 | G34 | A booking doesn't say how long a driver has to answer, or why it moved | P-07 (the app works them out; decision 28) | `accept_timeout_seconds` and `last_move_reason` on `BookingResponse` (backend-requests.md) |
 | G37 | The fleet creates (`POST /fleet-owners/me`, `/fleets`, `/fleets/{id}/vehicles`, `/vehicles/{id}/documents`) take no `Idempotency-Key`, so a lost answer and a second press can make a second fleet or upload a document twice. Vehicles (409 on the registration number) and the owner profile (409) are safe; the web app looks for the new fleet before showing an error (decision 35.9) | F-03, F-06 | Accept `Idempotency-Key` on these routes, as bookings and payments do |
 | G35 | A passenger can't see a cancel waiting for review or a refund's way back; "Past" takes two filters | P-15, P-16 (decision 30) | `cancellation` and `payment_channel` on `BookingResponse`, `?history=true` (backend-requests.md) |
+| G41 | The owner screens in Figma (V4, V6) need data the backend doesn't keep: earnings by day and by vehicle with the fee and driver shares, and each vehicle's mileage, fuel and service dates. Alerts also cost one documents call per vehicle | F-10, F-11 (decision 42) | `GET /fleets/{id}/earnings?period=&group_by=vehicle`; a vehicle service log; `GET /fleets/{id}/documents` for the whole fleet |
 | G39 | Browsers can't read `Retry-After` after a 429, so the web app waits its default time | The passenger app on the web (WEB.md) | `Retry-After` in the API's CORS `expose_headers` (backend-requests.md) |
 
 ### Gaps the Figma design creates (it shows features the backend doesn't have)

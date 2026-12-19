@@ -750,3 +750,28 @@ Design: derived (no Figma), from the ticket screen's offline state (title headin
 body14Regular in textSecondary, outline retry button) on the app's white background, with dark
 status bar icons. Golden: `design/S-11/derived/crash-screen.png` (also
 `apps/mobile/test/app/goldens/crash_screen_390.png`).
+
+## 42. The vehicle-owner screens from Figma: V4, V6, V7 in the fleet console (19 Dec 2026)
+
+The Figma Make file draws seven vehicle-owner screens (V1-V7) as phone screens. Owners use the
+fleet console (`apps/fleet_web`), which already covers V1 dashboard (F-04), V2 tracking as the
+live trips list (F-09), V3 vehicle (F-05 to F-07) and V5 drivers (F-08). The owner chose to build
+the other three with the data the backend has today, in the console, with its tokens:
+
+1. **Earnings (V4, F-10).** V4's navy card with the total in amber, then trips completed, revenue
+   per completed trip and vehicles, then "Revenue by fleet" with V4's coloured dots and share bars.
+   It is all-time fare revenue from `/fleets/{id}/analytics`, summed in pesewas (no double). Not
+   built: the period tabs, the bar chart, per-vehicle revenue and the payout breakdown (V4's 8 %
+   fee and 30 % driver share are not TroSky's figures); a note says they come with G41.
+2. **Alerts (V6, F-11).** From each vehicle's papers: a required paper (registration, insurance,
+   roadworthy) never uploaded, or expired, or rejected, is Urgent; expiring within 60 days is Soon;
+   waiting for TroSky's check is In review. The newest upload of each type counts. Each row opens
+   the vehicle to upload. The service, mileage, fuel and health parts of V6 wait for G41.
+3. **Account (V7, F-12).** V7's navy header as a card: company, registration number, partner
+   since, TroSky's check as a chip; the person signed in; the fleets in numbers; Sign out. Read
+   only: the backend has no endpoint to edit the company.
+4. **Navigation.** Earnings and Alerts join the sidebar and the phone tab bar (five tabs). Account
+   opens from the company name at the foot of the sidebar, or the person icon in the phone top bar.
+5. **Analytics:** `fleet_earnings_opened`, `fleet_alerts_opened {count, urgent}`,
+   `fleet_account_opened`; `fleet_retry {screen}` gains earnings, alerts, account.
+

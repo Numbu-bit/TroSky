@@ -25,11 +25,17 @@ class FleetShell extends ConsumerWidget {
     FleetRoute.overview,
     FleetRoute.vehicles,
     FleetRoute.drivers,
+    FleetRoute.earnings,
+    FleetRoute.alerts,
   ];
 
+  /// The selected page; -1 on Account, which isn't a tab.
   int get _current {
     if (location.startsWith(FleetRoute.vehicles.path)) return 1;
     if (location.startsWith(FleetRoute.drivers.path)) return 2;
+    if (location.startsWith(FleetRoute.earnings.path)) return 3;
+    if (location.startsWith(FleetRoute.alerts.path)) return 4;
+    if (location.startsWith(FleetRoute.account.path)) return -1;
     return 0;
   }
 
@@ -37,12 +43,22 @@ class FleetShell extends ConsumerWidget {
       switch (page) {
         FleetRoute.vehicles => l10n.navVehicles,
         FleetRoute.drivers => l10n.navDrivers,
+        FleetRoute.earnings => l10n.navEarnings,
+        FleetRoute.alerts => l10n.navAlerts,
         _ => l10n.navOverview,
       };
 
   static Widget _icon(FleetRoute page, Color color) => switch (page) {
     FleetRoute.vehicles => TroskyIcons.vehicle(color: color),
     FleetRoute.drivers => TroskyIcons.userRound(
+      color: color,
+      size: FleetLayout.iconSize,
+    ),
+    FleetRoute.earnings => TroskyIcons.wallet(
+      color: color,
+      size: FleetLayout.iconSize,
+    ),
+    FleetRoute.alerts => TroskyIcons.bell(
       color: color,
       size: FleetLayout.iconSize,
     ),
@@ -86,6 +102,7 @@ class FleetShell extends ConsumerWidget {
                   label: _label(l10n, page),
                 ),
             ],
+            // -1 on Account (not a tab): no tab is lit.
             currentIndex: _current,
             onSelected: (i) => context.go(_pages[i].path),
           ),
@@ -294,12 +311,29 @@ class _Company extends ConsumerWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              owner?.businessName ?? '',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TroskyTypography.body13SemiBold.copyWith(
-                color: TroskyColors.white,
+            child: Semantics(
+              button: true,
+              label:
+                  '${owner?.businessName ?? ''}, '
+                  '${AppLocalizations.of(context).navAccount}',
+              excludeSemantics: true,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(TroskyRadii.r10),
+                onTap: () => context.go(FleetRoute.account.path),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      owner?.businessName ?? '',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TroskyTypography.body13SemiBold.copyWith(
+                        color: TroskyColors.white,
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -346,10 +380,18 @@ class _TopBar extends StatelessWidget {
       color: TroskyColors.surface,
       border: Border(bottom: BorderSide(color: TroskyColors.border)),
     ),
-    child: const Row(
+    child: Row(
       children: [
-        Expanded(child: FleetPicker(onNavy: false)),
-        _SignOut(onNavy: false),
+        const Expanded(child: FleetPicker(onNavy: false)),
+        IconButton(
+          tooltip: AppLocalizations.of(context).navAccount,
+          onPressed: () => context.go(FleetRoute.account.path),
+          icon: TroskyIcons.userRound(
+            color: TroskyColors.navy,
+            size: FleetLayout.iconSize,
+          ),
+        ),
+        const _SignOut(onNavy: false),
       ],
     ),
   );

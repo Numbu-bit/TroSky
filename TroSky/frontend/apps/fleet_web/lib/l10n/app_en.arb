@@ -944,5 +944,217 @@
         "type": "String"
       }
     }
+  },
+  "navEarnings": "Earnings",
+  "@navEarnings": {
+    "description": "Sidebar and tab bar: the Earnings page (V4)."
+  },
+  "navAlerts": "Alerts",
+  "@navAlerts": {
+    "description": "Sidebar and tab bar: the Alerts page (V6)."
+  },
+  "navAccount": "Account",
+  "@navAccount": {
+    "description": "Opens the Account page (V7)."
+  },
+  "earningsTitle": "Fleet earnings",
+  "@earningsTitle": {
+    "description": "V4 page title."
+  },
+  "earningsSubtitle": "All your fleets combined",
+  "@earningsSubtitle": {
+    "description": "V4 line under the title."
+  },
+  "earningsEmpty": "No fleets yet, so nothing earned yet.",
+  "@earningsEmpty": {
+    "description": "V4 when the owner has no fleet."
+  },
+  "earningsTotal": "Total fleet revenue",
+  "@earningsTotal": {
+    "description": "V4 navy card label."
+  },
+  "earningsAllTime": "All time, from completed trips. TroSky's fee is not included.",
+  "@earningsAllTime": {
+    "description": "V4 under the total: what it covers."
+  },
+  "earningsTrips": "Trips completed",
+  "@earningsTrips": {
+    "description": "V4 and V7: completed trips."
+  },
+  "earningsPerTrip": "Per completed trip",
+  "@earningsPerTrip": {
+    "description": "V4: average revenue per completed trip."
+  },
+  "earningsByFleet": "Revenue by fleet",
+  "@earningsByFleet": {
+    "description": "V4 card title."
+  },
+  "earningsFleetTrips": "{count} trips completed",
+  "@earningsFleetTrips": {
+    "description": "V4 row: one fleet's completed trips.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "earningsMoreSoon": "Daily and per-vehicle earnings are coming",
+  "@earningsMoreSoon": {
+    "description": "V4 note: what is not shown yet."
+  },
+  "earningsMoreSoonBody": "TroSky reports each fleet's totals today. Charts by day and by vehicle will show here once it reports those.",
+  "@earningsMoreSoonBody": {
+    "description": "V4 note body."
+  },
+  "alertsTitle": "Maintenance and alerts",
+  "@alertsTitle": {
+    "description": "V6 page title."
+  },
+  "alertsUrgent": "{count, plural, =1{1 urgent item needs attention} other{{count} urgent items need attention}}",
+  "@alertsUrgent": {
+    "description": "V6 subtitle with urgent alerts.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alertsNoneUrgent": "Nothing urgent",
+  "@alertsNoneUrgent": {
+    "description": "V6 subtitle with no urgent alerts."
+  },
+  "alertsPapers": "Vehicle papers",
+  "@alertsPapers": {
+    "description": "V6 card title."
+  },
+  "alertsEmpty": "All papers are in order",
+  "@alertsEmpty": {
+    "description": "V6 when nothing needs attention."
+  },
+  "alertsEmptyBody": "Every vehicle has its registration, insurance and roadworthy certificate, approved and in date.",
+  "@alertsEmptyBody": {
+    "description": "V6 empty body."
+  },
+  "alertsLevelHigh": "Urgent",
+  "@alertsLevelHigh": {
+    "description": "V6 severity chip: missing, expired or rejected."
+  },
+  "alertsLevelMedium": "Soon",
+  "@alertsLevelMedium": {
+    "description": "V6 severity chip: expires soon."
+  },
+  "alertsLevelLow": "In review",
+  "@alertsLevelLow": {
+    "description": "V6 severity chip: waiting for TroSky."
+  },
+  "alertsMissingTitle": "Papers missing",
+  "@alertsMissingTitle": {
+    "description": "V6 alert title: required papers not uploaded."
+  },
+  "alertsMissing": "Upload: {types}",
+  "@alertsMissing": {
+    "description": "V6 alert detail: which papers are missing.",
+    "placeholders": {
+      "types": {
+        "type": "String"
+      }
+    }
+  },
+  "alertsExpired": "Expired on {date}. Upload the renewed paper.",
+  "@alertsExpired": {
+    "description": "V6 alert detail.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "alertsExpiredNoDate": "Expired. Upload the renewed paper.",
+  "@alertsExpiredNoDate": {
+    "description": "V6 alert detail with no date."
+  },
+  "alertsRejected": "Rejected: {reason}",
+  "@alertsRejected": {
+    "description": "V6 alert detail with TroSky's reason.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "alertsRejectedNoReason": "Rejected. Upload a new copy.",
+  "@alertsRejectedNoReason": {
+    "description": "V6 alert detail with no reason."
+  },
+  "alertsExpiresSoon": "Expires on {date}. Renew it before then.",
+  "@alertsExpiresSoon": {
+    "description": "V6 alert detail.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "alertsInReview": "Waiting for TroSky to check it.",
+  "@alertsInReview": {
+    "description": "V6 alert detail."
+  },
+  "alertsOpen": "Open",
+  "@alertsOpen": {
+    "description": "V6 row link to the vehicle page."
+  },
+  "alertsMoreSoon": "Service and mileage alerts are coming",
+  "@alertsMoreSoon": {
+    "description": "V6 note: what is not shown yet."
+  },
+  "alertsMoreSoonBody": "Once vehicles report mileage and service dates, due services will show here too.",
+  "@alertsMoreSoonBody": {
+    "description": "V6 note body."
+  },
+  "accountTitle": "Account",
+  "@accountTitle": {
+    "description": "V7 page title."
+  },
+  "accountSince": "Partner since {date}",
+  "@accountSince": {
+    "description": "V7: when the company joined.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "accountRegistration": "Reg. {number}",
+  "@accountRegistration": {
+    "description": "V7: business registration number.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "accountYou": "Signed in as",
+  "@accountYou": {
+    "description": "V7 card title: the person."
+  },
+  "accountName": "Name",
+  "@accountName": {
+    "description": "V7 row label."
+  },
+  "accountPhone": "Phone",
+  "@accountPhone": {
+    "description": "V7 row label."
+  },
+  "accountEmail": "Email",
+  "@accountEmail": {
+    "description": "V7 row label."
+  },
+  "accountSummary": "Fleet summary",
+  "@accountSummary": {
+    "description": "V7 card title."
+  },
+  "accountFleets": "Fleets",
+  "@accountFleets": {
+    "description": "V7 row label."
   }
 }
