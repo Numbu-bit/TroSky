@@ -28,6 +28,7 @@ export 'src/mock/mock_identity.dart';
 export 'src/mock/mock_repositories.dart';
 export 'src/repositories/auth_repository.dart';
 export 'src/repositories/booking_repository.dart';
+export 'src/repositories/device_repository.dart';
 export 'src/repositories/driver_repository.dart';
 export 'src/repositories/fleet_repository.dart';
 export 'src/repositories/identity_repository.dart';

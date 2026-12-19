@@ -860,3 +860,21 @@ approves them from the screenshots in `design/F-10/derived/`, `design/F-11/deriv
 6. **Numbers:** decision 41 and gap G40 are the driver screens' (PR 184), decision 42 the passenger profile (PR 186). Revenue is summed in
    pesewas; a total that doesn't parse shows the error state rather than ₵0.
 
+## 44. Push notifications in the Android app (19 Dec 2026)
+
+The backend already sent booking, trip and safety alerts through Firebase (`POST /users/me/devices`),
+but the app never registered, so nothing reached a closed app. Bolt, Uber and Yango all rely on this.
+
+1. **Settings, not a file.** Firebase starts from `FIREBASE_*` build settings (env/README.md), not a
+   committed `google-services.json`. A build without them has no push and behaves as before.
+2. **When.** On sign-in the app asks once to show notifications (Android 13+ prompt) and, if
+   allowed, sends the token with a random per-install id. A rotated token is sent again.
+3. **Shared phones.** Before sign-out the token is removed from the account (`signOutHooksProvider`
+   in trosky_auth), then thrown away. If the backend ended the session, only the local token is
+   thrown away; the backend gap is in the backend message.
+4. **Taps.** A tapped push opens what the inbox would (`NotificationRouter.resolveLink`); push data
+   has no category, so a push link never opens SOS. A driver lands on their own home. A push that
+   arrives while the app is open refreshes the inbox and its badge.
+5. **Not yet:** iOS (needs an APNs key in Firebase), a monochrome small icon, and a softer
+   pre-prompt before Android's dialog.
+

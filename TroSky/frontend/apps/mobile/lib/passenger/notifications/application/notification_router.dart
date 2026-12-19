@@ -49,8 +49,21 @@ abstract final class NotificationRouter {
   static NotificationRoute? resolve(
     NotificationResponse notification, {
     required bool trackingEnabled,
+  }) => resolveLink(
+    notification.deepLink,
+    category: notification.category,
+    trackingEnabled: trackingEnabled,
+  );
+
+  /// [resolve] for a bare link, e.g. the `deep_link` in a push
+  /// notification's data. [category] is null when it isn't known, which
+  /// never opens the SOS flow.
+  static NotificationRoute? resolveLink(
+    String? deepLink, {
+    required NotificationCategory? category,
+    required bool trackingEnabled,
   }) {
-    final link = notification.deepLink?.trim();
+    final link = deepLink?.trim();
     if (link == null || link.isEmpty) return null;
     final uri = Uri.tryParse(link);
     if (uri == null || uri.pathSegments.isEmpty) return null;
@@ -130,7 +143,7 @@ abstract final class NotificationRouter {
     // flow from a transactional item.
     if (segments[0] == 'sos' &&
         segments.length >= 2 &&
-        notification.category == NotificationCategory.safety) {
+        category == NotificationCategory.safety) {
       return NotificationRoute(
         routeName: AppRoute.sosAlert.name,
         pathPattern: '/sos/{alert_id}',

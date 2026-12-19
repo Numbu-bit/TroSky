@@ -121,6 +121,20 @@ UserRepository userRepository(Ref ref) =>
     };
 
 @Riverpod(keepAlive: true)
+DeviceRepository deviceRepository(Ref ref) =>
+    switch (ref.watch(envProvider).apiMode) {
+      ApiMode.live => LiveDeviceRepository(ref.watch(apiClientProvider)),
+      ApiMode.mock => MockDeviceRepository(),
+    };
+
+/// Work that must reach the backend while the user is still signed in,
+/// run by [SessionController.signOut] before the session ends: e.g. the
+/// app removing this phone's push token, so the next person to use it
+/// doesn't get this account's notifications. Each is best-effort.
+@Riverpod(keepAlive: true)
+List<Future<void> Function()> signOutHooks(Ref ref) => [];
+
+@Riverpod(keepAlive: true)
 DriverRepository driverRepository(Ref ref) =>
     switch (ref.watch(envProvider).apiMode) {
       ApiMode.live => LiveDriverRepository(ref.watch(apiClientProvider)),
