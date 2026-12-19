@@ -7,6 +7,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Code requests say how codes are sent: `channel` (`sms` or `email`)** on the answers of
+  `POST /auth/resend-otp` and `POST /auth/password/forgot` (`CodeSentResponse`). It is the server's
+  `OTP_DELIVERY_CHANNEL`, the same for every target, so it reveals nothing about which accounts
+  exist. Until SMS is paid for, codes for a phone number go to the account's email, and the app said
+  "Code sent by text" (found testing sign-in with a code on staging, 19 Dec); with `channel` it can
+  say "check your email". Additive: older clients ignore the field.
 - **Alerts by email when something breaks (Healthchecks.io, free).** Four checks:
   - the API not answering;
   - the background worker not checking in;
