@@ -17,7 +17,7 @@ import '../l10n/app_localizations.dart';
 
 /// V7 (Figma "Owner Profile & Settings"): the company and its check, the
 /// person signed in, the fleets in numbers, and Sign out. Editing the
-/// company waits for a backend endpoint (decision 42).
+/// company waits for a backend endpoint (decision 43).
 class AccountScreen extends ConsumerStatefulWidget {
   const AccountScreen({super.key});
 

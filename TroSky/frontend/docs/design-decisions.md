@@ -801,7 +801,35 @@ Figma code (`DriverDesigns.tsx`), with the tokens it already had (`incomingReque
    screens (no PNG frames were exported). The vehicle-owner screens in the same file (V1-V7) are
    web screens and are compared in their own decision.
 
-## 42. The vehicle-owner screens from Figma: V4, V6, V7 in the fleet console (19 Dec 2026)
+## 42. Passenger profile from Figma P11, with optional Ghana Card verification (19 Dec 2026)
+
+1. **Profile (P11).** Navy header: avatar (photo if `avatar_url` is set, otherwise the initial; a
+   green tick when the Ghana Card is verified), name, phone written as `+233 55 821 4493`, and a
+   pill with the Ghana Card status. The owner's mockup shows the phone again, so the header does
+   too. Under it a dashed amber "Verify Ghana Card" card while unverified; "under review" while
+   pending (no button); "Try again" after a rejection; hidden once verified. Then Account (Personal
+   info, Saved addresses, Trusted contacts), Preferences (Notifications, Privacy & security,
+   Language), Payments, Support and a red Sign out. Pull to refresh reloads the user and the status.
+2. **Deviations.** Material icons instead of the mockup's emoji. Change password, change email
+   and delete account move into a Privacy & security sheet. "Rate TroSky" and "Terms" rows aren't
+   added (no store listing or terms page yet). Avatar upload isn't wired: the owner said it comes
+   soon, and the header already has the slot.
+3. **Verify Ghana Card (derived).** Optional, never asked at sign-up or booking. Card number
+   (formatted as `GHA-123456789-0` while typing), a photo of the card front (camera or gallery)
+   and a selfie (camera only, front camera), then Send. Photos are re-encoded by the picker (max
+   1600 px, quality 85, no metadata) and only JPEG/PNG are sent. The screen blocks screenshots
+   (`TroskySecureScreen`) and drops the photos from memory after sending. An admin approves or
+   rejects in the dashboard. Until the backend ships (G17) the status reads Unverified and Send
+   says the feature isn't available yet. `GHANA_CARD_ENABLED=false` hides it all.
+4. **Trusted contacts (derived).** The Account row opens a list of emergency contacts with add
+   (name, Ghana phone checked and stored as E.164, relation) and remove with a confirmation.
+5. **Analytics:** `ghana_card_opened`, `ghana_card_photo_added {slot, source}`,
+   `ghana_card_photo_failed {slot, reason}`, `ghana_card_submitted`,
+   `ghana_card_submit_succeeded`, `ghana_card_submit_failed {reason}`, `trusted_contacts_opened`,
+   `trusted_contact_added`, `trusted_contact_add_failed {reason}`, `trusted_contact_removed`. No
+   card numbers, names or phone numbers.
+
+## 43. The vehicle-owner screens from Figma: V4, V6, V7 in the fleet console (19 Dec 2026)
 
 The Figma Make file draws seven vehicle-owner screens (V1-V7) as phone screens. Owners use the
 fleet console (`apps/fleet_web`), which already covers V1 dashboard (F-04), V2 tracking as the
@@ -829,6 +857,6 @@ approves them from the screenshots in `design/F-10/derived/`, `design/F-11/deriv
 5. **Analytics:** `fleet_earnings_opened`, `fleet_alerts_opened {count, urgent}` (once per fleet
    shown), `fleet_alerts_refreshed`, `fleet_alert_opened {level}`, `fleet_account_opened {from:
    sidebar|top_bar}`; `fleet_retry {screen}` gains earnings, alerts, account, account_totals.
-6. **Numbers:** decision 41 and gap G40 are the driver screens' (PR 184). Revenue is summed in
+6. **Numbers:** decision 41 and gap G40 are the driver screens' (PR 184), decision 42 the passenger profile (PR 186). Revenue is summed in
    pesewas; a total that doesn't parse shows the error state rather than ₵0.
 

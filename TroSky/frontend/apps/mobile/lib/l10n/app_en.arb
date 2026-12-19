@@ -3798,5 +3798,264 @@
   "driverWithdrawalRejected": "Rejected",
   "@driverWithdrawalRejected": {"description": "Driver screens (D2, D7, D8, D9)."},
   "driverIncidentLocation": "Location",
-  "@driverIncidentLocation": {"description": "Driver screens (D8)."}
+  "@driverIncidentLocation": {"description": "Driver screens (D8)."},
+  "profileGhanaCardUnverified": "Ghana Card Unverified",
+  "@profileGhanaCardUnverified": {
+    "description": "P-21 Profile (Figma P11). Header pill: no card sent."
+  },
+  "profileGhanaCardPending": "Ghana Card under review",
+  "@profileGhanaCardPending": {
+    "description": "P-21 Profile (Figma P11). Header pill: waiting for an admin."
+  },
+  "profileGhanaCardVerified": "Ghana Card Verified",
+  "@profileGhanaCardVerified": {
+    "description": "P-21 Profile (Figma P11). Header pill: approved."
+  },
+  "profileGhanaCardRejected": "Ghana Card not verified",
+  "@profileGhanaCardRejected": {
+    "description": "P-21 Profile (Figma P11). Header pill: last one turned down."
+  },
+  "profileAvatarVerified": "Verified",
+  "@profileAvatarVerified": {
+    "description": "P-21 Profile (Figma P11). Screen reader label for the tick on the avatar."
+  },
+  "profileVerifyCardTitle": "Verify Ghana Card",
+  "@profileVerifyCardTitle": {
+    "description": "P-21 Profile (Figma P11). Verify card title."
+  },
+  "profileVerifyCardBody": "Higher limits · Extra trust badge",
+  "@profileVerifyCardBody": {
+    "description": "P-21 Profile (Figma P11). Verify card subtitle."
+  },
+  "profileVerifyCardAction": "Verify",
+  "@profileVerifyCardAction": {
+    "description": "P-21 Profile (Figma P11). Verify card button."
+  },
+  "profileVerifyCardPendingBody": "We’ll let you know when it’s checked",
+  "@profileVerifyCardPendingBody": {
+    "description": "P-21 Profile (Figma P11). Verify card subtitle while under review."
+  },
+  "profileVerifyCardRejectedBody": "Tap to see why and send it again",
+  "@profileVerifyCardRejectedBody": {
+    "description": "P-21 Profile (Figma P11). Verify card subtitle after a rejection."
+  },
+  "profileVerifyCardRetry": "Try again",
+  "@profileVerifyCardRetry": {
+    "description": "P-21 Profile (Figma P11). Verify card button after a rejection."
+  },
+  "profileRowSavedAddresses": "Saved addresses",
+  "@profileRowSavedAddresses": {
+    "description": "P-21 Profile (Figma P11). Account row: saved places."
+  },
+  "profileRowTrustedContacts": "Trusted contacts",
+  "@profileRowTrustedContacts": {
+    "description": "P-21 Profile (Figma P11). Account row: SOS contacts."
+  },
+  "profileRowPrivacySecurity": "Privacy & security",
+  "@profileRowPrivacySecurity": {
+    "description": "P-21 Profile (Figma P11). Preferences row: opens password, email and delete account."
+  },
+  "ghanaCardTitle": "Verify your Ghana Card",
+  "@ghanaCardTitle": {
+    "description": "P-21b Ghana Card verification (derived). Title."
+  },
+  "ghanaCardIntro": "Optional. A verified card adds a trust badge to your profile and higher limits.",
+  "@ghanaCardIntro": {
+    "description": "P-21b Ghana Card verification (derived). Intro."
+  },
+  "ghanaCardPrivacy": "Only TroSky’s verification team sees these photos. If your card isn’t accepted, they’re deleted.",
+  "@ghanaCardPrivacy": {
+    "description": "P-21b Ghana Card verification (derived). Privacy note."
+  },
+  "ghanaCardNumberLabel": "Ghana Card number",
+  "@ghanaCardNumberLabel": {
+    "description": "P-21b Ghana Card verification (derived). Field label."
+  },
+  "ghanaCardNumberHint": "GHA-123456789-0",
+  "@ghanaCardNumberHint": {
+    "description": "P-21b Ghana Card verification (derived). Field hint."
+  },
+  "ghanaCardNumberInvalid": "Enter the number as it is on your card, like GHA-123456789-0.",
+  "@ghanaCardNumberInvalid": {
+    "description": "P-21b Ghana Card verification (derived). Field error."
+  },
+  "ghanaCardFrontTitle": "Front of your card",
+  "@ghanaCardFrontTitle": {
+    "description": "P-21b Ghana Card verification (derived). Photo slot title."
+  },
+  "ghanaCardFrontHint": "Lay it flat in good light, with all four corners in the photo.",
+  "@ghanaCardFrontHint": {
+    "description": "P-21b Ghana Card verification (derived). Photo slot hint."
+  },
+  "ghanaCardSelfieTitle": "A selfie",
+  "@ghanaCardSelfieTitle": {
+    "description": "P-21b Ghana Card verification (derived). Photo slot title."
+  },
+  "ghanaCardSelfieHint": "Face the camera with no hat or sunglasses. We compare it with your card photo.",
+  "@ghanaCardSelfieHint": {
+    "description": "P-21b Ghana Card verification (derived). Photo slot hint."
+  },
+  "ghanaCardTakePhoto": "Take photo",
+  "@ghanaCardTakePhoto": {
+    "description": "P-21b Ghana Card verification (derived). Button: open the camera."
+  },
+  "ghanaCardChooseGallery": "Choose from gallery",
+  "@ghanaCardChooseGallery": {
+    "description": "P-21b Ghana Card verification (derived). Button: pick an existing photo."
+  },
+  "ghanaCardRetake": "Retake",
+  "@ghanaCardRetake": {
+    "description": "P-21b Ghana Card verification (derived). Button: replace a photo."
+  },
+  "ghanaCardPhotoAdded": "Photo added",
+  "@ghanaCardPhotoAdded": {
+    "description": "P-21b Ghana Card verification (derived). Screen reader label for a filled photo slot."
+  },
+  "ghanaCardSubmit": "Send for checking",
+  "@ghanaCardSubmit": {
+    "description": "P-21b Ghana Card verification (derived). Submit button."
+  },
+  "ghanaCardCameraDenied": "TroSky can’t use the camera. Allow it in Settings, or choose a photo from your gallery.",
+  "@ghanaCardCameraDenied": {
+    "description": "P-21b Ghana Card verification (derived). Camera permission refused."
+  },
+  "ghanaCardPhotoFailed": "That photo couldn’t be used. Try another one.",
+  "@ghanaCardPhotoFailed": {
+    "description": "P-21b Ghana Card verification (derived). Picker failed."
+  },
+  "ghanaCardNotAvailable": "Ghana Card verification isn’t available yet. Please try again soon.",
+  "@ghanaCardNotAvailable": {
+    "description": "P-21b Ghana Card verification (derived). Backend lacks the endpoint."
+  },
+  "ghanaCardSubmitFailed": "We couldn’t send your card. Check your connection and try again.",
+  "@ghanaCardSubmitFailed": {
+    "description": "P-21b Ghana Card verification (derived). Generic send failure."
+  },
+  "ghanaCardPendingTitle": "We’re checking your card",
+  "@ghanaCardPendingTitle": {
+    "description": "P-21b Ghana Card verification (derived). Pending state title."
+  },
+  "ghanaCardPendingBody": "This usually takes up to a day. We’ll send you a notification when it’s done.",
+  "@ghanaCardPendingBody": {
+    "description": "P-21b Ghana Card verification (derived). Pending state body."
+  },
+  "ghanaCardVerifiedTitle": "Your Ghana Card is verified",
+  "@ghanaCardVerifiedTitle": {
+    "description": "P-21b Ghana Card verification (derived). Verified state title."
+  },
+  "ghanaCardVerifiedBody": "Your profile shows the verified badge.",
+  "@ghanaCardVerifiedBody": {
+    "description": "P-21b Ghana Card verification (derived). Verified state body."
+  },
+  "ghanaCardRejectedTitle": "We couldn’t verify your card",
+  "@ghanaCardRejectedTitle": {
+    "description": "P-21b Ghana Card verification (derived). Rejected state title."
+  },
+  "ghanaCardRejectedReason": "Reason: {reason}",
+  "@ghanaCardRejectedReason": {
+    "description": "P-21b Ghana Card verification (derived). Rejected state: the admin's reason.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "ghanaCardSendAgain": "Send it again",
+  "@ghanaCardSendAgain": {
+    "description": "P-21b Ghana Card verification (derived). Rejected state button."
+  },
+  "ghanaCardNumberOnFile": "Card {number}",
+  "@ghanaCardNumberOnFile": {
+    "description": "P-21b Ghana Card verification (derived). The masked card number.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "ghanaCardLoadFailed": "Couldn’t load your verification status.",
+  "@ghanaCardLoadFailed": {
+    "description": "P-21b Ghana Card verification (derived). Load error."
+  },
+  "ghanaCardRetry": "Retry",
+  "@ghanaCardRetry": {
+    "description": "P-21b Ghana Card verification (derived). Retry button."
+  },
+  "trustedContactsTitle": "Trusted contacts",
+  "@trustedContactsTitle": {
+    "description": "P-21c Trusted contacts (derived). Title."
+  },
+  "trustedContactsIntro": "If you send an SOS, TroSky texts these people so they know you need help.",
+  "@trustedContactsIntro": {
+    "description": "P-21c Trusted contacts (derived). Intro."
+  },
+  "trustedContactsEmptyTitle": "No trusted contacts yet",
+  "@trustedContactsEmptyTitle": {
+    "description": "P-21c Trusted contacts (derived). Empty state title."
+  },
+  "trustedContactsEmptyBody": "Add someone you trust, like a family member, so they hear from us if you send an SOS.",
+  "@trustedContactsEmptyBody": {
+    "description": "P-21c Trusted contacts (derived). Empty state body."
+  },
+  "trustedContactsAdd": "Add contact",
+  "@trustedContactsAdd": {
+    "description": "P-21c Trusted contacts (derived). Add button."
+  },
+  "trustedContactsNameLabel": "Name",
+  "@trustedContactsNameLabel": {
+    "description": "P-21c Trusted contacts (derived). Field label."
+  },
+  "trustedContactsPhoneLabel": "Phone number",
+  "@trustedContactsPhoneLabel": {
+    "description": "P-21c Trusted contacts (derived). Field label."
+  },
+  "trustedContactsRelationLabel": "Relationship (optional)",
+  "@trustedContactsRelationLabel": {
+    "description": "P-21c Trusted contacts (derived). Field label."
+  },
+  "trustedContactsSave": "Save",
+  "@trustedContactsSave": {
+    "description": "P-21c Trusted contacts (derived). Save button."
+  },
+  "trustedContactsPrimary": "Primary",
+  "@trustedContactsPrimary": {
+    "description": "P-21c Trusted contacts (derived). Chip on the primary contact."
+  },
+  "trustedContactsRemove": "Remove",
+  "@trustedContactsRemove": {
+    "description": "P-21c Trusted contacts (derived). Remove button."
+  },
+  "trustedContactsRemoveTitle": "Remove {name}?",
+  "@trustedContactsRemoveTitle": {
+    "description": "P-21c Trusted contacts (derived). Confirm title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "trustedContactsRemoveBody": "They won’t be texted if you send an SOS.",
+  "@trustedContactsRemoveBody": {
+    "description": "P-21c Trusted contacts (derived). Confirm body."
+  },
+  "trustedContactsCancel": "Cancel",
+  "@trustedContactsCancel": {
+    "description": "P-21c Trusted contacts (derived). Cancel button."
+  },
+  "trustedContactsNameInvalid": "Enter their name.",
+  "@trustedContactsNameInvalid": {
+    "description": "P-21c Trusted contacts (derived). Field error."
+  },
+  "trustedContactsSaveFailed": "Couldn’t save this contact. Try again.",
+  "@trustedContactsSaveFailed": {
+    "description": "P-21c Trusted contacts (derived). Save failure."
+  },
+  "trustedContactsRemoveFailed": "Couldn’t remove this contact. Try again.",
+  "@trustedContactsRemoveFailed": {
+    "description": "P-21c Trusted contacts (derived). Remove failure."
+  },
+  "trustedContactsLoadFailed": "Couldn’t load your trusted contacts.",
+  "@trustedContactsLoadFailed": {
+    "description": "P-21c Trusted contacts (derived). Load error."
+  }
 }

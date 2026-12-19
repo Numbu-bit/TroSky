@@ -202,6 +202,18 @@ const Map<String, Set<String>> _telemetrySchema = {
   'pii_edit_failed': {'field', 'reason'},
   'profile_opened': {},
   'profile_section_tapped': {'section'},
+  // P-21b Ghana Card verification. No card number or photo ever.
+  'ghana_card_opened': {},
+  'ghana_card_photo_added': {'slot', 'source'},
+  'ghana_card_photo_failed': {'slot', 'reason'},
+  'ghana_card_submitted': {},
+  'ghana_card_submit_succeeded': {},
+  'ghana_card_submit_failed': {'reason'},
+  // P-21c Trusted contacts. No names or numbers.
+  'trusted_contacts_opened': {},
+  'trusted_contact_added': {},
+  'trusted_contact_add_failed': {'reason'},
+  'trusted_contact_removed': {},
   'profile_signout_tapped': {},
   'profile_language_opened': {},
   'profile_about_opened': {},

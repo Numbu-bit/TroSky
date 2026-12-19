@@ -28,7 +28,7 @@ void refreshOwnerTotals(WidgetRef ref) {
 /// fleets combined, then fleet by fleet. The backend reports each fleet's
 /// all-time totals (`GET /fleets/{id}/analytics`); V4's daily chart,
 /// per-vehicle split and payout breakdown wait for it to report those
-/// (decision 42).
+/// (decision 43).
 class EarningsScreen extends ConsumerStatefulWidget {
   const EarningsScreen({super.key});
 

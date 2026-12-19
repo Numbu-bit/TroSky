@@ -3906,4 +3906,211 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get driverIncidentLocation => 'Location';
+
+  @override
+  String get profileGhanaCardUnverified => 'Ghana Card Unverified';
+
+  @override
+  String get profileGhanaCardPending => 'Ghana Card under review';
+
+  @override
+  String get profileGhanaCardVerified => 'Ghana Card Verified';
+
+  @override
+  String get profileGhanaCardRejected => 'Ghana Card not verified';
+
+  @override
+  String get profileAvatarVerified => 'Verified';
+
+  @override
+  String get profileVerifyCardTitle => 'Verify Ghana Card';
+
+  @override
+  String get profileVerifyCardBody => 'Higher limits · Extra trust badge';
+
+  @override
+  String get profileVerifyCardAction => 'Verify';
+
+  @override
+  String get profileVerifyCardPendingBody =>
+      'We’ll let you know when it’s checked';
+
+  @override
+  String get profileVerifyCardRejectedBody =>
+      'Tap to see why and send it again';
+
+  @override
+  String get profileVerifyCardRetry => 'Try again';
+
+  @override
+  String get profileRowSavedAddresses => 'Saved addresses';
+
+  @override
+  String get profileRowTrustedContacts => 'Trusted contacts';
+
+  @override
+  String get profileRowPrivacySecurity => 'Privacy & security';
+
+  @override
+  String get ghanaCardTitle => 'Verify your Ghana Card';
+
+  @override
+  String get ghanaCardIntro =>
+      'Optional. A verified card adds a trust badge to your profile and higher limits.';
+
+  @override
+  String get ghanaCardPrivacy =>
+      'Only TroSky’s verification team sees these photos. If your card isn’t accepted, they’re deleted.';
+
+  @override
+  String get ghanaCardNumberLabel => 'Ghana Card number';
+
+  @override
+  String get ghanaCardNumberHint => 'GHA-123456789-0';
+
+  @override
+  String get ghanaCardNumberInvalid =>
+      'Enter the number as it is on your card, like GHA-123456789-0.';
+
+  @override
+  String get ghanaCardFrontTitle => 'Front of your card';
+
+  @override
+  String get ghanaCardFrontHint =>
+      'Lay it flat in good light, with all four corners in the photo.';
+
+  @override
+  String get ghanaCardSelfieTitle => 'A selfie';
+
+  @override
+  String get ghanaCardSelfieHint =>
+      'Face the camera with no hat or sunglasses. We compare it with your card photo.';
+
+  @override
+  String get ghanaCardTakePhoto => 'Take photo';
+
+  @override
+  String get ghanaCardChooseGallery => 'Choose from gallery';
+
+  @override
+  String get ghanaCardRetake => 'Retake';
+
+  @override
+  String get ghanaCardPhotoAdded => 'Photo added';
+
+  @override
+  String get ghanaCardSubmit => 'Send for checking';
+
+  @override
+  String get ghanaCardCameraDenied =>
+      'TroSky can’t use the camera. Allow it in Settings, or choose a photo from your gallery.';
+
+  @override
+  String get ghanaCardPhotoFailed =>
+      'That photo couldn’t be used. Try another one.';
+
+  @override
+  String get ghanaCardNotAvailable =>
+      'Ghana Card verification isn’t available yet. Please try again soon.';
+
+  @override
+  String get ghanaCardSubmitFailed =>
+      'We couldn’t send your card. Check your connection and try again.';
+
+  @override
+  String get ghanaCardPendingTitle => 'We’re checking your card';
+
+  @override
+  String get ghanaCardPendingBody =>
+      'This usually takes up to a day. We’ll send you a notification when it’s done.';
+
+  @override
+  String get ghanaCardVerifiedTitle => 'Your Ghana Card is verified';
+
+  @override
+  String get ghanaCardVerifiedBody => 'Your profile shows the verified badge.';
+
+  @override
+  String get ghanaCardRejectedTitle => 'We couldn’t verify your card';
+
+  @override
+  String ghanaCardRejectedReason(String reason) {
+    return 'Reason: $reason';
+  }
+
+  @override
+  String get ghanaCardSendAgain => 'Send it again';
+
+  @override
+  String ghanaCardNumberOnFile(String number) {
+    return 'Card $number';
+  }
+
+  @override
+  String get ghanaCardLoadFailed => 'Couldn’t load your verification status.';
+
+  @override
+  String get ghanaCardRetry => 'Retry';
+
+  @override
+  String get trustedContactsTitle => 'Trusted contacts';
+
+  @override
+  String get trustedContactsIntro =>
+      'If you send an SOS, TroSky texts these people so they know you need help.';
+
+  @override
+  String get trustedContactsEmptyTitle => 'No trusted contacts yet';
+
+  @override
+  String get trustedContactsEmptyBody =>
+      'Add someone you trust, like a family member, so they hear from us if you send an SOS.';
+
+  @override
+  String get trustedContactsAdd => 'Add contact';
+
+  @override
+  String get trustedContactsNameLabel => 'Name';
+
+  @override
+  String get trustedContactsPhoneLabel => 'Phone number';
+
+  @override
+  String get trustedContactsRelationLabel => 'Relationship (optional)';
+
+  @override
+  String get trustedContactsSave => 'Save';
+
+  @override
+  String get trustedContactsPrimary => 'Primary';
+
+  @override
+  String get trustedContactsRemove => 'Remove';
+
+  @override
+  String trustedContactsRemoveTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get trustedContactsRemoveBody =>
+      'They won’t be texted if you send an SOS.';
+
+  @override
+  String get trustedContactsCancel => 'Cancel';
+
+  @override
+  String get trustedContactsNameInvalid => 'Enter their name.';
+
+  @override
+  String get trustedContactsSaveFailed =>
+      'Couldn’t save this contact. Try again.';
+
+  @override
+  String get trustedContactsRemoveFailed =>
+      'Couldn’t remove this contact. Try again.';
+
+  @override
+  String get trustedContactsLoadFailed =>
+      'Couldn’t load your trusted contacts.';
 }

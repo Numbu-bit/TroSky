@@ -19,7 +19,7 @@ import '../l10n/app_localizations.dart';
 /// V6 (Figma "Maintenance & Alerts"), from what the backend knows: each
 /// vehicle's papers, missing, expired, rejected, expiring within
 /// [expiresSoonWithin] or waiting for TroSky's check. V6's mileage, fuel
-/// and service dates have no source yet (decision 42).
+/// and service dates have no source yet (decision 43).
 class AlertsScreen extends StatelessWidget {
   const AlertsScreen({super.key});
 
