@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AppTour } from "@/components/page/AppTour";
 import { Breadcrumbs } from "@/components/page/Breadcrumbs";
 import { FaqSection } from "@/components/page/FaqSection";
 import { AppScreen } from "@/components/page/HeroPicture";
@@ -7,7 +8,7 @@ import { RouteSteps } from "@/components/page/RouteSteps";
 import { GetTheApp } from "@/components/sections/GetTheApp";
 import { passengerSteps } from "@/content/copy";
 import { faqs } from "@/content/faqs";
-import { appScreens } from "@/content/pictures";
+import { appScreens, appTour } from "@/content/pictures";
 import { pageMeta } from "@/lib/meta";
 
 export const metadata: Metadata = pageMeta({
@@ -27,7 +28,12 @@ export default function HowItWorksPage() {
         actions={[{ label: "Get the app", href: "#get-the-app" }]}
         art={<AppScreen picture={appScreens.searchResults} caption="The fares in this picture are examples." />}
       />
-      <RouteSteps id="steps" title="Eight steps to your seat" steps={passengerSteps} />
+      <RouteSteps
+        id="steps"
+        title="Eight steps to your seat"
+        steps={passengerSteps}
+        aside={<AppTour screens={appTour} note="The fares in these pictures are examples." />}
+      />
       <FaqSection
         title="Questions about booking"
         items={faqs("book-for-others", "driver-declines", "board", "email")}

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { BackToTop } from "@/components/layout/BackToTop";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
+import { PageLoading } from "@/components/page/PageLoading";
 import { Providers } from "@/components/providers";
 import { cn } from "@/lib/cn";
 import { jsonLd } from "@/lib/jsonLd";
@@ -52,7 +53,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Providers>
           <Navbar />
           <main id="main" tabIndex={-1} className="outline-none">
-            {children}
+            <PageLoading>{children}</PageLoading>
           </main>
           <Footer />
           <BackToTop />
