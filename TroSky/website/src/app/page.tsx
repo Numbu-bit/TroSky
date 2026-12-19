@@ -26,7 +26,7 @@ const audiences = [
     body: "Find a trotro, minibus or bus going your way, book one seat, and pay only for the distance you ride.",
     href: "/how-it-works",
     cta: "How it works",
-    picture: photos.trotroOnRoad,
+    picture: photos.whiteMinibus,
     position: "center",
   },
   {
@@ -35,8 +35,8 @@ const audiences = [
     body: drive.headline,
     href: "/drive/sign-up",
     cta: "Sign up to drive",
-    picture: photos.handOnWheel,
-    position: "50% 62%",
+    picture: photos.driverHand,
+    position: "40% 55%",
   },
   {
     icon: Handshake,
@@ -44,8 +44,8 @@ const audiences = [
     body: "Own one vehicle or a fleet? TroSky helps you fill seats on every trip.",
     href: "/fleet-owners/sign-up",
     cta: "Sign up as a fleet owner",
-    picture: photos.stationFromAbove,
-    position: "50% 55%",
+    picture: photos.coaches,
+    position: "50% 60%",
   },
 ];
 

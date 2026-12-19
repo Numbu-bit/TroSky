@@ -4,11 +4,12 @@ import homeScreen from "@/assets/app/home-with-sos.webp";
 import resultsScreen from "@/assets/app/search-results.webp";
 import accraFromTheAir from "@/assets/photos/accra-from-the-air.webp";
 import interchange from "@/assets/photos/accra-interchange-from-above.webp";
-import windscreen from "@/assets/photos/accra-street-through-a-trotro-windscreen.webp";
-import morningBus from "@/assets/photos/bus-in-the-morning.webp";
-import handOnWheel from "@/assets/photos/hand-on-a-steering-wheel.webp";
-import stationFromAbove from "@/assets/photos/trotro-station-from-above.webp";
-import trotroOnRoad from "@/assets/photos/trotro-on-an-accra-road.webp";
+import blueCoach from "@/assets/photos/blue-coach.webp";
+import driverFromBehind from "@/assets/photos/bus-driver-from-behind.webp";
+import driverHand from "@/assets/photos/driver-hand-on-a-bus-wheel.webp";
+import coaches from "@/assets/photos/three-new-coaches.webp";
+import whiteCoach from "@/assets/photos/white-coach.webp";
+import whiteMinibus from "@/assets/photos/white-minibus.webp";
 
 export type Picture = {
   src: StaticImageData;
@@ -41,45 +42,49 @@ export const appScreens = {
 } satisfies Record<string, Picture>;
 
 /**
- * PLACEHOLDER photos (docs/content-needed.md, section 6): real photographs of
- * Ghana's roads and trotros, free to use under the Unsplash or Pexels
- * licence, until TroSky has its own. Chosen so that nobody in them can be
- * taken for a TroSky driver or rider: streets and vehicles, no posed people.
- * Number plates, faces in windows and on the street, a billboard's faces and
- * a police sign are blurred in the files here (17 Dec 2026), so no vehicle or
- * person can be identified and no partnership is suggested.
+ * PLACEHOLDER photos (docs/content-needed.md, section 6): real photographs,
+ * free to use under the Pexels licence, until TroSky has its own. The owner
+ * asked for newer vehicles (18 Dec 2026): modern minibuses and coaches. People:
+ * drivers may appear, but never with a recognisable face as the subject (seen
+ * from behind, or only their hands), so nobody can be taken for a real TroSky
+ * driver or rider and no stranger seems to endorse TroSky; no private cars.
+ * Number plates are blurred in the files here.
  */
 export const photos = {
-  windscreen: {
-    src: windscreen,
-    alt: "A busy Accra street seen through a minibus windscreen, past the driver and the steering wheel.",
-    source: "Ato Aikins, Unsplash licence: https://unsplash.com/photos/69hPjGwapwg",
+  driverHand: {
+    src: driverHand,
+    alt: "A bus driver's hand on the steering wheel of a modern bus, beside its dashboard.",
+    source: "Nimit N, Pexels licence: https://www.pexels.com/photo/40350223/",
   },
-  trotroOnRoad: {
-    src: trotroOnRoad,
-    alt: "A white trotro carrying passengers along a wide road in Ghana.",
-    source: "Kwaku Griffin, Pexels licence: https://www.pexels.com/photo/14346809/",
+  driverFromBehind: {
+    src: driverFromBehind,
+    alt: "A bus driver in a work shirt at the wheel, seen from behind, on a rainy day.",
+    source: "Gonzalo 8a, Pexels licence: https://www.pexels.com/photo/34107472/",
   },
-  morningBus: {
-    src: morningBus,
-    alt: "A green passenger bus on a quiet Ghanaian street in the morning sun.",
-    source: "Melvin Ankrah, Unsplash licence: https://unsplash.com/photos/ORCbSOf_wtA",
+  coaches: {
+    src: coaches,
+    alt: "Three new coaches, two white and one blue, parked side by side.",
+    source: "Safi Erneste, Pexels licence: https://www.pexels.com/photo/18029643/ (number plates blurred)",
+  },
+  blueCoach: {
+    src: blueCoach,
+    alt: "A new blue coach parked beside trees.",
+    source: "Safi Erneste, Pexels licence: https://www.pexels.com/photo/18029611/ (number plate blurred)",
+  },
+  whiteCoach: {
+    src: whiteCoach,
+    alt: "A new white coach parked on a paved yard.",
+    source: "Safi Erneste, Pexels licence: https://www.pexels.com/photo/18029614/ (number plate blurred)",
+  },
+  whiteMinibus: {
+    src: whiteMinibus,
+    alt: "A clean white minibus waiting at a drop-off point.",
+    source: "Yazid N, Pexels licence: https://www.pexels.com/photo/39075475/ (cropped)",
   },
   interchange: {
     src: interchange,
     alt: "Flyovers of a road interchange at Kwabenya, Accra, from the air, with houses on the hills behind.",
     source: "Knobstudios Ghana, Pexels licence: https://www.pexels.com/photo/11601941/",
-  },
-  handOnWheel: {
-    src: handOnWheel,
-    alt: "A driver's hand on a worn steering wheel.",
-    source: "Vikesh zen, Pexels licence: https://www.pexels.com/photo/41117683/",
-  },
-  stationFromAbove: {
-    src: stationFromAbove,
-    alt: "Rows of trotros and buses waiting at a busy station in Accra, beside a flyover, from the air.",
-    source:
-      "LG Sekyere, Pexels licence: https://www.pexels.com/video/29742817/ (a still from the video, cropped; billboards blurred)",
   },
 } satisfies Record<string, Picture>;
 

@@ -83,3 +83,14 @@ the driver sign-up page `/drive/sign-up` with the vehicle question, and `/partne
   and `docs/content-needed.md` say the site runs at its Render address until TroSky buys a domain.
 - **The Render service is `troskiconnectgh`** (was `trosky-web`), so the site's address until then
   is https://troskiconnectgh.onrender.com (`render.yaml`, `NEXT_PUBLIC_SITE_URL`). Not deployed yet.
+
+## 2026-12-18 - Newer vehicles, and drivers in the photos
+
+- **The photos show newer vehicles** (the owner found the old ones looked worn): new coaches on
+  Fleet owners, its sign-up page and the Help centre; a clean white minibus on the home page's
+  Passengers card. The trotro, windscreen, green bus, worn steering wheel and station-from-above
+  photos are gone.
+- **Drivers appear, faces not the focus:** a driver's hand on the wheel of a modern bus (Drive with
+  TroSky, and the Drivers card) and a driver seen from behind (driver sign-up). No stranger's face
+  is shown as a TroSky driver. Number plates are blurred; sources in `docs/content-needed.md`,
+  section 6.

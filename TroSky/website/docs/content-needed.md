@@ -118,24 +118,27 @@ the designer's vector files exist.
 Photos must show real TroSky vehicles, drivers or passengers (with consent).
 No stock photos of private cars: they would suggest ride-hailing.
 
-**Until then (TroSky's decision, 2026-12-16):** real photos of Ghana's roads and
-trotros, free to use under the Unsplash or Pexels licence (no credit needed;
-their sources are kept in `src/content/pictures.ts`). They show streets and
-vehicles, never posed people, so nobody in them can be taken for a TroSky
-driver or rider. Number plates and faces (in windows, on the street, on a
-billboard), billboards and a "Ghana Police" sign are blurred in the site's
-copies, so no vehicle or person can be identified and no partnership is
-suggested. Each photo carries `data-placeholder="photo"`, and the video
-`data-placeholder="video"`. Replace each with TroSky's own when there is one:
+**Until then (TroSky's decisions, 2026-12-16 and 2026-12-18):** real photos,
+free to use under the Pexels licence (no credit needed; their sources are kept
+in `src/content/pictures.ts`). Since 18 Dec they show newer vehicles (modern
+minibuses and coaches) and drivers, but never a driver's face as the subject
+(seen from behind, or only their hands): the licence forbids suggesting that
+someone in a photo endorses TroSky, and nobody should be taken for a real
+TroSky driver or rider. No private cars. Number plates (and, in the video's
+still, billboards) are blurred in the site's copies. Each photo carries
+`data-placeholder="photo"`, and the video `data-placeholder="video"`. Replace
+each with TroSky's own when there is one (real drivers only with their
+written consent):
 
 | Page            | Photo                                   | Source                                                         |
 | --------------- | --------------------------------------- | -------------------------------------------------------------- |
 | Home (video band) | Ten silent seconds of Accra from the air, looping: a flyover and the stations beside it (`public/media/accra-from-the-air.mp4`, 1.9 MB) | LG Sekyere, Pexels: https://www.pexels.com/video/29742817/ |
-| Home (cards), Fleet owners | Trotros and buses at an Accra station, from the air (a still from that video; billboards blurred) | LG Sekyere, Pexels: https://www.pexels.com/video/29742817/ |
-| Home (cards), Drive with TroSky | A driver's hand on a worn steering wheel | Vikesh zen, Pexels: https://www.pexels.com/photo/41117683/ |
-| Home (cards), Fleet-owner sign-up | A white trotro on a Ghanaian road | Kwaku Griffin, Pexels: https://www.pexels.com/photo/14346809/  |
-| Driver sign-up  | An Accra street through a minibus windscreen | Ato Aikins, Unsplash: https://unsplash.com/photos/69hPjGwapwg |
-| Help centre     | A green passenger bus in the morning    | Melvin Ankrah, Unsplash: https://unsplash.com/photos/ORCbSOf_wtA |
+| Home (cards), Fleet owners | Three new coaches parked side by side (plates blurred) | Safi Erneste, Pexels: https://www.pexels.com/photo/18029643/ |
+| Home (cards), Drive with TroSky | A bus driver's hand on the wheel of a modern bus | Nimit N, Pexels: https://www.pexels.com/photo/40350223/ |
+| Home (cards) | A clean white minibus at a drop-off point (cropped) | Yazid N, Pexels: https://www.pexels.com/photo/39075475/ |
+| Driver sign-up  | A bus driver at the wheel, seen from behind | Gonzalo 8a, Pexels: https://www.pexels.com/photo/34107472/ |
+| Fleet-owner sign-up | A new blue coach (plate blurred) | Safi Erneste, Pexels: https://www.pexels.com/photo/18029611/ |
+| Help centre     | A new white coach (plate blurred) | Safi Erneste, Pexels: https://www.pexels.com/photo/18029614/ |
 | Where we run    | A road interchange at Kwabenya, Accra, from the air | Knobstudios Ghana, Pexels: https://www.pexels.com/photo/11601941/ |
 
 The video plays only when the reader's settings allow motion and data, only

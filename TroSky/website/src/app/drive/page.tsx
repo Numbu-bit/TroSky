@@ -33,7 +33,7 @@ export default function DrivePage() {
         title={drive.headline}
         lead={`Passengers book ahead and pay in the app, and you keep ${fig.driverShare} of every fare.`}
         actions={[{ label: drive.button, href: appIsLive ? "#get-the-app" : "/drive/sign-up" }]}
-        art={<HeroPhoto picture={photos.handOnWheel} position="50% 62%" />}
+        art={<HeroPhoto picture={photos.driverHand} position="40% 55%" />}
       />
 
       <BenefitCards
