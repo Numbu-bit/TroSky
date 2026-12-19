@@ -23,15 +23,23 @@ jobs:
       - name: Wake the API (a cold start takes about 30 s, sometimes minutes)
         id: wake
         run: |
-          for i in $(seq 1 20); do
-            if curl -fsS -m 60 -o /dev/null "$API/health/live"; then
+          # While a free service wakes up, Render answers 429 at once, sometimes
+          # for several minutes (seen 18 Dec: 20 quick tries, ~5 minutes, all
+          # 429). So the wait is by time, up to 25 minutes, with a minute's
+          # pause after each 429.
+          deadline=$(( $(date +%s) + 25 * 60 ))
+          i=0
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            i=$((i + 1))
+            code=$(curl -s -m 60 -o /dev/null -w '%{http_code}' "$API/health/live" || true)
+            if [ "$code" = 200 ]; then
               echo "awake after $i tries"
               exit 0
             fi
-            echo "not awake yet ($i)"
-            sleep 15
+            echo "not awake yet ($i): HTTP $code"
+            if [ "$code" = 429 ]; then sleep 60; else sleep 15; fi
           done
-          echo "::error::$API/health/live did not answer"
+          echo "::error::$API/health/live did not answer 200 within 25 minutes"
           exit 1
       - name: Query the database through /health/ready
         id: ready
