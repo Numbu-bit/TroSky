@@ -713,6 +713,266 @@ export function P7_SeatSelection() {
   )
 }
 
+// ── P-07: Payment approval states ─────────────────────────────────────
+
+type PaymentTrip = {
+  plate: string
+  depart: string
+  seats: string
+  oldDepart?: string
+}
+
+function PaymentHeader() {
+  return (
+    <div style={{ background: 'linear-gradient(180deg, var(--navy) 0%, #1A3358 100%)', paddingBottom: 14 }}>
+      <StatusBar light />
+      <div style={{ padding: '2px 16px 0', display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ width: 36, height: 36, borderRadius: '50%', background: 'rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path d="M11 14L6 9L11 4" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <p style={{ fontSize: 17, fontWeight: 700, color: 'white', fontFamily: 'var(--heading)', marginBottom: 1 }}>Payment</p>
+          <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.58)' }}>Review and confirm your booking</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function PaymentTripCard({ trip, changed = false }: { trip: PaymentTrip; changed?: boolean }) {
+  return (
+    <div style={{
+      background: 'var(--surface)',
+      borderRadius: 20,
+      padding: '15px 16px',
+      border: changed ? '1.5px solid rgba(31,111,178,0.3)' : '1px solid var(--border)',
+      boxShadow: '0 6px 22px rgba(18,38,59,0.07)',
+    }}>
+      {changed && (
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5, background: 'rgba(31,111,178,0.1)', borderRadius: 20, padding: '4px 8px', marginBottom: 10 }}>
+          <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M6 1.5v9M2.5 5L6 1.5 9.5 5" stroke="var(--blue)" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+          <span style={{ fontSize: 9, fontWeight: 700, color: 'var(--blue)', letterSpacing: '0.04em' }}>NEW VEHICLE ASSIGNED</span>
+        </div>
+      )}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingBottom: 12, borderBottom: '1px solid var(--border)' }}>
+        <div style={{ width: 38, display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
+          <span style={{ width: 10, height: 10, borderRadius: '50%', background: 'var(--green)', boxShadow: '0 0 0 4px var(--green-lt)' }} />
+          <span style={{ width: 2, height: 22, background: 'var(--border)' }} />
+          <span style={{ width: 10, height: 10, borderRadius: '50%', background: 'var(--navy)', boxShadow: '0 0 0 4px rgba(18,38,59,0.1)' }} />
+        </div>
+        <div style={{ flex: 1 }}>
+          <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--txt)', fontFamily: 'var(--heading)', marginBottom: 11 }}>Madina</p>
+          <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--txt)', fontFamily: 'var(--heading)' }}>Circle</p>
+        </div>
+        <div style={{ textAlign: 'right' }}>
+          <p style={{ fontSize: 10, color: 'var(--txt-2)', marginBottom: 4 }}>Today</p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end' }}>
+            {trip.oldDepart && <span style={{ fontSize: 11, color: 'var(--txt-2)', textDecoration: 'line-through' }}>{trip.oldDepart}</span>}
+            <span style={{ fontSize: 14, fontWeight: 800, color: changed ? 'var(--blue)' : 'var(--txt)', fontFamily: 'var(--heading)' }}>{trip.depart}</span>
+          </div>
+        </div>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr', paddingTop: 12 }}>
+        {[
+          ['Vehicle', trip.plate],
+          ['Seats', trip.seats],
+          ['Total', '₵16.00'],
+        ].map(([label, value], index) => (
+          <div key={label} style={{ paddingLeft: index === 0 ? 0 : 10, borderLeft: index === 0 ? 'none' : '1px solid var(--border)' }}>
+            <p style={{ fontSize: 9, color: 'var(--txt-2)', marginBottom: 3 }}>{label}</p>
+            <p style={{ fontSize: 11, fontWeight: 700, color: label === 'Total' ? 'var(--green-dk)' : 'var(--txt)', fontFamily: 'var(--heading)', whiteSpace: 'nowrap' }}>{value}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function StateBanner({ tone, children }: { tone: 'success' | 'info'; children: string }) {
+  const success = tone === 'success'
+  return (
+    <div style={{
+      display: 'flex',
+      alignItems: 'center',
+      gap: 10,
+      padding: '11px 12px',
+      background: success ? 'rgba(14,158,109,0.1)' : 'rgba(31,111,178,0.1)',
+      border: `1px solid ${success ? 'rgba(14,158,109,0.2)' : 'rgba(31,111,178,0.2)'}`,
+      borderRadius: 14,
+    }}>
+      <div style={{ width: 26, height: 26, borderRadius: '50%', flexShrink: 0, background: success ? 'var(--green)' : 'var(--blue)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        {success ? (
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+            <path d="M2.5 7.2l2.8 2.7 6.2-6" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        ) : (
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+            <circle cx="7" cy="7" r="5.5" stroke="white" strokeWidth="1.5"/>
+            <path d="M7 6.2v3.2M7 4.1v.2" stroke="white" strokeWidth="1.6" strokeLinecap="round"/>
+          </svg>
+        )}
+      </div>
+      <p style={{ fontSize: 11, lineHeight: 1.45, fontWeight: success ? 700 : 600, color: success ? 'var(--green-dk)' : 'var(--blue)' }}>{children}</p>
+    </div>
+  )
+}
+
+function PaymentCountdown({ time, label }: { time: string; label?: string }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="8" cy="8" r="6.5" stroke="var(--green)" strokeWidth="1.5"/>
+        <path d="M8 4.5V8l2.2 1.5" stroke="var(--green)" strokeWidth="1.5" strokeLinecap="round"/>
+      </svg>
+      {label && <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--txt-2)' }}>{label}</span>}
+      <span style={{ fontSize: label ? 15 : 24, fontWeight: 800, color: 'var(--green-dk)', fontFamily: 'var(--heading)', fontVariantNumeric: 'tabular-nums' }}>{time}</span>
+    </div>
+  )
+}
+
+function WaitingStatus({ moved = false }: { moved?: boolean }) {
+  return (
+    <div style={{ padding: '22px 10px 8px', textAlign: 'center' }}>
+      <div className="payment-waiting-mark" style={{ width: 58, height: 58, margin: '0 auto 14px', position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <span className="payment-waiting-ring" style={{ position: 'absolute', width: 38, height: 38, borderRadius: '50%', border: '2px solid var(--green)' }} />
+        <span style={{ width: 14, height: 14, borderRadius: '50%', background: 'var(--green)', boxShadow: '0 0 0 7px var(--green-lt)', position: 'relative' }} />
+      </div>
+      <p style={{ fontSize: 16, lineHeight: 1.3, fontWeight: 800, color: 'var(--ink)', fontFamily: 'var(--heading)', marginBottom: 7 }}>
+        {moved ? 'Waiting for the new driver to accept' : 'Waiting for the driver to accept'}
+      </p>
+      <p style={{ fontSize: 11, lineHeight: 1.5, color: 'var(--txt-2)', maxWidth: 245, margin: '0 auto 13px' }}>
+        {moved ? 'Your seats are held while the new driver reviews your booking.' : "Your seats are held. You'll pay only after the driver accepts."}
+      </p>
+      <PaymentCountdown time={moved ? '1:56' : '1:42'} />
+      <p style={{ fontSize: 9, color: 'var(--txt-2)', marginTop: 3 }}>2-minute response window</p>
+    </div>
+  )
+}
+
+function PaymentScreenShell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col h-full" style={{ background: 'var(--bg)' }}>
+      <PaymentHeader />
+      {children}
+      <HomeBar />
+    </div>
+  )
+}
+
+const originalPaymentTrip: PaymentTrip = {
+  plate: 'GR 1234-24',
+  depart: '07:15',
+  seats: 'B3 & B4',
+}
+
+export function P07_WaitingForDriver() {
+  return (
+    <PaymentScreenShell>
+      <div style={{ flex: 1, overflowY: 'auto', padding: '14px 14px 8px' }}>
+        <PaymentTripCard trip={originalPaymentTrip} />
+        <WaitingStatus />
+      </div>
+      <div style={{ padding: '6px 14px 20px' }}>
+        <button style={{ width: '100%', height: 48, borderRadius: 24, border: '1.5px solid var(--border)', background: 'var(--surface)', color: 'var(--txt)', fontSize: 13, fontWeight: 700, fontFamily: 'var(--heading)' }}>
+          Cancel request
+        </button>
+      </div>
+    </PaymentScreenShell>
+  )
+}
+
+export function P07_DriverAccepted() {
+  return (
+    <PaymentScreenShell>
+      <div style={{ flex: 1, overflowY: 'auto', padding: '12px 14px 8px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <StateBanner tone="success">Driver accepted your booking</StateBanner>
+        <PaymentTripCard trip={originalPaymentTrip} />
+        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: '12px 14px' }}>
+          <p style={{ fontSize: 10, color: 'var(--txt-2)', marginBottom: 9 }}>PAY WITH</p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+            <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--navy)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <svg width="19" height="19" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <rect x="2" y="5" width="16" height="12" rx="3" stroke="white" strokeWidth="1.5"/>
+                <path d="M2.8 8h14.4M14 12h1.5" stroke="white" strokeWidth="1.5" strokeLinecap="round"/>
+              </svg>
+            </div>
+            <div style={{ flex: 1 }}>
+              <p style={{ fontSize: 12, fontWeight: 700, color: 'var(--txt)' }}>TroSky Wallet</p>
+              <p style={{ fontSize: 10, color: 'var(--txt-2)' }}>Balance ₵128.50</p>
+            </div>
+            <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--blue)' }}>Change</span>
+          </div>
+        </div>
+      </div>
+      <div style={{ padding: '6px 14px 20px', background: 'var(--surface)', borderTop: '1px solid var(--border)' }}>
+        <PaymentCountdown label="Pay within" time="9:58" />
+        <button style={{ width: '100%', height: 50, marginTop: 8, borderRadius: 25, background: 'var(--green)', color: 'white', fontSize: 14, fontWeight: 700, fontFamily: 'var(--heading)', boxShadow: '0 7px 20px rgba(14,158,109,0.28)' }}>
+          Pay ₵16.00
+        </button>
+      </div>
+    </PaymentScreenShell>
+  )
+}
+
+export function P07_MovedVehicle() {
+  const movedTrip: PaymentTrip = {
+    plate: 'GR 5678-23',
+    depart: '07:30',
+    oldDepart: '07:15',
+    seats: 'C1 & C2',
+  }
+  return (
+    <PaymentScreenShell>
+      <div style={{ flex: 1, overflowY: 'auto', padding: '12px 14px 8px' }}>
+        <StateBanner tone="info">The first driver didn't respond, so we moved you to another vehicle.</StateBanner>
+        <div style={{ marginTop: 10 }}>
+          <PaymentTripCard trip={movedTrip} changed />
+        </div>
+        <WaitingStatus moved />
+      </div>
+      <div style={{ padding: '4px 14px 20px' }}>
+        <button style={{ width: '100%', height: 46, borderRadius: 23, border: '1.5px solid var(--border)', background: 'var(--surface)', color: 'var(--txt)', fontSize: 13, fontWeight: 700, fontFamily: 'var(--heading)' }}>
+          Cancel booking
+        </button>
+      </div>
+    </PaymentScreenShell>
+  )
+}
+
+export function P07_NotAccepted() {
+  return (
+    <PaymentScreenShell>
+      <div style={{ flex: 1, overflowY: 'auto', padding: '14px 14px 8px' }}>
+        <PaymentTripCard trip={originalPaymentTrip} />
+        <div style={{ textAlign: 'center', padding: '24px 8px 10px' }}>
+          <div style={{ width: 70, height: 70, borderRadius: 24, background: 'rgba(91,100,114,0.08)', margin: '0 auto 16px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <svg width="38" height="38" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <rect x="7" y="10" width="26" height="21" rx="6" stroke="var(--txt-2)" strokeWidth="2"/>
+              <path d="M12 10V7.5M28 10V7.5M12.5 18h15M15 24h10" stroke="var(--txt-2)" strokeWidth="2" strokeLinecap="round"/>
+              <circle cx="31" cy="30" r="7" fill="var(--bg)" stroke="var(--txt-2)" strokeWidth="2"/>
+              <path d="M28.5 30h5" stroke="var(--txt-2)" strokeWidth="2" strokeLinecap="round"/>
+            </svg>
+          </div>
+          <p style={{ fontSize: 18, lineHeight: 1.3, fontWeight: 800, color: 'var(--ink)', fontFamily: 'var(--heading)', marginBottom: 8 }}>No driver accepted your booking</p>
+          <p style={{ fontSize: 11, lineHeight: 1.55, color: 'var(--txt-2)', maxWidth: 250, margin: '0 auto' }}>You haven't been charged. Your seats have been released.</p>
+        </div>
+      </div>
+      <div style={{ padding: '6px 14px 20px', textAlign: 'center' }}>
+        <button style={{ width: '100%', height: 50, borderRadius: 25, background: 'var(--green)', color: 'white', fontSize: 14, fontWeight: 700, fontFamily: 'var(--heading)', boxShadow: '0 7px 20px rgba(14,158,109,0.28)' }}>
+          Search again
+        </button>
+        <button style={{ marginTop: 11, color: 'var(--blue)', fontSize: 12, fontWeight: 700 }}>
+          Back to Home
+        </button>
+      </div>
+    </PaymentScreenShell>
+  )
+}
+
 // ── P8: Live Tracking (dark) ──────────────────────────────────────────
 
 export function P8_LiveTracking() {
@@ -1173,13 +1433,16 @@ export function P12_QRBoarding() {
 
 // ── P13 · Trip History ───────────────────────────────────────────────────
 export function P13_TripHistory() {
+  const [selectedBooking, setSelectedBooking] = useState(false)
   const trips = [
+    { route: 'Madina Zongo Junction → Circle', date: 'Thu 22 Oct, 07:15', fare: '₵16.00', status: 'Paid · Upcoming', seats: 2 },
     { route: 'Madina → Circle', date: 'Today, 08:30', fare: '₵6.00', status: 'Completed', seats: 1 },
     { route: 'Circle → Tema', date: 'Yesterday, 17:15', fare: '₵9.00', status: 'Completed', seats: 2 },
     { route: 'Accra Central → Kaneshie', date: 'Mon, 07:45', fare: '₵4.50', status: 'Completed', seats: 1 },
     { route: 'Madina → Circle', date: 'Sun, 08:30', fare: '₵6.00', status: 'Completed', seats: 1 },
     { route: 'Tema → Circle', date: 'Sat, 18:00', fare: '₵9.00', status: 'Cancelled', seats: 0 },
   ]
+  if (selectedBooking) return <P16_BookingDetails onBack={() => setSelectedBooking(false)} />
   return (
     <div style={{ width: '100%', height: '100%', background: 'var(--bg)', display: 'flex', flexDirection: 'column' }}>
       <div style={{ background: 'linear-gradient(160deg,#12263B,#1D3A5B)', paddingBottom: 20 }}>
@@ -1215,9 +1478,9 @@ export function P13_TripHistory() {
         {/* Trips */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {trips.map((t, i) => (
-            <div key={i} style={{ background: 'white', borderRadius: 16, padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
+            <button key={i} onClick={() => i === 0 && setSelectedBooking(true)} style={{ width: '100%', textAlign: 'left', background: 'white', borderRadius: 16, padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12, border: i === 0 ? '1px solid rgba(14,158,109,0.2)' : '1px solid transparent', boxShadow: i === 0 ? '0 4px 16px rgba(14,158,109,0.08)' : 'none' }}>
               <div style={{ width: 40, height: 40, borderRadius: 12, background: t.status === 'Cancelled' ? 'rgba(226,61,61,0.08)' : 'rgba(14,158,109,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="2" y="6" width="16" height="11" rx="2" stroke={t.status === 'Cancelled' ? '#E23D3D' : '#0E9E6D'} strokeWidth="1.5"/><path d="M6 6V4a2 2 0 014 0v2M6 10h2m4 0h2M6 13h2" stroke={t.status === 'Cancelled' ? '#E23D3D' : '#0E9E6D'} strokeWidth="1.5" strokeLinecap="round"/></svg>
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="2" y="6" width="16" height="11" rx="2" stroke={t.status === 'Cancelled' ? 'var(--red)' : 'var(--green)'} strokeWidth="1.5"/><path d="M6 6V4a2 2 0 014 0v2M6 10h2m4 0h2M6 13h2" stroke={t.status === 'Cancelled' ? 'var(--red)' : 'var(--green)'} strokeWidth="1.5" strokeLinecap="round"/></svg>
               </div>
               <div style={{ flex: 1 }}>
                 <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--txt)', marginBottom: 2 }}>{t.route}</p>
@@ -1225,11 +1488,269 @@ export function P13_TripHistory() {
               </div>
               <div style={{ textAlign: 'right' }}>
                 <p style={{ fontSize: 14, fontWeight: 700, color: t.status === 'Cancelled' ? 'var(--txt-2)' : 'var(--txt)', fontFamily: 'var(--heading)', textDecoration: t.status === 'Cancelled' ? 'line-through' : 'none' }}>{t.fare}</p>
-                <span style={{ fontSize: 10, fontWeight: 700, color: t.status === 'Cancelled' ? '#E23D3D' : '#0B7E57', background: t.status === 'Cancelled' ? 'rgba(226,61,61,0.08)' : 'rgba(14,158,109,0.08)', borderRadius: 6, padding: '1px 6px' }}>{t.status}</span>
+                <span style={{ fontSize: 10, fontWeight: 700, color: t.status === 'Cancelled' ? 'var(--red)' : 'var(--green-dk)', background: t.status === 'Cancelled' ? 'rgba(226,61,61,0.08)' : 'rgba(14,158,109,0.08)', borderRadius: 6, padding: '1px 6px' }}>{t.status}</span>
               </div>
+            </button>
+          ))}
+        </div>
+      </div>
+      <HomeBar />
+    </div>
+  )
+}
+
+// ── P-16 · Booking details ─────────────────────────────────────────────
+
+function BookingDetailsHeader({ onBack }: { onBack?: () => void }) {
+  return (
+    <div style={{ background: 'linear-gradient(160deg, var(--navy), #1D3A5B)', paddingBottom: 15 }}>
+      <StatusBar light />
+      <div style={{ padding: '2px 16px 0', display: 'flex', alignItems: 'center', gap: 11 }}>
+        <button onClick={onBack} aria-label="Back to trips" style={{ width: 36, height: 36, borderRadius: '50%', background: 'rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path d="M11 14L6 9L11 4" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </button>
+        <div style={{ flex: 1 }}>
+          <p style={{ fontSize: 17, fontWeight: 800, color: 'white', fontFamily: 'var(--heading)', marginBottom: 2 }}>Booking details</p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+            <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.58)' }}>TS-8KQ2</span>
+            <button aria-label="Copy booking reference" style={{ width: 18, height: 18, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <rect x="4" y="3.5" width="6" height="7" rx="1.5" stroke="rgba(255,255,255,0.72)" strokeWidth="1.2"/>
+                <path d="M8 3.5V2.7A1.2 1.2 0 006.8 1.5H2.7a1.2 1.2 0 00-1.2 1.2v4.1A1.2 1.2 0 002.7 8H4" stroke="rgba(255,255,255,0.72)" strokeWidth="1.2"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <Chip color="green" label="Paid · Upcoming" />
+      </div>
+    </div>
+  )
+}
+
+function BookingRouteCard() {
+  return (
+    <div style={{ background: 'var(--surface)', borderRadius: 20, padding: '15px 16px', boxShadow: '0 4px 18px rgba(18,38,59,0.06)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 13 }}>
+        <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--txt-2)', letterSpacing: '0.05em' }}>THU 22 OCT</p>
+        <span style={{ fontSize: 10, color: 'var(--txt-2)' }}>About 40 min</span>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '42px 1fr 48px', alignItems: 'center' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <span style={{ width: 10, height: 10, borderRadius: '50%', background: 'var(--green)', boxShadow: '0 0 0 4px var(--green-lt)' }} />
+          <span style={{ width: 2, height: 31, background: 'var(--border)' }} />
+          <span style={{ width: 10, height: 10, borderRadius: '50%', background: 'var(--navy)', boxShadow: '0 0 0 4px rgba(18,38,59,0.09)' }} />
+        </div>
+        <div>
+          <p style={{ fontSize: 13, fontWeight: 700, color: 'var(--txt)', fontFamily: 'var(--heading)', marginBottom: 19 }}>Madina Zongo Junction</p>
+          <p style={{ fontSize: 13, fontWeight: 700, color: 'var(--txt)', fontFamily: 'var(--heading)' }}>Circle</p>
+        </div>
+        <div style={{ textAlign: 'right' }}>
+          <p style={{ fontSize: 13, fontWeight: 800, color: 'var(--txt)', fontFamily: 'var(--heading)', marginBottom: 19 }}>07:15</p>
+          <p style={{ fontSize: 12, fontWeight: 700, color: 'var(--txt-2)', fontFamily: 'var(--heading)' }}>~07:55</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function BookingInfoCard() {
+  return (
+    <div style={{ background: 'var(--surface)', borderRadius: 20, padding: '14px 16px', boxShadow: '0 4px 18px rgba(18,38,59,0.05)' }}>
+      <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--txt-2)', letterSpacing: '0.05em', marginBottom: 10 }}>VEHICLE & DRIVER</p>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 11, paddingBottom: 11, borderBottom: '1px solid var(--border)' }}>
+        <div style={{ width: 38, height: 38, borderRadius: 11, background: 'var(--green-lt)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <svg width="21" height="21" viewBox="0 0 22 22" fill="none" aria-hidden="true">
+            <rect x="3" y="5" width="16" height="12" rx="3" stroke="var(--green-dk)" strokeWidth="1.7"/>
+            <path d="M6 5V3.5h10V5M6.5 10h3m3 0h3M6 17v2m10-2v2" stroke="var(--green-dk)" strokeWidth="1.7" strokeLinecap="round"/>
+          </svg>
+        </div>
+        <div style={{ flex: 1 }}>
+          <p style={{ fontSize: 12, fontWeight: 700, color: 'var(--txt)' }}>GR 1234-24</p>
+          <p style={{ fontSize: 10, color: 'var(--txt-2)' }}>Toyota Hiace</p>
+        </div>
+        <div style={{ textAlign: 'right' }}>
+          <p style={{ fontSize: 12, fontWeight: 700, color: 'var(--txt)' }}>Kwame Mensah</p>
+          <p style={{ fontSize: 10, fontWeight: 600, color: '#B8860B' }}>★ 4.8</p>
+        </div>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 11 }}>
+        <div>
+          <p style={{ fontSize: 9, color: 'var(--txt-2)', marginBottom: 2 }}>SEATS</p>
+          <p style={{ fontSize: 12, fontWeight: 700, color: 'var(--txt)' }}>B3, B4</p>
+        </div>
+        <Chip color="blue" label="2 passengers" />
+      </div>
+    </div>
+  )
+}
+
+function FareBreakdownCard() {
+  return (
+    <div style={{ background: 'var(--surface)', borderRadius: 20, padding: '14px 16px', boxShadow: '0 4px 18px rgba(18,38,59,0.05)' }}>
+      <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--txt-2)', letterSpacing: '0.05em', marginBottom: 10 }}>FARE BREAKDOWN</p>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+        <span style={{ fontSize: 11, color: 'var(--txt-2)' }}>2 × ₵8.00</span>
+        <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--txt)' }}>₵16.00</span>
+      </div>
+      <div style={{ height: 1, background: 'var(--border)', marginBottom: 9 }} />
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        <div>
+          <p style={{ fontSize: 9, color: 'var(--txt-2)', marginBottom: 2 }}>PAID WITH</p>
+          <p style={{ fontSize: 11, fontWeight: 600, color: 'var(--txt)' }}>MTN MoMo</p>
+        </div>
+        <div style={{ textAlign: 'right' }}>
+          <p style={{ fontSize: 9, color: 'var(--txt-2)', marginBottom: 1 }}>TOTAL</p>
+          <p style={{ fontSize: 20, fontWeight: 800, color: 'var(--green-dk)', fontFamily: 'var(--heading)' }}>₵16.00</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function BookingActions() {
+  return (
+    <div style={{ padding: '9px 14px 20px', background: 'var(--surface)', borderTop: '1px solid var(--border)' }}>
+      <button style={{ width: '100%', height: 46, borderRadius: 23, background: 'var(--green)', color: 'white', fontSize: 13, fontWeight: 700, fontFamily: 'var(--heading)', boxShadow: '0 6px 18px rgba(14,158,109,0.25)' }}>View ticket</button>
+      <button style={{ width: '100%', height: 42, borderRadius: 21, border: '1.5px solid var(--border)', color: 'var(--txt)', fontSize: 12, fontWeight: 700, marginTop: 7 }}>Track trip</button>
+      <button style={{ display: 'block', margin: '9px auto 0', color: 'var(--red)', fontSize: 11, fontWeight: 700 }}>Cancel booking</button>
+    </div>
+  )
+}
+
+export function P16_BookingDetails({ onBack }: { onBack?: () => void } = {}) {
+  return (
+    <div className="flex flex-col h-full" style={{ background: 'var(--bg)' }}>
+      <BookingDetailsHeader onBack={onBack} />
+      <div style={{ flex: 1, overflowY: 'auto', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <BookingRouteCard />
+        <BookingInfoCard />
+        <FareBreakdownCard />
+      </div>
+      <BookingActions />
+      <HomeBar />
+    </div>
+  )
+}
+
+type BookingVariant = {
+  label: string
+  color: 'green' | 'amber' | 'gray' | 'red' | 'blue'
+  primary?: string
+  cancel?: boolean
+  refund?: string
+}
+
+function BookingVariantFrame({ variant }: { variant: BookingVariant }) {
+  return (
+    <div style={{ background: 'var(--surface)', borderRadius: 16, padding: '12px 13px', border: '1px solid var(--border)', boxShadow: '0 3px 12px rgba(18,38,59,0.04)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: variant.primary || variant.cancel || variant.refund ? 10 : 0 }}>
+        <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--txt-2)' }}>BOOKING STATUS</span>
+        <Chip color={variant.color} label={variant.label} />
+      </div>
+      {variant.refund && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '9px 10px', borderRadius: 10, background: 'var(--bg)' }}>
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3.2 4.2H10a2 2 0 012 2v3.1a2 2 0 01-2 2H4a2 2 0 01-2-2V6.2a2 2 0 011.2-2z" stroke="var(--txt-2)" strokeWidth="1.2"/><path d="M3.2 4.2L8.8 2v2.2" stroke="var(--txt-2)" strokeWidth="1.2" strokeLinejoin="round"/></svg>
+          <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--txt)' }}>{variant.refund}</span>
+        </div>
+      )}
+      {variant.primary && (
+        <button style={{ width: '100%', height: 38, borderRadius: 19, background: 'var(--green)', color: 'white', fontSize: 12, fontWeight: 700 }}>{variant.primary}</button>
+      )}
+      {variant.cancel && <button style={{ display: 'block', margin: '8px auto 0', color: 'var(--red)', fontSize: 10, fontWeight: 700 }}>Cancel booking</button>}
+    </div>
+  )
+}
+
+export function P16_BookingStatusVariants() {
+  const variants: BookingVariant[] = [
+    { label: 'Waiting for driver', color: 'amber', primary: 'View status' },
+    { label: 'Pending payment', color: 'amber', primary: 'Pay now', cancel: true },
+    { label: 'Completed', color: 'gray', primary: 'Rate driver' },
+    { label: 'Cancelled', color: 'red', refund: '₵16.00 refunded to wallet' },
+    { label: 'Expired', color: 'gray', primary: 'Book again' },
+  ]
+  return (
+    <div className="flex flex-col h-full" style={{ background: 'var(--bg)' }}>
+      <div style={{ background: 'var(--navy)', paddingBottom: 15 }}>
+        <StatusBar light />
+        <div style={{ padding: '2px 18px 0' }}>
+          <p style={{ fontSize: 17, fontWeight: 800, color: 'white', fontFamily: 'var(--heading)', marginBottom: 2 }}>Booking status variants</p>
+          <p style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)' }}>Chip and action states</p>
+        </div>
+      </div>
+      <div style={{ flex: 1, overflowY: 'auto', padding: '12px 14px 24px', display: 'flex', flexDirection: 'column', gap: 9 }}>
+        {variants.map(variant => <BookingVariantFrame key={variant.label} variant={variant} />)}
+      </div>
+      <HomeBar />
+    </div>
+  )
+}
+
+function CancelBookingSheet() {
+  const reasons = ['Change of plans', 'Found another ride', "Departure time doesn't suit me", 'Other']
+  return (
+    <div style={{ position: 'absolute', inset: 0, zIndex: 60, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', background: 'rgba(18,38,59,0.52)' }}>
+      <div style={{ background: 'var(--surface)', borderRadius: '26px 26px 0 0', padding: '10px 18px 22px', boxShadow: '0 -14px 40px rgba(18,38,59,0.18)' }}>
+        <div style={{ width: 38, height: 4, borderRadius: 3, background: 'var(--border)', margin: '0 auto 14px' }} />
+        <p style={{ fontSize: 18, fontWeight: 800, color: 'var(--ink)', fontFamily: 'var(--heading)', marginBottom: 4 }}>Cancel this booking?</p>
+        <p style={{ fontSize: 10, color: 'var(--txt-2)', marginBottom: 12 }}>Please tell us why you're cancelling.</p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {reasons.map((reason, index) => (
+            <div key={reason}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+                <span style={{ width: 18, height: 18, borderRadius: '50%', border: `2px solid ${index === 0 ? 'var(--red)' : 'var(--border)'}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  {index === 0 && <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--red)' }} />}
+                </span>
+                <span style={{ fontSize: 11, fontWeight: index === 0 ? 600 : 500, color: 'var(--txt)' }}>{reason}</span>
+              </div>
+              {reason === 'Other' && <div style={{ height: 34, borderRadius: 9, border: '1px solid var(--border)', background: 'var(--bg)', margin: '7px 0 0 27px', padding: '9px 10px', fontSize: 10, color: 'var(--txt-2)' }}>Tell us more</div>}
             </div>
           ))}
         </div>
+        <div style={{ background: 'rgba(14,158,109,0.07)', border: '1px solid rgba(14,158,109,0.15)', borderRadius: 12, padding: '10px 11px', marginTop: 12 }}>
+          <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--green-dk)', marginBottom: 3 }}>Refund: ₵16.00 to your TroSky wallet</p>
+          <p style={{ fontSize: 9, lineHeight: 1.4, color: 'var(--txt-2)' }}>Refund rules depend on how close the departure time is.</p>
+        </div>
+        <button style={{ width: '100%', height: 44, borderRadius: 22, background: 'var(--red)', color: 'white', fontSize: 12, fontWeight: 700, marginTop: 12 }}>Cancel booking</button>
+        <button style={{ width: '100%', height: 39, borderRadius: 20, border: '1.5px solid var(--border)', color: 'var(--txt)', fontSize: 11, fontWeight: 700, marginTop: 7 }}>Keep booking</button>
+      </div>
+    </div>
+  )
+}
+
+export function P16_CancelBooking() {
+  return (
+    <div style={{ width: '100%', height: '100%', position: 'relative', overflow: 'hidden' }}>
+      <P16_BookingDetails />
+      <CancelBookingSheet />
+    </div>
+  )
+}
+
+export function P16_CancelledConfirmation() {
+  return (
+    <div className="flex flex-col h-full" style={{ background: 'var(--bg)' }}>
+      <StatusBar />
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px 22px' }}>
+        <div style={{ textAlign: 'center', width: '100%' }}>
+          <div style={{ width: 78, height: 78, borderRadius: 26, background: 'rgba(14,158,109,0.09)', margin: '0 auto 20px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <svg width="42" height="42" viewBox="0 0 42 42" fill="none" aria-hidden="true">
+              <circle cx="21" cy="21" r="16" stroke="var(--green)" strokeWidth="2.5"/>
+              <path d="M13.5 21.5l5 5 10-11" stroke="var(--green)" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </div>
+          <p style={{ fontSize: 21, fontWeight: 800, color: 'var(--ink)', fontFamily: 'var(--heading)', marginBottom: 8 }}>Booking cancelled</p>
+          <p style={{ fontSize: 12, lineHeight: 1.55, color: 'var(--txt-2)', marginBottom: 18 }}>Your seats have been released.</p>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--border)', padding: '11px 14px', boxShadow: '0 4px 16px rgba(18,38,59,0.05)' }}>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="4" width="12" height="10" rx="3" stroke="var(--green-dk)" strokeWidth="1.4"/><path d="M2.8 7h10.4" stroke="var(--green-dk)" strokeWidth="1.4"/></svg>
+            <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--green-dk)' }}>₵16.00 refunded to wallet</span>
+          </div>
+        </div>
+      </div>
+      <div style={{ padding: '0 14px 22px' }}>
+        <button style={{ width: '100%', height: 50, borderRadius: 25, background: 'var(--green)', color: 'white', fontSize: 14, fontWeight: 700, fontFamily: 'var(--heading)', boxShadow: '0 7px 20px rgba(14,158,109,0.25)' }}>Back to trips</button>
       </div>
       <HomeBar />
     </div>

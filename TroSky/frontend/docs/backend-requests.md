@@ -382,6 +382,12 @@ Response: `HTTP/1.1 500 INTERNAL_SERVER_ERROR`, body `{"error":{"code":"INTERNAL
 
 **Expected:** add `Retry-After` to `expose_headers` in the API's CORS settings (`backend/app/main.py`, next to `X-Request-ID`). No other change; phones already read it.
 
+### G40 — Withdrawals have no idempotency key
+
+**Needed by:** Withdraw earnings (D9, `withdraw_screen.dart`). `POST /wallet/withdrawals` takes no `Idempotency-Key`, so a request whose answer is lost (a dropped connection, a timeout) can't be retried safely: a retry could file a second payout, and the admin review is the only guard. The app doesn't retry; after a network error or timeout it reloads Recent withdrawals and asks the driver to look there before asking again.
+
+**Expected:** accept `Idempotency-Key` on `POST /wallet/withdrawals` the way `/wallet/topups` does (same key and body returns the first answer). The app will then send one per confirmed request.
+
 ### B5 — WebSocket auth via header or ticket, not `?token=`
 
 **Needed by:** the passenger live-tracking screen (`trip_tracking_service.dart`), which opens `wss://…/ws/trips/{id}/track?token=<access_token>` to receive vehicle position updates during a trip. H4 of the 21 Nov 2026 pre-launch audit.

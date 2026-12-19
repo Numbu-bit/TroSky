@@ -142,6 +142,11 @@ abstract interface class DriverTripRepository {
     int limit = 20,
     int offset = 0,
   });
+
+  /// `GET /driver-trips/{trip_id}/payments`: what the trip's passengers
+  /// paid, per channel and per seat (D7). Only the trip's assigned driver
+  /// may see it (403 otherwise). Passenger names are PII.
+  Future<Result<TripPaymentsResponse>> tripPayments(String tripId);
 }
 
 /// [DriverRepository] against the backend.
@@ -417,6 +422,11 @@ class LiveDriverTripRepository implements DriverTripRepository {
     ),
     (data) =>
         Paginated.fromJson(jsonObject(data), EarningsTripResponse.fromJson),
+  );
+  @override
+  Future<Result<TripPaymentsResponse>> tripPayments(String tripId) => apiCall(
+    () => _dio.get<Object?>('/driver-trips/$tripId/payments'),
+    (data) => TripPaymentsResponse.fromJson(jsonObject(data)),
   );
 }
 

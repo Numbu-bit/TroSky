@@ -167,6 +167,12 @@ class MockBackend {
   /// Wallet balances in cedis, by user id.
   final Map<String, double> _wallets = {};
 
+  /// Payout requests, newest first, by user id.
+  final Map<String, List<WithdrawalResponse>> _withdrawals = {};
+
+  /// The backend's `MIN_WITHDRAWAL_AMOUNT_GHS` default.
+  static const double minWithdrawalGhs = 10;
+
   /// Saved mobile money numbers, by user id.
   final Map<String, List<_MockMethod>> _methods = {};
 
@@ -1969,6 +1975,93 @@ class MockBackend {
     );
     methods.add(method);
     return Ok(method.toResponse());
+  }
+
+  /// `POST /wallet/withdrawals` (withdrawal_service.py): a mobile money
+  /// channel, at least GHS 10, no more than the balance. The wallet is
+  /// debited only once an admin approves, so the mock leaves it as is.
+  Result<WithdrawalResponse> requestWithdrawal(
+    String? accessToken,
+    RequestWithdrawalRequest request,
+  ) {
+    final auth = _authenticate(accessToken);
+    if (auth case Err(:final failure)) return Err(failure);
+    final userId = auth.valueOrNull!.userId;
+    const momo = {
+      PaymentChannel.mtnMomo,
+      PaymentChannel.telecelCash,
+      PaymentChannel.airteltigoMoney,
+    };
+    if (!momo.contains(request.channel)) {
+      return _error(
+        409,
+        'INVALID_WITHDRAWAL_CHANNEL',
+        'Withdrawals must go to a mobile money channel.',
+      );
+    }
+    final amount = double.tryParse(request.amount);
+    if (amount == null || amount <= 0) {
+      return _error(422, 'VALIDATION_ERROR', 'Enter a valid amount.', {
+        'field': 'amount',
+      });
+    }
+    if (amount < minWithdrawalGhs) {
+      return _error(
+        409,
+        'WITHDRAWAL_BELOW_MINIMUM',
+        'Minimum withdrawal amount is GHS $minWithdrawalGhs.',
+      );
+    }
+    final balance = _wallets[userId] ?? 0;
+    if (amount > balance) {
+      return _error(
+        409,
+        'WITHDRAWAL_EXCEEDS_BALANCE',
+        'Requested amount exceeds the current wallet balance.',
+        {'balance': balance.toStringAsFixed(2), 'requested': request.amount},
+      );
+    }
+    final String number;
+    try {
+      number = normalizePhoneNumber(request.destinationPhoneNumber);
+    } on InvalidPhoneNumberException {
+      return _error(
+        422,
+        'VALIDATION_ERROR',
+        'Enter a valid mobile money number.',
+        {'field': 'destination_phone_number'},
+      );
+    }
+    final withdrawal = WithdrawalResponse(
+      id: _uuid(),
+      userId: userId,
+      amount: amount.toStringAsFixed(2),
+      channel: request.channel,
+      destinationPhoneNumber: number,
+      status: WithdrawalStatus.pending,
+      createdAt: _now().toUtc(),
+    );
+    _withdrawals.putIfAbsent(userId, () => []).insert(0, withdrawal);
+    return Ok(withdrawal);
+  }
+
+  /// `GET /wallet/withdrawals`: the caller's payouts, newest first.
+  Result<Paginated<WithdrawalResponse>> listWithdrawals(
+    String? accessToken, {
+    int limit = 20,
+    int offset = 0,
+  }) {
+    final auth = _authenticate(accessToken);
+    if (auth case Err(:final failure)) return Err(failure);
+    final all = _withdrawals[auth.valueOrNull!.userId] ?? const [];
+    return Ok(
+      Paginated(
+        items: all.skip(offset).take(limit).toList(),
+        total: all.length,
+        limit: limit,
+        offset: offset,
+      ),
+    );
   }
 
   /// The wallet balance of [phone]'s account (tests).

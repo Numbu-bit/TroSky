@@ -1,20 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../app/routes.dart';
 import '../../app/telemetry.dart';
+import '../../passenger/wallet/domain/wallet_args.dart' show walletEnabled;
 import '../../l10n/app_localizations.dart';
 import '../../app/app_providers.dart';
 import '../application/driver_providers.dart';
 import 'widgets/driver_widgets.dart';
 
 /// Earnings (D4): this week's total, a bar per day, and what each of
-/// today's trips earned. Withdrawing isn't built yet, so the card has no
-/// "Withdraw to MoMo" button.
+/// today's trips earned. "Withdraw to MoMo" opens D9 (behind
+/// `WALLET_ENABLED`); a trip opens its payment receipts (D7).
 class EarningsScreen extends ConsumerStatefulWidget {
   const EarningsScreen({super.key});
 
@@ -138,6 +141,39 @@ class _WeekCard extends ConsumerWidget {
               color: TroskyColors.whiteA40,
             ),
           ),
+          if (walletEnabled) ...[
+            const SizedBox(height: TroskySpacing.s16),
+            Semantics(
+              button: true,
+              label: l10n.driverWithdrawToMomo,
+              excludeSemantics: true,
+              child: Material(
+                color: TroskyColors.green,
+                borderRadius: BorderRadius.circular(TroskyRadii.r20),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(TroskyRadii.r20),
+                  onTap: () => context.pushNamed(AppRoute.driverWithdraw.name),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: TroskySpacing.s24,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          l10n.driverWithdrawToMomo,
+                          style: TroskyTypography.body13Bold.copyWith(
+                            color: TroskyColors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -271,66 +307,72 @@ class _TodayTrips extends ConsumerWidget {
             )
           else
             for (final (i, trip) in items.indexed)
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  vertical: TroskySpacing.s10,
+              InkWell(
+                onTap: () => context.pushNamed(
+                  AppRoute.driverReceipts.name,
+                  pathParameters: {'tripId': trip.tripId},
                 ),
-                decoration: BoxDecoration(
-                  border: i == 0
-                      ? null
-                      : const Border(
-                          top: BorderSide(color: TroskyColors.border),
-                        ),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: TroskyColors.greenA08,
-                        borderRadius: BorderRadius.circular(TroskyRadii.r10),
-                      ),
-                      child: Center(
-                        child: TroskyIcons.busLarge(
-                          color: TroskyColors.green,
-                          size: 16,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: TroskySpacing.s12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.driverRouteArrow(
-                              trip.originStopName,
-                              trip.destinationStopName,
-                            ),
-                            style: TroskyTypography.body13Medium.copyWith(
-                              color: TroskyColors.textPrimary,
-                            ),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: TroskySpacing.s10,
+                  ),
+                  decoration: BoxDecoration(
+                    border: i == 0
+                        ? null
+                        : const Border(
+                            top: BorderSide(color: TroskyColors.border),
                           ),
-                          Text(
-                            l10n.driverTimePassengers(
-                              clockTime(context, trip.departureAt),
-                              trip.passengers,
-                            ),
-                            style: TroskyTypography.body11Regular.copyWith(
-                              color: TroskyColors.textSecondary,
-                            ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: TroskyColors.greenA08,
+                          borderRadius: BorderRadius.circular(TroskyRadii.r10),
+                        ),
+                        child: Center(
+                          child: TroskyIcons.busLarge(
+                            color: TroskyColors.green,
+                            size: 16,
                           ),
-                        ],
+                        ),
                       ),
-                    ),
-                    Text(
-                      cedis(trip.amount),
-                      style: TroskyTypography.body13Bold.copyWith(
-                        color: TroskyColors.ink,
+                      const SizedBox(width: TroskySpacing.s12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.driverRouteArrow(
+                                trip.originStopName,
+                                trip.destinationStopName,
+                              ),
+                              style: TroskyTypography.body13Medium.copyWith(
+                                color: TroskyColors.textPrimary,
+                              ),
+                            ),
+                            Text(
+                              l10n.driverTimePassengers(
+                                clockTime(context, trip.departureAt),
+                                trip.passengers,
+                              ),
+                              style: TroskyTypography.body11Regular.copyWith(
+                                color: TroskyColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                      Text(
+                        cedis(trip.amount),
+                        style: TroskyTypography.body13Bold.copyWith(
+                          color: TroskyColors.ink,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
         ],

@@ -751,6 +751,56 @@ body14Regular in textSecondary, outline retry button) on the app's white backgro
 status bar icons. Golden: `design/S-11/derived/crash-screen.png` (also
 `apps/mobile/test/app/goldens/crash_screen_390.png`).
 
+## 41. The last four driver screens from Figma: D2, D7, D8, D9 (19 Dec 2026)
+
+The owner asked to compare the Figma Make file ("TroSky Design Implementation Guide", exported
+19 Dec 2026, copied into `design/figma-make/`) with the app and build what was missing. The
+passenger screens were all in the app. Four driver screens were not; they are now built from the
+Figma code (`DriverDesigns.tsx`), with the tokens it already had (`incomingRequestHeader`,
+`incidentHeader`, `amberAvatar`, `receiptCard`...).
+
+1. **Booking requests (D2, inventory D-13).** Since backend 0.20.0 a booking waits up to 120 s
+   for its driver. Home shows "New booking request" (amber) while any wait; it opens "Incoming
+   Request": the countdown disc (amber, red in the last 10 s), the map, the route, the estimated
+   earning, the seats and who asked, Decline and Accept. Decline asks why (vehicle full, running
+   late, can't reach the pickup, another reason): the backend wants 3-500 characters of reason.
+   The list is fetched every 10 s while online (`bookingRequestsProvider`), and the countdown runs
+   from the server's `seconds_left`, not the phone's clock. A trip operations assigned that the
+   driver hasn't answered shows on Home as "New trip assigned" with Accept Trip and Decline.
+   Staging still runs with `BOOKING_ACCEPTANCE_REQUIRED=false` (render.yaml); with this screen in
+   the app it can be turned on.
+2. **Payment receipts (D7).** From the trip screen and from each trip on Earnings: total
+   collected, passengers, fare per seat, totals by payment method and one row per seat. D7's
+   "100% Paid" stat is left out: the endpoint lists paid seats only.
+3. **Report incident (D8).** From the trip screen (behind `REPORT_ENABLED`): the four D8 types,
+   the phone's position when location is already allowed, a description (10-2000 characters) and
+   who is on board. Not built: "Attach photo" (no photo picker in the app yet) and the street name
+   (no reverse geocoding); the location card says "Your current location is attached" instead.
+4. **Withdraw earnings (D9).** "Withdraw to MoMo" on the Earnings card (D4) opens it, behind
+   `WALLET_ENABLED`. Balance from `GET /wallet`, today's and this week's earnings, amount with Max
+   and quick amounts, MTN MoMo or Telecel Cash (their logos, decision 37) and the number, a
+   confirmation dialog, then recent payouts with their status. Two changes from D9: the number is
+   typed (saved numbers come masked, so they can't be sent), prefilled with the driver's own
+   number; and the note says payouts are paid once TroSky approves them, not "arrives instantly",
+   because an admin approves each one. Amounts are checked in pesewas (no floating point): at
+   least GHS 10, no more than the balance, at most two decimals. No automatic retry: the backend
+   takes no idempotency key on withdrawals (G40).
+5. **Analytics:** `driver_request_opened`, `driver_request_answered {accepted, ok, reason?}`,
+   `driver_trip_answered {accepted, ok, reason?}`, `driver_receipts_opened`,
+   `driver_incident_opened`, `driver_incident_submitted {type, ok, has_location, reason?}`,
+   `driver_withdraw_opened`, `driver_withdraw_max`, `driver_withdraw_requested {channel, ok,
+   reason?}`. No names, numbers or positions.
+6. **After review.** Polling backs off (doubling to 80 s, or what `Retry-After` asks) when it
+   fails, and `BOOKING_REQUESTS_ENABLED=false` turns the requests banner off. A decline reason is
+   sent as fixed English text whatever the phone's language, so operations reads the same words.
+   A request answered elsewhere, expired or moved (409 `BOOKING_NOT_AWAITING_ACCEPTANCE` or 404)
+   says so and leaves the list. The payout network follows the typed number's prefix, and the
+   driver can still switch it for a ported number. Selected labels use `amberTextDeep` and
+   `greenDark` for AA contrast.
+7. **Design reference.** The Figma Make code in `design/figma-make/` is the reference for these
+   screens (no PNG frames were exported). The vehicle-owner screens in the same file (V1-V7) are
+   web screens and are compared in their own decision.
+
 ## 42. The vehicle-owner screens from Figma: V4, V6, V7 in the fleet console (19 Dec 2026)
 
 The Figma Make file draws seven vehicle-owner screens (V1-V7) as phone screens. Owners use the

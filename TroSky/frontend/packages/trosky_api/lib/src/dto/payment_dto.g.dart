@@ -226,3 +226,69 @@ const _$WalletReferenceTypeEnumMap = {
   WalletReferenceType.tripEarning: 'trip_earning',
   WalletReferenceType.withdrawal: 'withdrawal',
 };
+
+_RequestWithdrawalRequest _$RequestWithdrawalRequestFromJson(
+  Map<String, dynamic> json,
+) => _RequestWithdrawalRequest(
+  amount: json['amount'] as String,
+  channel: $enumDecode(_$PaymentChannelEnumMap, json['channel']),
+  destinationPhoneNumber: json['destination_phone_number'] as String,
+);
+
+Map<String, dynamic> _$RequestWithdrawalRequestToJson(
+  _RequestWithdrawalRequest instance,
+) => <String, dynamic>{
+  'amount': instance.amount,
+  'channel': _$PaymentChannelEnumMap[instance.channel]!,
+  'destination_phone_number': instance.destinationPhoneNumber,
+};
+
+_WithdrawalResponse _$WithdrawalResponseFromJson(Map<String, dynamic> json) =>
+    _WithdrawalResponse(
+      id: json['id'] as String,
+      userId: json['user_id'] as String,
+      amount: decimalString(json['amount']),
+      channel: $enumDecode(
+        _$PaymentChannelEnumMap,
+        json['channel'],
+        unknownValue: PaymentChannel.card,
+      ),
+      destinationPhoneNumber: json['destination_phone_number'] as String,
+      status: $enumDecode(
+        _$WithdrawalStatusEnumMap,
+        json['status'],
+        unknownValue: WithdrawalStatus.pending,
+      ),
+      reviewedBy: json['reviewed_by'] as String?,
+      reviewedAt: json['reviewed_at'] == null
+          ? null
+          : DateTime.parse(json['reviewed_at'] as String),
+      decisionNotes: json['decision_notes'] as String?,
+      providerReference: json['provider_reference'] as String?,
+      failureReason: json['failure_reason'] as String?,
+      createdAt: DateTime.parse(json['created_at'] as String),
+    );
+
+Map<String, dynamic> _$WithdrawalResponseToJson(_WithdrawalResponse instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'user_id': instance.userId,
+      'amount': instance.amount,
+      'channel': _$PaymentChannelEnumMap[instance.channel]!,
+      'destination_phone_number': instance.destinationPhoneNumber,
+      'status': _$WithdrawalStatusEnumMap[instance.status]!,
+      'reviewed_by': ?instance.reviewedBy,
+      'reviewed_at': ?instance.reviewedAt?.toIso8601String(),
+      'decision_notes': ?instance.decisionNotes,
+      'provider_reference': ?instance.providerReference,
+      'failure_reason': ?instance.failureReason,
+      'created_at': instance.createdAt.toIso8601String(),
+    };
+
+const _$WithdrawalStatusEnumMap = {
+  WithdrawalStatus.pending: 'pending',
+  WithdrawalStatus.approved: 'approved',
+  WithdrawalStatus.rejected: 'rejected',
+  WithdrawalStatus.completed: 'completed',
+  WithdrawalStatus.failed: 'failed',
+};
