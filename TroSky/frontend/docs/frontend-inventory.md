@@ -133,7 +133,9 @@ Use the **Screen ID** as the screenshot filename (e.g. `S-04.png`). "Figma" is t
 | P-18 | Top up wallet | `POST /wallet/topups` → P-08 | ✅ |
 | P-19 | Payment history | `GET /payments` | ✅ |
 | P-20 | Notifications | `GET /notifications`, `POST /notifications/{id}/read` | ✅ |
-| P-21 | Profile | `GET/PATCH /users/me`, `POST /users/me/avatar` | ✅ (G5 done; uploads need object storage, which the Render staging server doesn't have) |
+| P-21 | **Profile** (Figma P11, decision 42): navy header with avatar slot, phone and Ghana Card pill, optional "Verify Ghana Card" card, Account / Preferences / Payments / Support cards, Sign out. Change password, change email and delete account sit in a Privacy & security sheet. Avatar upload not wired yet (coming soon) | `GET/PATCH /users/me`, `POST /users/me/avatar` | ✅ (G5 done; uploads need object storage, which the Render staging server doesn't have) |
+| P-21b | **Verify Ghana Card** (decision 42). **Design: derived**. Optional: card number, photo of the card front (camera or gallery), selfie (camera), then pending / verified / rejected with the reason. Behind `GHANA_CARD_ENABLED` | `GET/POST /users/me/ghana-card` (G17, waiting on backend) | ✅ screen; ❌ G17 (until it ships, status shows Unverified and Send says "not available yet") |
+| P-21c | **Trusted contacts** (decision 42). **Design: derived**. List, add (name, phone, relation), remove with confirm | `/users/me/emergency-contacts` | ✅ |
 | P-22 | Emergency contacts | `/users/me/emergency-contacts` (CRUD) | ✅ |
 | P-23 | Notification settings | `GET/PATCH /users/me/notification-preferences` | ✅ |
 | P-24 | Complaints (file + list) | `POST/GET /complaints` | ✅ |
@@ -216,7 +218,7 @@ Ranked by how badly each blocks the frontend. Most are small additions to router
 | **G15** | **Fare splitting**: onboarding 2 says "as more passengers board, the cost splits", with per-seat prices changing | Each trip has one fixed `fare_amount` | Is the fare dynamic? If yes, this is a pricing change in the backend |
 | ✅ G16 | **Done (backend 0.12.0).** Home map with **nearby vehicle clusters** (badges 5, 2) | Only per-trip location (`/trips/{id}/location`) | Add a "vehicles near me" endpoint, or show nearby **stops** (which exist) instead |
 | G40 | **No idempotency on `POST /wallet/withdrawals`.** A retried request (a dropped answer, a double tap that gets past the app) can file two payouts; the admin review is the only guard | D-09 | Accept `Idempotency-Key` as `/wallet/topups` does, or refuse a second pending payout of the same amount within a minute |
-| G17 | Sign-up card: "Optionally verify your Ghana Card" | `ghana_card_number` and `ghana_card_verified` fields exist, but no verification endpoint | Hide the card for the MVP, or add an endpoint |
+| G17 | Optional Ghana Card verification (P11 profile, P-21b) | `ghana_card_number` and `ghana_card_verified` fields exist, but no verification endpoint | Requested 19 Dec 2026: `GET/POST /users/me/ghana-card` + admin review queue (backend-requests.md, G17). The app is built and waits for it |
 | **G18** | **Sign up is phone → Send OTP only** (passwordless) with a "Continue with Email" option | Register requires phone + **Gmail** email + name + password, *then* the OTP | Decided 1 Oct 2026: keep the backend; see design-decisions.md, decision 6 |
 
 ---
