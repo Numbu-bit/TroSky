@@ -137,7 +137,7 @@ export const SCREENS: Screen[] = [
     label: 'Approvals',
     icon: BadgeCheck,
     group: 'operate',
-    permissions: ['drivers:approve', 'vehicles:approve'],
+    permissions: ['drivers:approve', 'vehicles:approve', 'identity:verify'],
     Component: lazy(() => import('@/features/approvals/ApprovalsScreen')),
   },
   {

@@ -3,6 +3,7 @@ import {
   Bus,
   ChevronDown,
   FlaskConical,
+  IdCard,
   MessageSquareWarning,
   RotateCcw,
   Siren,
@@ -27,6 +28,7 @@ import { getDb } from './db'
 import {
   addDemoComplaint,
   addDemoDriverApplication,
+  addDemoGhanaCard,
   addDemoVehicleApplication,
   raiseDemoSos,
 } from './triggers'
@@ -93,6 +95,16 @@ export default function DemoMenu() {
           }}
         >
           <Bus aria-hidden /> A fleet owner adds a vehicle
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() => {
+            const card = addDemoGhanaCard()
+            const name = getDb().users.find((user) => user.id === card.user_id)?.full_name
+            toast.info(`${name ?? 'A passenger'} sent their Ghana Card.`)
+            refresh()
+          }}
+        >
+          <IdCard aria-hidden /> A passenger sends their Ghana Card
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuCheckboxItem
