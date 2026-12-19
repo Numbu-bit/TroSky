@@ -6167,6 +6167,594 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Subscribe — {price}/month'**
   String subscribeCtaMonthly(String price);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get driverAcceptRequest;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Accept Trip'**
+  String get driverAcceptTrip;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Available Balance'**
+  String get driverAvailableBalance;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Home'**
+  String get driverBackHome;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'AirtelTigo Money'**
+  String get driverChannelAirtelTigo;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Debit Card'**
+  String get driverChannelCard;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Telecel Cash'**
+  String get driverChannelTelecel;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky Wallet'**
+  String get driverChannelWallet;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get driverDecline;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach the pickup'**
+  String get driverDeclineCantReach;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get driverDeclineConfirm;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Another reason'**
+  String get driverDeclineOther;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Decline this booking?'**
+  String get driverDeclineRequestTitle;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Running late'**
+  String get driverDeclineRunningLate;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Decline this trip?'**
+  String get driverDeclineTripTitle;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle is full'**
+  String get driverDeclineVehicleFull;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Tell operations why. The passenger is offered another vehicle.'**
+  String get driverDeclineWhy;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Departs {time}'**
+  String driverDepartsAt(String time);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'{km} km'**
+  String driverDistanceKm(String km);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Est. {minutes} min'**
+  String driverDurationMin(int minutes);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated earning'**
+  String get driverEstimatedEarning;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 passenger on board} other{{count} passengers on board}}'**
+  String driverIncidentAboard(int count);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Operations will see this with your report'**
+  String get driverIncidentAboardHint;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Accident'**
+  String get driverIncidentAccident;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Breakdown'**
+  String get driverIncidentBreakdown;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Describe what happened in a few words (at least 10 characters).'**
+  String get driverIncidentDescribeMore;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get driverIncidentDescription;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'What happened? Are the passengers safe?'**
+  String get driverIncidentDescriptionHint;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'GPS auto-detected'**
+  String get driverIncidentGps;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Finding your location…'**
+  String get driverIncidentLocating;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Your current location is attached'**
+  String get driverIncidentLocationAttached;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Location not available'**
+  String get driverIncidentNoLocation;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'The report is sent without it'**
+  String get driverIncidentNoLocationHint;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Passenger Issue'**
+  String get driverIncidentPassenger;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what happened.'**
+  String get driverIncidentPickType;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Road Hazard'**
+  String get driverIncidentRoadHazard;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Report sent. TroSky operations have been notified.'**
+  String get driverIncidentSent;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Submit Report'**
+  String get driverIncidentSubmit;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Notify TroSky operations instantly'**
+  String get driverIncidentSubtitle;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Incident type'**
+  String get driverIncidentType;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming Request'**
+  String get driverIncomingRequest;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more request waiting} other{{count} more requests waiting}}'**
+  String driverMoreRequests(int count);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'New trip assigned'**
+  String get driverNewTripAssigned;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'New booking requests appear here while you\'re online.'**
+  String get driverNoRequestsBody;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'No requests waiting'**
+  String get driverNoRequestsTitle;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'No withdrawals yet.'**
+  String get driverNoWithdrawals;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 passenger} other{{count} passengers}}'**
+  String driverPassengerCount(int count);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Passenger receipts'**
+  String get driverPassengerReceipts;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Payment methods'**
+  String get driverPaymentMethods;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Receipts'**
+  String get driverPaymentReceipts;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'No payments on this trip yet.'**
+  String get driverReceiptsEmpty;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Recent withdrawals'**
+  String get driverRecentWithdrawals;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Report Incident'**
+  String get driverReportIncident;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Booking accepted. The passenger has been asked to pay.'**
+  String get driverRequestAccepted;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Booking declined. It goes to another vehicle.'**
+  String get driverRequestDeclined;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Moved from another vehicle'**
+  String get driverRequestMoved;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 seat requested} other{{count} seats requested}}'**
+  String driverRequestSeats(int count);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 seat} other{{count} seats}} for {name}'**
+  String driverRequestSeatsFor(int count, String name);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds, plural, =1{1 second left to answer} other{{seconds} seconds left to answer}}'**
+  String driverRequestSecondsLeft(int seconds);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'This request has already been answered or has expired.'**
+  String get driverRequestGone;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{New booking request} other{{count} booking requests}}'**
+  String driverRequestsWaiting(int count);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Respond'**
+  String get driverRespond;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Route'**
+  String get driverRoute;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Last stop'**
+  String get driverRouteEnd;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'First stop'**
+  String get driverRouteStart;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Seat {seat}'**
+  String driverSeatLabel(String seat);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'{booked} / {total}'**
+  String driverSeatsOf(int booked, int total);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Passengers'**
+  String get driverStatPassengers;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Per Seat'**
+  String get driverStatPerSeat;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s Earnings'**
+  String get driverTodaysEarnings;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Trip accepted.'**
+  String get driverTripAccepted;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'This Trip Collected'**
+  String get driverTripCollected;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Trip declined. Operations will assign another driver.'**
+  String get driverTripDeclined;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get driverWithdraw;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'That is more than your available balance.'**
+  String get driverWithdrawAboveBalance;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal amount'**
+  String get driverWithdrawAmount;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw {amount}'**
+  String driverWithdrawAmountCta(String amount);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount like 150 or 150.50.'**
+  String get driverWithdrawAmountInvalid;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get driverWithdrawConfirm;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'We will send it to {network} {number} once TroSky approves the payout. Check the number: payouts to a wrong number cannot be reversed.'**
+  String driverWithdrawConfirmBody(String network, String number);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw {amount}?'**
+  String driverWithdrawConfirmTitle(String amount);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Your wallet is on hold. Please contact TroSky support.'**
+  String get driverWithdrawFrozen;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Max'**
+  String get driverWithdrawMax;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'The minimum withdrawal is {amount}.'**
+  String driverWithdrawMinimum(String amount);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Processing fee: ₵0.00 · Paid out after TroSky approves it, usually within a day.'**
+  String get driverWithdrawNote;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile money number'**
+  String get driverWithdrawNumber;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Number to pay'**
+  String get driverWithdrawPhoneLabel;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid Ghana mobile number.'**
+  String get driverWithdrawPhoneInvalid;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal requested. You will be paid once it is approved.'**
+  String get driverWithdrawSent;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer to Mobile Money'**
+  String get driverWithdrawSubtitle;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw Earnings'**
+  String get driverWithdrawTitle;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw to MoMo'**
+  String get driverWithdrawToMomo;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get driverWithdrawalApproved;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get driverWithdrawalCompleted;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get driverWithdrawalFailed;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Pending review'**
+  String get driverWithdrawalPending;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get driverWithdrawalRejected;
+
+  /// Driver screens (D8).
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get driverIncidentLocation;
 }
 
 class _AppLocalizationsDelegate

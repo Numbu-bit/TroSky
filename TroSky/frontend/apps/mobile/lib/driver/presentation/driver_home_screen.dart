@@ -3,13 +3,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:trosky_api/trosky_api.dart';
+import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 import '../../app/routes.dart';
 import '../../app/telemetry.dart';
 import '../../l10n/app_localizations.dart';
+import '../application/booking_requests.dart';
 import '../application/driver_providers.dart';
+import 'widgets/decline_sheet.dart';
 import 'widgets/driver_map.dart';
 import 'widgets/driver_widgets.dart';
 
@@ -123,9 +126,14 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
                             ),
                             const SizedBox(height: TroskySpacing.s14),
                           ],
+                          if (online) const _RequestsBanner(),
                           _Stats(trips: trips),
                           const SizedBox(height: TroskySpacing.s14),
                           _TripInHand(trips: trips, online: online),
+                          if (tripAwaitingAnswer(todays) case final offer?) ...[
+                            const SizedBox(height: TroskySpacing.s14),
+                            _TripOffer(trip: offer),
+                          ],
                         ],
                       ),
                     ),
@@ -627,4 +635,198 @@ class _Note extends StatelessWidget {
       ),
     ),
   );
+}
+
+// ─────────────────────────────────────────────────────── Booking requests
+
+/// "New booking request" (D2): shown while requests wait for an answer;
+/// opens the request screen. Polls while Home is on screen.
+class _RequestsBanner extends ConsumerWidget {
+  const _RequestsBanner();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final count = ref.watch(bookingRequestsProvider).value?.length ?? 0;
+    if (count == 0) return const SizedBox.shrink();
+    final label = l10n.driverRequestsWaiting(count);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: TroskySpacing.s14),
+      child: Semantics(
+        button: true,
+        liveRegion: true,
+        label: '$label. ${l10n.driverRespond}',
+        excludeSemantics: true,
+        child: Material(
+          color: TroskyColors.amberA10,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(TroskyRadii.r14),
+            side: const BorderSide(
+              color: TroskyColors.amber,
+              width: TroskyBorders.w1p5,
+            ),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(TroskyRadii.r14),
+            onTap: () => context.pushNamed(AppRoute.driverRequests.name),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: TroskySpacing.s14,
+                  vertical: TroskySpacing.s10,
+                ),
+                child: Row(
+                  children: [
+                    TroskyIcons.bell(color: TroskyColors.amberTextDeep),
+                    const SizedBox(width: TroskySpacing.s10),
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: TroskyTypography.body13SemiBold.copyWith(
+                          color: TroskyColors.amberTextDeep,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: TroskySpacing.s10,
+                        vertical: TroskySpacing.s4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: TroskyColors.amber,
+                        borderRadius: BorderRadius.circular(TroskyRadii.r8),
+                      ),
+                      child: Text(
+                        l10n.driverRespond,
+                        style: TroskyTypography.body10Bold.copyWith(
+                          color: TroskyColors.ink,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A trip operations assigned that the driver hasn't answered: Accept
+/// trip or Decline (D2's buttons; `POST /driver-trips/{id}/accept|decline`).
+class _TripOffer extends ConsumerStatefulWidget {
+  const _TripOffer({required this.trip});
+
+  final DriverTripSummary trip;
+
+  @override
+  ConsumerState<_TripOffer> createState() => _TripOfferState();
+}
+
+class _TripOfferState extends ConsumerState<_TripOffer> {
+  bool _busy = false;
+
+  Future<void> _answer({required bool accept}) async {
+    final l10n = AppLocalizations.of(context);
+    String? reason;
+    if (!accept) {
+      reason = await showDeclineSheet(
+        context,
+        title: l10n.driverDeclineTripTitle,
+      );
+      if (reason == null || !mounted) return;
+    }
+    setState(() => _busy = true);
+    final repo = ref.read(driverTripRepositoryProvider);
+    final result = accept
+        ? await repo.acceptTrip(widget.trip.tripId)
+        : await repo.declineTrip(
+            widget.trip.tripId,
+            DeclineRequest(reason: reason!),
+          );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    ref
+        .read(telemetryProvider)
+        .emit(
+          TelemetryEvent('driver_trip_answered', {
+            'accepted': accept,
+            'ok': result.failureOrNull == null,
+            if (result.failureOrNull case final failure?)
+              'reason': failure.code,
+          }),
+        );
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    switch (result) {
+      case Ok():
+        ref.invalidate(driverTodayTripsProvider);
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              accept ? l10n.driverTripAccepted : l10n.driverTripDeclined,
+            ),
+          ),
+        );
+      case Err(:final failure):
+        messenger.showSnackBar(
+          SnackBar(content: Text(driverFailureMessage(context, failure))),
+        );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final trip = widget.trip;
+    return DriverCard(
+      border: Border.all(
+        color: TroskyColors.blueA25,
+        width: TroskyBorders.w1p5,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DriverCardTitle(l10n.driverNewTripAssigned),
+          const SizedBox(height: TroskySpacing.s4),
+          Text(
+            l10n.driverNextTripLine(
+              clockTime(context, trip.scheduledDepartureAt),
+              l10n.driverRouteArrow(
+                trip.originStopName,
+                trip.destinationStopName,
+              ),
+            ),
+            style: TroskyTypography.body13Regular.copyWith(
+              color: TroskyColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: TroskySpacing.s12),
+          Row(
+            children: [
+              Expanded(
+                child: TroskyButton(
+                  label: l10n.driverDecline,
+                  variant: TroskyButtonVariant.outline,
+                  onPressed: _busy ? null : () => _answer(accept: false),
+                ),
+              ),
+              const SizedBox(width: TroskySpacing.s10),
+              Expanded(
+                flex: 2,
+                child: TroskyButton(
+                  label: l10n.driverAcceptTrip,
+                  variant: TroskyButtonVariant.primary,
+                  loading: _busy,
+                  onPressed: _busy ? null : () => _answer(accept: true),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

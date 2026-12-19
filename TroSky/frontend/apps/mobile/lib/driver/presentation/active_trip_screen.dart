@@ -13,6 +13,7 @@ import '../../l10n/app_localizations.dart';
 import '../../passenger/home/application/home_providers.dart';
 import '../application/driver_providers.dart';
 import 'widgets/driver_map.dart';
+import '../../passenger/safety/domain/safety_args.dart' show reportEnabled;
 import 'widgets/driver_widgets.dart';
 
 /// One trip (D3): the manifest, who has boarded and who is still aboard,
@@ -209,6 +210,8 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                               running: _running,
                               onStep: _do,
                             ),
+                          const SizedBox(height: TroskySpacing.s12),
+                          _TripLinks(tripId: widget.tripId),
                         ],
                       ),
                     ),
@@ -581,6 +584,45 @@ class _Steps extends StatelessWidget {
                     ),
                   ),
                 ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Payment receipts (D7) and Report incident (D8) for this trip.
+class _TripLinks extends StatelessWidget {
+  const _TripLinks({required this.tripId});
+
+  final String tripId;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: TroskyButton(
+            label: l10n.driverPaymentReceipts,
+            variant: TroskyButtonVariant.outline,
+            onPressed: () => context.pushNamed(
+              AppRoute.driverReceipts.name,
+              pathParameters: {'tripId': tripId},
+            ),
+          ),
+        ),
+        if (reportEnabled) ...[
+          const SizedBox(width: TroskySpacing.s10),
+          Expanded(
+            child: TroskyButton(
+              label: l10n.driverReportIncident,
+              variant: TroskyButtonVariant.danger,
+              onPressed: () => context.pushNamed(
+                AppRoute.driverIncident.name,
+                pathParameters: {'tripId': tripId},
               ),
             ),
           ),

@@ -1,0 +1,99 @@
+// Booking requests (D-13, Figma D2): bookings waiting for this driver to
+// accept or decline them. Unanswered at their deadline, the backend moves
+// them to another vehicle (booking_acceptance_service.py), so the list is
+// fetched again every few seconds while the driver is online.
+
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:trosky_api/trosky_api.dart';
+import 'package:trosky_auth/trosky_auth.dart';
+import 'package:trosky_core/trosky_core.dart';
+
+import '../../app/app_providers.dart';
+import 'driver_providers.dart';
+
+/// A request with its deadline on this phone's clock: the server's
+/// `seconds_left` added to when the answer arrived, so a phone clock that
+/// is off doesn't shorten or lengthen the countdown.
+class PendingRequest {
+  const PendingRequest(this.request, this.deadline);
+
+  final BookingRequestResponse request;
+  final DateTime deadline;
+
+  /// Whole seconds left at [now], never below zero.
+  int secondsLeft(DateTime now) {
+    final left = deadline.difference(now).inMilliseconds;
+    return left <= 0 ? 0 : (left / 1000).ceil();
+  }
+}
+
+/// The open requests, the nearest deadline first. Empty while offline:
+/// the backend only asks drivers who are online.
+class BookingRequestsController extends AsyncNotifier<List<PendingRequest>> {
+  /// How often the list is fetched again while someone watches it.
+  static const Duration pollEvery = Duration(seconds: 10);
+
+  Timer? _poll;
+
+  @override
+  Future<List<PendingRequest>> build() async {
+    ref.watch(driverAccountProvider);
+    ref.onDispose(() => _poll?.cancel());
+    final online = ref.watch(driverAvailabilityProvider).value ?? false;
+    if (!online) return const [];
+    _poll = Timer.periodic(pollEvery, (_) => refresh());
+    return _fetch();
+  }
+
+  Future<List<PendingRequest>> _fetch() async {
+    final result = await ref
+        .read(driverTripRepositoryProvider)
+        .bookingRequests(limit: 20);
+    final now = ref.read(clockProvider)();
+    return switch (result) {
+      Ok(:final value) => [
+        for (final r in value.items)
+          if (r.secondsLeft > 0)
+            PendingRequest(r, now.add(Duration(seconds: r.secondsLeft))),
+      ]..sort((a, b) => a.deadline.compareTo(b.deadline)),
+      Err(:final failure) => throw failure,
+    };
+  }
+
+  /// Fetches the list now. A failed poll keeps the last list on screen:
+  /// a dropped connection shouldn't make a request vanish.
+  Future<void> refresh() async {
+    final next = await AsyncValue.guard(_fetch);
+    if (!ref.mounted) return;
+    if (next.hasError && state.hasValue) return;
+    state = next;
+  }
+
+  /// Takes [bookingId] off the list once it has been answered.
+  void answered(String bookingId) {
+    final list = state.value;
+    if (list == null) return;
+    state = AsyncData([
+      for (final p in list)
+        if (p.request.bookingId != bookingId) p,
+    ]);
+  }
+}
+
+final bookingRequestsProvider =
+    AsyncNotifierProvider.autoDispose<
+      BookingRequestsController,
+      List<PendingRequest>
+    >(BookingRequestsController.new, retry: noRetry);
+
+/// The first of today's trips the driver hasn't answered yet: a trip
+/// operations assigned that still needs "Accept trip" or "Decline".
+DriverTripSummary? tripAwaitingAnswer(List<DriverTripSummary> trips) => trips
+    .where(
+      (t) =>
+          t.status == TripStatus.scheduled &&
+          t.driverResponse == TripAnswer.pending,
+    )
+    .firstOrNull;
