@@ -44,7 +44,7 @@ switch and the topic's switch are both on**:
 | `payment` | `payment_enabled` | On | Payments, refunds, top-ups, payouts (none sent yet) |
 | `promotions` | `promotions_enabled` (`promotional_opt_in` is the same switch) | **Off** | Offers and news |
 | `safety` | none: always on | On | SOS and incidents |
-| `account` | none: always on | On | Password or email changed, documents, insurance, support replies |
+| `account` | none: always on | On | Password or email changed, documents, Ghana Card, insurance, support replies |
 
 `PATCH /users/me/notification-preferences` refuses `safety_enabled: false` and
 `account_enabled: false` with a 422.
@@ -97,6 +97,8 @@ link.
 | Title | When | `data` | `deep_link` | Topic |
 | --- | --- | --- | --- | --- |
 | TroSky support: {subject} | Support replied to a complaint | `type: "complaint_message"`, `complaint_id`, `message_id` | `/complaints/{complaint_id}` | `account` |
+| Your Ghana Card is verified | An admin approved it | `type: "ghana_card_reviewed"`, `status: "verified"` | `/profile/ghana-card` | `account` |
+| We couldn't verify your Ghana Card | An admin rejected it; the body gives the reason | `type: "ghana_card_reviewed"`, `status: "rejected"` | `/profile/ghana-card` | `account` |
 | Your password was changed | `POST /users/me/change-password` | `type: "password_changed"` | null | `account` |
 | Your email address was changed | `POST /users/me/change-email/confirm` | `type: "email_changed"` | null | `account` |
 

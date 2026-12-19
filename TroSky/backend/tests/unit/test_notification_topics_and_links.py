@@ -80,6 +80,7 @@ class TestDeepLinks:
             ({"type": "documents_requested", "vehicle_id": "v"}, None),
             # Anyone
             ({"type": "complaint_message", "complaint_id": "c1"}, "/complaints/c1"),
+            ({"type": "ghana_card_reviewed", "status": "rejected"}, "/profile/ghana-card"),
             ({"type": "password_changed"}, None),
             ({}, None),
             # An explicit link wins; one that isn't a path is ignored.

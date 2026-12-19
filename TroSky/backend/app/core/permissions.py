@@ -47,6 +47,8 @@ class Permission(StrEnum):
     USERS_SUSPEND = "users:suspend"
     DRIVERS_APPROVE = "drivers:approve"
     VEHICLES_APPROVE = "vehicles:approve"
+    # See passengers' Ghana Card photos and say whether the card is theirs.
+    IDENTITY_VERIFY = "identity:verify"
     FLEETS_MANAGE_OWN = "fleets:manage_own"
     ROUTES_MANAGE = "routes:manage"
     TRIPS_MANAGE = "trips:manage"

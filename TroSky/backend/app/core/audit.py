@@ -36,7 +36,16 @@ from app.models.admin import AuditLog
 
 # Never written to the audit trail.
 _SECRET_COLUMNS = frozenset(
-    {"password_hash", "code_hash", "token_hash", "refresh_token_hash", "secret"}
+    {
+        "password_hash",
+        "code_hash",
+        "token_hash",
+        "refresh_token_hash",
+        "secret",
+        # A Ghana Card number: the trail outlives the account it belongs to.
+        "card_number",
+        "ghana_card_number",
+    }
 )
 # Bookkeeping that changes on every update and says nothing about the action.
 _NOISE_COLUMNS = frozenset({"updated_at", "version"})
@@ -184,6 +193,23 @@ def _add_row(
     )
     context.rows.append(row)
     session.add(row)
+
+
+def record_view(
+    session: Session, request: Request, *, action: str, entity_type: str, entity_id: uuid.UUID
+) -> None:
+    """Put a read on record. Reads are not audited on their own; call this
+    from one that opens something private, such as a photo of an ID card."""
+    context = AuditContext(
+        request=request,
+        action=action,
+        method=request.method,
+        path=_path_template(request, request.scope.get("route")),
+        ip_address=resolve_client_ip(request, get_settings().trusted_proxy_networks),
+        user_agent=request.headers.get("user-agent"),
+        request_id=getattr(request.state, "request_id", None),
+    )
+    _add_row(session, context, entity_type, str(entity_id), None, None)
 
 
 def _record(session: Session, flush_context: UOWTransaction) -> None:
