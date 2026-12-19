@@ -207,6 +207,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **`scripts/smoke_test.py` works against staging again.** Sign-up needs the phone's location in
+  Ghana, so its throwaway passenger now signs up from Accra (it got 422 `LOCATION_REQUIRED`).
+  The admin checks take `--admin IDENTIFIER:PASSWORD`; without it, the local seed's account is
+  used only against localhost, and against any other server the run checks that the seed's
+  password (public in this repository) is refused. On staging, 19 Dec: 8 of 8 checks pass.
+
 - **Keep-awake waits out Render's wake-up 429s.** Waking the free staging API, Render answers 429
   at once, sometimes for several minutes; the wake step's 20 quick tries (about 5 minutes) all got
   429 on 18 Dec (3 failed runs, and with the Healthchecks.io key set each would have been a false
