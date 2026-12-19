@@ -11,6 +11,7 @@
 import 'package:trosky_api/trosky_api.dart';
 
 import '../../../app/routes.dart';
+import '../../account/domain/account_args.dart';
 import '../../safety/domain/safety_args.dart';
 
 /// The route name + optional `extra` a notification's deep link
@@ -96,6 +97,18 @@ abstract final class NotificationRouter {
         routeName: AppRoute.profile.name,
         pathPattern: '/profile',
         useGo: true,
+      );
+    }
+
+    // /profile/ghana-card: "Your Ghana Card is verified" or "We couldn't
+    // verify your Ghana Card".
+    if (segments[0] == 'profile' &&
+        segments.length == 2 &&
+        segments[1] == 'ghana-card' &&
+        ghanaCardEnabled) {
+      return NotificationRoute(
+        routeName: AppRoute.ghanaCard.name,
+        pathPattern: '/profile/ghana-card',
       );
     }
 

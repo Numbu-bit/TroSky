@@ -6761,6 +6761,372 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Location'**
   String get driverIncidentLocation;
+
+  /// P-21 Profile (Figma P11). Header pill: no card sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Ghana Card Unverified'**
+  String get profileGhanaCardUnverified;
+
+  /// P-21 Profile (Figma P11). Header pill: waiting for an admin.
+  ///
+  /// In en, this message translates to:
+  /// **'Ghana Card under review'**
+  String get profileGhanaCardPending;
+
+  /// P-21 Profile (Figma P11). Header pill: approved.
+  ///
+  /// In en, this message translates to:
+  /// **'Ghana Card Verified'**
+  String get profileGhanaCardVerified;
+
+  /// P-21 Profile (Figma P11). Header pill: last one turned down.
+  ///
+  /// In en, this message translates to:
+  /// **'Ghana Card not verified'**
+  String get profileGhanaCardRejected;
+
+  /// P-21 Profile (Figma P11). Screen reader label for the tick on the avatar.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get profileAvatarVerified;
+
+  /// P-21 Profile (Figma P11). Verify card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify Ghana Card'**
+  String get profileVerifyCardTitle;
+
+  /// P-21 Profile (Figma P11). Verify card subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Higher limits · Extra trust badge'**
+  String get profileVerifyCardBody;
+
+  /// P-21 Profile (Figma P11). Verify card button.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get profileVerifyCardAction;
+
+  /// P-21 Profile (Figma P11). Verify card subtitle while under review.
+  ///
+  /// In en, this message translates to:
+  /// **'We’ll let you know when it’s checked'**
+  String get profileVerifyCardPendingBody;
+
+  /// P-21 Profile (Figma P11). Verify card subtitle after a rejection.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to see why and send it again'**
+  String get profileVerifyCardRejectedBody;
+
+  /// P-21 Profile (Figma P11). Verify card button after a rejection.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get profileVerifyCardRetry;
+
+  /// P-21 Profile (Figma P11). Account row: saved places.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved addresses'**
+  String get profileRowSavedAddresses;
+
+  /// P-21 Profile (Figma P11). Account row: SOS contacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Trusted contacts'**
+  String get profileRowTrustedContacts;
+
+  /// P-21 Profile (Figma P11). Preferences row: opens password, email and delete account.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy & security'**
+  String get profileRowPrivacySecurity;
+
+  /// P-21b Ghana Card verification (derived). Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your Ghana Card'**
+  String get ghanaCardTitle;
+
+  /// P-21b Ghana Card verification (derived). Intro.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. A verified card adds a trust badge to your profile and higher limits.'**
+  String get ghanaCardIntro;
+
+  /// P-21b Ghana Card verification (derived). Privacy note.
+  ///
+  /// In en, this message translates to:
+  /// **'Only TroSky’s verification team sees these photos. If your card isn’t accepted, they’re deleted.'**
+  String get ghanaCardPrivacy;
+
+  /// P-21b Ghana Card verification (derived). Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Ghana Card number'**
+  String get ghanaCardNumberLabel;
+
+  /// P-21b Ghana Card verification (derived). Field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'GHA-123456789-0'**
+  String get ghanaCardNumberHint;
+
+  /// P-21b Ghana Card verification (derived). Field error.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the number as it is on your card, like GHA-123456789-0.'**
+  String get ghanaCardNumberInvalid;
+
+  /// P-21b Ghana Card verification (derived). Photo slot title.
+  ///
+  /// In en, this message translates to:
+  /// **'Front of your card'**
+  String get ghanaCardFrontTitle;
+
+  /// P-21b Ghana Card verification (derived). Photo slot hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Lay it flat in good light, with all four corners in the photo.'**
+  String get ghanaCardFrontHint;
+
+  /// P-21b Ghana Card verification (derived). Photo slot title.
+  ///
+  /// In en, this message translates to:
+  /// **'A selfie'**
+  String get ghanaCardSelfieTitle;
+
+  /// P-21b Ghana Card verification (derived). Photo slot hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Face the camera with no hat or sunglasses. We compare it with your card photo.'**
+  String get ghanaCardSelfieHint;
+
+  /// P-21b Ghana Card verification (derived). Button: open the camera.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get ghanaCardTakePhoto;
+
+  /// P-21b Ghana Card verification (derived). Button: pick an existing photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery'**
+  String get ghanaCardChooseGallery;
+
+  /// P-21b Ghana Card verification (derived). Button: replace a photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Retake'**
+  String get ghanaCardRetake;
+
+  /// P-21b Ghana Card verification (derived). Screen reader label for a filled photo slot.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo added'**
+  String get ghanaCardPhotoAdded;
+
+  /// P-21b Ghana Card verification (derived). Submit button.
+  ///
+  /// In en, this message translates to:
+  /// **'Send for checking'**
+  String get ghanaCardSubmit;
+
+  /// P-21b Ghana Card verification (derived). Camera permission refused.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky can’t use the camera. Allow it in Settings, or choose a photo from your gallery.'**
+  String get ghanaCardCameraDenied;
+
+  /// P-21b Ghana Card verification (derived). Picker failed.
+  ///
+  /// In en, this message translates to:
+  /// **'That photo couldn’t be used. Try another one.'**
+  String get ghanaCardPhotoFailed;
+
+  /// P-21b Ghana Card verification (derived). Backend lacks the endpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ghana Card verification isn’t available yet. Please try again soon.'**
+  String get ghanaCardNotAvailable;
+
+  /// P-21b Ghana Card verification (derived). Generic send failure.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t send your card. Check your connection and try again.'**
+  String get ghanaCardSubmitFailed;
+
+  /// P-21b Ghana Card verification (derived). Pending state title.
+  ///
+  /// In en, this message translates to:
+  /// **'We’re checking your card'**
+  String get ghanaCardPendingTitle;
+
+  /// P-21b Ghana Card verification (derived). Pending state body.
+  ///
+  /// In en, this message translates to:
+  /// **'This usually takes up to a day. We’ll send you a notification when it’s done.'**
+  String get ghanaCardPendingBody;
+
+  /// P-21b Ghana Card verification (derived). Verified state title.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Ghana Card is verified'**
+  String get ghanaCardVerifiedTitle;
+
+  /// P-21b Ghana Card verification (derived). Verified state body.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile shows the verified badge.'**
+  String get ghanaCardVerifiedBody;
+
+  /// P-21b Ghana Card verification (derived). Rejected state title.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t verify your card'**
+  String get ghanaCardRejectedTitle;
+
+  /// P-21b Ghana Card verification (derived). Rejected state: the admin's reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason: {reason}'**
+  String ghanaCardRejectedReason(String reason);
+
+  /// P-21b Ghana Card verification (derived). Rejected state button.
+  ///
+  /// In en, this message translates to:
+  /// **'Send it again'**
+  String get ghanaCardSendAgain;
+
+  /// P-21b Ghana Card verification (derived). The masked card number.
+  ///
+  /// In en, this message translates to:
+  /// **'Card {number}'**
+  String ghanaCardNumberOnFile(String number);
+
+  /// P-21b Ghana Card verification (derived). Load error.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load your verification status.'**
+  String get ghanaCardLoadFailed;
+
+  /// P-21b Ghana Card verification (derived). Retry button.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get ghanaCardRetry;
+
+  /// P-21c Trusted contacts (derived). Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Trusted contacts'**
+  String get trustedContactsTitle;
+
+  /// P-21c Trusted contacts (derived). Intro.
+  ///
+  /// In en, this message translates to:
+  /// **'If you send an SOS, TroSky texts these people so they know you need help.'**
+  String get trustedContactsIntro;
+
+  /// P-21c Trusted contacts (derived). Empty state title.
+  ///
+  /// In en, this message translates to:
+  /// **'No trusted contacts yet'**
+  String get trustedContactsEmptyTitle;
+
+  /// P-21c Trusted contacts (derived). Empty state body.
+  ///
+  /// In en, this message translates to:
+  /// **'Add someone you trust, like a family member, so they hear from us if you send an SOS.'**
+  String get trustedContactsEmptyBody;
+
+  /// P-21c Trusted contacts (derived). Add button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add contact'**
+  String get trustedContactsAdd;
+
+  /// P-21c Trusted contacts (derived). Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get trustedContactsNameLabel;
+
+  /// P-21c Trusted contacts (derived). Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number'**
+  String get trustedContactsPhoneLabel;
+
+  /// P-21c Trusted contacts (derived). Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Relationship (optional)'**
+  String get trustedContactsRelationLabel;
+
+  /// P-21c Trusted contacts (derived). Save button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get trustedContactsSave;
+
+  /// P-21c Trusted contacts (derived). Chip on the primary contact.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary'**
+  String get trustedContactsPrimary;
+
+  /// P-21c Trusted contacts (derived). Remove button.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get trustedContactsRemove;
+
+  /// P-21c Trusted contacts (derived). Confirm title.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String trustedContactsRemoveTitle(String name);
+
+  /// P-21c Trusted contacts (derived). Confirm body.
+  ///
+  /// In en, this message translates to:
+  /// **'They won’t be texted if you send an SOS.'**
+  String get trustedContactsRemoveBody;
+
+  /// P-21c Trusted contacts (derived). Cancel button.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get trustedContactsCancel;
+
+  /// P-21c Trusted contacts (derived). Field error.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter their name.'**
+  String get trustedContactsNameInvalid;
+
+  /// P-21c Trusted contacts (derived). Save failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save this contact. Try again.'**
+  String get trustedContactsSaveFailed;
+
+  /// P-21c Trusted contacts (derived). Remove failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t remove this contact. Try again.'**
+  String get trustedContactsRemoveFailed;
+
+  /// P-21c Trusted contacts (derived). Load error.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load your trusted contacts.'**
+  String get trustedContactsLoadFailed;
 }
 
 class _AppLocalizationsDelegate

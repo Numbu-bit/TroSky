@@ -3,7 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>NSCameraUsageDescription</key>
-	<string>TroSky uses the camera to scan the driver's QR code when you board.</string>
+	<string>TroSky uses the camera to scan the driver's QR code when you board, and to photograph your Ghana Card if you choose to verify it.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>TroSky lets you pick a photo of your Ghana Card if you choose to verify it.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>TroSky uses your location to show the nearest stop and the vehicles around you.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

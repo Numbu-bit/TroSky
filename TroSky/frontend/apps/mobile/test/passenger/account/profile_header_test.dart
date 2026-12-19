@@ -1,14 +1,17 @@
 // The passenger Profile's navy header runs up behind the status bar, as
 // the driver Profile's does (owner's phone test, 16 Dec 2026: a light
-// strip showed above it).
+// strip showed above it). Since 19 Dec 2026 it follows Figma P11: phone
+// and Ghana Card pill under the name.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/l10n/app_localizations.dart';
+import 'package:mobile/passenger/account/application/identity_providers.dart';
 import 'package:mobile/passenger/account/presentation/profile_screen.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
+import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 import '../../helpers/fakes.dart';
@@ -17,6 +20,7 @@ Future<void> _openProfile(
   WidgetTester tester, {
   Size size = const Size(390, 844),
   UserResponse? user,
+  GhanaCardStatusResponse card = const GhanaCardStatusResponse.unverified(),
 }) async {
   setScreenSize(tester, size);
   tester.view.padding = const FakeViewPadding(top: 24);
@@ -28,6 +32,7 @@ Future<void> _openProfile(
         sessionControllerProvider.overrideWith(
           () => FakeSessionController(signedIn: true, user: user),
         ),
+        ghanaCardStatusProvider.overrideWith((ref) async => Ok(card)),
       ],
       child: MaterialApp(
         theme: TroskyTheme.light(),
@@ -47,11 +52,11 @@ void main() {
     expect(tester.getTopLeft(header).dy, 0);
     // The avatar sits below the status bar, not under it.
     expect(tester.getTopLeft(find.text('P')).dy, greaterThan(24));
-    // Compact: the phone and email are on Personal information instead.
-    expect(tester.getSize(header).height, lessThan(140));
-    expect(find.textContaining('+233'), findsNothing);
-    expect(find.text('Unverified'), findsNothing);
-    expect(find.text('Verified'), findsNothing);
+    // P11: the phone and the Ghana Card pill, still compact.
+    expect(tester.getSize(header).height, lessThan(150));
+    expect(find.textContaining('+233 '), findsOneWidget);
+    expect(find.text('Ghana Card Unverified'), findsOneWidget);
+    expect(find.byKey(const Key('profileVerifiedTick')), findsNothing);
   });
 
   testWidgets('a long name and an unverified email at 1.3x text: one line', (
@@ -81,7 +86,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('N'), findsOneWidget);
     expect(find.text('ama.mensah@example.com'), findsNothing);
-    expect(find.text('Unverified'), findsNothing);
+    expect(find.text('Ghana Card Unverified'), findsOneWidget);
   });
 
   testWidgets('scrolled, nothing light slides under the status bar', (
@@ -96,6 +101,67 @@ void main() {
     final listTop = tester.getTopLeft(find.byType(ListView)).dy;
     expect(listTop, tester.getBottomLeft(header).dy);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('P11: the Verify card, and the rows from the design', (
+    tester,
+  ) async {
+    await _openProfile(tester);
+    expect(find.byKey(const Key('profileVerifyCard')), findsOneWidget);
+    expect(find.text('Verify Ghana Card'), findsOneWidget);
+    expect(find.text('Higher limits · Extra trust badge'), findsOneWidget);
+    expect(find.text('ACCOUNT'), findsOneWidget);
+    expect(find.text('Personal information'), findsOneWidget);
+    expect(find.text('Trusted contacts'), findsOneWidget);
+    expect(find.text('Privacy & security'), findsOneWidget);
+    // Password, email and delete moved into Privacy & security.
+    expect(find.text('Change password'), findsNothing);
+    await tester.ensureVisible(find.text('Privacy & security'));
+    await tester.tap(find.text('Privacy & security'));
+    await tester.pumpAndSettle();
+    expect(find.text('Change password'), findsOneWidget);
+    expect(find.text('Change email'), findsOneWidget);
+    expect(find.text('Delete account'), findsOneWidget);
+  });
+
+  testWidgets('under review: the pill and the card say so, no button', (
+    tester,
+  ) async {
+    await _openProfile(
+      tester,
+      card: const GhanaCardStatusResponse(status: GhanaCardStatus.pending),
+    );
+    expect(find.text('Ghana Card under review'), findsNWidgets(2));
+    expect(find.text('Verify'), findsNothing);
+  });
+
+  testWidgets('rejected: Try again', (tester) async {
+    await _openProfile(
+      tester,
+      card: const GhanaCardStatusResponse(
+        status: GhanaCardStatus.rejected,
+        rejectionReason: 'Blurry',
+      ),
+    );
+    expect(find.text('Ghana Card not verified'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+  });
+
+  testWidgets('verified: tick on the avatar, green pill, no Verify card', (
+    tester,
+  ) async {
+    await _openProfile(
+      tester,
+      card: const GhanaCardStatusResponse(status: GhanaCardStatus.verified),
+    );
+    expect(find.byKey(const Key('profileVerifiedTick')), findsOneWidget);
+    expect(find.text('Ghana Card Verified'), findsOneWidget);
+    expect(find.byKey(const Key('profileVerifyCard')), findsNothing);
+  });
+
+  test('phone shown as +233 55 821 4493', () {
+    expect(formatGhanaPhone('+233558214493'), '+233 55 821 4493');
+    expect(formatGhanaPhone('+447700900123'), '+447700900123');
   });
 
   testWidgets('Profile, 390 px with a status bar', tags: ['golden'], (

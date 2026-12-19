@@ -78,3 +78,23 @@ class OfflineBanner extends ConsumerWidget {
     );
   }
 }
+
+/// [OfflineBanner] only when the app started offline or the server doesn't
+/// answer (decision 9, decision 29); nothing otherwise. For screens that
+/// keep showing what they last loaded.
+class SessionOfflineBanner extends ConsumerWidget {
+  const SessionOfflineBanner({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final offline = switch (ref.watch(sessionControllerProvider).value) {
+      SessionAuthenticated(:final offline) => offline,
+      _ => false,
+    };
+    final unreachable =
+        ref.watch(serverStatusProvider) == ServerState.unreachable;
+    return offline || unreachable
+        ? const OfflineBanner()
+        : const SizedBox.shrink();
+  }
+}

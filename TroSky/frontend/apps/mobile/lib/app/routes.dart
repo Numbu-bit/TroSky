@@ -46,10 +46,12 @@ import '../passenger/account/presentation/about_screen.dart';
 import '../passenger/account/presentation/change_email_screen.dart';
 import '../passenger/account/presentation/change_password_screen.dart';
 import '../passenger/account/presentation/delete_account_screen.dart';
+import '../passenger/account/presentation/ghana_card_screen.dart';
 import '../passenger/account/presentation/language_screen.dart';
 import '../passenger/account/presentation/personal_info_screen.dart';
 import '../passenger/account/presentation/profile_screen.dart';
 import '../passenger/account/presentation/reset_password_screen.dart';
+import '../passenger/account/presentation/trusted_contacts_screen.dart';
 import '../passenger/favourites/presentation/favourites_screen.dart';
 import '../passenger/subscribe/presentation/subscribe_screen.dart';
 import '../passenger/notifications/presentation/notifications_screen.dart';
@@ -162,6 +164,14 @@ enum AppRoute {
   /// Delete account (P-25) — type-to-confirm + password. Gated by
   /// `ACCOUNT_ENABLED`.
   deleteAccount('/profile/delete'),
+
+  /// Ghana Card verification (P-21b, derived): optional. Gated by
+  /// `ACCOUNT_ENABLED` and `GHANA_CARD_ENABLED`.
+  ghanaCard('/profile/ghana-card'),
+
+  /// Trusted contacts (P-21c, derived): who an SOS is texted to. Gated
+  /// by `ACCOUNT_ENABLED`.
+  trustedContacts('/profile/trusted-contacts'),
 
   /// Reset password step A (S-09a): enter the identifier the code goes
   /// to. Public; no `ACCOUNT_ENABLED` gate.
@@ -463,6 +473,20 @@ GoRouter router(Ref ref) {
         redirect: (context, state) =>
             accountEnabled ? null : AppRoute.profile.path,
         builder: (context, state) => const DeleteAccountScreen(),
+      ),
+      GoRoute(
+        path: AppRoute.ghanaCard.path,
+        name: AppRoute.ghanaCard.name,
+        redirect: (context, state) =>
+            accountEnabled && ghanaCardEnabled ? null : AppRoute.profile.path,
+        builder: (context, state) => const GhanaCardScreen(),
+      ),
+      GoRoute(
+        path: AppRoute.trustedContacts.path,
+        name: AppRoute.trustedContacts.name,
+        redirect: (context, state) =>
+            accountEnabled ? null : AppRoute.profile.path,
+        builder: (context, state) => const TrustedContactsScreen(),
       ),
       route(
         AppRoute.resetPassword,
