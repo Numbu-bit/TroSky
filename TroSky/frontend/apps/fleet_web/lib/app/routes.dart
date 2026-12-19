@@ -3,8 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 
+import '../account/account_screen.dart';
+import '../alerts/alerts_screen.dart';
 import '../auth/sign_in_screen.dart';
 import '../drivers/drivers_screen.dart';
+import '../earnings/earnings_screen.dart';
 import '../onboarding/company_setup_screen.dart';
 import '../overview/overview_screen.dart';
 import '../shell/fleet_shell.dart';
@@ -21,7 +24,10 @@ enum FleetRoute {
   overview('/overview'),
   vehicles('/vehicles'),
   vehicle('/vehicles/:vehicleId'),
-  drivers('/drivers');
+  drivers('/drivers'),
+  earnings('/earnings'),
+  alerts('/alerts'),
+  account('/account');
 
   const FleetRoute(this.path);
 
@@ -90,6 +96,9 @@ GoRouter router(Ref ref) {
                 VehicleScreen(vehicleId: state.pathParameters['vehicleId']!),
           ),
           route(FleetRoute.drivers, (_) => const DriversScreen()),
+          route(FleetRoute.earnings, (_) => const EarningsScreen()),
+          route(FleetRoute.alerts, (_) => const AlertsScreen()),
+          route(FleetRoute.account, (_) => const AccountScreen()),
         ],
       ),
     ],
