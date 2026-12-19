@@ -126,7 +126,10 @@ class _Company extends StatelessWidget {
             decoration: BoxDecoration(
               color: TroskyColors.whiteA10,
               shape: BoxShape.circle,
-              border: Border.all(color: TroskyColors.whiteA15, width: 2),
+              border: Border.all(
+                color: TroskyColors.whiteA15,
+                width: FleetLayout.avatarRing,
+              ),
             ),
             child: TroskyIcons.vehicle(color: TroskyColors.white),
           ),

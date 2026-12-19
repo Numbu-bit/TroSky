@@ -32,6 +32,9 @@ abstract final class FleetLayout {
   /// V7's avatar: `width: 64, height: 64`.
   static const double avatar = 64;
 
+  /// V7's avatar ring: `border: '2px solid …'`.
+  static const double avatarRing = 2;
+
   /// The label column of a label/value row (V7's settings rows).
   static const double labelColumn = 120;
 

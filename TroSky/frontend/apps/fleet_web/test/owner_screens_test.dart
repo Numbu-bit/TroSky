@@ -127,7 +127,12 @@ void main() {
     );
     expect(opened.params, {'count': 5, 'urgent': 4});
 
+    await tapText(tester, 'Refresh');
+    expect(app.telemetry.names, contains('fleet_alerts_refreshed'));
     await tapText(tester, 'GR 4821-22 · Papers missing');
+    expect(app.telemetry.events.last.params, {
+      'level': 'high',
+    }, reason: 'fleet_alert_opened');
     expect(find.text('GR 4821-22'), findsWidgets);
     expect(find.text('Seat layout'), findsWidgets);
   });

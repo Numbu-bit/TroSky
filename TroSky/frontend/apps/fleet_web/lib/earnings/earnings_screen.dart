@@ -16,6 +16,8 @@ import '../l10n/app_localizations.dart';
 /// Loads every fleet's totals again: each fleet's analytics, then the
 /// sum (a failed one stays cached until it is invalidated itself).
 void refreshOwnerTotals(WidgetRef ref) {
+  // The fleet list itself may be what failed.
+  if (ref.read(fleetsProvider).hasError) ref.invalidate(fleetsProvider);
   for (final f in ref.read(fleetsProvider).value ?? const <FleetResponse>[]) {
     ref.invalidate(fleetSummaryProvider(f.id));
   }
