@@ -7,6 +7,31 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Optional Ghana Card verification (G17).** For the app's new passenger profile:
+  - `GET /users/me/ghana-card` says where the check stands (`unverified`, `pending`, `verified`,
+    `rejected`), with the card number masked (`GHA-•••••6789-0`), the rejection reason and the
+    dates.
+  - `POST /users/me/ghana-card` (multipart `card_number`, `card_front`, `selfie`; JPEG or PNG, up to
+    5 MB each) sends a card. 409 while one waits, once verified, or after three tries in 24 hours;
+    429 past five requests a day, counted per person. An `Idempotency-Key` makes a resend safe.
+  - `GET /admin/ghana-card-verifications?status=pending`, `GET …/{id}` (photo links valid for five
+    minutes) and `POST …/{id}/review` with `{"decision": "approved" | "rejected", "reason": …}`,
+    behind the new `identity:verify` permission, which the next start gives the admin role.
+  - Approving sets `ghana_card_verified_at`. Rejecting deletes both photos at once; an hourly task
+    retries any that storage refused to delete. The person is notified either way
+    (`ghana_card_reviewed`, opening `/profile/ghana-card`).
+  - Photos go through the same checks, scan and private bucket as driver documents, under names the
+    server makes. One card verifies one account: a card already verified elsewhere is taken, the
+    admin is told (`verifies_another_account`) and approving answers 409 `GHANA_CARD_IN_USE`. Nobody
+    reviews their own card (403).
+  - Deciding and opening someone's photos are both in the audit log; card numbers never are.
+  - Deleting an account clears its card number at once and its photos within the hour, and frees
+    the card.
+
+  Migration `20261219_0030` adds `ghana_card_verifications` and a unique index on verified card
+  numbers. `GET /users/me` now masks `ghana_card_number` too (nothing filled it before). This one
+  route may receive 10 MB; every other keeps `MAX_REQUEST_BODY_BYTES`. Uploads need object storage
+  (`docs/deploy-render.md`, "File uploads").
 - **Code requests say how codes are sent: `channel` (`sms` or `email`)** on the answers of
   `POST /auth/resend-otp` and `POST /auth/password/forgot` (`CodeSentResponse`). It is the server's
   `OTP_DELIVERY_CHANNEL`, the same for every target, so it reveals nothing about which accounts

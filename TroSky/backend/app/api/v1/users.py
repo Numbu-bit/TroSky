@@ -52,6 +52,7 @@ from app.schemas.user import (
     UserResponse,
 )
 from app.services.trip_search_service import TripSearchService
+from app.utilities.ghana_card import mask_card_number
 
 router = APIRouter()
 
@@ -67,7 +68,7 @@ async def _user_response(
             gender=user.profile.gender,
             preferred_language=user.profile.preferred_language,
             avatar_url=await avatar_url(user.profile, storage),
-            ghana_card_number=user.profile.ghana_card_number,
+            ghana_card_number=mask_card_number(user.profile.ghana_card_number),
             ghana_card_verified=user.profile.ghana_card_verified_at is not None,
         )
     return UserResponse(
