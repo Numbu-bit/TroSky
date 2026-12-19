@@ -5,8 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/app/trosky_mobile_app.dart';
+import 'package:mobile/driver/presentation/active_trip_screen.dart';
+import 'package:mobile/driver/presentation/incident_report_screen.dart';
+import 'package:mobile/driver/presentation/withdraw_screen.dart';
 import 'package:trosky_api/trosky_api.dart';
+import 'package:trosky_ui/trosky_ui.dart';
 
+import 'driver_money_requests_test.dart' show push;
 import 'driver_screens_test.dart' show openDriverHome, settle;
 
 /// The driver screens at the design frame, 390 x 844, in mock mode. The
@@ -45,6 +50,12 @@ Future<void> _home(WidgetTester tester) =>
 Future<void> _online(WidgetTester tester) async {
   await _home(tester);
   await tester.tap(find.text('Go Online'));
+  await settle(tester);
+}
+
+Future<void> _trip(WidgetTester tester) async {
+  await _online(tester);
+  await tester.tap(find.text('Open'));
   await settle(tester);
 }
 
@@ -140,5 +151,50 @@ void main() {
     final w = await openDriverHome(tester, size: _frame, now: _now);
     w.backend.setDriverStatus(MockBackend.driverPhone, ApprovalStatus.pending);
     await _go(tester, '/driver/awaiting-approval');
+  });
+
+  _goldenTest('D2: incoming booking request', 'driver_requests_390', (
+    tester,
+  ) async {
+    await _online(tester);
+    await tester.tap(find.text('New booking request'));
+    await settle(tester);
+  });
+
+  _goldenTest('D7: payment receipts', 'driver_receipts_390', (tester) async {
+    await _trip(tester);
+    await tester.tap(find.text('Payment Receipts'));
+    await settle(tester);
+  });
+
+  _goldenTest('D8: report incident', 'driver_incident_390', (tester) async {
+    await _trip(tester);
+    final tripId = tester
+        .widget<ActiveTripScreen>(find.byType(ActiveTripScreen))
+        .tripId;
+    await push(
+      tester,
+      IncidentReportScreen(tripId: tripId),
+      over: ActiveTripScreen,
+    );
+  });
+
+  _goldenTest('D9: withdraw', 'driver_withdraw_390', (tester) async {
+    await _home(tester);
+    await push(tester, const WithdrawScreen());
+    // The payout logos decode in real time, off the test clock.
+    await tester.runAsync(() async {
+      final context = tester.element(find.byType(WithdrawScreen));
+      for (final asset in [
+        TroskyPaymentBrandLogo.mtnMomoAsset,
+        TroskyPaymentBrandLogo.telecelAsset,
+      ]) {
+        await precacheImage(
+          AssetImage(asset, package: TroskyPaymentBrandLogo.package),
+          context,
+        );
+      }
+    });
+    await tester.pump();
   });
 }
