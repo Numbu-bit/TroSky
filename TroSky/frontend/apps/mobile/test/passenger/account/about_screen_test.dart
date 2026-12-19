@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app/telemetry.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 import 'package:mobile/passenger/account/presentation/about_screen.dart';
+import 'package:trosky_core/trosky_core.dart';
 
 class _Tel implements TelemetryService {
   final events = <TelemetryEvent>[];
@@ -31,6 +32,24 @@ Widget _host(TelemetryService tel) => ProviderScope(
 );
 
 void main() {
+  test('Terms and Privacy live on the help centre\'s website', () {
+    const env = Env(
+      apiBaseUrl: 'https://api.trosky.test/api/v1',
+      wsBaseUrl: 'wss://api.trosky.test/api/v1',
+      apiMode: ApiMode.live,
+      deployEnv: DeployEnv.prod,
+      helpCentreUrl: 'https://trosky.com.gh/help?from=app#top',
+    );
+    expect(
+      websitePage(env, '/terms').toString(),
+      'https://trosky.com.gh/terms',
+    );
+    expect(
+      websitePage(env, '/privacy').toString(),
+      'https://trosky.com.gh/privacy',
+    );
+  });
+
   const packageInfoChannel = MethodChannel(
     'dev.fluttercommunity.plus/package_info',
   );
