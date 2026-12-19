@@ -43,3 +43,22 @@ String when(AppLocalizations l10n, DateTime at, {DateTime? now}) {
 
 /// "15 Jan 2027".
 String date(DateTime at) => DateFormat('d MMM y').format(at);
+
+/// The backend's decimal string "86420.5" in pesewas (8642050), so sums
+/// and shares need no double. Null for a value that isn't a plain decimal.
+int? pesewas(String value) {
+  final match = RegExp(
+    r'^(-?)(\d{1,12})(?:\.(\d+))?$',
+  ).firstMatch(value.trim());
+  if (match == null) return null;
+  final fraction = (match.group(3) ?? '').padRight(2, '0').substring(0, 2);
+  final amount = int.parse(match.group(2)!) * 100 + int.parse(fraction);
+  return match.group(1) == '-' ? -amount : amount;
+}
+
+/// 8642050 pesewas as the decimal string "86420.50".
+String fromPesewas(int amount) {
+  final sign = amount < 0 ? '-' : '';
+  final abs = amount.abs();
+  return '$sign${abs ~/ 100}.${(abs % 100).toString().padLeft(2, '0')}';
+}

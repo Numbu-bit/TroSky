@@ -61,6 +61,8 @@ class AccessLogMiddleware(BaseHTTPMiddleware):
 
 
 _TOO_LARGE_MESSAGE = "Request body exceeds the maximum allowed size."
+# Room for a form's boundaries, headers and text fields around its files.
+_FORM_OVERHEAD_BYTES = 64 * 1024
 
 
 class PayloadTooLargeError(HTTPException):
@@ -101,6 +103,9 @@ class RequestSizeLimitMiddleware:
       no ``Content-Length`` -- or one that sends more than it declared -- is
       stopped the moment it passes the limit instead of being buffered.
 
+    One path may send more: a Ghana Card goes up as two photos in a single
+    request, and each may be ``GHANA_CARD_PHOTO_MAX_SIZE_BYTES``.
+
     Pure ASGI rather than ``BaseHTTPMiddleware``: counting has to wrap the
     ``receive`` channel itself, which that base class does not expose.
     """
@@ -108,15 +113,20 @@ class RequestSizeLimitMiddleware:
     def __init__(self, app: ASGIApp, settings: Settings) -> None:
         self.app = app
         self._max_bytes = settings.MAX_REQUEST_BODY_BYTES
+        two_photos = 2 * settings.GHANA_CARD_PHOTO_MAX_SIZE_BYTES + _FORM_OVERHEAD_BYTES
+        self._larger = {
+            f"{settings.API_PREFIX}/users/me/ghana-card": max(self._max_bytes, two_photos)
+        }
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
 
+        max_bytes = self._larger.get(scope.get("path", ""), self._max_bytes)
         declared = _declared_length(scope)
-        if declared is not None and declared > self._max_bytes:
-            await self._refuse(scope, receive, send)
+        if declared is not None and declared > max_bytes:
+            await self._refuse(scope, receive, send, max_bytes)
             return
 
         received = 0
@@ -127,8 +137,8 @@ class RequestSizeLimitMiddleware:
             message = await receive()
             if message["type"] == "http.request":
                 received += len(message.get("body", b""))
-                if received > self._max_bytes:
-                    raise PayloadTooLargeError(self._max_bytes)
+                if received > max_bytes:
+                    raise PayloadTooLargeError(max_bytes)
             return message
 
         async def tracked_send(message: Message) -> None:
@@ -146,9 +156,9 @@ class RequestSizeLimitMiddleware:
             # replaced, so the connection is left to fail instead.
             if response_started:
                 raise
-            await self._refuse(scope, receive, send)
+            await self._refuse(scope, receive, send, max_bytes)
 
-    async def _refuse(self, scope: Scope, receive: Receive, send: Send) -> None:
+    async def _refuse(self, scope: Scope, receive: Receive, send: Send, max_bytes: int) -> None:
         request_id = scope.get("state", {}).get("request_id", "unknown")
         response = JSONResponse(
             status_code=413,
@@ -156,7 +166,7 @@ class RequestSizeLimitMiddleware:
                 "error": {
                     "code": "PAYLOAD_TOO_LARGE",
                     "message": _TOO_LARGE_MESSAGE,
-                    "details": {"max_bytes": self._max_bytes},
+                    "details": {"max_bytes": max_bytes},
                     "request_id": request_id,
                 }
             },
