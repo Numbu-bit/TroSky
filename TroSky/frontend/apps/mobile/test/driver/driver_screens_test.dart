@@ -85,6 +85,8 @@ void main() {
     await openDriverHome(tester);
     await tester.tap(find.text('Go Online'));
     await settle(tester);
+    await tester.ensureVisible(find.text('QR Boarding Active'));
+    await tester.pump();
     await tester.tap(find.text('QR Boarding Active'));
     await settle(tester);
 
@@ -104,6 +106,8 @@ void main() {
     await openDriverHome(tester);
     await tester.tap(find.text('Go Online'));
     await settle(tester);
+    await tester.ensureVisible(find.text('QR Boarding Active'));
+    await tester.pump();
     await tester.tap(find.text('QR Boarding Active'));
     await settle(tester);
     await tester.tap(find.textContaining('Start trip'));
@@ -390,6 +394,8 @@ void main() {
       );
       await tester.tap(find.text('Go Online'));
       await settle(tester);
+      await tester.ensureVisible(find.text('QR Boarding Active'));
+      await tester.pump();
       await tester.tap(find.text('QR Boarding Active'));
       await settle(tester);
       expect(find.text('Retry'), findsOneWidget);

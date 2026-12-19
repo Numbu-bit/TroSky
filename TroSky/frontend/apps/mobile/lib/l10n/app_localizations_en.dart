@@ -3518,4 +3518,392 @@ class AppLocalizationsEn extends AppLocalizations {
   String subscribeCtaMonthly(String price) {
     return 'Subscribe — $price/month';
   }
+
+  @override
+  String get driverAcceptRequest => 'Accept';
+
+  @override
+  String get driverAcceptTrip => 'Accept Trip';
+
+  @override
+  String get driverAvailableBalance => 'Available Balance';
+
+  @override
+  String get driverBackHome => 'Back to Home';
+
+  @override
+  String get driverChannelAirtelTigo => 'AirtelTigo Money';
+
+  @override
+  String get driverChannelCard => 'Debit Card';
+
+  @override
+  String get driverChannelTelecel => 'Telecel Cash';
+
+  @override
+  String get driverChannelWallet => 'TroSky Wallet';
+
+  @override
+  String get driverDecline => 'Decline';
+
+  @override
+  String get driverWithdrawUnconfirmed =>
+      'We couldn\'t confirm your request. Check Recent withdrawals before asking again.';
+
+  @override
+  String get driverDeclineCantReach => 'Can\'t reach the pickup';
+
+  @override
+  String get driverDeclineConfirm => 'Decline';
+
+  @override
+  String get driverDeclineOther => 'Another reason';
+
+  @override
+  String get driverDeclineRequestTitle => 'Decline this booking?';
+
+  @override
+  String get driverDeclineRunningLate => 'Running late';
+
+  @override
+  String get driverDeclineTripTitle => 'Decline this trip?';
+
+  @override
+  String get driverDeclineVehicleFull => 'Vehicle is full';
+
+  @override
+  String get driverDeclineWhy =>
+      'Tell operations why. The passenger is offered another vehicle.';
+
+  @override
+  String driverDepartsAt(String time) {
+    return 'Departs $time';
+  }
+
+  @override
+  String driverDistanceKm(String km) {
+    return '$km km';
+  }
+
+  @override
+  String driverDurationMin(int minutes) {
+    return 'Est. $minutes min';
+  }
+
+  @override
+  String get driverEstimatedEarning => 'Estimated earning';
+
+  @override
+  String driverIncidentAboard(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count passengers on board',
+      one: '1 passenger on board',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get driverIncidentAboardHint =>
+      'Operations will see this with your report';
+
+  @override
+  String get driverIncidentAccident => 'Accident';
+
+  @override
+  String get driverIncidentBreakdown => 'Breakdown';
+
+  @override
+  String get driverIncidentDescribeMore =>
+      'Describe what happened in a few words (at least 10 characters).';
+
+  @override
+  String get driverIncidentDescription => 'Description';
+
+  @override
+  String get driverIncidentDescriptionHint =>
+      'What happened? Are the passengers safe?';
+
+  @override
+  String get driverIncidentGps => 'GPS auto-detected';
+
+  @override
+  String get driverIncidentLocating => 'Finding your location…';
+
+  @override
+  String get driverIncidentLocationAttached =>
+      'Your current location is attached';
+
+  @override
+  String get driverIncidentNoLocation => 'Location not available';
+
+  @override
+  String get driverIncidentNoLocationHint => 'The report is sent without it';
+
+  @override
+  String get driverIncidentPassenger => 'Passenger Issue';
+
+  @override
+  String get driverIncidentPickType => 'Choose what happened.';
+
+  @override
+  String get driverIncidentRoadHazard => 'Road Hazard';
+
+  @override
+  String get driverIncidentSent =>
+      'Report sent. TroSky operations have been notified.';
+
+  @override
+  String get driverIncidentSubmit => 'Submit Report';
+
+  @override
+  String get driverIncidentSubtitle => 'Notify TroSky operations instantly';
+
+  @override
+  String get driverIncidentType => 'Incident type';
+
+  @override
+  String get driverIncomingRequest => 'Incoming Request';
+
+  @override
+  String driverMoreRequests(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more requests waiting',
+      one: '1 more request waiting',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get driverNewTripAssigned => 'New trip assigned';
+
+  @override
+  String get driverNoRequestsBody =>
+      'New booking requests appear here while you\'re online.';
+
+  @override
+  String get driverNoRequestsTitle => 'No requests waiting';
+
+  @override
+  String get driverNoWithdrawals => 'No withdrawals yet.';
+
+  @override
+  String driverPassengerCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count passengers',
+      one: '1 passenger',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get driverPassengerReceipts => 'Passenger receipts';
+
+  @override
+  String get driverPaymentMethods => 'Payment methods';
+
+  @override
+  String get driverPaymentReceipts => 'Payment Receipts';
+
+  @override
+  String get driverReceiptsEmpty => 'No payments on this trip yet.';
+
+  @override
+  String get driverRecentWithdrawals => 'Recent withdrawals';
+
+  @override
+  String get driverReportIncident => 'Report Incident';
+
+  @override
+  String get driverRequestAccepted =>
+      'Booking accepted. The passenger has been asked to pay.';
+
+  @override
+  String get driverRequestDeclined =>
+      'Booking declined. It goes to another vehicle.';
+
+  @override
+  String get driverRequestMoved => 'Moved from another vehicle';
+
+  @override
+  String driverRequestSeats(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seats requested',
+      one: '1 seat requested',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String driverRequestSeatsFor(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seats',
+      one: '1 seat',
+    );
+    return '$_temp0 for $name';
+  }
+
+  @override
+  String driverRequestSecondsLeft(int seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: '$seconds seconds left to answer',
+      one: '1 second left to answer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get driverRequestGone =>
+      'This request has already been answered or has expired.';
+
+  @override
+  String driverRequestsWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count booking requests',
+      one: 'New booking request',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get driverRespond => 'Respond';
+
+  @override
+  String get driverRoute => 'Route';
+
+  @override
+  String get driverRouteEnd => 'Last stop';
+
+  @override
+  String get driverRouteStart => 'First stop';
+
+  @override
+  String driverSeatLabel(String seat) {
+    return 'Seat $seat';
+  }
+
+  @override
+  String driverSeatsOf(int booked, int total) {
+    return '$booked / $total';
+  }
+
+  @override
+  String get driverStatPassengers => 'Passengers';
+
+  @override
+  String get driverStatPerSeat => 'Per Seat';
+
+  @override
+  String get driverTodaysEarnings => 'Today\'s Earnings';
+
+  @override
+  String get driverTripAccepted => 'Trip accepted.';
+
+  @override
+  String get driverTripCollected => 'This Trip Collected';
+
+  @override
+  String get driverTripDeclined =>
+      'Trip declined. Operations will assign another driver.';
+
+  @override
+  String get driverWithdraw => 'Withdraw';
+
+  @override
+  String get driverWithdrawAboveBalance =>
+      'That is more than your available balance.';
+
+  @override
+  String get driverWithdrawAmount => 'Withdrawal amount';
+
+  @override
+  String driverWithdrawAmountCta(String amount) {
+    return 'Withdraw $amount';
+  }
+
+  @override
+  String get driverWithdrawAmountInvalid =>
+      'Enter an amount like 150 or 150.50.';
+
+  @override
+  String get driverWithdrawConfirm => 'Withdraw';
+
+  @override
+  String driverWithdrawConfirmBody(String network, String number) {
+    return 'We will send it to $network $number once TroSky approves the payout. Check the number: payouts to a wrong number cannot be reversed.';
+  }
+
+  @override
+  String driverWithdrawConfirmTitle(String amount) {
+    return 'Withdraw $amount?';
+  }
+
+  @override
+  String get driverWithdrawFrozen =>
+      'Your wallet is on hold. Please contact TroSky support.';
+
+  @override
+  String get driverWithdrawMax => 'Max';
+
+  @override
+  String driverWithdrawMinimum(String amount) {
+    return 'The minimum withdrawal is $amount.';
+  }
+
+  @override
+  String get driverWithdrawNote =>
+      'Processing fee: ₵0.00 · Paid out after TroSky approves it, usually within a day.';
+
+  @override
+  String get driverWithdrawNumber => 'Mobile money number';
+
+  @override
+  String get driverWithdrawPhoneLabel => 'Number to pay';
+
+  @override
+  String get driverWithdrawPhoneInvalid => 'Enter a valid Ghana mobile number.';
+
+  @override
+  String get driverWithdrawSent =>
+      'Withdrawal requested. You will be paid once it is approved.';
+
+  @override
+  String get driverWithdrawSubtitle => 'Transfer to Mobile Money';
+
+  @override
+  String get driverWithdrawTitle => 'Withdraw Earnings';
+
+  @override
+  String get driverWithdrawToMomo => 'Withdraw to MoMo';
+
+  @override
+  String get driverWithdrawalApproved => 'Approved';
+
+  @override
+  String get driverWithdrawalCompleted => 'Completed';
+
+  @override
+  String get driverWithdrawalFailed => 'Failed';
+
+  @override
+  String get driverWithdrawalPending => 'Pending review';
+
+  @override
+  String get driverWithdrawalRejected => 'Rejected';
+
+  @override
+  String get driverIncidentLocation => 'Location';
 }

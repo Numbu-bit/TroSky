@@ -60,6 +60,10 @@ import '../passenger/safety/presentation/sos_screen.dart';
 import '../passenger/wallet/domain/wallet_args.dart';
 import '../passenger/wallet/presentation/top_up_screen.dart';
 import '../passenger/wallet/presentation/wallet_screen.dart';
+import '../driver/presentation/incident_report_screen.dart';
+import '../driver/presentation/ride_request_screen.dart';
+import '../driver/presentation/trip_receipts_screen.dart';
+import '../driver/presentation/withdraw_screen.dart';
 import 'placeholder_screen.dart';
 
 part 'routes.g.dart';
@@ -200,6 +204,18 @@ enum AppRoute {
 
   /// D6, the rotating boarding QR passengers scan.
   driverBoardingQr('/driver/trip/:tripId/boarding-qr'),
+
+  /// D7, what one trip's passengers paid.
+  driverReceipts('/driver/trip/:tripId/receipts'),
+
+  /// D8, report an incident on a trip. Gated by `REPORT_ENABLED`.
+  driverIncident('/driver/trip/:tripId/incident'),
+
+  /// D2 (D-13), booking requests to accept or decline.
+  driverRequests('/driver/requests'),
+
+  /// D9, pay earnings out to mobile money. Gated by `WALLET_ENABLED`.
+  driverWithdraw('/driver/withdraw'),
 
   /// Debug builds only: every trosky_ui token and component. Open it with
   /// `flutter run --route /_gallery`.
@@ -556,6 +572,30 @@ GoRouter router(Ref ref) {
         builder: (context, state) =>
             BoardingQrScreen(tripId: state.pathParameters['tripId']!),
       ),
+      for (final (route, screen) in <(AppRoute, Widget Function(String))>[
+        (AppRoute.driverReceipts, (id) => TripReceiptsScreen(tripId: id)),
+        if (reportEnabled)
+          (AppRoute.driverIncident, (id) => IncidentReportScreen(tripId: id)),
+      ])
+        GoRoute(
+          path: route.path,
+          name: route.name,
+          // Only a trip id the server sent; anything else goes home.
+          redirect: (context, state) =>
+              _uuid.hasMatch(state.pathParameters['tripId'] ?? '')
+              ? null
+              : AppRoute.driverHome.path,
+          builder: (context, state) => screen(state.pathParameters['tripId']!),
+        ),
+      route(
+        AppRoute.driverRequests,
+        (context, state) => const RideRequestScreen(),
+      ),
+      if (walletEnabled)
+        route(
+          AppRoute.driverWithdraw,
+          (context, state) => const WithdrawScreen(),
+        ),
       if (kDebugMode)
         route(AppRoute.gallery, (context, state) => const DesignGallery()),
     ],

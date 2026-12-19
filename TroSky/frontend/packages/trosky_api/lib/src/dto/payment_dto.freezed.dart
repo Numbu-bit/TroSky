@@ -2162,4 +2162,553 @@ as DateTime,
 
 }
 
+
+/// @nodoc
+mixin _$RequestWithdrawalRequest {
+
+ String get amount; PaymentChannel get channel; String get destinationPhoneNumber;
+/// Create a copy of RequestWithdrawalRequest
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$RequestWithdrawalRequestCopyWith<RequestWithdrawalRequest> get copyWith => _$RequestWithdrawalRequestCopyWithImpl<RequestWithdrawalRequest>(this as RequestWithdrawalRequest, _$identity);
+
+  /// Serializes this RequestWithdrawalRequest to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RequestWithdrawalRequest&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.channel, channel) || other.channel == channel)&&(identical(other.destinationPhoneNumber, destinationPhoneNumber) || other.destinationPhoneNumber == destinationPhoneNumber));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,amount,channel,destinationPhoneNumber);
+
+
+
+}
+
+/// @nodoc
+abstract mixin class $RequestWithdrawalRequestCopyWith<$Res>  {
+  factory $RequestWithdrawalRequestCopyWith(RequestWithdrawalRequest value, $Res Function(RequestWithdrawalRequest) _then) = _$RequestWithdrawalRequestCopyWithImpl;
+@useResult
+$Res call({
+ String amount, PaymentChannel channel, String destinationPhoneNumber
+});
+
+
+
+
+}
+/// @nodoc
+class _$RequestWithdrawalRequestCopyWithImpl<$Res>
+    implements $RequestWithdrawalRequestCopyWith<$Res> {
+  _$RequestWithdrawalRequestCopyWithImpl(this._self, this._then);
+
+  final RequestWithdrawalRequest _self;
+  final $Res Function(RequestWithdrawalRequest) _then;
+
+/// Create a copy of RequestWithdrawalRequest
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? amount = null,Object? channel = null,Object? destinationPhoneNumber = null,}) {
+  return _then(RequestWithdrawalRequest(
+amount: null == amount ? _self.amount : amount // ignore: cast_nullable_to_non_nullable
+as String,channel: null == channel ? _self.channel : channel // ignore: cast_nullable_to_non_nullable
+as PaymentChannel,destinationPhoneNumber: null == destinationPhoneNumber ? _self.destinationPhoneNumber : destinationPhoneNumber // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [RequestWithdrawalRequest].
+extension RequestWithdrawalRequestPatterns on RequestWithdrawalRequest {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _RequestWithdrawalRequest value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _RequestWithdrawalRequest() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _RequestWithdrawalRequest value)  $default,){
+final _that = this;
+switch (_that) {
+case _RequestWithdrawalRequest():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _RequestWithdrawalRequest value)?  $default,){
+final _that = this;
+switch (_that) {
+case _RequestWithdrawalRequest() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String amount,  PaymentChannel channel,  String destinationPhoneNumber)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _RequestWithdrawalRequest() when $default != null:
+return $default(_that.amount,_that.channel,_that.destinationPhoneNumber);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String amount,  PaymentChannel channel,  String destinationPhoneNumber)  $default,) {final _that = this;
+switch (_that) {
+case _RequestWithdrawalRequest():
+return $default(_that.amount,_that.channel,_that.destinationPhoneNumber);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String amount,  PaymentChannel channel,  String destinationPhoneNumber)?  $default,) {final _that = this;
+switch (_that) {
+case _RequestWithdrawalRequest() when $default != null:
+return $default(_that.amount,_that.channel,_that.destinationPhoneNumber);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _RequestWithdrawalRequest implements RequestWithdrawalRequest {
+  const _RequestWithdrawalRequest({required this.amount, required this.channel, required this.destinationPhoneNumber});
+  factory _RequestWithdrawalRequest.fromJson(Map<String, dynamic> json) => _$RequestWithdrawalRequestFromJson(json);
+
+@override final  String amount;
+@override final  PaymentChannel channel;
+@override final  String destinationPhoneNumber;
+
+/// Create a copy of RequestWithdrawalRequest
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$RequestWithdrawalRequestCopyWith<_RequestWithdrawalRequest> get copyWith => __$RequestWithdrawalRequestCopyWithImpl<_RequestWithdrawalRequest>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$RequestWithdrawalRequestToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RequestWithdrawalRequest&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.channel, channel) || other.channel == channel)&&(identical(other.destinationPhoneNumber, destinationPhoneNumber) || other.destinationPhoneNumber == destinationPhoneNumber));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,amount,channel,destinationPhoneNumber);
+
+
+
+}
+
+/// @nodoc
+abstract mixin class _$RequestWithdrawalRequestCopyWith<$Res> implements $RequestWithdrawalRequestCopyWith<$Res> {
+  factory _$RequestWithdrawalRequestCopyWith(_RequestWithdrawalRequest value, $Res Function(_RequestWithdrawalRequest) _then) = __$RequestWithdrawalRequestCopyWithImpl;
+@override @useResult
+$Res call({
+ String amount, PaymentChannel channel, String destinationPhoneNumber
+});
+
+
+
+
+}
+/// @nodoc
+class __$RequestWithdrawalRequestCopyWithImpl<$Res>
+    implements _$RequestWithdrawalRequestCopyWith<$Res> {
+  __$RequestWithdrawalRequestCopyWithImpl(this._self, this._then);
+
+  final _RequestWithdrawalRequest _self;
+  final $Res Function(_RequestWithdrawalRequest) _then;
+
+/// Create a copy of RequestWithdrawalRequest
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? amount = null,Object? channel = null,Object? destinationPhoneNumber = null,}) {
+  return _then(_RequestWithdrawalRequest(
+amount: null == amount ? _self.amount : amount // ignore: cast_nullable_to_non_nullable
+as String,channel: null == channel ? _self.channel : channel // ignore: cast_nullable_to_non_nullable
+as PaymentChannel,destinationPhoneNumber: null == destinationPhoneNumber ? _self.destinationPhoneNumber : destinationPhoneNumber // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$WithdrawalResponse {
+
+ String get id; String get userId;@JsonKey(fromJson: decimalString) String get amount;@JsonKey(unknownEnumValue: PaymentChannel.card) PaymentChannel get channel; String get destinationPhoneNumber;@JsonKey(unknownEnumValue: WithdrawalStatus.pending) WithdrawalStatus get status; String? get reviewedBy; DateTime? get reviewedAt; String? get decisionNotes; String? get providerReference; String? get failureReason; DateTime get createdAt;
+/// Create a copy of WithdrawalResponse
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$WithdrawalResponseCopyWith<WithdrawalResponse> get copyWith => _$WithdrawalResponseCopyWithImpl<WithdrawalResponse>(this as WithdrawalResponse, _$identity);
+
+  /// Serializes this WithdrawalResponse to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WithdrawalResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.channel, channel) || other.channel == channel)&&(identical(other.destinationPhoneNumber, destinationPhoneNumber) || other.destinationPhoneNumber == destinationPhoneNumber)&&(identical(other.status, status) || other.status == status)&&(identical(other.reviewedBy, reviewedBy) || other.reviewedBy == reviewedBy)&&(identical(other.reviewedAt, reviewedAt) || other.reviewedAt == reviewedAt)&&(identical(other.decisionNotes, decisionNotes) || other.decisionNotes == decisionNotes)&&(identical(other.providerReference, providerReference) || other.providerReference == providerReference)&&(identical(other.failureReason, failureReason) || other.failureReason == failureReason)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,id,userId,amount,channel,destinationPhoneNumber,status,reviewedBy,reviewedAt,decisionNotes,providerReference,failureReason,createdAt);
+
+
+
+}
+
+/// @nodoc
+abstract mixin class $WithdrawalResponseCopyWith<$Res>  {
+  factory $WithdrawalResponseCopyWith(WithdrawalResponse value, $Res Function(WithdrawalResponse) _then) = _$WithdrawalResponseCopyWithImpl;
+@useResult
+$Res call({
+ String id, String userId,@JsonKey(fromJson: decimalString) String amount,@JsonKey(unknownEnumValue: PaymentChannel.card) PaymentChannel channel, String destinationPhoneNumber,@JsonKey(unknownEnumValue: WithdrawalStatus.pending) WithdrawalStatus status, String? reviewedBy, DateTime? reviewedAt, String? decisionNotes, String? providerReference, String? failureReason, DateTime createdAt
+});
+
+
+
+
+}
+/// @nodoc
+class _$WithdrawalResponseCopyWithImpl<$Res>
+    implements $WithdrawalResponseCopyWith<$Res> {
+  _$WithdrawalResponseCopyWithImpl(this._self, this._then);
+
+  final WithdrawalResponse _self;
+  final $Res Function(WithdrawalResponse) _then;
+
+/// Create a copy of WithdrawalResponse
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? userId = null,Object? amount = null,Object? channel = null,Object? destinationPhoneNumber = null,Object? status = null,Object? reviewedBy = freezed,Object? reviewedAt = freezed,Object? decisionNotes = freezed,Object? providerReference = freezed,Object? failureReason = freezed,Object? createdAt = null,}) {
+  return _then(WithdrawalResponse(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,userId: null == userId ? _self.userId : userId // ignore: cast_nullable_to_non_nullable
+as String,amount: null == amount ? _self.amount : amount // ignore: cast_nullable_to_non_nullable
+as String,channel: null == channel ? _self.channel : channel // ignore: cast_nullable_to_non_nullable
+as PaymentChannel,destinationPhoneNumber: null == destinationPhoneNumber ? _self.destinationPhoneNumber : destinationPhoneNumber // ignore: cast_nullable_to_non_nullable
+as String,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as WithdrawalStatus,reviewedBy: freezed == reviewedBy ? _self.reviewedBy : reviewedBy // ignore: cast_nullable_to_non_nullable
+as String?,reviewedAt: freezed == reviewedAt ? _self.reviewedAt : reviewedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,decisionNotes: freezed == decisionNotes ? _self.decisionNotes : decisionNotes // ignore: cast_nullable_to_non_nullable
+as String?,providerReference: freezed == providerReference ? _self.providerReference : providerReference // ignore: cast_nullable_to_non_nullable
+as String?,failureReason: freezed == failureReason ? _self.failureReason : failureReason // ignore: cast_nullable_to_non_nullable
+as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as DateTime,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [WithdrawalResponse].
+extension WithdrawalResponsePatterns on WithdrawalResponse {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _WithdrawalResponse value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _WithdrawalResponse() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _WithdrawalResponse value)  $default,){
+final _that = this;
+switch (_that) {
+case _WithdrawalResponse():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _WithdrawalResponse value)?  $default,){
+final _that = this;
+switch (_that) {
+case _WithdrawalResponse() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String userId, @JsonKey(fromJson: decimalString)  String amount, @JsonKey(unknownEnumValue: PaymentChannel.card)  PaymentChannel channel,  String destinationPhoneNumber, @JsonKey(unknownEnumValue: WithdrawalStatus.pending)  WithdrawalStatus status,  String? reviewedBy,  DateTime? reviewedAt,  String? decisionNotes,  String? providerReference,  String? failureReason,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _WithdrawalResponse() when $default != null:
+return $default(_that.id,_that.userId,_that.amount,_that.channel,_that.destinationPhoneNumber,_that.status,_that.reviewedBy,_that.reviewedAt,_that.decisionNotes,_that.providerReference,_that.failureReason,_that.createdAt);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String userId, @JsonKey(fromJson: decimalString)  String amount, @JsonKey(unknownEnumValue: PaymentChannel.card)  PaymentChannel channel,  String destinationPhoneNumber, @JsonKey(unknownEnumValue: WithdrawalStatus.pending)  WithdrawalStatus status,  String? reviewedBy,  DateTime? reviewedAt,  String? decisionNotes,  String? providerReference,  String? failureReason,  DateTime createdAt)  $default,) {final _that = this;
+switch (_that) {
+case _WithdrawalResponse():
+return $default(_that.id,_that.userId,_that.amount,_that.channel,_that.destinationPhoneNumber,_that.status,_that.reviewedBy,_that.reviewedAt,_that.decisionNotes,_that.providerReference,_that.failureReason,_that.createdAt);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String userId, @JsonKey(fromJson: decimalString)  String amount, @JsonKey(unknownEnumValue: PaymentChannel.card)  PaymentChannel channel,  String destinationPhoneNumber, @JsonKey(unknownEnumValue: WithdrawalStatus.pending)  WithdrawalStatus status,  String? reviewedBy,  DateTime? reviewedAt,  String? decisionNotes,  String? providerReference,  String? failureReason,  DateTime createdAt)?  $default,) {final _that = this;
+switch (_that) {
+case _WithdrawalResponse() when $default != null:
+return $default(_that.id,_that.userId,_that.amount,_that.channel,_that.destinationPhoneNumber,_that.status,_that.reviewedBy,_that.reviewedAt,_that.decisionNotes,_that.providerReference,_that.failureReason,_that.createdAt);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _WithdrawalResponse implements WithdrawalResponse {
+  const _WithdrawalResponse({required this.id, required this.userId, @JsonKey(fromJson: decimalString) required this.amount, @JsonKey(unknownEnumValue: PaymentChannel.card) required this.channel, required this.destinationPhoneNumber, @JsonKey(unknownEnumValue: WithdrawalStatus.pending) required this.status, this.reviewedBy, this.reviewedAt, this.decisionNotes, this.providerReference, this.failureReason, required this.createdAt});
+  factory _WithdrawalResponse.fromJson(Map<String, dynamic> json) => _$WithdrawalResponseFromJson(json);
+
+@override final  String id;
+@override final  String userId;
+@override@JsonKey(fromJson: decimalString) final  String amount;
+@override@JsonKey(unknownEnumValue: PaymentChannel.card) final  PaymentChannel channel;
+@override final  String destinationPhoneNumber;
+@override@JsonKey(unknownEnumValue: WithdrawalStatus.pending) final  WithdrawalStatus status;
+@override final  String? reviewedBy;
+@override final  DateTime? reviewedAt;
+@override final  String? decisionNotes;
+@override final  String? providerReference;
+@override final  String? failureReason;
+@override final  DateTime createdAt;
+
+/// Create a copy of WithdrawalResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$WithdrawalResponseCopyWith<_WithdrawalResponse> get copyWith => __$WithdrawalResponseCopyWithImpl<_WithdrawalResponse>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$WithdrawalResponseToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _WithdrawalResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.channel, channel) || other.channel == channel)&&(identical(other.destinationPhoneNumber, destinationPhoneNumber) || other.destinationPhoneNumber == destinationPhoneNumber)&&(identical(other.status, status) || other.status == status)&&(identical(other.reviewedBy, reviewedBy) || other.reviewedBy == reviewedBy)&&(identical(other.reviewedAt, reviewedAt) || other.reviewedAt == reviewedAt)&&(identical(other.decisionNotes, decisionNotes) || other.decisionNotes == decisionNotes)&&(identical(other.providerReference, providerReference) || other.providerReference == providerReference)&&(identical(other.failureReason, failureReason) || other.failureReason == failureReason)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,id,userId,amount,channel,destinationPhoneNumber,status,reviewedBy,reviewedAt,decisionNotes,providerReference,failureReason,createdAt);
+
+
+
+}
+
+/// @nodoc
+abstract mixin class _$WithdrawalResponseCopyWith<$Res> implements $WithdrawalResponseCopyWith<$Res> {
+  factory _$WithdrawalResponseCopyWith(_WithdrawalResponse value, $Res Function(_WithdrawalResponse) _then) = __$WithdrawalResponseCopyWithImpl;
+@override @useResult
+$Res call({
+ String id, String userId,@JsonKey(fromJson: decimalString) String amount,@JsonKey(unknownEnumValue: PaymentChannel.card) PaymentChannel channel, String destinationPhoneNumber,@JsonKey(unknownEnumValue: WithdrawalStatus.pending) WithdrawalStatus status, String? reviewedBy, DateTime? reviewedAt, String? decisionNotes, String? providerReference, String? failureReason, DateTime createdAt
+});
+
+
+
+
+}
+/// @nodoc
+class __$WithdrawalResponseCopyWithImpl<$Res>
+    implements _$WithdrawalResponseCopyWith<$Res> {
+  __$WithdrawalResponseCopyWithImpl(this._self, this._then);
+
+  final _WithdrawalResponse _self;
+  final $Res Function(_WithdrawalResponse) _then;
+
+/// Create a copy of WithdrawalResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? userId = null,Object? amount = null,Object? channel = null,Object? destinationPhoneNumber = null,Object? status = null,Object? reviewedBy = freezed,Object? reviewedAt = freezed,Object? decisionNotes = freezed,Object? providerReference = freezed,Object? failureReason = freezed,Object? createdAt = null,}) {
+  return _then(_WithdrawalResponse(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,userId: null == userId ? _self.userId : userId // ignore: cast_nullable_to_non_nullable
+as String,amount: null == amount ? _self.amount : amount // ignore: cast_nullable_to_non_nullable
+as String,channel: null == channel ? _self.channel : channel // ignore: cast_nullable_to_non_nullable
+as PaymentChannel,destinationPhoneNumber: null == destinationPhoneNumber ? _self.destinationPhoneNumber : destinationPhoneNumber // ignore: cast_nullable_to_non_nullable
+as String,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as WithdrawalStatus,reviewedBy: freezed == reviewedBy ? _self.reviewedBy : reviewedBy // ignore: cast_nullable_to_non_nullable
+as String?,reviewedAt: freezed == reviewedAt ? _self.reviewedAt : reviewedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,decisionNotes: freezed == decisionNotes ? _self.decisionNotes : decisionNotes // ignore: cast_nullable_to_non_nullable
+as String?,providerReference: freezed == providerReference ? _self.providerReference : providerReference // ignore: cast_nullable_to_non_nullable
+as String?,failureReason: freezed == failureReason ? _self.failureReason : failureReason // ignore: cast_nullable_to_non_nullable
+as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as DateTime,
+  ));
+}
+
+
+}
+
 // dart format on

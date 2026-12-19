@@ -71,6 +71,18 @@ class _FakeRepo implements PaymentRepository {
 
   @override
   Future<Result<WalletResponse>> wallet() async => const Err(NetworkFailure());
+
+  @override
+  Future<Result<WithdrawalResponse>> requestWithdrawal(
+    RequestWithdrawalRequest request,
+  ) async => const Err(NetworkFailure());
+
+  @override
+  Future<Result<Paginated<WithdrawalResponse>>> withdrawals({
+    int limit = 20,
+    int offset = 0,
+  }) async =>
+      Ok(Paginated(items: const [], total: 0, limit: limit, offset: offset));
 }
 
 class _RecordingTelemetry implements TelemetryService {
