@@ -32,47 +32,12 @@ import {
   type DocumentType,
   type QueueKind,
 } from './api'
+import { Checklist } from './Checklist'
 import { Documents, Expiry, Facts } from './DocumentList'
 import { CHECKLISTS, DOCUMENT_LABELS, EXPECTED } from './documents'
 
 type Document = Schemas['DocumentSummary']
 const DECIDABLE = new Set(['pending', 'under_review'])
-
-function Checklist({
-  kind,
-  checked,
-  onChange,
-}: {
-  kind: QueueKind
-  checked: Set<string>
-  onChange: (next: Set<string>) => void
-}) {
-  const items = CHECKLISTS[kind]
-  return (
-    <fieldset className="space-y-2">
-      <legend className="mb-1 text-sm font-semibold">
-        Checks ({checked.size} of {items.length})
-      </legend>
-      {items.map((item) => (
-        <div key={item.id} className="flex items-start gap-2">
-          <Checkbox
-            id={`check-${item.id}`}
-            checked={checked.has(item.id)}
-            onCheckedChange={(value) => {
-              const next = new Set(checked)
-              if (value === true) next.add(item.id)
-              else next.delete(item.id)
-              onChange(next)
-            }}
-          />
-          <Label htmlFor={`check-${item.id}`} className="text-sm leading-snug font-normal">
-            {item.label}
-          </Label>
-        </div>
-      ))}
-    </fieldset>
-  )
-}
 
 function RequestDocuments({
   kind,
@@ -208,7 +173,7 @@ function Decisions({
 
   return (
     <div className="space-y-4">
-      <Checklist kind={kind} checked={checked} onChange={setChecked} />
+      <Checklist items={CHECKLISTS[kind]} checked={checked} onChange={setChecked} />
       <div className="flex flex-wrap gap-2">
         <ConfirmButton
           label={`Approve ${what}`}

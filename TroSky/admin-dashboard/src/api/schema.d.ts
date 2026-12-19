@@ -48,6 +48,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/health/worker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Worker Health
+         * @description The background worker has checked in within the last 15 minutes.
+         *
+         *     It leaves a heartbeat in Redis every minute. The keep-awake workflow asks
+         *     this right after waking the server and alerts when it answers 503
+         *     (app/core/alerts.py). Not part of readiness: the API serves fine without
+         *     the worker for a while.
+         */
+        get: operations["worker_health_health_worker_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health/details": {
         parameters: {
             query?: never;
@@ -132,7 +157,8 @@ export interface paths {
          *     ``+233241234567``). A code is only sent to a registered account; for
          *     any other target the response is identical but nothing is sent. When
          *     the server sends codes by email (``OTP_DELIVERY_CHANNEL=email``), the
-         *     code goes to the account's email address whatever channel is asked for.
+         *     code goes to the account's email address whatever channel is asked for;
+         *     ``channel`` in the answer says which (the same for every target).
          */
         post: operations["resend_otp_api_v1_auth_resend_otp_post"];
         delete?: never;
@@ -256,7 +282,7 @@ export interface paths {
          * @description Send a 6-digit password reset code to the account behind
          *     ``identifier`` (a phone number or email). Always the same answer, whether
          *     or not such an account exists. Then call ``/password/reset`` with the
-         *     code.
+         *     code. ``channel`` says how this server sends codes.
          */
         post: operations["forgot_password_api_v1_auth_password_forgot_post"];
         delete?: never;
@@ -690,6 +716,37 @@ export interface paths {
         patch: operations["update_payment_method_api_v1_users_me_payment_methods__method_id__patch"];
         trace?: never;
     };
+    "/api/v1/users/me/ghana-card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get My Ghana Card
+         * @description Where your Ghana Card check stands: ``unverified`` (never sent),
+         *     ``pending``, ``verified``, or ``rejected`` with the reason.
+         */
+        get: operations["get_my_ghana_card_api_v1_users_me_ghana_card_get"];
+        put?: never;
+        /**
+         * Send My Ghana Card
+         * @description Send your card for an admin to check. Optional: nothing requires it.
+         *
+         *     409 ``GHANA_CARD_ALREADY_SUBMITTED`` while one waits,
+         *     ``GHANA_CARD_ALREADY_VERIFIED`` once verified and
+         *     ``GHANA_CARD_TOO_MANY_TRIES`` after three in 24 hours; 422 for a bad
+         *     number or photo (``details.param`` says which). Send an
+         *     ``Idempotency-Key`` so a resend after a lost answer isn't a second try.
+         */
+        post: operations["send_my_ghana_card_api_v1_users_me_ghana_card_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/drivers/me": {
         parameters: {
             query?: never;
@@ -717,6 +774,30 @@ export interface paths {
         head?: never;
         /** Update My Driver Profile */
         patch: operations["update_my_driver_profile_api_v1_drivers_me_patch"];
+        trace?: never;
+    };
+    "/api/v1/drivers/me/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set My Availability
+         * @description The Online/Offline switch. Online needs an approved driver (403
+         *     ``DRIVER_NOT_APPROVED`` / ``DRIVER_BLOCKED``). Offline is refused with
+         *     409 ``PASSENGERS_ON_BOARD`` while a trip of yours is boarding, under way
+         *     or paused, or anyone you boarded hasn't got off. Starting a trip turns
+         *     it on.
+         */
+        put: operations["set_my_availability_api_v1_drivers_me_availability_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/drivers/me/documents": {
@@ -1597,6 +1678,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/driver-trips/{trip_id}/boarding-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Boarding Code
+         * @description The code passengers scan to board (``POST /bookings/{id}/board``).
+         *     Only the trip's active driver, online, from ``BOARDING_OPENS_MINUTES``
+         *     before departure until the trip ends. It changes every
+         *     ``BOARDING_CODE_ROTATE_SECONDS``: fetch a new one after
+         *     ``refresh_after_seconds``. Never cache or log it.
+         */
+        get: operations["get_boarding_code_api_v1_driver_trips__trip_id__boarding_code_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/driver-trips/{trip_id}/passengers": {
         parameters: {
             query?: never;
@@ -1811,6 +1916,31 @@ export interface paths {
          *     response.
          */
         post: operations["pay_for_booking_api_v1_bookings__booking_id__pay_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{booking_id}/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Board With Driver Code
+         * @description Board by scanning the code on the driver's phone. Every unused ticket
+         *     on this paid booking boards at once. Refused (400
+         *     ``BOARDING_CODE_INVALID``, ``WRONG_VEHICLE``) for a forged, expired or
+         *     other vehicle's code, 422 ``TOO_FAR_FROM_VEHICLE`` away from the
+         *     vehicle, 409 when the booking isn't paid or already boarded, 404 for
+         *     someone else's booking.
+         */
+        post: operations["board_with_driver_code_api_v1_bookings__booking_id__board_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4410,6 +4540,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/ghana-card-verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Ghana Card Verifications
+         * @description Cards sent for checking, the longest waiting first.
+         */
+        get: operations["list_ghana_card_verifications_api_v1_admin_ghana_card_verifications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ghana-card-verifications/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Ghana Card Verification
+         * @description One request with links to its photos, valid for five minutes. Opening
+         *     it is recorded in the audit log.
+         */
+        get: operations["get_ghana_card_verification_api_v1_admin_ghana_card_verifications__request_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ghana-card-verifications/{request_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review Ghana Card Verification
+         * @description Approve the card, which verifies the account, or reject it with a
+         *     reason, which deletes both photos. The person is notified either way.
+         *
+         *     403 ``OWN_GHANA_CARD`` for your own; 409 ``GHANA_CARD_ALREADY_REVIEWED``,
+         *     or ``GHANA_CARD_IN_USE`` when the card already verifies someone else.
+         */
+        post: operations["review_ghana_card_verification_api_v1_admin_ghana_card_verifications__request_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/shared-trips/{token}": {
         parameters: {
             query?: never;
@@ -5689,6 +5884,53 @@ export interface components {
             /** Request Id */
             request_id: string | null;
         };
+        /**
+         * BoardWithCodeRequest
+         * @description The driver's boarding code as scanned, and where the phone is: it
+         *     must be at the vehicle.
+         */
+        BoardWithCodeRequest: {
+            /** Boarding Code */
+            boarding_code: string;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+        };
+        /**
+         * BoardingCodeResponse
+         * @description The code the driver's phone shows for passengers to scan. Fetch a new
+         *     one after ``refresh_after_seconds``; it stops working at ``expires_at``.
+         */
+        BoardingCodeResponse: {
+            /** Code */
+            code: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Refresh After Seconds */
+            refresh_after_seconds: number;
+        };
+        /** Body_send_my_ghana_card_api_v1_users_me_ghana_card_post */
+        Body_send_my_ghana_card_api_v1_users_me_ghana_card_post: {
+            /**
+             * Card Number
+             * @description As printed: GHA-123456789-0.
+             */
+            card_number: string;
+            /**
+             * Card Front
+             * @description A JPEG or PNG, up to 5 MB.
+             */
+            card_front: string;
+            /**
+             * Selfie
+             * @description A JPEG or PNG, up to 5 MB.
+             */
+            selfie: string;
+        };
         /** Body_upload_avatar_api_v1_users_me_avatar_post */
         Body_upload_avatar_api_v1_users_me_avatar_post: {
             /**
@@ -6202,6 +6444,19 @@ export interface components {
             city: string;
             /** Users */
             users: number;
+        };
+        /**
+         * CodeSentResponse
+         * @description The answer to a code request. ``channel`` is how this server sends
+         *     codes (``OTP_DELIVERY_CHANNEL``), the same for every target, so it says
+         *     nothing about whether an account exists. With ``email`` the code goes to
+         *     the account's email address even when a phone number was given: the app
+         *     says "check your email", not "we texted you".
+         */
+        CodeSentResponse: {
+            /** Message */
+            message: string;
+            channel: components["schemas"]["OtpChannel"];
         };
         /** CohortResponse */
         CohortResponse: {
@@ -6802,6 +7057,18 @@ export interface components {
             assigned_at: string;
             vehicle?: components["schemas"]["AssignedVehicleResponse"] | null;
         };
+        /** DriverAvailabilityRequest */
+        DriverAvailabilityRequest: {
+            /** Online */
+            online: boolean;
+        };
+        /** DriverAvailabilityResponse */
+        DriverAvailabilityResponse: {
+            /** Online */
+            online: boolean;
+            /** Changed At */
+            changed_at: string | null;
+        };
         /** DriverDocumentResponse */
         DriverDocumentResponse: {
             /**
@@ -7077,6 +7344,12 @@ export interface components {
             /** Years Of Experience */
             years_of_experience: number | null;
             status: components["schemas"]["ApprovalStatus"];
+            /**
+             * Is Online
+             * @description The Online/Offline switch (PUT /drivers/me/availability).
+             * @default false
+             */
+            is_online: boolean;
             /**
              * Created At
              * Format: date-time
@@ -8039,6 +8312,150 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** GhanaCardPhotos */
+        GhanaCardPhotos: {
+            /** Card Front Url */
+            card_front_url: string | null;
+            /** Selfie Url */
+            selfie_url: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /** GhanaCardRequestDetailResponse */
+        GhanaCardRequestDetailResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Full Name */
+            full_name: string | null;
+            /** Phone Number */
+            phone_number: string;
+            /**
+             * Card Number
+             * @description In full, to compare with the card in the photo.
+             */
+            card_number: string;
+            status: components["schemas"]["GhanaCardRequestStatus"];
+            /**
+             * Submitted At
+             * Format: date-time
+             */
+            submitted_at: string;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Reviewed By */
+            reviewed_by: string | null;
+            /** Reviewer Name */
+            reviewer_name: string | null;
+            /** Rejection Reason */
+            rejection_reason: string | null;
+            /**
+             * Account Created At
+             * Format: date-time
+             */
+            account_created_at: string;
+            /**
+             * Tries
+             * @description How many times this person has sent a card, this one included.
+             */
+            tries: number;
+            /**
+             * Verifies Another Account
+             * @description The same number already verifies someone else, so approving is refused.
+             */
+            verifies_another_account: boolean;
+            /** @description Null once the photos have been deleted. */
+            photos: components["schemas"]["GhanaCardPhotos"] | null;
+        };
+        /**
+         * GhanaCardRequestResponse
+         * @description One request in the admin queue.
+         */
+        GhanaCardRequestResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Full Name */
+            full_name: string | null;
+            /** Phone Number */
+            phone_number: string;
+            /**
+             * Card Number
+             * @description Masked; the request on its own shows it in full.
+             */
+            card_number: string;
+            status: components["schemas"]["GhanaCardRequestStatus"];
+            /**
+             * Submitted At
+             * Format: date-time
+             */
+            submitted_at: string;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Reviewed By */
+            reviewed_by: string | null;
+            /** Reviewer Name */
+            reviewer_name: string | null;
+            /** Rejection Reason */
+            rejection_reason: string | null;
+        };
+        /**
+         * GhanaCardRequestStatus
+         * @description What became of one request to check a card.
+         * @enum {string}
+         */
+        GhanaCardRequestStatus: "pending" | "approved" | "rejected";
+        /** GhanaCardResponse */
+        GhanaCardResponse: {
+            status: components["schemas"]["GhanaCardStatus"];
+            /**
+             * Card Number
+             * @description Masked: GHA-•••••6789-0. Null before a card is sent.
+             */
+            card_number: string | null;
+            /** Rejection Reason */
+            rejection_reason: string | null;
+            /** Submitted At */
+            submitted_at: string | null;
+            /** Verified At */
+            verified_at: string | null;
+        };
+        /** GhanaCardReviewRequest */
+        GhanaCardReviewRequest: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approved" | "rejected";
+            /**
+             * Reason
+             * @description Required to reject. The person sees it.
+             */
+            reason?: string | null;
+        };
+        /**
+         * GhanaCardStatus
+         * @description Where a person's card stands, as they see it.
+         * @enum {string}
+         */
+        GhanaCardStatus: "unverified" | "pending" | "verified" | "rejected";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -8972,6 +9389,17 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** PaginatedResponse[GhanaCardRequestResponse] */
+        PaginatedResponse_GhanaCardRequestResponse_: {
+            /** Items */
+            items: components["schemas"]["GhanaCardRequestResponse"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** PaginatedResponse[IncidentResponse] */
         PaginatedResponse_IncidentResponse_: {
             /** Items */
@@ -9350,7 +9778,7 @@ export interface components {
          *     and cross-tenant actions. Assigned to roles via ``role_permissions``.
          * @enum {string}
          */
-        Permission: "users:manage" | "users:suspend" | "drivers:approve" | "vehicles:approve" | "fleets:manage_own" | "routes:manage" | "trips:manage" | "trips:monitor_live" | "bookings:view_any" | "payments:review" | "refunds:approve" | "withdrawals:review" | "wallet:adjust" | "complaints:manage" | "incidents:manage" | "sos:review" | "reports:view" | "system_settings:manage" | "feature_flags:manage" | "audit_logs:view" | "fraud:view" | "fraud:manage" | "admins:manage";
+        Permission: "users:manage" | "users:suspend" | "drivers:approve" | "vehicles:approve" | "identity:verify" | "fleets:manage_own" | "routes:manage" | "trips:manage" | "trips:monitor_live" | "bookings:view_any" | "payments:review" | "refunds:approve" | "withdrawals:review" | "wallet:adjust" | "complaints:manage" | "incidents:manage" | "sos:review" | "reports:view" | "system_settings:manage" | "feature_flags:manage" | "audit_logs:view" | "fraud:view" | "fraud:manage" | "admins:manage";
         /**
          * PlatformOverviewResponse
          * @description All-time totals and live counts (never filtered), plus ``figures``
@@ -11657,6 +12085,13 @@ export interface components {
          * @enum {string}
          */
         WithdrawalStatus: "pending" | "approved" | "rejected" | "completed" | "failed";
+        /** WorkerHealthResponse */
+        WorkerHealthResponse: {
+            /** Status */
+            status: string;
+            /** Seconds Since Heartbeat */
+            seconds_since_heartbeat: number | null;
+        };
         /** WsTicketResponse */
         WsTicketResponse: {
             /**
@@ -11720,6 +12155,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReadinessResponse"];
+                };
+            };
+        };
+    };
+    worker_health_health_worker_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkerHealthResponse"];
                 };
             };
         };
@@ -11829,7 +12284,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MessageResponse"];
+                    "application/json": components["schemas"]["CodeSentResponse"];
                 };
             };
             /** @description Validation Error */
@@ -11997,7 +12452,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MessageResponse"];
+                    "application/json": components["schemas"]["CodeSentResponse"];
                 };
             };
             /** @description Validation Error */
@@ -12850,6 +13305,61 @@ export interface operations {
             };
         };
     };
+    get_my_ghana_card_api_v1_users_me_ghana_card_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GhanaCardResponse"];
+                };
+            };
+        };
+    };
+    send_my_ghana_card_api_v1_users_me_ghana_card_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_send_my_ghana_card_api_v1_users_me_ghana_card_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GhanaCardResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_my_driver_profile_api_v1_drivers_me_get: {
         parameters: {
             query?: never;
@@ -12923,6 +13433,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DriverResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_my_availability_api_v1_drivers_me_availability_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriverAvailabilityRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriverAvailabilityResponse"];
                 };
             };
             /** @description Validation Error */
@@ -14565,6 +15108,37 @@ export interface operations {
             };
         };
     };
+    get_boarding_code_api_v1_driver_trips__trip_id__boarding_code_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardingCodeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_trip_passengers_api_v1_driver_trips__trip_id__passengers_get: {
         parameters: {
             query?: never;
@@ -14917,6 +15491,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaymentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    board_with_driver_code_api_v1_bookings__booking_id__board_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardWithCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketResponse"][];
                 };
             };
             /** @description Validation Error */
@@ -19508,6 +20117,108 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PaginatedResponse_DriverActionResponse_"];
                     "text/csv": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_ghana_card_verifications_api_v1_admin_ghana_card_verifications_get: {
+        parameters: {
+            query?: {
+                /** @description Comma-separated: pending, approved, rejected. */
+                status?: string | null;
+                /** @description submitted_at (oldest first, the default) or -submitted_at. */
+                sort?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_GhanaCardRequestResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_ghana_card_verification_api_v1_admin_ghana_card_verifications__request_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GhanaCardRequestDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_ghana_card_verification_api_v1_admin_ghana_card_verifications__request_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GhanaCardReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GhanaCardRequestResponse"];
                 };
             };
             /** @description Validation Error */

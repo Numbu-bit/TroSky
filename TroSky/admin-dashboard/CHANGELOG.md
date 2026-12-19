@@ -176,3 +176,21 @@ Notable changes to the TroSky admin dashboard, newest last. The dashboard as fir
   to be slow could hang the parser). Only in the build and lint tools (`@typescript-eslint`, Babel),
   never in what the browser loads. `npm audit` now finds 0 vulnerabilities. Lockfile written by npm 10,
   as CI uses.
+
+## 2026-12-19 - Approvals: Ghana Cards to check
+
+- **A "Ghana Cards" queue on the Approvals screen** (backend PR #187), for people who sent their card
+  for the optional verified badge in the app. The card and the selfie are side by side, with the
+  number in full, the name on the account and how many times they have sent a card. "Verify" needs
+  four checks ticked; "Reject" needs a reason, which the person sees, and deletes both photos.
+- **New permission `identity:verify`** ("Check Ghana Cards"), on the team page with the others. Admins
+  have it by default; staff need it given to them. Without it the queue isn't shown.
+- **A card that already verifies another account** shows a warning and can only be rejected. An
+  admin's own card is left to someone else.
+- **Opening a card is recorded in the audit log**, so the page asks for one only when it is chosen:
+  the oldest doesn't open by itself, and the minute-by-minute refresh leaves it alone. The photos have no "open in a new tab", as the link
+  would stay in the browser's history.
+- **Overview and the notification bell** count the cards waiting; the audit log has a "Ghana Cards"
+  filter.
+- **Demo mode** has five cards waiting, one of them already used by another account, and "A passenger
+  sends their Ghana Card" in the demo menu.

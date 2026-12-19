@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 
-import { confirm, expectToast, signIn, test } from './support'
+import { confirm, expectAccessible, expectToast, signIn, test } from './support'
 
 /** Open the driver who has waited longest; their name heads the review. */
 async function openFirstDriver(page: Page) {
@@ -41,4 +41,23 @@ test('rejects a driver only with a reason', async ({ page }) => {
   await expect(dialog.getByRole('button', { name: 'Reject', exact: true })).toBeDisabled()
   await confirm(page, 'Reject', 'The licence photo is too blurred to read.')
   await expectToast(page, `${name} rejected.`)
+})
+
+test('checks a Ghana Card: both photos, every check, then verified', async ({ page }) => {
+  await page.goto('/approvals?queue=cards')
+  const first = page.getByRole('list', { name: 'Ghana Cards waiting' }).getByRole('link').first()
+  const name = (await first.locator('.font-medium').first().textContent())!.trim()
+  await first.click()
+  await expect(page.getByRole('img', { name: `Ghana Card sent by ${name}` })).toBeVisible()
+  await expect(page.getByRole('img', { name: `Selfie sent by ${name}` })).toBeVisible()
+  await expectAccessible(page, 'an opened Ghana Card')
+
+  const verify = page.getByRole('button', { name: 'Verify', exact: true })
+  await expect(verify).toBeDisabled()
+  const checks = page.getByRole('group', { name: /Checks/ }).getByRole('checkbox')
+  for (const check of await checks.all()) await check.check()
+  await verify.click()
+  await confirm(page, 'Verify')
+  await expectToast(page, `${name} is verified.`)
+  await expect(page.getByRole('heading', { level: 2 })).not.toHaveText(name)
 })
