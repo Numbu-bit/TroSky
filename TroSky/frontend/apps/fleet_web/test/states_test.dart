@@ -34,7 +34,9 @@ class _Flaky extends MockFleetRepository {
   @override
   Future<Result<FleetSummaryResponse>> fleetAnalytics(String fleetId) async {
     await hold?.future;
-    return super.fleetAnalytics(fleetId);
+    return failing.contains('analytics')
+        ? _offline
+        : super.fleetAnalytics(fleetId);
   }
 
   @override
@@ -193,5 +195,77 @@ void main() {
     expect(app.telemetry.names, contains('fleet_created'));
     final fleets = await app.repo().listFleets();
     expect(fleets.valueOrNull, hasLength(1));
+  });
+
+  group('owner pages (V4, V6, V7)', () {
+    Map<String, Object?> retried(FakeTelemetry t) =>
+        t.events.lastWhere((e) => e.name == 'fleet_retry').params;
+
+    testWidgets('loading: Earnings shows skeletons until the totals come', (
+      tester,
+    ) async {
+      final hold = Completer<void>();
+      await _pump(tester, hold: hold);
+      await openPage(tester, 'Earnings');
+      expect(find.byType(FleetLoadingRows), findsWidgets);
+      expect(find.text('Total fleet revenue'), findsNothing);
+      hold.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Total fleet revenue'), findsOneWidget);
+    });
+
+    testWidgets('error: Earnings offline, then Try again', (tester) async {
+      final app = await _pump(tester, failing: {'analytics'});
+      await openPage(tester, 'Earnings');
+      expect(find.text(_offlineCopy), findsOneWidget);
+      app.repo().failing.clear();
+      await tapText(tester, 'Try again');
+      expect(find.text('Total fleet revenue'), findsOneWidget);
+      expect(retried(app.telemetry), {'screen': 'earnings'});
+    });
+
+    testWidgets('error: no vehicle papers load, then Try again', (
+      tester,
+    ) async {
+      final app = await _pump(tester, failing: {'documents'});
+      await openPage(tester, 'Alerts');
+      expect(find.text(_offlineCopy), findsOneWidget);
+      app.repo().failing.clear();
+      await tapText(tester, 'Try again');
+      expect(find.text('4 urgent items need attention'), findsOneWidget);
+      expect(retried(app.telemetry), {'screen': 'alerts'});
+    });
+
+    testWidgets('empty: a new fleet has nothing to report or earn', (
+      tester,
+    ) async {
+      await _pump(tester, signInAs: MockBackend.passengerPhone);
+      await _emptyFleet(tester);
+      await openPage(tester, 'Alerts');
+      expect(find.text('All papers are in order'), findsOneWidget);
+      expect(find.text('Nothing urgent'), findsOneWidget);
+      await openPage(tester, 'Earnings');
+      expect(find.text('₵0.00'), findsNWidgets(2));
+      expect(find.text('0 trips completed'), findsOneWidget);
+    });
+
+    testWidgets('error: Account totals offline, then Try again', (
+      tester,
+    ) async {
+      final app = await _pump(tester, failing: {'analytics'});
+      await tapText(tester, 'Asante Transport Ltd');
+      expect(find.text('Fleet summary'), findsOneWidget);
+      expect(find.text(_offlineCopy), findsWidgets);
+      app.repo().failing.clear();
+      await tapText(tester, 'Try again');
+      expect(find.text('₵86,420.50'), findsOneWidget);
+      expect(retried(app.telemetry), {'screen': 'account_totals'});
+      expect(
+        app.telemetry.events
+            .singleWhere((e) => e.name == 'fleet_account_opened')
+            .params,
+        {'from': 'sidebar'},
+      );
+    });
   });
 }
