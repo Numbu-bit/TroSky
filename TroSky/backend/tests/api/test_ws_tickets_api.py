@@ -8,7 +8,6 @@ fresh ones (see ``test_ws_session_revocation.TestRealHandshake``).
 
 from __future__ import annotations
 
-import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -23,19 +22,16 @@ from app.core.security import hash_password
 from app.main import create_app
 from app.models.identity import User, UserProfile
 from tests.integration.scenarios import build_trip_scenario
+from tests.phones import local_phone
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
 PASSWORD = "Str0ngPass!"
 
 
-def _phone() -> str:
-    return f"024{secrets.randbelow(10**7):07d}"
-
-
 def _sign_in(http: TestClient, phone: str | None = None) -> dict[str, str]:
     if phone is None:
-        phone = _phone()
+        phone = local_phone()
         registered = http.post(
             "/api/v1/auth/register",
             json={"phone_number": phone, "password": PASSWORD, "full_name": "Ama Mensah"},
@@ -122,7 +118,7 @@ async def test_the_trips_driver_is_let_in_with_a_ticket(
     async with get_session_factory()() as session:
 
         async def make_user(**_: object) -> User:
-            local = _phone()
+            local = local_phone()
             user = User(phone_number="+233" + local[1:], password_hash=hash_password(PASSWORD))
             user.profile = UserProfile(full_name="Yaw Darko", preferred_language="en")
             session.add(user)

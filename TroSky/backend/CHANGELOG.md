@@ -287,6 +287,11 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Tests: two test accounts can no longer draw the same phone number.** Twenty test files each made
+  up `024` plus seven random digits, and API tests commit, so now and then a number came up twice and
+  an unrelated test failed with 409 `PHONE_ALREADY_REGISTERED` (seen on #187). They now all take
+  theirs from `tests/phones.py`, which never gives the same one twice in a run and uses `054`, which
+  no number written out in tests or demo data uses. Nothing in the app changes.
 - **A rollback on Render couldn't start after a newer migration.** Every start runs `alembic
   upgrade head`, and an older version doesn't know the newer revision in the database. It stopped
   with "Can't locate revision", so Render kept the bad deploy running. Reproduced with the code

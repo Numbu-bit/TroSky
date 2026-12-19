@@ -7,7 +7,6 @@ Madina -> Legon -> Circle, 20 km, GHS 8.00, a 4-seat minibus.
 
 from __future__ import annotations
 
-import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -22,6 +21,7 @@ from app.providers.storage.sandbox import SandboxStorageProvider
 from app.services.booking_service import BookingService
 from app.services.notification_service import NotificationService
 from tests.integration.scenarios import TripScenario, build_trip_scenario, fleet_service
+from tests.phones import local_phone
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -35,10 +35,6 @@ def _clear_storage():
     SandboxStorageProvider.clear()
     yield
     SandboxStorageProvider.clear()
-
-
-def _local_number() -> str:
-    return f"024{secrets.randbelow(10**7):07d}"
 
 
 class World:
@@ -64,7 +60,7 @@ async def world(seed_identity_data: None, require_redis: None) -> World:
     async with get_session_factory()() as session:
 
         async def make_user(**_: object) -> User:
-            local = _local_number()
+            local = local_phone()
             user = User(phone_number="+233" + local[1:], password_hash=hash_password(PASSWORD))
             user.profile = UserProfile(full_name="Yaw Darko", preferred_language="en")
             session.add(user)
@@ -86,7 +82,7 @@ async def _login(client: AsyncClient, phone: str) -> dict[str, str]:
 
 
 async def _passenger(client: AsyncClient) -> dict[str, str]:
-    phone = _local_number()
+    phone = local_phone()
     registered = await client.post(
         "/api/v1/auth/register",
         json={"phone_number": phone, "password": PASSWORD, "full_name": "Akua Mensah"},

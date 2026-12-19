@@ -29,15 +29,12 @@ from app.services.driver_share import driver_share
 from app.services.trip_service import TripService
 from tests.api.test_admin_dashboard_api import _committed_user
 from tests.integration.scenarios import TripScenario, another_trip, build_trip_scenario
+from tests.phones import local_phone
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
 PASSWORD = "Str0ngPass"
 MADINA, LEGON, CIRCLE = 0, 1, 2
-
-
-def _local_number() -> str:
-    return f"024{secrets.randbelow(10**7):07d}"
 
 
 class World:
@@ -60,7 +57,7 @@ async def _world(departs: datetime) -> World:
     async with get_session_factory()() as session:
 
         async def make_user(**_: object) -> User:
-            local = _local_number()
+            local = local_phone()
             user = User(phone_number="+233" + local[1:], password_hash=hash_password(PASSWORD))
             user.profile = UserProfile(full_name="Kojo Asante", preferred_language="en")
             session.add(user)
@@ -99,7 +96,7 @@ async def _driver(client: AsyncClient, world: World, trip: TripScenario) -> dict
 
 
 async def _passenger(client: AsyncClient) -> dict[str, str]:
-    phone = _local_number()
+    phone = local_phone()
     registered = await client.post(
         "/api/v1/auth/register",
         json={"phone_number": phone, "password": PASSWORD, "full_name": "Akua Mensah"},
