@@ -790,4 +790,14 @@ Figma code (`DriverDesigns.tsx`), with the tokens it already had (`incomingReque
    `driver_incident_opened`, `driver_incident_submitted {type, ok, has_location, reason?}`,
    `driver_withdraw_opened`, `driver_withdraw_max`, `driver_withdraw_requested {channel, ok,
    reason?}`. No names, numbers or positions.
+6. **After review.** Polling backs off (doubling to 80 s, or what `Retry-After` asks) when it
+   fails, and `BOOKING_REQUESTS_ENABLED=false` turns the requests banner off. A decline reason is
+   sent as fixed English text whatever the phone's language, so operations reads the same words.
+   A request answered elsewhere, expired or moved (409 `BOOKING_NOT_AWAITING_ACCEPTANCE` or 404)
+   says so and leaves the list. The payout network follows the typed number's prefix, and the
+   driver can still switch it for a ported number. Selected labels use `amberTextDeep` and
+   `greenDark` for AA contrast.
+7. **Design reference.** The Figma Make code in `design/figma-make/` is the reference for these
+   screens (no PNG frames were exported). The vehicle-owner screens in the same file (V1-V7) are
+   web screens and are compared in their own decision.
 

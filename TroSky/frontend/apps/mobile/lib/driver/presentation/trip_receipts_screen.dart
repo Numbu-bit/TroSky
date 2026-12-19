@@ -58,7 +58,6 @@ class _TripReceiptsScreenState extends ConsumerState<TripReceiptsScreen> {
             padding: EdgeInsets.zero,
             children: [
               _Header(trip: trip),
-              const DriverOfflineBanner(),
               Transform.translate(
                 offset: const Offset(0, -TroskySpacing.s16),
                 child: Padding(
@@ -68,6 +67,9 @@ class _TripReceiptsScreenState extends ConsumerState<TripReceiptsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      // Inside the column: above the card, which overlaps
+                      // the header, the card would cover the banner.
+                      const DriverOfflineBanner(),
                       if (payments.isLoading && result == null)
                         const DriverCard(child: DriverCardLoading())
                       else if (result == null || result.failureOrNull != null)

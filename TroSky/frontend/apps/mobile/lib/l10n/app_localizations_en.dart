@@ -3547,6 +3547,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get driverDecline => 'Decline';
 
   @override
+  String get driverWithdrawUnconfirmed =>
+      'We couldn\'t confirm your request. Check Recent withdrawals before asking again.';
+
+  @override
   String get driverDeclineCantReach => 'Can\'t reach the pickup';
 
   @override

@@ -385,7 +385,13 @@ class _TypeGrid extends StatelessWidget {
                       label,
                       textAlign: TextAlign.center,
                       style: TroskyTypography.body12SemiBold.copyWith(
-                        color: on ? color : TroskyColors.textPrimary,
+                        // Amber text on its own tint fails AA contrast; the deep amber
+                        // passes.
+                        color: !on
+                            ? TroskyColors.textPrimary
+                            : color == TroskyColors.amber
+                            ? TroskyColors.amberTextDeep
+                            : color,
                       ),
                     ),
                   ],

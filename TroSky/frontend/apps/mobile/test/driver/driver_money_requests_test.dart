@@ -3,7 +3,9 @@
 // incident report (D8) and withdrawals (D9).
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/driver/application/booking_requests.dart';
 import 'package:mobile/driver/application/driver_money_providers.dart';
 import 'package:mobile/driver/presentation/active_trip_screen.dart';
 import 'package:mobile/driver/presentation/driver_home_screen.dart';
@@ -12,6 +14,8 @@ import 'package:mobile/driver/presentation/ride_request_screen.dart';
 import 'package:mobile/driver/presentation/trip_receipts_screen.dart';
 import 'package:mobile/driver/presentation/withdraw_screen.dart';
 import 'package:trosky_api/trosky_api.dart';
+import 'package:trosky_auth/trosky_auth.dart';
+import 'package:trosky_core/trosky_core.dart';
 
 import 'driver_screens_test.dart' show openDriverHome, settle;
 
@@ -126,6 +130,53 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('No requests waiting'), findsOneWidget);
+  });
+
+  testWidgets('a request answered elsewhere says so and leaves the list', (
+    tester,
+  ) async {
+    await openDriverHome(tester);
+    await goOnline(tester);
+    await tester.tap(find.text('New booking request'));
+    await settle(tester);
+
+    // Another phone (or the deadline) answers it first.
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(RideRequestScreen)),
+    );
+    final request = container
+        .read(bookingRequestsProvider)
+        .value!
+        .single
+        .request;
+    await container
+        .read(driverTripRepositoryProvider)
+        .acceptBooking(request.tripId, request.bookingId);
+
+    await tester.tap(find.text('Accept'));
+    await settle(tester);
+    expect(
+      find.text('This request has already been answered or has expired.'),
+      findsOneWidget,
+    );
+    expect(find.text('No requests waiting'), findsOneWidget);
+  });
+
+  testWidgets('receipts that fail to load offer a retry', (tester) async {
+    await openDriverHome(
+      tester,
+      overrides: [
+        driverTripPaymentsProvider.overrideWith(
+          (ref, tripId) async => const Err(NetworkFailure()),
+        ),
+      ],
+    );
+    await push(
+      tester,
+      const TripReceiptsScreen(tripId: '00000000-0000-4000-8000-000000000001'),
+    );
+    expect(find.text('This Trip Collected'), findsNothing);
+    expect(find.text('Retry'), findsOneWidget);
   });
 
   testWidgets('an assigned trip waiting for an answer can be accepted from '

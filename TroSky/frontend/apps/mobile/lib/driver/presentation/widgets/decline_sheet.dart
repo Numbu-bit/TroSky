@@ -5,8 +5,17 @@ import '../../../l10n/app_localizations.dart';
 
 /// Why the driver turns a booking or a trip down. The backend wants 3–500
 /// characters of text for operations to read, so each reason is sent as
-/// its label.
+/// a fixed English sentence ([declineReasonWire]), whatever language the
+/// driver's phone shows.
 enum DeclineReason { vehicleFull, runningLate, cantReachPickup, other }
+
+/// What operations reads for [reason]: the same text from every phone.
+String declineReasonWire(DeclineReason reason) => switch (reason) {
+  DeclineReason.vehicleFull => 'Vehicle is full',
+  DeclineReason.runningLate => 'Running late',
+  DeclineReason.cantReachPickup => "Can't reach the pickup",
+  DeclineReason.other => 'Another reason',
+};
 
 String declineReasonLabel(AppLocalizations l10n, DeclineReason reason) =>
     switch (reason) {
@@ -98,9 +107,8 @@ class _DeclineSheetState extends State<_DeclineSheet> {
               variant: TroskyButtonVariant.danger,
               onPressed: _reason == null
                   ? null
-                  : () => Navigator.of(
-                      context,
-                    ).pop(declineReasonLabel(l10n, _reason!)),
+                  : () =>
+                        Navigator.of(context).pop(declineReasonWire(_reason!)),
             ),
           ],
         ),

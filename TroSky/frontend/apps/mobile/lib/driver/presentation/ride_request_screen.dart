@@ -110,8 +110,11 @@ class _RideRequestScreenState extends ConsumerState<RideRequestScreen> {
       ref.invalidate(driverTodayTripsProvider);
       return;
     }
-    if (failure.code == 'BOOKING_NOT_AWAITING_ACCEPTANCE') {
-      // Answered elsewhere, or the time ran out: it's gone either way.
+    if (failure.code == 'BOOKING_NOT_AWAITING_ACCEPTANCE' ||
+        failure is NotFoundFailure) {
+      // Answered elsewhere, the time ran out, or it moved to another
+      // vehicle (the backend then no longer finds it on this trip): it's
+      // gone either way.
       ref.read(bookingRequestsProvider.notifier).answered(request.bookingId);
       _say(AppLocalizations.of(context).driverRequestGone);
       return;

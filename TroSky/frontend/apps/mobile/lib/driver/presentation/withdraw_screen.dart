@@ -13,6 +13,7 @@ import '../../l10n/app_localizations.dart';
 import '../../passenger/wallet/domain/mobile_network.dart';
 import '../application/driver_money_providers.dart';
 import '../application/driver_providers.dart';
+import 'trip_receipts_screen.dart' show channelName;
 import 'widgets/driver_widgets.dart';
 
 /// Withdraw earnings (Figma D9): pay part of the wallet the driver's
@@ -150,6 +151,15 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
         messenger
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(l10n.driverWithdrawSent)));
+      case Err(failure: NetworkFailure() || TimeoutFailure()):
+        // The request may have reached the server: show the latest list
+        // and ask the driver to look there before asking again (G40).
+        ref.invalidate(driverWithdrawalsProvider);
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(content: Text(l10n.driverWithdrawUnconfirmed)),
+          );
       case Err(:final failure):
         messenger
           ..hideCurrentSnackBar()
@@ -206,7 +216,6 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
             padding: EdgeInsets.zero,
             children: [
               const _Header(),
-              const DriverOfflineBanner(),
               Transform.translate(
                 offset: const Offset(0, -TroskySpacing.s16),
                 child: Padding(
@@ -222,6 +231,9 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
                         week: week,
                         onRetry: () => ref.invalidate(driverWalletProvider),
                       ),
+                      // Below the card, which overlaps the header: above it,
+                      // the card would cover the banner.
+                      const DriverOfflineBanner(),
                       const SizedBox(height: TroskySpacing.s18),
                       _FieldLabel(l10n.driverWithdrawAmount),
                       const SizedBox(height: TroskySpacing.s8),
@@ -275,7 +287,20 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
                         error: _tried ? _phoneError : null,
                         onChannel: (c) => setState(() => _channel = c),
                         onChanged: () {
-                          if (_tried) setState(() {});
+                          // Follow the number's network as it is typed; the
+                          // driver can still switch it for a ported number.
+                          final number = tryNormalizePhoneNumber(_phone.text);
+                          final channel = switch (number == null
+                              ? null
+                              : networkOf(number)) {
+                            MobileNetwork.mtn => PaymentChannel.mtnMomo,
+                            MobileNetwork.telecel => PaymentChannel.telecelCash,
+                            _ => null,
+                          };
+                          if (_tried ||
+                              (channel != null && channel != _channel)) {
+                            setState(() => _channel = channel ?? _channel);
+                          }
                         },
                       ),
                       const SizedBox(height: TroskySpacing.s8),
@@ -621,7 +646,7 @@ class _QuickAmount extends StatelessWidget {
                 label,
                 style: TroskyTypography.body12SemiBold.copyWith(
                   color: selected
-                      ? TroskyColors.green
+                      ? TroskyColors.greenDark
                       : TroskyColors.textSecondary,
                 ),
               ),
@@ -815,9 +840,7 @@ class _HistoryRow extends StatelessWidget {
         TroskyColors.red,
       ),
     };
-    final network = withdrawal.channel == PaymentChannel.telecelCash
-        ? l10n.walletBrandTelecelCash
-        : l10n.walletBrandMtnMomo;
+    final network = channelName(l10n, withdrawal.channel);
     final when = DateFormat.MMMd().add_jm().format(
       withdrawal.createdAt.toLocal(),
     );

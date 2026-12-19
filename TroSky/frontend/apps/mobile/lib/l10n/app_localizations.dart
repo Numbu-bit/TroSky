@@ -6225,6 +6225,12 @@ abstract class AppLocalizations {
   /// Driver screens (D2, D7, D8, D9).
   ///
   /// In en, this message translates to:
+  /// **'We couldn\'t confirm your request. Check Recent withdrawals before asking again.'**
+  String get driverWithdrawUnconfirmed;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
   /// **'Can\'t reach the pickup'**
   String get driverDeclineCantReach;
 

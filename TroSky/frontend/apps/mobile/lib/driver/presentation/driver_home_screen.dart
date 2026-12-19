@@ -727,7 +727,10 @@ class _TripOffer extends ConsumerStatefulWidget {
 }
 
 class _TripOfferState extends ConsumerState<_TripOffer> {
-  bool _busy = false;
+  /// The answer being sent: true for accept, false for decline.
+  bool? _sending;
+
+  bool get _busy => _sending != null;
 
   Future<void> _answer({required bool accept}) async {
     final l10n = AppLocalizations.of(context);
@@ -739,7 +742,7 @@ class _TripOfferState extends ConsumerState<_TripOffer> {
       );
       if (reason == null || !mounted) return;
     }
-    setState(() => _busy = true);
+    setState(() => _sending = accept);
     final repo = ref.read(driverTripRepositoryProvider);
     final result = accept
         ? await repo.acceptTrip(widget.trip.tripId)
@@ -748,7 +751,7 @@ class _TripOfferState extends ConsumerState<_TripOffer> {
             DeclineRequest(reason: reason!),
           );
     if (!mounted) return;
-    setState(() => _busy = false);
+    setState(() => _sending = null);
     ref
         .read(telemetryProvider)
         .emit(
@@ -810,6 +813,7 @@ class _TripOfferState extends ConsumerState<_TripOffer> {
                 child: TroskyButton(
                   label: l10n.driverDecline,
                   variant: TroskyButtonVariant.outline,
+                  loading: _sending == false,
                   onPressed: _busy ? null : () => _answer(accept: false),
                 ),
               ),
@@ -819,7 +823,7 @@ class _TripOfferState extends ConsumerState<_TripOffer> {
                 child: TroskyButton(
                   label: l10n.driverAcceptTrip,
                   variant: TroskyButtonVariant.primary,
-                  loading: _busy,
+                  loading: _sending ?? false,
                   onPressed: _busy ? null : () => _answer(accept: true),
                 ),
               ),

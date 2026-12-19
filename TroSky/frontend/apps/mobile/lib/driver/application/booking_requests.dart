@@ -29,22 +29,44 @@ class PendingRequest {
   }
 }
 
+/// Kill switch for booking requests on the driver app (D2, the Home
+/// banner and the trip offer card): on unless the build sets
+/// `BOOKING_REQUESTS_ENABLED=false`.
+const bool bookingRequestsEnabled = bool.fromEnvironment(
+  'BOOKING_REQUESTS_ENABLED',
+  defaultValue: true,
+);
+
 /// The open requests, the nearest deadline first. Empty while offline:
 /// the backend only asks drivers who are online.
 class BookingRequestsController extends AsyncNotifier<List<PendingRequest>> {
   /// How often the list is fetched again while someone watches it.
   static const Duration pollEvery = Duration(seconds: 10);
 
+  /// The longest wait between polls after failures (doubling from
+  /// [pollEvery]), or what the server's `Retry-After` asks for.
+  static const Duration maxBackoff = Duration(seconds: 80);
+
   Timer? _poll;
+  Duration _wait = pollEvery;
 
   @override
   Future<List<PendingRequest>> build() async {
     ref.watch(driverAccountProvider);
     ref.onDispose(() => _poll?.cancel());
     final online = ref.watch(driverAvailabilityProvider).value ?? false;
-    if (!online) return const [];
-    _poll = Timer.periodic(pollEvery, (_) => refresh());
+    if (!online || !bookingRequestsEnabled) return const [];
+    _wait = pollEvery;
+    _schedule();
     return _fetch();
+  }
+
+  void _schedule() {
+    _poll?.cancel();
+    _poll = Timer(_wait, () async {
+      await refresh();
+      if (ref.mounted) _schedule();
+    });
   }
 
   Future<List<PendingRequest>> _fetch() async {
@@ -67,6 +89,15 @@ class BookingRequestsController extends AsyncNotifier<List<PendingRequest>> {
   Future<void> refresh() async {
     final next = await AsyncValue.guard(_fetch);
     if (!ref.mounted) return;
+    if (next.error case final AppFailure failure) {
+      // Back off: a struggling server, or a rate limit, isn't helped by
+      // every online driver asking again in 10 s.
+      final asked = failure is RateLimitedFailure ? failure.retryAfter : null;
+      final doubled = _wait * 2;
+      _wait = asked ?? (doubled > maxBackoff ? maxBackoff : doubled);
+    } else if (!next.hasError) {
+      _wait = pollEvery;
+    }
     if (next.hasError && state.hasValue) return;
     state = next;
   }
