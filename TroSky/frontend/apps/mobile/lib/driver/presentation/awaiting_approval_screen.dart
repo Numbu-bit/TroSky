@@ -8,6 +8,7 @@ import 'package:trosky_ui/trosky_ui.dart';
 import '../../app/routes.dart';
 import '../../app/telemetry.dart';
 import '../../l10n/app_localizations.dart';
+import '../application/driver_documents.dart';
 import '../application/driver_providers.dart';
 import 'driver_onboarding_screen.dart';
 import 'widgets/driver_widgets.dart';
@@ -34,7 +35,9 @@ class _AwaitingApprovalScreenState
   }
 
   Future<void> _check() async {
-    ref.invalidate(driverProfileProvider);
+    ref
+      ..invalidate(driverProfileProvider)
+      ..invalidate(driverDocumentsProvider);
     final result = await ref.read(driverProfileProvider.future);
     ref
         .read(telemetryProvider)
@@ -56,6 +59,10 @@ class _AwaitingApprovalScreenState
     final profile = ref.watch(driverProfileProvider);
     final status = profile.value?.valueOrNull?.status;
     final failure = profile.value?.failureOrNull;
+    // Only for a driver still waiting: one sent back has to call support.
+    final docs = ref.watch(driverDocumentsProvider).value?.valueOrNull;
+    final missingDocs =
+        status != ApprovalStatus.rejected && docs != null && needsAction(docs);
     final (title, body) = switch (status) {
       ApprovalStatus.rejected => (
         l10n.driverRejectedTitle,
@@ -121,10 +128,33 @@ class _AwaitingApprovalScreenState
                   ),
                 ),
               ],
+              if (missingDocs) ...[
+                const SizedBox(height: TroskySpacing.s16),
+                Text(
+                  l10n.driverAwaitingDocsMissing,
+                  key: const Key('driverAwaitingDocsMissing'),
+                  textAlign: TextAlign.center,
+                  style: TroskyTypography.body13SemiBold.copyWith(
+                    color: TroskyColors.textPrimary,
+                  ),
+                ),
+              ],
               const SizedBox(height: TroskySpacing.s32),
               TroskyButton(
+                key: const Key('driverAwaitingUploadDocs'),
+                label: l10n.driverAwaitingUploadDocs,
+                variant: missingDocs
+                    ? TroskyButtonVariant.primary
+                    : TroskyButtonVariant.outline,
+                onPressed: () =>
+                    context.pushNamed(AppRoute.driverDocuments.name),
+              ),
+              const SizedBox(height: TroskySpacing.s12),
+              TroskyButton(
                 label: l10n.driverCheckAgain,
-                variant: TroskyButtonVariant.primary,
+                variant: missingDocs
+                    ? TroskyButtonVariant.outline
+                    : TroskyButtonVariant.primary,
                 loading: profile.isLoading,
                 onPressed: _check,
               ),

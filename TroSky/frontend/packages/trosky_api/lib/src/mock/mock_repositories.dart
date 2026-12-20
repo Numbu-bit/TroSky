@@ -317,6 +317,26 @@ class MockDriverRepository implements DriverRepository {
       _authenticated(_tokens(), latency, _backend.driverDocuments);
 
   @override
+  Future<Result<VehicleDocumentResponse>> uploadMyDocument({
+    required DocumentType documentType,
+    required List<int> bytes,
+    required String filename,
+    required String contentType,
+    DateTime? expiryDate,
+  }) => _authenticated(
+    _tokens(),
+    latency,
+    (token) => _backend.uploadDriverDocument(
+      token,
+      documentType: documentType,
+      size: bytes.length,
+      filename: filename,
+      contentType: contentType,
+      expiryDate: expiryDate,
+    ),
+  );
+
+  @override
   Future<Result<List<DriverAssignmentResponse>>> myAssignments() =>
       _authenticated(_tokens(), latency, _backend.driverAssignments);
 

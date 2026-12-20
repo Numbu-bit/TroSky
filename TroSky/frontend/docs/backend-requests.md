@@ -218,6 +218,15 @@ The P11 profile lets a passenger verify their Ghana Card (optional, never requir
 - `POST /users/me/ghana-card` (multipart): `card_number` (`GHA-\d{9}-\d`), `card_front` and `selfie` (JPEG/PNG, ≤ 5 MB each) → same body with `pending`. 409 while one is pending, already verified, or after three tries in a day; 429 past 5 requests a day. The app sends an `Idempotency-Key`.
 - Admin: `GET /admin/ghana-card-verifications?status=pending`, `GET …/{id}` (photos as short-lived links), `POST …/{id}/review {approve, reason}` behind a new `identity:verify` permission, audited. Photos are deleted after review; a verified number can belong to one account only. The passenger gets a `ghana_card_reviewed` notification linking to `/profile/ghana-card`.
 
+### G42–G46 — Driver documents (20 Dec 2026)
+The driver app now uploads documents (D-02, decision 45) with the existing `POST/GET /drivers/me/documents`; nothing blocks it. Sent to the backend teammate (`patches/driver-documents/MESSAGE_FOR_BACKEND.md` in the project files):
+
+- **G42** `POST /admin/drivers/{driver_id}/approve` fails with a clear message unless the driver has an approved, in-date `driver_license`, `ghana_card` and `profile_photo`.
+- **G43** a rate limit on `POST /drivers/me/documents` (about 10 per hour per driver).
+- **G44** an optional `side` form field (`front` | `back`) on the upload, returned in `DriverDocumentResponse`.
+- **G46** accept `Idempotency-Key` on `POST /drivers/me/documents` (and the vehicle one), so a retry after a lost answer doesn't store a side twice.
+- **G45** a notification to the driver when a document is approved or rejected (with the reason), deep link `/driver/documents`.
+
 ---
 
 ## CI

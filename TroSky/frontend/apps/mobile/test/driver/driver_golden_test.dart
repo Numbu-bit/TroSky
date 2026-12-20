@@ -15,7 +15,7 @@ import 'driver_money_requests_test.dart' show push;
 import 'driver_screens_test.dart' show openDriverHome, settle;
 
 /// The driver screens at the design frame, 390 x 844, in mock mode. The
-/// derived ones (D-01 sign-up, D-03 approval, the Trips tab)
+/// derived ones (D-01 sign-up, D-02 documents, D-03 approval, the Trips tab)
 /// are copied to `design/<ID>/derived/` for the owner to approve.
 void _goldenTest(
   String description,
@@ -152,6 +152,24 @@ void main() {
     w.backend.setDriverStatus(MockBackend.driverPhone, ApprovalStatus.pending);
     await _go(tester, '/driver/awaiting-approval');
   });
+
+  _goldenTest(
+    'D-02: documents, what each paper needs',
+    'driver_documents_390',
+    (tester) async {
+      await _home(tester);
+      await _go(tester, '/driver/documents');
+    },
+  );
+
+  _goldenTest(
+    'D-02: uploading the licence, front and back with the date',
+    'driver_document_upload_390',
+    (tester) async {
+      await _home(tester);
+      await _go(tester, '/driver/documents/licence');
+    },
+  );
 
   _goldenTest('D2: incoming booking request', 'driver_requests_390', (
     tester,
