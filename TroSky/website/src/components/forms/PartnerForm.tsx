@@ -34,14 +34,14 @@ export function PartnerForm() {
     const types = f.getAll("vehicle_types").map(String) as VehicleId[];
     const count = Number(get("vehicle_count"));
     const found: Errors = {};
-    if (get("full_name").length < 2) found.full_name = "Enter your full name.";
-    if (!get("phone_number")) found.phone_number = "Enter your phone number.";
-    if (!isEmail(get("email"))) found.email = "Enter your email address.";
+    if (get("full_name").length < 2) found.full_name = "Please enter your full name.";
+    if (!get("phone_number")) found.phone_number = "Please enter your phone number.";
+    if (!isEmail(get("email"))) found.email = "Please enter a valid email address.";
     if (!Number.isInteger(count) || count < 1 || count > 10000)
-      found.vehicle_count = "Enter how many vehicles you have.";
-    if (types.length === 0) found.vehicle_types = "Choose at least one vehicle type.";
-    if (get("area").length < 2) found.area = "Enter the area your vehicles run in.";
-    if (!f.get("consent")) found.consent = "Tick the box so the TroSky team can contact you.";
+      found.vehicle_count = "Please enter the number of vehicles you have.";
+    if (types.length === 0) found.vehicle_types = "Please select at least one vehicle type.";
+    if (get("area").length < 2) found.area = "Please enter the area where your vehicles operate.";
+    if (!f.get("consent")) found.consent = "Please tick the box so that the TroSky team can contact you.";
     void send(found, {
       kind: "partner",
       full_name: get("full_name"),
@@ -81,7 +81,14 @@ export function PartnerForm() {
             maxLength={20}
             error={errors.phone_number}
           />
-          <Field name="email" label="Email" type="email" autoComplete="email" maxLength={254} error={errors.email} />
+          <Field
+            name="email"
+            label="Email address"
+            type="email"
+            autoComplete="email"
+            maxLength={254}
+            error={errors.email}
+          />
           <Field
             name="vehicle_count"
             label="Number of vehicles"
@@ -91,7 +98,13 @@ export function PartnerForm() {
             max={10000}
             error={errors.vehicle_count}
           />
-          <Field name="area" label="Area" hint="Where your vehicles run" maxLength={120} error={errors.area} />
+          <Field
+            name="area"
+            label="Area"
+            hint="Enter the area where your vehicles operate."
+            maxLength={120}
+            error={errors.area}
+          />
           <VehicleTypes legend="Vehicle types" error={errors.vehicle_types} className="sm:col-span-2" />
           <div className="sm:col-span-2">
             <Consent error={errors.consent}>

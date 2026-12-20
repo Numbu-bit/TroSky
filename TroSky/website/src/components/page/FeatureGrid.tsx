@@ -46,23 +46,27 @@ export function FeatureGrid({
   );
 }
 
-/** Points grouped in columns, e.g. before, during and after a trip. */
+/** Points grouped in two or three columns, e.g. before, during and after a trip. */
 export function PhaseColumns({
   id,
   title,
   intro,
+  note,
   columns,
 }: {
   id: string;
   title: string;
   intro?: string;
+  /** A small line under the intro, e.g. the source of a figure. */
+  note?: string;
   columns: { id: string; title: string; items: Feature[] }[];
 }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24 bg-(--surface) py-20 lg:py-28">
       <div className="mx-auto max-w-300 px-5 sm:px-8">
         <SectionHeading id={`${id}-title`} title={title} intro={intro} />
-        <div className="mt-12 grid gap-6 lg:grid-cols-3">
+        {note && <p className="mt-4 text-[14px] text-(--muted)">{note}</p>}
+        <div className={cn("mt-12 grid gap-6", columns.length === 2 ? "lg:grid-cols-2" : "lg:grid-cols-3")}>
           {columns.map((c) => (
             <div key={c.id} className="rounded-[28px] border border-(--border) bg-(--surface-raised) p-7 sm:p-8">
               <section aria-labelledby={`${c.id}-title`}>

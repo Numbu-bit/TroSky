@@ -11,7 +11,7 @@ import { RouteStrip } from "@/components/page/RouteSteps";
 import { StreetVideo } from "@/components/page/StreetVideo";
 import { GetTheApp } from "@/components/sections/GetTheApp";
 import { SectionHeading } from "@/components/sections/SectionHeading";
-import { drive, home, partners, passengerSteps, safety } from "@/content/copy";
+import { about, drive, home, partners, passengerSteps, safety } from "@/content/copy";
 import { faqs } from "@/content/faqs";
 import { appScreens, photos, streetVideo } from "@/content/pictures";
 import { pageMeta } from "@/lib/meta";
@@ -23,7 +23,7 @@ const audiences = [
   {
     icon: Users,
     title: "Passengers",
-    body: "Find a trotro, minibus or bus going your way, book one seat, and pay only for the distance you ride.",
+    body: "Find a trotro, minibus or bus travelling in your direction, book one seat and pay only for the distance you travel.",
     href: "/how-it-works",
     cta: "How it works",
     picture: photos.whiteMinibus,
@@ -41,7 +41,7 @@ const audiences = [
   {
     icon: Handshake,
     title: "Fleet owners",
-    body: "Own one vehicle or a fleet? TroSky helps you fill seats on every trip.",
+    body: "Whether you own one vehicle or a fleet, TroSky helps you to fill seats on every trip.",
     href: "/fleet-owners/sign-up",
     cta: "Sign up as a fleet owner",
     picture: photos.coaches,
@@ -77,7 +77,7 @@ export default function HomePage() {
 
       <StreetVideo
         video={streetVideo}
-        caption="Accra from the air: a flyover and the trotro and bus stations beside it."
+        caption="This aerial view of Accra shows a flyover and the trotro and bus stations beside it."
       />
 
       <section
@@ -86,19 +86,27 @@ export default function HomePage() {
         className="bg-navy py-20 text-white lg:py-28 dark:bg-night-2"
       >
         <div className="mx-auto grid max-w-300 gap-12 px-5 sm:px-8 lg:grid-cols-[1fr_1.1fr] lg:items-center">
-          <SectionHeading id="different-title" invert title={home.different.title} intro={home.different.body} />
+          <div>
+            <SectionHeading id="different-title" invert title={home.different.title} intro={home.different.body} />
+            <p className="mt-8">
+              <Link
+                href="/about#why-trosky"
+                className="link-grow inline-flex items-center gap-1.5 font-semibold text-white"
+              >
+                {about.why.title}
+                <ArrowRight className="size-4" aria-hidden />
+              </Link>
+            </p>
+          </div>
           <div>
             <dl className="grid gap-4">
               <div className="rounded-[28px] border border-white/15 p-7">
                 <dt className="text-sm font-semibold uppercase tracking-[0.08em] text-white/70">Ride-hailing apps</dt>
-                <dd className="mt-2 text-lg leading-8">Ride-hailing sends a car just for you.</dd>
+                <dd className="mt-2 text-lg leading-8">{home.different.rideHailing}</dd>
               </div>
               <div className="rounded-[28px] bg-white/8 p-7 ring-2 ring-gold">
                 <dt className="text-sm font-semibold uppercase tracking-[0.08em] text-gold">TroSky</dt>
-                <dd className="mt-2 text-lg leading-8">
-                  TroSky vehicles run set routes at set times, and you share them with other passengers. That makes each
-                  seat much cheaper.
-                </dd>
+                <dd className="mt-2 text-lg leading-8">{home.different.trosky}</dd>
               </div>
             </dl>
           </div>
@@ -109,7 +117,7 @@ export default function HomePage() {
         <SectionHeading
           id="steps-title"
           title="How it works for passengers"
-          intro="From sign-up to a seat in eight steps."
+          intro="TroSky takes you from sign-up to your seat in eight steps."
         />
         <div className="mt-12">
           <RouteStrip steps={passengerSteps} href="/how-it-works" />
@@ -127,7 +135,7 @@ export default function HomePage() {
 
       <section id="audiences" aria-labelledby="audiences-title" className="bg-(--surface) py-20 lg:py-28">
         <div className="mx-auto max-w-300 px-5 sm:px-8">
-          <SectionHeading id="audiences-title" title="Passengers, drivers and vehicle owners" />
+          <SectionHeading id="audiences-title" title="Passengers, drivers and fleet owners" />
           <SpotlightGroup className="mt-12 grid gap-4 md:grid-cols-3">
             {audiences.map((a) => (
               <Link
@@ -192,9 +200,9 @@ export default function HomePage() {
       </section>
 
       <FaqSection
-        title="Questions people ask"
+        title="Frequently asked questions"
         items={faqs("what-is-trosky", "different", "cost", "pay", "book-for-others", "where")}
-        more={{ label: "All questions", href: "/faq" }}
+        more={{ label: "View all questions", href: "/faq" }}
       />
 
       <GetTheApp phones />

@@ -18,8 +18,8 @@ import { pageMeta } from "@/lib/meta";
 export const revalidate = 300;
 
 export const metadata: Metadata = pageMeta({
-  title: "Where TroSky runs",
-  description: `${whereWeRun.note} See the cities TroSky runs in, or tell us where you want it next.`,
+  title: "Where TroSky operates",
+  description: `${whereWeRun.note} See the cities where TroSky operates, or tell us where you would like TroSky next.`,
   path: "/where-we-run",
 });
 
@@ -30,8 +30,8 @@ export default async function WhereWeRunPage() {
   return (
     <>
       <PageHero
-        above={<Breadcrumbs trail={[{ name: "Where we run", href: "/where-we-run" }]} />}
-        title="Where TroSky runs"
+        above={<Breadcrumbs trail={[{ name: "Where we operate", href: "/where-we-run" }]} />}
+        title="Where TroSky operates"
         lead={whereWeRun.note}
         art={<HeroPhoto picture={photos.interchange} />}
       />
@@ -85,9 +85,9 @@ export default async function WhereWeRunPage() {
       </section>
 
       <FaqSection
-        title="Questions about where TroSky runs"
+        title="Questions about where TroSky operates"
         items={faqs("where")}
-        more={{ label: "All questions", href: "/faq" }}
+        more={{ label: "View all questions", href: "/faq" }}
       />
 
       <GetTheApp />

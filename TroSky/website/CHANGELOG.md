@@ -112,3 +112,29 @@ the driver sign-up page `/drive/sign-up` with the vehicle question, and `/partne
 - With reduced motion nothing moves and the skeletons stay still. Fade-ins on scroll and buttons that
   follow the pointer stay gone; the README no longer describes them.
 - **New end-to-end tests:** `e2e/motion.spec.ts` and `e2e/skeletons.spec.ts`.
+
+## 2026-12-20 - Professional English on every page
+
+- **All the website's text is now professional English** (the owner's decision): pages, questions and
+  answers, menu, footer, forms and their messages, the 404 and error pages, image descriptions, page
+  titles and search descriptions. Complete sentences, no contractions, British spelling, and one term
+  for one thing: "fleet owner", "MTN Mobile Money" or "mobile money", "driver's licence", "trip". No
+  fact, figure, condition or promise changed. The rules are in the README ("Writing style"), which no
+  longer asks for the content document's exact words.
+- **New names for some places:** "Where we run" is "Where we operate" (same address), "Getting paid" is
+  "How you are paid", and the menu's "Owners" is "Fleet owners".
+- **One correction:** "I own vehicles. How do I join TroSky?" sent owners to a form on the Fleet owners
+  page; the form has had its own page since 17 December, so the answer now names that one.
+- **The link preview picture** has the new sentence and a new file name (`link-preview-2.png`), so apps
+  do not show an old copy.
+- **A new end-to-end check** ("writing style") fails on a contraction or an old term on any page.
+
+## 2026-12-20 - About TroSky
+
+- **A new page, `/about`**, with the owner's wording: why TroSky exists, what it offers passengers,
+  drivers and fleet owners, our name, our mission and vision, our values, our plan and how to work with
+  us. It is in the menu and the footer (Help), in the sitemap, and the home page links to it from "How
+  TroSky is different". The text is in `src/content/copy.ts` (`about`).
+- **One statistic, with its source:** "more than half of motorised trips to work" in Accra, from the
+  World Bank's Connecting the Dots (2021).
+- The card, column and step sections take two cards or columns, a small note and links, for this page.

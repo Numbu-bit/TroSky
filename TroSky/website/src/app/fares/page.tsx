@@ -14,7 +14,7 @@ import { pageMeta } from "@/lib/meta";
 
 export const metadata: Metadata = pageMeta({
   title: "Fares, payments, cancellations and refunds",
-  description: `You pay for the distance you ride, and the fare drops as seats fill. Pay with MTN Mobile Money or your TroSky Wallet; TroSky adds ${fig.bookingFee} per seat.`,
+  description: `You pay for the distance you travel, and the fare decreases as more seats are booked. Pay with MTN Mobile Money or your TroSky Wallet. TroSky adds a booking fee of ${fig.bookingFee} per seat.`,
   path: "/fares",
 });
 
@@ -26,7 +26,7 @@ export default function FaresPage() {
       <PageHero
         above={<Breadcrumbs trail={[{ name: "Fares and payments", href: "/fares" }]} />}
         title="Fares, payments, cancellations and refunds"
-        lead="What you will pay, how to pay, and how to get your money back."
+        lead="This page explains what you will pay, how to pay and how to receive a refund."
         actions={[{ label: "Get the app", href: "#get-the-app" }]}
         art={<FareFallsArt />}
       />
@@ -60,12 +60,12 @@ export default function FaresPage() {
         </div>
       </section>
 
-      <FeatureGrid id="cancelling-and-refunds" title="Cancelling and refunds" items={fares.refunds} />
+      <FeatureGrid id="cancelling-and-refunds" title="Cancellations and refunds" items={fares.refunds} />
 
       <FaqSection
         title="Questions about fares"
         items={faqs("cost", "fare-change", "pay", "cancel", "money-back")}
-        more={{ label: "All questions", href: "/faq" }}
+        more={{ label: "View all questions", href: "/faq" }}
       />
       <GetTheApp />
     </>

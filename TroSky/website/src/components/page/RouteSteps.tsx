@@ -15,6 +15,7 @@ export function RouteSteps({
   title,
   intro,
   steps,
+  note,
   aside,
   className,
 }: {
@@ -22,6 +23,8 @@ export function RouteSteps({
   title: string;
   intro?: string;
   steps: RouteStep[];
+  /** A small line under the steps. */
+  note?: string;
   aside?: ReactNode;
   className?: string;
 }) {
@@ -70,6 +73,7 @@ export function RouteSteps({
           </ol>
           {aside}
         </div>
+        {note && <p className="mt-10 text-[15px] text-(--muted)">{note}</p>}
       </div>
     </section>
   );

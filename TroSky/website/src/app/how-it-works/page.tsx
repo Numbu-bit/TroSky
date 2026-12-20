@@ -14,7 +14,7 @@ import { pageMeta } from "@/lib/meta";
 export const metadata: Metadata = pageMeta({
   title: "How it works for passengers",
   description:
-    "From sign-up to a seat in eight steps: search, pick a trip, choose your seat, pay with MTN Mobile Money or your TroSky Wallet, and board with a QR ticket.",
+    "Learn how to use TroSky in eight steps: search, choose a trip and a seat, pay with MTN Mobile Money or your TroSky Wallet and board with a QR ticket.",
   path: "/how-it-works",
 });
 
@@ -24,7 +24,7 @@ export default function HowItWorksPage() {
       <PageHero
         above={<Breadcrumbs trail={[{ name: "How it works", href: "/how-it-works" }]} />}
         title="How it works for passengers"
-        lead="From sign-up to a seat in eight steps."
+        lead="TroSky takes you from sign-up to your seat in eight steps."
         actions={[{ label: "Get the app", href: "#get-the-app" }]}
         art={<AppScreen picture={appScreens.searchResults} caption="The fares in this picture are examples." />}
       />
@@ -37,7 +37,7 @@ export default function HowItWorksPage() {
       <FaqSection
         title="Questions about booking"
         items={faqs("book-for-others", "driver-declines", "board", "email")}
-        more={{ label: "All questions", href: "/faq" }}
+        more={{ label: "View all questions", href: "/faq" }}
       />
       <GetTheApp />
     </>
