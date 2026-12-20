@@ -62,7 +62,7 @@ If the build crashes with `SIGBUS`, delete `node_modules` and `.next` and run
 | Page                        | Content                                                                                                                                 |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `/`                         | Headline, three reasons, how TroSky differs from ride-hailing, the eight steps, passengers / drivers / owners, safety, FAQ, get the app |
-| `/how-it-works`             | The eight passenger steps on the route line                                                                                             |
+| `/how-it-works`             | The eight passenger steps on the route line, beside three screens of the app                                                            |
 | `/fares`                    | How fares work, how to pay, cancelling and refunds (no fixed fares, no refund time)                                                     |
 | `/safety`                   | Before, during and after a trip; other things the app does                                                                              |
 | `/where-we-run`             | Ghana only; published cities; "Coming to your city? Tell us" form                                                                       |
@@ -86,10 +86,11 @@ changed image a new file name.
 up (`READ_TIMEOUT_MS` in `src/lib/api/client.ts`). The cities list says it could
 not be loaded; while the site runs, Next.js keeps serving the last good copy of
 a city, route or "Where we run" page instead, and a page with no good copy yet
-shows the error page (`src/app/error.tsx`) with "Try again". No page shows an
-error code or other technical details. A form that takes over 6 seconds says it
-is still sending (a sleeping API takes about a minute to wake) and gives up
-after 75 seconds with a message to try again.
+shows the error page (`src/app/error.tsx`) with "Try again". A visitor who
+follows a link to one of these pages sees its skeleton while it loads. No page
+shows an error code or other technical details. A form that takes over 6 seconds
+says it is still sending (a sleeping API takes about a minute to wake) and gives
+up after 75 seconds with a message to try again.
 
 Forms post to `/api/v1/enquiries` (`general`, `partner`, `city_request`,
 `driver`) with a honeypot and a consent box; they need JavaScript and say so
@@ -107,20 +108,38 @@ including those rendered on request.
 
 ## Motion and interaction
 
-Every effect below is off for `prefers-reduced-motion`, and pointer effects are
-off on touch screens.
+With `prefers-reduced-motion` nothing below moves; the cursor spotlight is also
+off on touch screens. Do not bring back fade-ins on scroll (pages looked blank
+until scrolled) or buttons that follow the pointer: both were removed on
+17 December 2026.
 
-- **Magnetic** primary buttons, store buttons and feature/partner cards
-  (`components/motion/Magnetic.tsx`): up to 12 px pull for buttons, 6 px plus 4°
-  tilt for cards, spring return (a small spring in `requestAnimationFrame` that
-  writes the transform directly, with no React renders); keyboard focus never
-  moves anything.
+- **Page opening** (`PageHero.tsx`, `.rise` in `globals.css`): the label,
+  heading, sentence, buttons and picture rise 16 px, 80 ms apart, 500 ms each.
+  The heading only moves, so it can be read from the first frame; the others
+  also fade in. CSS only, so it needs no JavaScript.
+- **Home page video** (`StreetVideo.tsx`, `.street-video`): grows from 90% with
+  rounded corners to full size as it scrolls into view, and shrinks to 95% as it
+  scrolls away. One CSS scroll animation (`animation-timeline: view()`), from
+  768 px wide; browsers without it show the video at full size.
+- **App screens** (`AppTour.tsx`, on `/how-it-works`): one phone, three screens,
+  changed with Previous, Next, the dots or the arrow keys, never by itself. The
+  new screen fades in over the old one and settles from 102%. Each change is
+  read out ("Screen 2 of 3: Pick a trip"). Without JavaScript the first screen
+  shows and the controls are hidden.
+- **Skeletons** (`PageLoading.tsx`, `PageSkeletons.tsx`, `ui/Skeleton.tsx`): when
+  a link leads to `/where-we-run`, a city or a route and that page has not
+  arrived after 200 ms, grey blocks in its layout take the place of the current
+  page until it does. They pulse softly (1 s each way), are hidden from screen
+  readers, which hear "Loading" once, and give way without a jump. The blocks
+  get their size from sample text in the page's own type styles, and the name in
+  the address ("accra"). Change one of these pages and change its skeleton too:
+  `e2e/skeletons.spec.ts` compares their positions.
+  **Do not add a `loading.tsx`:** Next.js then builds each page with the skeleton
+  showing and the content hidden until JavaScript runs, so without JavaScript
+  only the skeleton is left. A page opened directly comes whole, as before.
 - **Cursor spotlight** on cards (`SpotlightGroup.tsx` + `.spotlight` in
   `globals.css`): a glow and an edge-light following the pointer in dark mode,
   a faint tint in light mode; one listener per grid.
-- **Scroll reveal** from below (`Reveal.tsx`): 24 px rise, 600 ms, staggered
-  80 ms, once. Content is only hidden when JavaScript runs, so it is always
-  readable without it. The hero is never hidden; it has its own load sequence.
 - **Sticky nav** shrinks 80 to 64 px after 24 px of scroll and turns to frosted
   glass (blur 14 px, saturate 180%), with a solid fallback.
 - **Hover feedback** on every interactive element, with matching focus rings.
@@ -165,9 +184,13 @@ the logo, breadcrumbs and heading; a focus ring on every link, button and form
 control reached with Tab; readable with JavaScript off; nothing covers a link
 or button; the menus' keyboard and dismissal behaviour; the error page; the
 four forms (API stubbed, so no rows are written), including a slow send; and
-that `/partners` redirects to `/fleet-owners`. CI runs all of it on every pull
-request that touches the site (`.github/workflows/website.yml`), with no
-backend: the network pages then show their empty states.
+that `/partners` redirects to `/fleet-owners`. `motion.spec.ts` and
+`skeletons.spec.ts` check the effects above, reduced motion and no JavaScript
+included. For the city and route skeletons the second one starts a small slow
+API on port 8000, so it skips those tests when a real API is running there. CI
+runs all of it on every pull request that touches the site
+(`.github/workflows/website.yml`), with no backend: the network pages then show
+their empty states.
 
 **Performance.** Run Lighthouse (mobile) against `npm run start`, on a machine
 whose Lighthouse "benchmark index" is at least 1000. On a slower machine
