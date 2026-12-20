@@ -11,18 +11,49 @@ export type Item = { title: string; body: string };
 
 export const home = {
   headline: "Book a seat, not a whole car.",
-  subheadline: `TroSky is ${facts.country}’s shared transport app. Find a trotro, minibus or bus travelling in your direction, book one seat and pay only for the distance you travel.`,
-  reasons: [
-    {
-      title: "Pay less as the vehicle fills",
-      body: "Passengers share the cost of the trip, so every booking makes the next seat cheaper.",
-    },
-    { title: "A guaranteed seat", body: "You book and pay before you board, and your ticket is on your phone." },
-    {
-      title: "Know where your vehicle is",
-      body: "Follow the vehicle live on a map and share your trip with your family.",
-    },
-  ] satisfies Item[],
+  subheadline: "Find a trotro, minibus or bus going your way. Book one seat and pay only for the distance you travel.",
+  /** On the hero pictures. */
+  newHere: { question: "New to TroSky?", action: "See how it works" },
+  explore: {
+    title: "What you can do with TroSky",
+    items: {
+      book: { title: "Book a seat", body: "Choose a vehicle going your way, then choose your seat." },
+      share: { title: "Share the fare", body: "Every booking makes the next seat cheaper." },
+      pay: { title: "Pay with your phone", body: "Use MTN Mobile Money or your TroSky Wallet." },
+      follow: { title: "Follow your vehicle", body: "See it live on a map, before and during your trip." },
+      others: {
+        title: "Book for others",
+        body: `Book up to ${fig.maxSeats} seats at once for family or friends.`,
+      },
+      family: { title: "Share your trip", body: "Send your family a link. They can follow your trip without the app." },
+    } satisfies Record<string, Item>,
+  },
+  /** The eight steps of /how-it-works in six short ones; `id` is the step each links to. */
+  steps: {
+    title: "How to book a seat",
+    items: {
+      signUp: {
+        id: "sign-up",
+        title: "Sign up",
+        body: "Create your account with your phone number and email address.",
+      },
+      search: { id: "search", title: "Search", body: "Enter where you are going. See departure times and fares." },
+      seat: { id: "choose-your-seat", title: "Choose your seat", body: "Tap the seat you want on the seat map." },
+      pay: {
+        id: "pay",
+        title: "Pay",
+        body: "When the driver accepts, pay with MTN Mobile Money or your TroSky Wallet.",
+      },
+      board: { id: "board", title: "Board", body: "Show the QR ticket on your phone. The driver scans it." },
+      travel: {
+        id: "travel",
+        title: "Travel",
+        body: "Follow the vehicle live and rate the driver at the end.",
+      },
+    } satisfies Record<string, Item & { id: string }>,
+    more: "See all eight steps",
+    note: "The app screens show example trips and fares. Map data © OpenStreetMap contributors.",
+  },
   different: {
     title: "How TroSky is different",
     body: "TroSky vehicles follow set routes and times between stops, like a trotro or a bus. You book one seat in a vehicle, so you pay a fraction of the cost of a private ride.",
@@ -31,6 +62,28 @@ export const home = {
     trosky:
       "TroSky vehicles follow set routes at set times, and you share them with other passengers. This makes each seat much cheaper.",
   },
+  city: {
+    title: "Is TroSky in your city?",
+    body: `TroSky operates in ${facts.country} only. See where, or tell us which city should be next.`,
+    action: "See where we operate",
+    suggest: "Suggest your city",
+  },
+  earn: {
+    title: "Earn with TroSky",
+    drive: {
+      title: "Drive with TroSky",
+      body: `Passengers pay before they board, and you keep ${fig.driverShare} of every fare.`,
+    },
+    own: {
+      title: "Register your vehicles",
+      body: "Own one vehicle or a whole fleet? TroSky helps you to fill seats on every trip.",
+    },
+  },
+  safety: {
+    title: "Safety on every trip",
+    intro: "The TroSky team checks every driver and vehicle before they carry passengers.",
+  },
+  getTheApp: "Search, book, pay and follow your trip, all in one app.",
 };
 
 /** The eight passenger steps, from sign-up to a seat. */
