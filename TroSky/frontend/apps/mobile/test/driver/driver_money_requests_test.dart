@@ -82,9 +82,7 @@ void main() {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
       (call) async {
-        // A tap's click is a SystemSound too: only the alert counts.
-        if (call.method == 'HapticFeedback.vibrate' ||
-            call.arguments == 'SystemSoundType.alert') {
+        if (call.method == 'HapticFeedback.vibrate') {
           alerts.add(call.method);
         }
         return null;

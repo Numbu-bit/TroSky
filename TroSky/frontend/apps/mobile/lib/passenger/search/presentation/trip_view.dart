@@ -87,13 +87,15 @@ DateTime? reachesPickupAt(
     return null;
   }
   final departs = trip.scheduledDepartureAt;
-  final ends = arrival(trip);
+  // ride_minutes comes from the route's estimate, so measure against that
+  // estimate, not an operator-set scheduled arrival.
+  final routeMinutes =
+      trip.estimatedDurationMinutes ??
+      arrival(trip).difference(departs).inMinutes;
   final boardsMidRoute =
       trip.pickupStopId != null && trip.pickupStopId != trip.originStopId;
-  if (boardsMidRoute && ride >= ends.difference(departs).inMinutes) {
-    return null;
-  }
-  final atPickup = ends.subtract(Duration(minutes: ride));
+  if (boardsMidRoute && ride >= routeMinutes) return null;
+  final atPickup = departs.add(Duration(minutes: routeMinutes - ride));
   return atPickup.isBefore(departs) ? departs : atPickup;
 }
 

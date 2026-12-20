@@ -120,7 +120,7 @@ final bookingRequestsProvider =
     >(BookingRequestsController.new, retry: noRetry);
 
 /// Booking ids in [requests] that [seen] doesn't hold yet: requests that
-/// just arrived, for the alert (sound, vibration, the request screen).
+/// just arrived, for the alert (vibration, the request screen).
 Set<String> newRequestIds(Set<String> seen, List<PendingRequest> requests) => {
   for (final p in requests)
     if (!seen.contains(p.request.bookingId)) p.request.bookingId,

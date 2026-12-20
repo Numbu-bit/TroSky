@@ -190,6 +190,27 @@ void main() {
       );
     });
 
+    test('measured against the route estimate, not the set arrival', () {
+      // Estimated 45 min, but operations set the arrival 60 min out.
+      final trip = liveTrip(id: 't', departs: DateTime(2026, 10, 1, 9))
+          .copyWith(
+            rideMinutes: 30,
+            scheduledArrivalAt: DateTime(2026, 10, 1, 10).toUtc(),
+          );
+      expect(
+        reachesPickupAt(trip, now, alightingStopId: trip.destinationStopId),
+        DateTime(2026, 10, 1, 9, 15).toUtc(),
+      );
+      expect(
+        reachesPickupAt(
+          trip.copyWith(pickupStopId: 's2', rideMinutes: 45),
+          now,
+          alightingStopId: trip.destinationStopId,
+        ),
+        isNull,
+      );
+    });
+
     test('unknown: passed, no live position, or no schedule', () {
       final base = liveTrip(id: 't', departs: DateTime(2026, 10, 1, 9));
       expect(
