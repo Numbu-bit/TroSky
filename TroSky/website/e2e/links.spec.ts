@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { footerMenu, siteMenu } from "../src/lib/site";
 import { canonicalPages, readCrawl } from "./crawl";
 
 test.describe("site crawl", () => {
@@ -12,6 +13,17 @@ test.describe("site crawl", () => {
   test('no link goes nowhere ("#", empty or javascript:)', () => {
     const bad = readCrawl().flatMap((p) => p.badHrefs.map((h) => `${p.url}: href="${h}"`));
     expect(bad).toEqual([]);
+  });
+
+  test("the footer lists every page of the header's menu, on every page", () => {
+    const menu = [...new Set(siteMenu.flatMap((tab) => tab.links.map((l) => l.href.split("#")[0])))];
+    const footer = footerMenu.flatMap((column) => column.links.map((l) => l.href));
+    expect(menu.filter((href) => !footer.includes(href))).toEqual([]);
+    const pages = readCrawl().filter((p) => p.status === 200);
+    const missing = pages.flatMap((p) =>
+      footer.filter((f) => !p.links.includes(f.split("#")[0] || "/")).map((f) => `${p.url}: ${f}`),
+    );
+    expect(missing).toEqual([]);
   });
 
   test("every in-page anchor points at an element that exists", () => {

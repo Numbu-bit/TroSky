@@ -53,8 +53,8 @@ export type MenuLink = { title: string; href: string; description: string; icon:
 export type MenuTab = { id: string; title: string; intro: string; links: MenuLink[] };
 
 /**
- * The site map, one tab per audience. The header's mega menu and the footer
- * columns both read this, so they never disagree. Link only pages that exist.
+ * The header's menu, one tab per audience. Link only pages that exist, and put
+ * each new page in `footerMenu` as well (e2e/links.spec.ts checks that).
  */
 export const siteMenu: MenuTab[] = [
   {
@@ -169,3 +169,51 @@ export const siteMenu: MenuTab[] = [
 
 /** Where "Get the app" points: the download section, until store links exist. */
 export const getAppHref = "/#get-the-app";
+
+export type PlainLink = { label: string; href: string };
+
+/** The pages people open most, as links in the header on wide screens. */
+export const headerLinks: PlainLink[] = [
+  { label: "How it works", href: "/how-it-works" },
+  { label: "Drive", href: "/drive" },
+  { label: "Fleet owners", href: "/fleet-owners" },
+  { label: "Safety", href: "/safety" },
+  { label: "About", href: "/about" },
+];
+
+/** The footer's columns: every page of the site, once. */
+export const footerMenu: { title: string; links: PlainLink[] }[] = [
+  {
+    title: "Company",
+    links: [
+      { label: "About TroSky", href: "/about" },
+      { label: "Where we operate", href: "/where-we-run" },
+      { label: "Contact us", href: "/contact" },
+    ],
+  },
+  {
+    title: "Travel",
+    links: [
+      { label: "How it works", href: "/how-it-works" },
+      { label: "Fares and payments", href: "/fares" },
+      { label: "Get the app", href: getAppHref },
+    ],
+  },
+  {
+    title: "Earn",
+    links: [
+      { label: "Drive with TroSky", href: "/drive" },
+      { label: "Sign up to drive", href: "/drive/sign-up" },
+      { label: "TroSky for fleet owners", href: "/fleet-owners" },
+      { label: "Sign up as a fleet owner", href: "/fleet-owners/sign-up" },
+    ],
+  },
+  {
+    title: "Safety and help",
+    links: [
+      { label: "Safety", href: "/safety" },
+      { label: "Help centre", href: "/help" },
+      { label: "Frequently asked questions", href: "/faq" },
+    ],
+  },
+];
