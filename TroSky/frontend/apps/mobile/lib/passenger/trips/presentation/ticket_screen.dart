@@ -737,6 +737,16 @@ bool ticketShowsGhanaCardVerified(
 }
 
 @visibleForTesting
+Widget passengerCardForTest({
+  required String name,
+  required bool ghanaCardVerified,
+}) => _PassengerCard(
+  name: name,
+  ghanaCardVerified: ghanaCardVerified,
+  paid: true,
+);
+
+@visibleForTesting
 Widget cantScanExpanderForTest(String reference) =>
     _CantScanExpander(reference: reference);
 

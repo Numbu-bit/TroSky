@@ -1,4 +1,7 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/l10n/app_localizations.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:mobile/passenger/trips/presentation/ticket_screen.dart';
 
@@ -90,6 +93,38 @@ void main() {
         ),
         isFalse,
       );
+    });
+  });
+
+  group('passenger card on the ticket', () {
+    Future<void> pump(WidgetTester tester, {required bool verified}) =>
+        tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            supportedLocales: const [Locale('en')],
+            home: Scaffold(
+              body: passengerCardForTest(
+                name: 'Ama Owusu',
+                ghanaCardVerified: verified,
+              ),
+            ),
+          ),
+        );
+
+    testWidgets('shows the Ghana Card line when verified', (tester) async {
+      await pump(tester, verified: true);
+      expect(find.text('Verified · Ghana Card'), findsOneWidget);
+    });
+
+    testWidgets('hides the Ghana Card line when not verified', (tester) async {
+      await pump(tester, verified: false);
+      expect(find.text('Ama Owusu'), findsOneWidget);
+      expect(find.text('Verified · Ghana Card'), findsNothing);
     });
   });
 }
