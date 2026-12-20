@@ -402,8 +402,9 @@ class TestWhenItReachesThePickup:
         await _on_the_road_at(db_session, moving, 5.65)
         # Already past Legon.
         gone = await self._another_trip(db_session, moving, -40)
-        # Late leaving, so 20 minutes from Legon, though it was due out first.
-        late = await self._another_trip(db_session, moving, -50)
+        # A few minutes late leaving: counted from now, so 20 minutes from
+        # Legon.
+        late = await self._another_trip(db_session, moving, -10)
         await db_session.execute(
             update(Trip).where(Trip.id == gone).values(status=TripStatus.IN_PROGRESS)
         )
@@ -435,7 +436,7 @@ class TestWhenItReachesThePickup:
     ) -> None:
         moving = await _scenario(db_session, make_user, minutes_from_now=-30)
         await _on_the_road_at(db_session, moving, 5.65)  # 10 minutes away
-        late = await self._another_trip(db_session, moving, -50)  # 20 minutes away
+        late = await self._another_trip(db_session, moving, -10)  # 20 minutes away
 
         soon, soon_total = await _search(db_session, moving, max_wait_minutes=15)
         longer, longer_total = await _search(db_session, moving, max_wait_minutes=25)
@@ -450,6 +451,23 @@ class TestWhenItReachesThePickup:
         assert (none, none_total) == ([], 0)
         # From Madina the moving bus has gone; the late one could leave now.
         assert [o.summary.trip_id for o in from_the_start] == [late]
+
+    async def test_long_late_leaving_cannot_be_told(
+        self, db_session: AsyncSession, make_user, require_redis: None
+    ) -> None:
+        """A trip still to leave long after its time may never come: no time,
+        not "now" (staging, 20 Dec)."""
+        if datetime.now(UTC).time() < time(1, 0):
+            pytest.skip("needs a departure an hour ago, on the same day")
+        long_late = await _scenario(db_session, make_user, minutes_from_now=-60)
+        on_time = await self._another_trip(db_session, long_late, 30)
+
+        offers, _ = await _search(db_session, long_late, sort="soonest")
+        waiting, total = await _search(db_session, long_late, max_wait_minutes=1440)
+
+        assert _offer_for(offers, long_late).reaches_pickup_at is None
+        assert [o.summary.trip_id for o in offers] == [on_time, long_late.trip_id]
+        assert ([o.summary.trip_id for o in waiting], total) == ([on_time], 1)
 
     async def test_a_stop_the_route_was_never_timed_to(
         self, db_session: AsyncSession, make_user, require_redis: None

@@ -393,7 +393,8 @@ class Settings(BaseSettings):
     TRIP_ARRIVAL_SILENCE_MINUTES: int = Field(default=10, gt=0)
     # A trip not started this long after its departure time raises an alert
     # for the operations team, and is cancelled later still (0: never) if
-    # nothing has been heard from its vehicle.
+    # nothing has been heard from its vehicle. From the alert on, trip search
+    # no longer says when it will reach a pickup (reaches_pickup_at: null).
     TRIP_NOT_STARTED_ALERT_MINUTES: int = Field(default=15, gt=0)
     TRIP_NOT_STARTED_CANCEL_MINUTES: int = Field(default=120, ge=0)
 
