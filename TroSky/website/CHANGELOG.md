@@ -112,3 +112,19 @@ the driver sign-up page `/drive/sign-up` with the vehicle question, and `/partne
 - With reduced motion nothing moves and the skeletons stay still. Fade-ins on scroll and buttons that
   follow the pointer stay gone; the README no longer describes them.
 - **New end-to-end tests:** `e2e/motion.spec.ts` and `e2e/skeletons.spec.ts`.
+
+## 2026-12-20 - Professional English on every page
+
+- **All the website's text is now professional English** (the owner's decision): pages, questions and
+  answers, menu, footer, forms and their messages, the 404 and error pages, image descriptions, page
+  titles and search descriptions. Complete sentences, no contractions, British spelling, and one term
+  for one thing: "fleet owner", "MTN Mobile Money" or "mobile money", "driver's licence", "trip". No
+  fact, figure, condition or promise changed. The rules are in the README ("Writing style"), which no
+  longer asks for the content document's exact words.
+- **New names for some places:** "Where we run" is "Where we operate" (same address), "Getting paid" is
+  "How you are paid", and the menu's "Owners" is "Fleet owners".
+- **One correction:** "I own vehicles. How do I join TroSky?" sent owners to a form on the Fleet owners
+  page; the form has had its own page since 17 December, so the answer now names that one.
+- **The link preview picture** has the new sentence and a new file name (`link-preview-2.png`), so apps
+  do not show an old copy.
+- **A new end-to-end check** ("writing style") fails on a contraction or an old term on any page.

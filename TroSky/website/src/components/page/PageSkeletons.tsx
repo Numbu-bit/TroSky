@@ -34,8 +34,9 @@ function Hero({
         <div className="min-w-0">
           <div className="mb-6 flex flex-wrap items-center gap-1.5 text-sm">
             {["Home", ...trail].map((crumb, i) => (
-              // The room on the right is the arrow's.
-              <Skeleton key={crumb} className={cn(i < trail.length && "mr-5")}>
+              // The room on the right is the arrow's. The last one is in medium
+              // weight, like the page's: a little wider, so both wrap at the same names.
+              <Skeleton key={crumb} className={i < trail.length ? "mr-5" : "font-medium"}>
                 {crumb}
               </Skeleton>
             ))}
@@ -68,7 +69,8 @@ function GetTheAppBox() {
         </div>
         <div className="type-lead mt-4 max-w-xl">
           <Skeleton>
-            Find a trotro, minibus or bus going your way, book one seat, and pay only for the distance you ride.
+            Find a trotro, minibus or bus travelling in your direction, book one seat and pay only for the distance you
+            travel.
           </Skeleton>
         </div>
         <Skeleton className="mt-10 h-13 max-w-100 rounded-2xl" />
@@ -96,8 +98,8 @@ export function WhereWeRunSkeleton() {
   return (
     <>
       <Hero
-        trail={["Where we run"]}
-        title="Where TroSky runs"
+        trail={["Where we operate"]}
+        title="Where TroSky operates"
         lead={whereWeRun.note}
         // The photo does not wait for the API: it loads here, from its own blurred preview.
         picture={<HeroPhoto picture={{ src: interchange, alt: "", source: "" }} />}
@@ -141,7 +143,7 @@ export function WhereWeRunSkeleton() {
             <div className="mt-6 grid gap-5 sm:grid-cols-2">
               <Field label="Full name" />
               <Field label="City or town" />
-              <Field label="Phone number or email" className="sm:col-span-2" />
+              <Field label="Phone number or email address" className="sm:col-span-2" />
             </div>
             <Skeleton className="mt-17 h-12 w-full rounded-full sm:w-22" />
           </div>
@@ -149,10 +151,10 @@ export function WhereWeRunSkeleton() {
       </div>
       <div className={cn(CONTAINER, "grid gap-10 py-16 lg:grid-cols-[1fr_1.6fr] lg:gap-12 lg:py-24")}>
         <div className="type-h2 max-w-2xl">
-          <Skeleton>Questions about where TroSky runs</Skeleton>
+          <Skeleton>Questions about where TroSky operates</Skeleton>
         </div>
         <div className="h-fit border-y border-(--border) py-6 text-lg">
-          <Skeleton>Where does TroSky run?</Skeleton>
+          <Skeleton>Where can I use TroSky?</Skeleton>
         </div>
       </div>
       <GetTheAppBox />
@@ -165,9 +167,9 @@ export function CitySkeleton({ name }: { name: string }) {
   return (
     <>
       <Hero
-        trail={["Where we run", name]}
+        trail={["Where we operate", name]}
         title={`TroSky in ${name}`}
-        lead={`The routes TroSky runs in ${name}, Greater Accra. ${whereWeRun.fareLine}`}
+        lead={`This page lists the TroSky routes in ${name}, Greater Accra. ${whereWeRun.fareLine}`}
       />
       <div className={cn(CONTAINER, "pb-20")}>
         <div className="type-h3">
@@ -209,9 +211,9 @@ export function RouteSkeleton({ name }: { name: string }) {
   return (
     <>
       <Hero
-        trail={["Where we run", "Accra", name]}
+        trail={["Where we operate", "Accra", name]}
         title={name.replace(" ", " – ")}
-        lead={`From ${name.replace(/ (\S+)$/, " Station to $1")} Station, calling at 5 stops in Accra.`}
+        lead={`This route runs from ${name.replace(/ (\S+)$/, " Station to $1")} Station and calls at 5 stops in Accra.`}
         button
       />
       <div className={cn(CONTAINER, "grid gap-12 pb-20 lg:grid-cols-[1.1fr_1fr]")}>

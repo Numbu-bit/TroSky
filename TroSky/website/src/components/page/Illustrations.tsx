@@ -47,7 +47,7 @@ export function FareFallsArt({ className }: { className?: string }) {
         })}
       </svg>
       <figcaption className="mt-4 text-[15px] text-(--muted)">
-        The more seats already booked, the lower the fare you are quoted.
+        The more seats that are already booked, the lower the fare you are quoted.
       </figcaption>
     </figure>
   );

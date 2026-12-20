@@ -4,7 +4,7 @@ The public website for TroSky (no domain yet; contact
 troskiconnectgh@gmail.com). TroSky lets a passenger book
 **one seat** on a trotro, minibus or bus running a set route at a set time, and
 pay a shared fare based on distance: "Book a seat, not a whole car." The site
-explains that to passengers, drivers and vehicle owners, lists the cities and
+explains that to passengers, drivers and fleet owners, lists the cities and
 routes TroSky has published, and sends enquiries to the TroSky backend.
 
 **Stack:** Next.js 16 (App Router) with React 19 and TypeScript, Tailwind CSS 4,
@@ -15,13 +15,39 @@ backend's OpenAPI schema.
 
 ## Where the words and numbers come from
 
-- **Copy:** `src/content/copy.ts` and `src/content/faqs.ts`, word for word from
-  "TroSky website: content and requirements". Change the doc first.
+- **Copy:** `src/content/copy.ts` and `src/content/faqs.ts`. The facts come from
+  "TroSky website: content and requirements"; the wording is the site's own,
+  professional English approved by the owner on 20 December 2026 ("Writing
+  style" below). Rewording is fine; a new or changed fact goes in the doc first.
 - **Figures:** `src/lib/facts.ts` (booking fee, driver share, seat hold, limits).
   Pages render these values; they never type a number. Money is integer pesewas,
   shown as GH₵.
 - **Gaps:** `docs/content-needed.md` lists everything TroSky still has to
   supply, with the marked placeholder the site shows meanwhile.
+
+### Writing style
+
+Everything a visitor can read (pages, menu, forms, messages, image descriptions,
+page titles) follows these rules:
+
+- British English as used in Ghana: licence, centre, travelling. Correct
+  grammar, spelling and punctuation.
+- Complete, short sentences in plain words: many visitors read on a phone.
+  Headings, labels and buttons may be shorter.
+- No contractions ("do not", never "don't"), slang, jargon or hype. "For
+  example", never "e.g.".
+- One term for one thing: "fleet owner" (not "vehicle owner"), "MTN Mobile
+  Money" or "mobile money" (not "MoMo"), "driver’s licence", "trip", "the TroSky
+  team". Passengers "travel" and "board"; TroSky "operates" in a city.
+- Sentence case for headings, labels and buttons. A heading has no full stop,
+  except the three headlines that are whole sentences (Home, Drive with TroSky,
+  Fleet owners). Curly apostrophes and quotation marks. No comma before "and" in
+  a simple list.
+- Errors start with "Please" and say what to do: "Please enter a valid email
+  address."
+- The facts, figures, conditions and promises stay exactly as TroSky gave them.
+
+`e2e/content.spec.ts` ("writing style") fails on a contraction or an old term.
 
 ## Run it
 
@@ -65,19 +91,20 @@ If the build crashes with `SIGBUS`, delete `node_modules` and `.next` and run
 | `/how-it-works`             | The eight passenger steps on the route line, beside three screens of the app                                                            |
 | `/fares`                    | How fares work, how to pay, cancelling and refunds (no fixed fares, no refund time)                                                     |
 | `/safety`                   | Before, during and after a trip; other things the app does                                                                              |
-| `/where-we-run`             | Ghana only; published cities; "Coming to your city? Tell us" form                                                                       |
+| `/where-we-run`             | Ghana only; published cities; "Would you like TroSky in your city?" form                                                                      |
 | `/where-we-run/[city]`      | A published city's routes (ISR, 5 minutes)                                                                                              |
 | `/routes/[slug]`            | A published route's stops on the route line, the fare rule, onward and connecting routes (ISR, 5 minutes)                               |
 | `/drive`                    | Why drive, what you need, how it works, getting paid, documents, driver FAQ                                                             |
 | `/drive/sign-up`            | Driver sign-up form while the app is not in the stores (asks whether they have a vehicle); what happens next                            |
-| `/fleet-owners`             | Fleet-owner form in the hero; what owners will be able to do (coming soon). `/partners` redirects here                                  |
+| `/fleet-owners`             | What TroSky does for fleet owners; what they will be able to do (coming soon). `/partners` redirects here                               |
+| `/fleet-owners/sign-up`     | Fleet-owner sign-up form                                                                                                                |
 | `/faq`, `/help`, `/contact` | All FAQs; searchable help centre; general enquiry form                                                                                  |
 | `sitemap.xml`, `robots.txt` | Static pages plus published cities and routes                                                                                           |
 
 **Link previews.** Every page's metadata comes from `pageMeta()` in
 `src/lib/meta.ts`: its title, description and canonical URL, and the same title
 and description for WhatsApp, Facebook, LinkedIn and X, with one 1200 x 630
-preview image, `public/brand/link-preview.png`. `npm run og:image` draws that
+preview image, `public/brand/link-preview-2.png`. `npm run og:image` draws that
 image from `scripts/opengraph-image/template.html` (the app's fonts, logo and
 route line); apps keep a copy of a preview image for a long time, so give a
 changed image a new file name.
@@ -85,7 +112,7 @@ changed image a new file name.
 **When the API is slow or down.** Pages wait 10 seconds for the API, then give
 up (`READ_TIMEOUT_MS` in `src/lib/api/client.ts`). The cities list says it could
 not be loaded; while the site runs, Next.js keeps serving the last good copy of
-a city, route or "Where we run" page instead, and a page with no good copy yet
+a city, route or "Where we operate" page instead, and a page with no good copy yet
 shows the error page (`src/app/error.tsx`) with "Try again". A visitor who
 follows a link to one of these pages sees its skeleton while it loads. No page
 shows an error code or other technical details. A form that takes over 6 seconds
@@ -124,7 +151,7 @@ until scrolled) or buttons that follow the pointer: both were removed on
 - **App screens** (`AppTour.tsx`, on `/how-it-works`): one phone, three screens,
   changed with Previous, Next, the dots or the arrow keys, never by itself. The
   new screen fades in over the old one and settles from 102%. Each change is
-  read out ("Screen 2 of 3: Pick a trip"). Without JavaScript the first screen
+  read out ("Screen 2 of 3: Choose a trip"). Without JavaScript the first screen
   shows and the controls are hidden.
 - **Skeletons** (`PageLoading.tsx`, `PageSkeletons.tsx`, `ui/Skeleton.tsx`): when
   a link leads to `/where-we-run`, a city or a route and that page has not
@@ -148,7 +175,7 @@ until scrolled) or buttons that follow the pointer: both were removed on
   pills show it on the whole card.
 - **Menu** (`Navbar.tsx`, no menu library): one "Menu" button opens the site
   map. On desktop it is a panel with a tab per audience (Passengers, Drivers,
-  Owners, Help); arrow keys move between tabs, and Escape, a click outside or
+  Fleet owners, Help); arrow keys move between tabs, and Escape, a click outside or
   tabbing out closes it. On phones it is a side sheet with one section open at
   a time, built on a native modal `<dialog>`: focus stays inside, Escape or the
   backdrop closes it, focus returns to the button and the page behind does not
@@ -177,7 +204,7 @@ and no link is "#"; every anchor exists; one h1, a unique title, description
 and canonical URL per page; Organization data everywhere, BreadcrumbList on
 deep pages, FAQPage data identical to the visible answers; the sitemap matches
 the crawl; every page's link preview (title, description, the 1200 x 630
-image); no banned claim; every figure matches `facts.ts`; axe WCAG 2.2 AA in
+image); no banned claim; the writing style; every figure matches `facts.ts`; axe WCAG 2.2 AA in
 light and dark, including the open menus; at 320, 360, 375 and 768 px no
 sideways scrolling, button text that fits on one line, and one left edge for
 the logo, breadcrumbs and heading; a focus ring on every link, button and form

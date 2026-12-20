@@ -23,20 +23,20 @@ export default function ContactPage() {
           Contact TroSky
         </h1>
         <p className="type-lead mt-6 max-w-[42ch] text-(--muted)">
-          Send the TroSky team a general question. We reply by phone or email.
+          Send the TroSky team a general question. We will reply by phone or email.
         </p>
         <ul className="mt-8 grid max-w-[46ch] gap-4 text-[16px] leading-7 text-(--text)">
           <li>
             <strong className="text-(--heading)">Help with a trip:</strong> {inApp.a}
           </li>
           <li>
-            <strong className="text-(--heading)">Own vehicles?</strong>{" "}
+            <strong className="text-(--heading)">Do you own vehicles?</strong>{" "}
             <Link href="/fleet-owners/sign-up" className="link-grow font-semibold text-route dark:text-emerald">
               Sign up as a fleet owner
             </Link>
           </li>
           <li>
-            <strong className="text-(--heading)">Want to drive?</strong>{" "}
+            <strong className="text-(--heading)">Would you like to drive with TroSky?</strong>{" "}
             <Link href="/drive/sign-up" className="link-grow font-semibold text-route dark:text-emerald">
               Sign up to drive
             </Link>

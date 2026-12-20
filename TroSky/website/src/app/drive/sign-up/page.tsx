@@ -14,8 +14,8 @@ import { pageMeta } from "@/lib/meta";
 export const metadata: Metadata = pageMeta({
   title: "Sign up to drive",
   description: appIsLive
-    ? "Sign up to drive with TroSky: download the app, create a work account and upload your documents."
-    : "Want to drive with TroSky? Leave your details and the TroSky team will call you when you can sign up.",
+    ? "Sign up to drive with TroSky. Download the app, create a work account and upload your documents."
+    : "Would you like to drive with TroSky? Leave your details, and the TroSky team will call you when you can sign up.",
   path: "/drive/sign-up",
 });
 
@@ -58,7 +58,8 @@ export default function DriverSignUpPage() {
               {drive.signUp.owners}
             </h2>
             <p className="mt-3 max-w-[65ch] text-[17px] leading-8 text-(--text)">
-              Put them on TroSky as a fleet owner. The TroSky team sets owners up directly.
+              Register them with TroSky as a fleet owner. The TroSky team completes the set-up for each fleet owner
+              directly.
             </p>
             <Link
               href="/fleet-owners/sign-up"

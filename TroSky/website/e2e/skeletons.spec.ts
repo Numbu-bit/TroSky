@@ -144,7 +144,7 @@ test.describe("a slow connection", () => {
 
       letGo();
       await expect(page).toHaveURL(/\/where-we-run$/);
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Where TroSky runs");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Where TroSky operates");
       await expect(skeleton(page)).toHaveCount(0);
       expect(await seen(page)).toEqual(["page", "skeleton, says Loading", "page"]);
       // The parts are already in place, so they do not rise in as on other openings.
@@ -206,7 +206,7 @@ test.describe("a slow connection", () => {
 test("a page that is ready shows no skeleton", async ({ page }) => {
   await page.clock.install();
   await page.goto("/contact", { waitUntil: "networkidle" });
-  const link = page.getByRole("contentinfo").getByRole("link", { name: "Where we run" });
+  const link = page.getByRole("contentinfo").getByRole("link", { name: "Where we operate" });
   await link.scrollIntoViewIfNeeded();
   await page.waitForTimeout(1_000); // fetched ahead, as on any visit
   await watch(page);
@@ -276,7 +276,7 @@ test.describe("a slow API", () => {
       await follow(page, url);
       await expect(skeleton(page)).toBeVisible();
       await expect(page).toHaveURL(url);
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText("This stop is not on our map");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page could not be found");
       await expect(skeleton(page)).toHaveCount(0);
     }
   });

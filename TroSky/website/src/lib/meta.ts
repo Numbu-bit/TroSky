@@ -7,11 +7,11 @@ import { site } from "./site";
  * included.
  */
 const previewImage = {
-  url: "/brand/link-preview.png",
+  url: "/brand/link-preview-2.png",
   width: 1200,
   height: 630,
   type: "image/png",
-  alt: `${site.defaultTitle} Find a trotro, minibus or bus going your way and pay only for the distance you ride.`,
+  alt: `${site.defaultTitle} Find a trotro, minibus or bus travelling in your direction and pay only for the distance you travel.`,
 };
 
 /** The preview tags for one page: Open Graph (WhatsApp, Facebook, LinkedIn) and X. */

@@ -131,7 +131,7 @@ test.describe("app screens on How it works", () => {
     await expect(shown(page)).toHaveAttribute("alt", /home screen/);
 
     await next.click();
-    await expect(spoken(page)).toHaveText("Screen 2 of 3: Pick a trip");
+    await expect(spoken(page)).toHaveText("Screen 2 of 3: Choose a trip");
     await expect(shown(page)).toHaveAttribute("alt", /search results/);
     await next.click();
     await expect(spoken(page)).toHaveText("Screen 3 of 3: Choose your seat");
@@ -140,9 +140,9 @@ test.describe("app screens on How it works", () => {
     await tour(page).getByRole("button", { name: "Previous screen" }).click();
     await expect(spoken(page)).toHaveText("Screen 3 of 3: Choose your seat");
 
-    const dot = tour(page).getByRole("button", { name: "Show screen 2: Pick a trip" });
+    const dot = tour(page).getByRole("button", { name: "Show screen 2: Choose a trip" });
     await dot.click();
-    await expect(spoken(page)).toHaveText("Screen 2 of 3: Pick a trip");
+    await expect(spoken(page)).toHaveText("Screen 2 of 3: Choose a trip");
     await expect(dot).toHaveAttribute("aria-current", "true");
     // The active dot is a pill; only the screen on show is read out.
     const widths = () =>
@@ -198,8 +198,8 @@ test.describe("app screens on How it works", () => {
     await page.goto("/how-it-works");
     await tour(page).getByRole("button", { name: "Show screen 1: Search" }).focus();
     await page.keyboard.press("ArrowRight");
-    await expect(spoken(page)).toHaveText("Screen 2 of 3: Pick a trip");
-    await expect(tour(page).getByRole("button", { name: "Show screen 2: Pick a trip" })).toBeFocused();
+    await expect(spoken(page)).toHaveText("Screen 2 of 3: Choose a trip");
+    await expect(tour(page).getByRole("button", { name: "Show screen 2: Choose a trip" })).toBeFocused();
     await page.keyboard.press("ArrowLeft");
     await page.keyboard.press("ArrowLeft");
     await expect(spoken(page)).toHaveText("Screen 3 of 3: Choose your seat");
@@ -245,7 +245,7 @@ test.describe("app screens on How it works", () => {
     const page = await browser.newPage({ reducedMotion: "reduce" });
     await page.goto("/how-it-works");
     await tour(page).getByRole("button", { name: "Next screen" }).click();
-    await expect(spoken(page)).toHaveText("Screen 2 of 3: Pick a trip");
+    await expect(spoken(page)).toHaveText("Screen 2 of 3: Choose a trip");
     const state = await tour(page)
       .locator("img")
       .evaluateAll((els) => els.map((el) => [getComputedStyle(el).opacity, getComputedStyle(el).scale].join(" ")));

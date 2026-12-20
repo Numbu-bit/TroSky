@@ -26,17 +26,17 @@ export type Picture = {
 export const appScreens = {
   chooseSeat: {
     src: seatScreen,
-    alt: "The TroSky app's Choose Your Seat screen: a minibus seat map with free seats in green and seat B2 selected.",
+    alt: "The TroSky app’s Choose Your Seat screen, showing a minibus seat map with available seats in green and seat B2 selected.",
     source: "TroSky app, staging (design/P-05/built-seats-live.png)",
   },
   searchResults: {
     src: resultsScreen,
-    alt: "TroSky search results for Accra Legon to Accra Circle: two minibuses with their departure times, arrival estimates, seats left and fares.",
+    alt: "TroSky search results for Accra Legon to Accra Circle, showing two minibuses with their departure times, estimated arrival times, available seats and fares.",
     source: "TroSky app, staging (design/P-03/built-results-live.png)",
   },
   homeWithSos: {
     src: homeScreen,
-    alt: "The TroSky app's home screen: a search box, a live map of Accra with a vehicle on it, and the red SOS button.",
+    alt: "The TroSky app’s home screen, showing a search box, a live map of Accra with a vehicle on it and the red SOS button.",
     source: "TroSky app, staging (design/P-01/built-home-live.png)",
   },
 } satisfies Record<string, Picture>;
@@ -44,7 +44,7 @@ export const appScreens = {
 /** The screens beside the eight steps on /how-it-works, each named after its step. */
 export const appTour: { title: string; picture: Picture }[] = [
   { title: "Search", picture: appScreens.homeWithSos },
-  { title: "Pick a trip", picture: appScreens.searchResults },
+  { title: "Choose a trip", picture: appScreens.searchResults },
   { title: "Choose your seat", picture: appScreens.chooseSeat },
 ];
 
@@ -60,7 +60,7 @@ export const appTour: { title: string; picture: Picture }[] = [
 export const photos = {
   driverHand: {
     src: driverHand,
-    alt: "A bus driver's hand on the steering wheel of a modern bus, beside its dashboard.",
+    alt: "A bus driver’s hand on the steering wheel of a modern bus, beside the dashboard.",
     source: "Nimit N, Pexels licence: https://www.pexels.com/photo/40350223/",
   },
   driverFromBehind: {
@@ -85,12 +85,12 @@ export const photos = {
   },
   whiteMinibus: {
     src: whiteMinibus,
-    alt: "A clean white minibus waiting at a drop-off point.",
+    alt: "A white minibus waiting at a drop-off point.",
     source: "Yazid N, Pexels licence: https://www.pexels.com/photo/39075475/ (cropped)",
   },
   interchange: {
     src: interchange,
-    alt: "Flyovers of a road interchange at Kwabenya, Accra, from the air, with houses on the hills behind.",
+    alt: "An aerial view of the flyovers at a road interchange in Kwabenya, Accra, with houses on the hills behind.",
     source: "Knobstudios Ghana, Pexels licence: https://www.pexels.com/photo/11601941/",
   },
 } satisfies Record<string, Picture>;

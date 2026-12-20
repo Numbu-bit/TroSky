@@ -14,7 +14,7 @@ import { pageMeta } from "@/lib/meta";
 export const metadata: Metadata = pageMeta({
   title: "Safety",
   description:
-    "The TroSky team checks every driver and vehicle before they carry passengers. Track your trip, share it with family, and press SOS to alert the TroSky safety team.",
+    "The TroSky team checks every driver and vehicle before they carry passengers. Track your trip, share it with your family and press the SOS button to alert the TroSky safety team.",
   path: "/safety",
 });
 
@@ -61,14 +61,14 @@ export default function SafetyPage() {
 
       <FeatureGrid
         id="other-features"
-        title="Other things the app does"
+        title="Other features of the app"
         items={safety.otherFeatures.map((f, i) => ({ ...f, icon: otherIcons[i] }))}
       />
 
       <FaqSection
         title="Questions about safety"
         items={faqs("family-follow", "board")}
-        more={{ label: "All questions", href: "/faq" }}
+        more={{ label: "View all questions", href: "/faq" }}
       />
       <GetTheApp />
     </>

@@ -12,7 +12,7 @@ const arrow =
 /**
  * Screens of the real TroSky app in one phone, shown one at a time. It never
  * moves by itself: only the buttons, the dots and the left and right arrow
- * keys change the screen, and each change is read out ("Screen 2 of 3: Pick a
+ * keys change the screen, and each change is read out ("Screen 2 of 3: Choose a
  * trip"). Without JavaScript the first screen shows and the controls are
  * hidden. The cross-fade is .app-screen in globals.css.
  */
