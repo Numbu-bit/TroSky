@@ -12,9 +12,13 @@ import '../presentation/widgets/driver_widgets.dart';
 /// The driver's tabs (D1's tab bar): Home, Trips, Earnings, Profile.
 ///
 /// While the driver is online, a new booking request alerts them on any
-/// tab, as other ride apps do: the phone vibrates, plays the alert sound
-/// and opens the request screen (unless it is open already). Requests
-/// expire within seconds, so a banner on Home alone is easy to miss.
+/// tab, as other ride apps do: a haptic buzz and the request screen opens
+/// (unless it is open already). Requests expire within seconds, so a
+/// banner on Home alone is easy to miss.
+///
+/// No sound yet: Flutter's [SystemSound] alert is ignored on Android and
+/// iOS, and the haptic follows the phone's touch-feedback setting. A real
+/// ringtone needs a local notification channel (decision 45, follow-up).
 class DriverShell extends ConsumerStatefulWidget {
   const DriverShell({super.key, required this.shell});
 
@@ -38,7 +42,6 @@ class _DriverShellState extends ConsumerState<DriverShell> {
       ..addAll(fresh);
     if (fresh.isEmpty || !mounted) return;
     HapticFeedback.vibrate();
-    SystemSound.play(SystemSoundType.alert);
     if (!RequestScreenTracker.isOpen) {
       context.pushNamed(AppRoute.driverRequests.name);
     }

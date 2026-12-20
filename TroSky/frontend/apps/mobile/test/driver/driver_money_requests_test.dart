@@ -100,7 +100,7 @@ void main() {
     expect(find.text('New booking request'), findsNothing);
     expect(alerts, isEmpty);
     await goOnline(tester, keepRequest: true);
-    expect(alerts, ['HapticFeedback.vibrate', 'SystemSound.play']);
+    expect(alerts, ['HapticFeedback.vibrate']);
     expect(find.byType(RideRequestScreen), findsOneWidget);
     expect(find.text('Incoming Request'), findsOneWidget);
     expect(

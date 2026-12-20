@@ -177,7 +177,11 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
     final results = ref.watch(_results);
     final trips = results.value?.trips ?? const <TripSearchResultResponse>[];
     final now = ref.watch(clockProvider)();
-    final view = ResultsView.arrange(trips, soonestAt: _soonest ? now : null);
+    final view = ResultsView.arrange(
+      trips,
+      soonestAt: _soonest ? now : null,
+      alightingStopId: _search.destination.id,
+    );
     final offline = ref.watch(
       sessionControllerProvider.select(
         (s) => switch (s.value) {
@@ -418,6 +422,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
       bestMatch: identical(trip, view.bestMatch),
       onPressed: () => _open(trip),
       now: now,
+      alightingStopId: _search.destination.id,
     );
     // The backend sends vehicles that passed the stop last, so their block
     // closes the list.
@@ -564,6 +569,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
               bestMatch: false,
               onPressed: () => _open(trip),
               now: now,
+              alightingStopId: _search.destination.id,
             ),
           ],
       ],

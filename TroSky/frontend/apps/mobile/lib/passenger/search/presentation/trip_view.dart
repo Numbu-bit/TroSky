@@ -17,9 +17,16 @@ class ResultsView {
   factory ResultsView.arrange(
     List<TripSearchResultResponse> trips, {
     DateTime? soonestAt,
+    String? alightingStopId,
   }) {
     var upcoming = [...trips.where((t) => !t.hasPassedPickup)];
-    if (soonestAt != null) upcoming = bySoonest(upcoming, soonestAt);
+    if (soonestAt != null) {
+      upcoming = bySoonest(
+        upcoming,
+        soonestAt,
+        alightingStopId: alightingStopId,
+      );
+    }
     return ResultsView._(
       upcoming: upcoming,
       passed: [...trips.where((t) => t.hasPassedPickup)],
@@ -51,10 +58,22 @@ class ResultsView {
 
 /// When [trip]'s vehicle should reach the passenger's pickup, as seen at
 /// [now]: now plus the live ETA for a vehicle already on the road; for one
-/// that hasn't set off, its departure plus the scheduled minutes from the
-/// start of the route to the pickup (the whole ride less [rideMinutes]).
-/// Null when it passed the pickup or the schedule doesn't say.
-DateTime? reachesPickupAt(TripSearchResultResponse trip, DateTime now) {
+/// that hasn't set off, its arrival at the end of the route less
+/// [TripSearchResultResponse.rideMinutes].
+///
+/// `ride_minutes` runs from the pickup to where the passenger gets off
+/// ([alightingStopId]), so that sum only holds when they ride to the
+/// route's last stop. Without stop offsets the backend also falls back to
+/// the whole route's minutes, which would put a stop in the middle of the
+/// route at the departure time. Both give null (the card keeps "Board at
+/// …") until the backend sends the time itself (G42).
+///
+/// Null too when it passed the pickup or the schedule doesn't say.
+DateTime? reachesPickupAt(
+  TripSearchResultResponse trip,
+  DateTime now, {
+  String? alightingStopId,
+}) {
   if (trip.hasPassedPickup) return null;
   if (trip.vehicleEtaToPickupMinutes case final minutes?) {
     return now.add(Duration(minutes: minutes));
@@ -64,8 +83,17 @@ DateTime? reachesPickupAt(TripSearchResultResponse trip, DateTime now) {
   final knowsArrival =
       trip.scheduledArrivalAt != null || trip.estimatedDurationMinutes != null;
   if (ride == null || !knowsArrival) return null;
+  if (alightingStopId != null && alightingStopId != trip.destinationStopId) {
+    return null;
+  }
   final departs = trip.scheduledDepartureAt;
-  final atPickup = arrival(trip).subtract(Duration(minutes: ride));
+  final ends = arrival(trip);
+  final boardsMidRoute =
+      trip.pickupStopId != null && trip.pickupStopId != trip.originStopId;
+  if (boardsMidRoute && ride >= ends.difference(departs).inMinutes) {
+    return null;
+  }
+  final atPickup = ends.subtract(Duration(minutes: ride));
   return atPickup.isBefore(departs) ? departs : atPickup;
 }
 
@@ -73,10 +101,12 @@ DateTime? reachesPickupAt(TripSearchResultResponse trip, DateTime now) {
 /// a time after them, in their order. Stable for equal times.
 List<TripSearchResultResponse> bySoonest(
   List<TripSearchResultResponse> trips,
-  DateTime now,
-) {
+  DateTime now, {
+  String? alightingStopId,
+}) {
   final timed = [
-    for (final (i, t) in trips.indexed) (i, t, reachesPickupAt(t, now)),
+    for (final (i, t) in trips.indexed)
+      (i, t, reachesPickupAt(t, now, alightingStopId: alightingStopId)),
   ];
   timed.sort((a, b) {
     final (ai, _, at) = a;
@@ -145,6 +175,7 @@ TroskyTripCard tripCard(
   required bool bestMatch,
   VoidCallback? onPressed,
   DateTime? now,
+  String? alightingStopId,
 }) {
   final passed = trip.hasPassedPickup;
   final seats = trip.availableSeats;
@@ -169,7 +200,9 @@ TroskyTripCard tripCard(
     badge = l10n.resultsApproachingBadge(minutes);
   } else if (trip.pickupStopName case final stop?) {
     badgeKind = TroskyTripBadgeKind.boardAt;
-    final reaches = now == null ? null : reachesPickupAt(trip, now);
+    final reaches = now == null
+        ? null
+        : reachesPickupAt(trip, now, alightingStopId: alightingStopId);
     badge = switch ((trip.pickupDistanceM, reaches)) {
       (final metres?, final at?) => l10n.resultsReachesStop(
         stop,
