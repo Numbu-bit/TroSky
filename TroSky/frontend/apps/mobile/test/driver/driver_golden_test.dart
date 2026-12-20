@@ -12,7 +12,7 @@ import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 import 'driver_money_requests_test.dart' show push;
-import 'driver_screens_test.dart' show openDriverHome, settle;
+import 'driver_screens_test.dart' show goOnline, openDriverHome, settle;
 
 /// The driver screens at the design frame, 390 x 844, in mock mode. The
 /// derived ones (D-01 sign-up, D-03 approval, the Trips tab)
@@ -49,8 +49,7 @@ Future<void> _home(WidgetTester tester) =>
 
 Future<void> _online(WidgetTester tester) async {
   await _home(tester);
-  await tester.tap(find.text('Go Online'));
-  await settle(tester);
+  await goOnline(tester);
 }
 
 Future<void> _trip(WidgetTester tester) async {

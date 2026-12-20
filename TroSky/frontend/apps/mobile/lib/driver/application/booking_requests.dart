@@ -119,6 +119,27 @@ final bookingRequestsProvider =
       List<PendingRequest>
     >(BookingRequestsController.new, retry: noRetry);
 
+/// Booking ids in [requests] that [seen] doesn't hold yet: requests that
+/// just arrived, for the alert (sound, vibration, the request screen).
+Set<String> newRequestIds(Set<String> seen, List<PendingRequest> requests) => {
+  for (final p in requests)
+    if (!seen.contains(p.request.bookingId)) p.request.bookingId,
+};
+
+/// Whether the request screen is on screen now, so a new request doesn't
+/// open it a second time.
+class RequestScreenTracker {
+  RequestScreenTracker._();
+
+  static int _open = 0;
+
+  static bool get isOpen => _open > 0;
+
+  static void opened() => _open++;
+
+  static void closed() => _open = _open > 0 ? _open - 1 : 0;
+}
+
 /// The first of today's trips the driver hasn't answered yet: a trip
 /// operations assigned that still needs "Accept trip" or "Decline".
 DriverTripSummary? tripAwaitingAnswer(List<DriverTripSummary> trips) => trips

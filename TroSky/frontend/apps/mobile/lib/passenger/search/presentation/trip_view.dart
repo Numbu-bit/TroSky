@@ -11,8 +11,15 @@ import '../../../l10n/app_localizations.dart';
 /// the best match.
 @immutable
 class ResultsView {
-  factory ResultsView.arrange(List<TripSearchResultResponse> trips) {
-    final upcoming = [...trips.where((t) => !t.hasPassedPickup)];
+  /// With [soonestAt], the vehicles still to come are put in the order
+  /// they reach the passenger's stop ([reachesPickupAt]), the soonest
+  /// first; those without a time keep the backend's order, after them.
+  factory ResultsView.arrange(
+    List<TripSearchResultResponse> trips, {
+    DateTime? soonestAt,
+  }) {
+    var upcoming = [...trips.where((t) => !t.hasPassedPickup)];
+    if (soonestAt != null) upcoming = bySoonest(upcoming, soonestAt);
     return ResultsView._(
       upcoming: upcoming,
       passed: [...trips.where((t) => t.hasPassedPickup)],
@@ -40,6 +47,49 @@ class ResultsView {
   /// past it (G21): only then the banner and the passed cards show
   /// (decision 21).
   final bool approachKnown;
+}
+
+/// When [trip]'s vehicle should reach the passenger's pickup, as seen at
+/// [now]: now plus the live ETA for a vehicle already on the road; for one
+/// that hasn't set off, its departure plus the scheduled minutes from the
+/// start of the route to the pickup (the whole ride less [rideMinutes]).
+/// Null when it passed the pickup or the schedule doesn't say.
+DateTime? reachesPickupAt(TripSearchResultResponse trip, DateTime now) {
+  if (trip.hasPassedPickup) return null;
+  if (trip.vehicleEtaToPickupMinutes case final minutes?) {
+    return now.add(Duration(minutes: minutes));
+  }
+  if (trip.status != TripStatus.scheduled) return null;
+  final ride = trip.rideMinutes;
+  final knowsArrival =
+      trip.scheduledArrivalAt != null || trip.estimatedDurationMinutes != null;
+  if (ride == null || !knowsArrival) return null;
+  final departs = trip.scheduledDepartureAt;
+  final atPickup = arrival(trip).subtract(Duration(minutes: ride));
+  return atPickup.isBefore(departs) ? departs : atPickup;
+}
+
+/// [trips] ordered by [reachesPickupAt], the soonest first; trips without
+/// a time after them, in their order. Stable for equal times.
+List<TripSearchResultResponse> bySoonest(
+  List<TripSearchResultResponse> trips,
+  DateTime now,
+) {
+  final timed = [
+    for (final (i, t) in trips.indexed) (i, t, reachesPickupAt(t, now)),
+  ];
+  timed.sort((a, b) {
+    final (ai, _, at) = a;
+    final (bi, _, bt) = b;
+    if (at == null || bt == null) {
+      if (at != null) return -1;
+      if (bt != null) return 1;
+      return ai.compareTo(bi);
+    }
+    final byTime = at.compareTo(bt);
+    return byTime != 0 ? byTime : ai.compareTo(bi);
+  });
+  return [for (final (_, t, _) in timed) t];
 }
 
 /// What one seat costs from the pickup now: the backend's current fare
@@ -86,11 +136,15 @@ const int fewSeats = 2;
 
 /// [trip] as a [TroskyTripCard] (P6, with the fare of G20 and the
 /// approaching / passed state of G21).
+///
+/// With [now], a vehicle that hasn't set off says when it reaches the
+/// passenger's stop ("Reaches Madina ~07:32 · 350 m from you").
 TroskyTripCard tripCard(
   AppLocalizations l10n,
   TripSearchResultResponse trip, {
   required bool bestMatch,
   VoidCallback? onPressed,
+  DateTime? now,
 }) {
   final passed = trip.hasPassedPickup;
   final seats = trip.availableSeats;
@@ -115,9 +169,22 @@ TroskyTripCard tripCard(
     badge = l10n.resultsApproachingBadge(minutes);
   } else if (trip.pickupStopName case final stop?) {
     badgeKind = TroskyTripBadgeKind.boardAt;
-    badge = switch (trip.pickupDistanceM) {
-      final metres? => l10n.resultsBoardAt(stop, formatDistance(l10n, metres)),
-      null => l10n.resultsBoardAtStop(stop),
+    final reaches = now == null ? null : reachesPickupAt(trip, now);
+    badge = switch ((trip.pickupDistanceM, reaches)) {
+      (final metres?, final at?) => l10n.resultsReachesStop(
+        stop,
+        clockTime(at),
+        formatDistance(l10n, metres),
+      ),
+      (null, final at?) => l10n.resultsReachesStopNoDistance(
+        stop,
+        clockTime(at),
+      ),
+      (final metres?, null) => l10n.resultsBoardAt(
+        stop,
+        formatDistance(l10n, metres),
+      ),
+      (null, null) => l10n.resultsBoardAtStop(stop),
     };
   }
 

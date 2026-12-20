@@ -49,6 +49,11 @@ class SearchResultsScreen extends ConsumerStatefulWidget {
 class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
   late JourneySearch _search = widget.search;
   SearchSort _sort = SearchSort.departure;
+
+  /// "Soonest": the vehicle reaching the passenger's stop first on top.
+  /// Ordered here, over what has loaded, from the backend's departure
+  /// order (the backend has no such sort yet).
+  bool _soonest = false;
   bool _minibusOnly = false;
   bool _showPassed = false;
   bool _saving = false;
@@ -171,7 +176,8 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
     final l10n = AppLocalizations.of(context);
     final results = ref.watch(_results);
     final trips = results.value?.trips ?? const <TripSearchResultResponse>[];
-    final view = ResultsView.arrange(trips);
+    final now = ref.watch(clockProvider)();
+    final view = ResultsView.arrange(trips, soonestAt: _soonest ? now : null);
     final offline = ref.watch(
       sessionControllerProvider.select(
         (s) => switch (s.value) {
@@ -258,6 +264,14 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                   selected: !_search.when.isNow,
                   onPressed: _schedule,
                 ),
+                TroskyFilterPill(
+                  label: l10n.filterSoonest,
+                  selected: _soonest,
+                  onPressed: () => setState(() {
+                    _soonest = !_soonest;
+                    if (_soonest) _sort = SearchSort.departure;
+                  }),
+                ),
                 for (final (sort, label) in [
                   (SearchSort.cheapest, l10n.filterCheapest),
                   (SearchSort.fastest, l10n.filterFastest),
@@ -265,9 +279,10 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                   TroskyFilterPill(
                     label: label,
                     selected: _sort == sort,
-                    onPressed: () => setState(
-                      () => _sort = _sort == sort ? SearchSort.departure : sort,
-                    ),
+                    onPressed: () => setState(() {
+                      _sort = _sort == sort ? SearchSort.departure : sort;
+                      if (_sort != SearchSort.departure) _soonest = false;
+                    }),
                   ),
                 TroskyFilterPill(
                   label: l10n.filterMinibus,
@@ -396,11 +411,13 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
         ),
       ]);
     }
+    final now = ref.read(clockProvider)();
     Widget card(TripSearchResultResponse trip) => tripCard(
       l10n,
       trip,
       bestMatch: identical(trip, view.bestMatch),
       onPressed: () => _open(trip),
+      now: now,
     );
     // The backend sends vehicles that passed the stop last, so their block
     // closes the list.
@@ -458,7 +475,8 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
   /// Today's results came back empty: show "No more trips today" and
   /// automatically load tomorrow's first trips underneath.
   Widget _emptyTodayWithTomorrow(AppLocalizations l10n, EdgeInsets padding) {
-    final tomorrow = tomorrowMidnightLocal(ref.read(clockProvider)());
+    final now = ref.read(clockProvider)();
+    final tomorrow = tomorrowMidnightLocal(now);
     final tomorrowRequest = ResultsRequest(
       _search.copyWith(when: SearchWhen.at(tomorrow)),
       sort: _sort,
@@ -545,6 +563,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
               trip,
               bestMatch: false,
               onPressed: () => _open(trip),
+              now: now,
             ),
           ],
       ],

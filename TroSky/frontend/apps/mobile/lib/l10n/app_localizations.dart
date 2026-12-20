@@ -1342,6 +1342,24 @@ abstract class AppLocalizations {
   /// **'Board at {stop} · {distance} away'**
   String resultsBoardAt(String stop, String distance);
 
+  /// Badge on a trip card for a vehicle that hasn't set off: when it should reach the passenger's stop (departure plus the scheduled minutes to the stop) and how far the stop is from them.
+  ///
+  /// In en, this message translates to:
+  /// **'Reaches {stop} ~{time} · {distance} from you'**
+  String resultsReachesStop(String stop, String time, String distance);
+
+  /// As resultsReachesStop, without a walking distance.
+  ///
+  /// In en, this message translates to:
+  /// **'Reaches {stop} ~{time}'**
+  String resultsReachesStopNoDistance(String stop, String time);
+
+  /// Filter pill: the vehicle that reaches the passenger's stop first at the top.
+  ///
+  /// In en, this message translates to:
+  /// **'Soonest'**
+  String get filterSoonest;
+
   /// Badge on a trip card without a walking distance.
   ///
   /// In en, this message translates to:
