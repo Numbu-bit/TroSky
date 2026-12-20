@@ -24,6 +24,7 @@ from tests.api.test_admin_dashboard_api import (
     _committed_user,
     _login,
 )
+from tests.phones import local_phone
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -108,7 +109,7 @@ class TestTheTeam:
     async def test_invite_change_and_remove(
         self, client: AsyncClient, admin: dict[str, str]
     ) -> None:
-        phone = f"024{secrets.randbelow(10**7):07d}"
+        phone = local_phone()
         invited = await client.post(
             "/api/v1/admin/admins",
             headers=admin,

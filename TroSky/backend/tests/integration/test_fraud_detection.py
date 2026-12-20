@@ -45,6 +45,7 @@ from app.services.withdrawal_service import WithdrawalService
 from app.utilities.geo import latlng_to_wkt
 from tests.integration.scenarios import TripScenario, book, build_trip_scenario
 from tests.integration.test_admin_workflow import _admin
+from tests.phones import international_phone
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -197,7 +198,7 @@ class TestTheRules:
     async def test_several_accounts_paying_with_one_number(
         self, db_session: AsyncSession, make_user
     ) -> None:
-        number = f"+23324{secrets.randbelow(10**7):07d}"
+        number = international_phone()
         for _ in range(3):
             db_session.add(
                 PaymentMethod(

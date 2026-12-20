@@ -59,6 +59,7 @@ from tests.integration.scenarios import (
     driver_service,
     fleet_service,
 )
+from tests.phones import local_phone
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -529,7 +530,7 @@ class TestSearch:
         self, db_session: AsyncSession, make_user
     ) -> None:
         scenario = await _scenario(db_session, make_user)
-        local = f"024{secrets.randbelow(10**7):07d}"
+        local = local_phone()
         passenger = await make_user(phone_number=f"+233{local[1:]}")
         booking = await book(db_session, passenger.id, scenario, seat=0)
         payment = Payment(

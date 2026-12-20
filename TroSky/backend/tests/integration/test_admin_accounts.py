@@ -42,6 +42,7 @@ from app.services.complaint_service import ComplaintService
 from app.services.role_service import grant_role
 from app.services.wallet_service import WalletService
 from tests.integration.scenarios import book, build_trip_scenario, driver_service, fleet_service
+from tests.phones import international_phone
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -71,10 +72,6 @@ async def _member(session: AsyncSession, make_user, role: SystemRole) -> User:
     user = await make_user()
     await grant_role(session, user.id, role)
     return user
-
-
-def _phone() -> str:
-    return f"+23324{secrets.randbelow(10**7):07d}"
 
 
 async def _invitations() -> tuple[list[str], object]:
@@ -213,7 +210,7 @@ class TestTheTeam:
         member, created = await AdminAccountsService(db_session).invite(
             _principal(admin.id, SystemRole.ADMIN),
             full_name="Efua Support",
-            phone_number=_phone(),
+            phone_number=international_phone(),
             email=f"efua-{secrets.token_hex(4)}@example.com",
             role=SystemRole.STAFF,
             permissions=[Permission.COMPLAINTS_MANAGE],
@@ -230,7 +227,7 @@ class TestTheTeam:
         self, db_session: AsyncSession, make_user
     ) -> None:
         admin = await _member(db_session, make_user, SystemRole.ADMIN)
-        passenger = await make_user(phone_number=_phone())
+        passenger = await make_user(phone_number=international_phone())
         sent, send = await _invitations()
         accounts = AdminAccountsService(db_session)
 
@@ -271,7 +268,7 @@ class TestTheTeam:
             return await accounts.invite(
                 staff,
                 full_name="New Person",
-                phone_number=_phone(),
+                phone_number=international_phone(),
                 email=None,
                 role=role,
                 permissions=permissions,
@@ -296,7 +293,7 @@ class TestTheTeam:
             await AdminAccountsService(db_session).invite(
                 _principal(admin.id, SystemRole.ADMIN),
                 full_name="Kwesi",
-                phone_number=_phone(),
+                phone_number=international_phone(),
                 email=None,
                 role=SystemRole.ADMIN,
                 permissions=[Permission.REPORTS_VIEW],
@@ -312,7 +309,7 @@ class TestTheTeam:
         member, _ = await accounts.invite(
             by,
             full_name="Yaa",
-            phone_number=_phone(),
+            phone_number=international_phone(),
             email=None,
             role=SystemRole.STAFF,
             permissions=[Permission.REPORTS_VIEW],
@@ -351,7 +348,7 @@ class TestTheTeam:
         member, _ = await accounts.invite(
             by,
             full_name="Leaving",
-            phone_number=_phone(),
+            phone_number=international_phone(),
             email=None,
             role=SystemRole.STAFF,
             permissions=[Permission.REPORTS_VIEW],
@@ -378,7 +375,7 @@ class TestTheTeam:
         member, _ = await AdminAccountsService(db_session).invite(
             _principal(admin.id, SystemRole.ADMIN),
             full_name="Akua",
-            phone_number=_phone(),
+            phone_number=international_phone(),
             email=None,
             role=SystemRole.STAFF,
             permissions=[Permission.COMPLAINTS_MANAGE],

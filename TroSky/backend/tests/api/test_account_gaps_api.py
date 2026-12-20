@@ -5,7 +5,6 @@ and the email address -- routed, validated and working end to end."""
 from __future__ import annotations
 
 import re
-import secrets
 import uuid
 
 import pytest
@@ -15,14 +14,11 @@ from app.core.database import get_session_factory
 from app.models.notifications import NotificationTopic
 from app.providers.email.sandbox import SandboxEmailProvider
 from app.services.notification_service import NotificationService
+from tests.phones import local_phone
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
 PASSWORD = "Str0ngPass"
-
-
-def _local_number() -> str:
-    return f"024{secrets.randbelow(10**7):07d}"
 
 
 async def _login(client: AsyncClient, identifier: str, password: str = PASSWORD) -> dict[str, str]:
@@ -34,7 +30,7 @@ async def _login(client: AsyncClient, identifier: str, password: str = PASSWORD)
 
 
 async def _passenger(client: AsyncClient) -> tuple[str, dict[str, str]]:
-    phone = _local_number()
+    phone = local_phone()
     registered = await client.post(
         "/api/v1/auth/register",
         json={"phone_number": phone, "password": PASSWORD, "full_name": "Akua Mensah"},
