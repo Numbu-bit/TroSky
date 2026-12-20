@@ -5,6 +5,15 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Trip search no longer says a long-late trip reaches the pickup "now".** A trip still to leave more
+  than `TRIP_NOT_STARTED_ALERT_MINUTES` (15) after its departure time, with no live position, now has
+  `reaches_pickup_at: null`: nobody knows when it will go, or whether it will. It comes after the trips
+  with a known time in `sort=soonest`, and `max_wait_minutes` leaves it out. Until then it is still
+  counted from now, and a boarding vehicle that sends its position keeps its live ETA. Seen on staging
+  on 20 Dec, where demo trips nobody starts stayed "scheduled" until they were cancelled 2 hours late.
+
 ### Added
 
 - **Drivers can't be approved without their papers.** `POST /admin/drivers/{id}/approve` answers 409

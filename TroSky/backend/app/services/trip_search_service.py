@@ -529,7 +529,13 @@ class TripSearchService:
             reaches_pickup_at=(
                 None
                 if has_passed
-                else _reaches_at(summary, geometry.minutes_from_start(boards_at), eta_minutes, now)
+                else _reaches_at(
+                    summary,
+                    geometry.minutes_from_start(boards_at),
+                    eta_minutes,
+                    now,
+                    late_after=timedelta(minutes=self._settings.TRIP_NOT_STARTED_ALERT_MINUTES),
+                )
             ),
         )
 
@@ -556,24 +562,39 @@ def _grid_cell(coordinate: float | None) -> Decimal | None:
 
 
 def _reaches_at(
-    summary: TripSummary, minutes_from_start: int | None, eta_minutes: int | None, now: datetime
+    summary: TripSummary,
+    minutes_from_start: int | None,
+    eta_minutes: int | None,
+    now: datetime,
+    *,
+    late_after: timedelta,
 ) -> datetime | None:
     """When a vehicle that hasn't passed the pickup should be there.
 
     On the road, its live ETA. Otherwise the timetable: its departure plus
     the route's minutes to that stop (``minutes_from_start``), counted from
-    now when it is late leaving. None when the route was never timed that
-    far, or for a vehicle under way with no recent position that the
-    timetable says should already have been."""
+    now when it is a little late leaving. None when that can't be told:
+
+    * the route was never timed that far;
+    * it is under way with no recent position, and the timetable says it
+      should already have been;
+    * it is still to leave more than ``late_after`` after its departure
+      time (``TRIP_NOT_STARTED_ALERT_MINUTES``, when the operations team is
+      alerted), with no recent position: nobody knows when it will go, or
+      whether it will at all.
+    """
     if eta_minutes is not None:
         return now + timedelta(minutes=eta_minutes)
     if minutes_from_start is None:
         return None
     ride = timedelta(minutes=minutes_from_start)
-    if summary.status != TripStatus.IN_PROGRESS:
-        return max(summary.scheduled_departure_at, now) + ride
-    expected = summary.scheduled_departure_at + ride
-    return expected if expected >= now else None
+    departure = summary.scheduled_departure_at
+    if summary.status == TripStatus.IN_PROGRESS:
+        expected = departure + ride
+        return expected if expected >= now else None
+    if now - departure > late_after:
+        return None
+    return max(departure, now) + ride
 
 
 def _sort_key(offer: TripOffer, sort: SearchSort) -> tuple[object, ...]:

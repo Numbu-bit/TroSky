@@ -15,6 +15,7 @@ from app.services.trip_search_service import _reaches_at, _sort_key
 
 NOW = datetime(2026, 12, 20, 8, 0, tzinfo=UTC)
 MADINA, LEGON, CIRCLE = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+LATE_AFTER = 15  # TRIP_NOT_STARTED_ALERT_MINUTES
 
 
 def _at(minutes: int) -> datetime:
@@ -29,7 +30,8 @@ def _reaches(
     eta: int | None = None,
 ) -> datetime | None:
     summary = SimpleNamespace(scheduled_departure_at=_at(departs), status=status)
-    return _reaches_at(summary, to_pickup, eta, NOW)  # type: ignore[arg-type]
+    late_after = timedelta(minutes=LATE_AFTER)
+    return _reaches_at(summary, to_pickup, eta, NOW, late_after=late_after)  # type: ignore[arg-type]
 
 
 class TestReachesPickupAt:
@@ -40,8 +42,20 @@ class TestReachesPickupAt:
         assert _reaches(15, to_pickup=0) == _at(15)
 
     @pytest.mark.parametrize("status", [TripStatus.SCHEDULED, TripStatus.BOARDING])
-    def test_late_leaving_is_never_in_the_past(self, status: TripStatus) -> None:
-        assert _reaches(-30, status=status) == _at(20)
+    @pytest.mark.parametrize("late", [1, LATE_AFTER])
+    def test_a_little_late_leaving_goes_from_now(self, status: TripStatus, late: int) -> None:
+        assert _reaches(-late, status=status) == _at(20)
+
+    @pytest.mark.parametrize("status", [TripStatus.SCHEDULED, TripStatus.BOARDING])
+    @pytest.mark.parametrize("late", [LATE_AFTER + 1, 98])
+    def test_long_late_leaving_cannot_be_told(self, status: TripStatus, late: int) -> None:
+        """Not "now": it may not come at all (staging's demo trips, 20 Dec)."""
+        assert _reaches(-late, status=status) is None
+
+    def test_long_late_but_seen_at_the_stop(self) -> None:
+        # Boarding with its phone sending: the live ETA, which waits for
+        # nothing once the departure time is past.
+        assert _reaches(-98, status=TripStatus.BOARDING, eta=12) == _at(12)
 
     def test_on_the_road_the_live_eta_wins(self) -> None:
         assert _reaches(-30, status=TripStatus.IN_PROGRESS, eta=4) == _at(4)
