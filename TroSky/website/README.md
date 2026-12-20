@@ -91,7 +91,7 @@ If the build crashes with `SIGBUS`, delete `node_modules` and `.next` and run
 | Page                        | Content                                                                                                                                 |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `/`                         | Photos, what you can do, how to book a seat, how TroSky differs from ride-hailing, your city, earning, safety, FAQ, get the app         |
-| `/about`                    | Why TroSky exists (with its one source), what it offers, our name, mission and vision, values, plan, work with us                       |
+| `/about`                    | Why we started TroSky, our name, mission and vision, what we stand for, our plan, work with us                                          |
 | `/how-it-works`             | The eight passenger steps on the route line, beside three screens of the app                                                            |
 | `/fares`                    | How fares work, how to pay, cancelling and refunds (no fixed fares, no refund time)                                                     |
 | `/safety`                   | Before, during and after a trip; other things the app does                                                                              |

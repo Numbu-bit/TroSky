@@ -1,21 +1,23 @@
 import {
   ArrowRight,
-  Car,
+  Banknote,
+  CalendarCheck,
+  CalendarClock,
+  CircleHelp,
+  ClipboardCheck,
+  Clock,
   Compass,
-  Eye,
-  Handshake,
   Lightbulb,
   MessagesSquare,
   ShieldCheck,
   Target,
-  Users,
   UsersRound,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BenefitCards } from "@/components/page/BenefitCards";
 import { Breadcrumbs } from "@/components/page/Breadcrumbs";
-import { FeatureGrid, PhaseColumns } from "@/components/page/FeatureGrid";
+import { FeatureGrid } from "@/components/page/FeatureGrid";
 import { HeroPhoto } from "@/components/page/HeroPicture";
 import { PageHero } from "@/components/page/PageHero";
 import { RouteSteps } from "@/components/page/RouteSteps";
@@ -29,13 +31,13 @@ import { pageMeta } from "@/lib/meta";
 export const metadata: Metadata = pageMeta({
   title: "About us",
   description:
-    "Learn why TroSky exists, what it offers passengers, drivers and fleet owners in Ghana, and our mission, values and plan.",
+    "Learn why we started TroSky, what our name means, and our mission, vision, values and plan for shared transport in Ghana.",
   path: "/about",
 });
 
-const offerIcons = [Users, Car, Handshake];
+const whyIcons = [Clock, CalendarClock, Banknote, CircleHelp];
 const missionIcons = [Target, Compass];
-const valueIcons = [ShieldCheck, Eye, UsersRound, Lightbulb, Handshake];
+const valueIcons = [ShieldCheck, CalendarCheck, UsersRound, Lightbulb, ClipboardCheck];
 
 export default function AboutPage() {
   return (
@@ -47,36 +49,29 @@ export default function AboutPage() {
         art={<HeroPhoto picture={photos.whiteMinibus} />}
       />
 
-      <PhaseColumns
+      <FeatureGrid
         id="why-trosky"
         title={about.why.title}
         intro={about.why.intro}
-        note={about.why.source}
-        columns={[
-          { id: "why-passengers", title: "For passengers", items: about.why.passengers },
-          { id: "why-drivers", title: "For drivers", items: about.why.drivers },
-        ]}
-      />
-
-      <BenefitCards
-        id="what-trosky-offers"
-        title={about.offers.title}
-        items={about.offers.items.map((o, i) => ({ ...o, icon: offerIcons[i] }))}
+        columns={2}
+        items={about.why.items.map((w, i) => ({ ...w, icon: whyIcons[i] }))}
         after={
-          // One link under each card, in line with the card's text.
-          <ul className="mt-6 grid gap-x-4 gap-y-3 md:grid-cols-3">
-            {about.offers.links.map((l) => (
-              <li key={l.href} className="md:px-8">
-                <Link
-                  href={l.href}
-                  className="link-grow inline-flex items-center gap-1.5 font-semibold text-route dark:text-emerald"
-                >
-                  {l.label}
-                  <ArrowRight className="size-4" aria-hidden />
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <>
+            <p>{about.why.after}</p>
+            <ul className="mt-5 flex flex-wrap gap-x-8 gap-y-3">
+              {about.why.links.map((l) => (
+                <li key={l.href}>
+                  <Link
+                    href={l.href}
+                    className="link-grow inline-flex items-center gap-1.5 font-semibold text-route dark:text-emerald"
+                  >
+                    {l.label}
+                    <ArrowRight className="size-4" aria-hidden />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
         }
       />
 

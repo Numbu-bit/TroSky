@@ -245,15 +245,18 @@ part of the route", never as the fare.
     "until you renew"): must the team approve the renewal first?
   - The site says "TroSky operates in Ghana only", in the present tense, before
     the launch.
-- **About page `/about`** (added 2026-12-20). The owner gave and approved its
-  wording (`about` in `copy.ts`); change it only with the owner's approval.
-  - Written for the site, please approve: the search description ("Learn why
-    TroSky exists, what it offers passengers, drivers and fleet owners in Ghana,
-    and our mission, values and plan.") and the menu line ("Learn about our
-    mission, our values and our plan.").
-  - The statistic was checked in the report (2026-12-20): trotros make "nearly
-    60 percent of motorized trips to jobs in Accra" (pages xii and 9 of
-    "Connecting the Dots: People, Jobs, and Social Services in Urban Ghana",
-    World Bank, 2021, ISBN 978-1-4648-1676-5), so "more than half" is right.
+- **About page `/about`** (added 2026-12-20, new wording the same day). Wording
+  approved by the owner, taken from the business proposal and brand document
+  (`about` in `copy.ts`); change it only with the owner's approval.
+  - One word differs from the approved text: "You often do not know when the next
+    vehicle leaves", not "don't" (the writing style allows no contractions).
+  - "You pay only for the distance you ride" keeps the approved word; the other
+    pages say "the distance you travel".
+  - Written for the site, please approve: the search description ("Learn why we
+    started TroSky, what our name means, and our mission, vision, values and plan
+    for shared transport in Ghana.") and the menu line ("Learn about our mission,
+    our values and our plan.").
+  - The first version quoted a statistic. The page has none now; if one comes
+    back, it needs its source beside it.
   - "Our plan" names cities and services that are not decided elsewhere. Update
     it when the plan changes.

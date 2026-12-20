@@ -139,6 +139,16 @@ the driver sign-up page `/drive/sign-up` with the vehicle question, and `/partne
   World Bank's Connecting the Dots (2021).
 - The card, column and step sections take two cards or columns, a small note and links, for this page.
 
+## 2026-12-20 - About TroSky: new wording
+
+- **`/about` has new wording from the owner** (from the business proposal and brand document): why we
+  started TroSky, our name, our mission and vision, what we stand for, our plan in four steps and how
+  to work with us. It replaces the first version, with its "What TroSky offers" cards, its list of
+  drivers' problems and its World Bank statistic.
+- **The home page link** in "How TroSky is different" now says "Why we started TroSky".
+- The page links to How it works and Safety. The card and column sections lose the two options that
+  only the first version used.
+
 ## 2026-12-20 - New home page, header and footer
 
 - **The home page has a new layout and shorter sentences**, after the owner's wish for a site in the
