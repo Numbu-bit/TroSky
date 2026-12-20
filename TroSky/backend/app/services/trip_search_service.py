@@ -6,13 +6,15 @@ A trotro on its way picks people up along the route, so search includes
 trips already in progress. Each says whether it has passed the pickup
 (``has_passed_pickup``) and, if not, roughly when it gets there
 (``vehicle_eta_to_pickup_minutes``); booking one is allowed only from a stop
-still ahead of it (``BookingService._assert_pickup_ahead``).
+still ahead of it (``BookingService._assert_pickup_ahead``). Every result
+says when its vehicle should be at the pickup (``reaches_pickup_at``): from
+its position once it is on the road, from the timetable before that.
 
-Results can be sorted by price or ride time, which depend on the pickup and
-on who has already booked, so matching trips are fetched in one go (at most
-``TRIP_SEARCH_MAX_CANDIDATES``), priced and ranked here, then paged. Every
-lookup is batched across the whole candidate list: a handful of queries per
-search, however many trips match.
+Results can be sorted by price, ride time or when they reach the pickup,
+which depend on the pickup and on who has already booked, so matching trips
+are fetched in one go (at most ``TRIP_SEARCH_MAX_CANDIDATES``), priced and
+ranked here, then paged. Every lookup is batched across the whole candidate
+list: a handful of queries per search, however many trips match.
 """
 
 from __future__ import annotations
@@ -53,7 +55,7 @@ from app.services.route_service import RouteService
 from app.services.tracking_service import LiveLocation, TrackingService
 from app.utilities.geo import haversine_distance_km, travel_minutes, wkb_to_latlng
 
-SearchSort = Literal["departure", "cheapest", "fastest"]
+SearchSort = Literal["departure", "cheapest", "fastest", "soonest"]
 PickupSource = Literal["gps", "manual"]
 
 SEARCHABLE_TRIP_STATUSES = (TripStatus.SCHEDULED, TripStatus.BOARDING, TripStatus.IN_PROGRESS)
@@ -99,6 +101,7 @@ class TripOffer:
     ride_minutes: int | None
     vehicle_eta_to_pickup_minutes: int | None
     has_passed_pickup: bool
+    reaches_pickup_at: datetime | None
 
 
 class TripSearchService:
@@ -269,7 +272,12 @@ class TripSearchService:
         seats: int,
         limit: int,
         offset: int,
+        max_wait_minutes: int | None = None,
     ) -> tuple[list[TripOffer], int]:
+        """Matching trips, priced and ranked, one page of them, and how many
+        there are. ``max_wait_minutes`` keeps only vehicles known to reach the
+        pickup within that long, so not those that have passed it or whose
+        arrival there can't be told."""
         manual_stop: Stop | None = None
         candidates: list[tuple[Stop, float]] | None = None
         origin_stop_ids: list[uuid.UUID] | None = None
@@ -351,6 +359,7 @@ class TripSearchService:
             [s.trip_id for s in summaries if s.status in _ON_THE_ROAD]
         )
 
+        now = datetime.now(UTC)
         offers = [
             self._offer(
                 summary,
@@ -359,6 +368,7 @@ class TripSearchService:
                 pickups[summary.trip_id],
                 destination_stop_id,
                 positions.get(summary.trip_id),
+                now,
             )
             for summary in summaries
         ]
@@ -372,6 +382,15 @@ class TripSearchService:
             offers=offers,
             outcome="ok",
         )
+        if max_wait_minutes is not None:
+            # After the search is recorded: the heat maps count the trips there
+            # were, whatever wait this passenger would put up with.
+            latest = now + timedelta(minutes=max_wait_minutes)
+            offers = [
+                offer
+                for offer in offers
+                if offer.reaches_pickup_at is not None and offer.reaches_pickup_at <= latest
+            ]
         return offers[offset : offset + limit], len(offers)
 
     async def onward(
@@ -483,6 +502,7 @@ class TripSearchService:
         pickup: Pickup | None,
         destination_stop_id: uuid.UUID | None,
         position: LiveLocation | None,
+        now: datetime,
     ) -> TripOffer:
         boards_at = pickup.stop_id if pickup is not None else geometry.origin_stop_id
         eta_minutes: int | None = None
@@ -495,7 +515,7 @@ class TripSearchService:
                 )
                 fresh = position.age_seconds <= self._settings.NEARBY_VEHICLES_MAX_AGE_SECONDS
                 if fresh and not has_passed:
-                    eta_minutes = self._minutes_to_cover(max(km, 0.0), position, summary)
+                    eta_minutes = self._minutes_to_cover(max(km, 0.0), position, summary, now)
         return TripOffer(
             summary=summary,
             geometry=geometry,
@@ -506,15 +526,28 @@ class TripSearchService:
             ),
             vehicle_eta_to_pickup_minutes=eta_minutes,
             has_passed_pickup=has_passed,
+            reaches_pickup_at=(
+                None
+                if has_passed
+                else _reaches_at(
+                    summary,
+                    geometry.minutes_from_start(boards_at),
+                    eta_minutes,
+                    now,
+                    late_after=timedelta(minutes=self._settings.TRIP_NOT_STARTED_ALERT_MINUTES),
+                )
+            ),
         )
 
-    def _minutes_to_cover(self, km: float, position: LiveLocation, summary: TripSummary) -> int:
+    def _minutes_to_cover(
+        self, km: float, position: LiveLocation, summary: TripSummary, now: datetime
+    ) -> int:
         minutes = travel_minutes(
             km, position.speed_kmh, fallback_kmh=self._settings.PICKUP_ETA_AVERAGE_SPEED_KMH
         )
         if summary.status == TripStatus.BOARDING:
             # Still loading at its first stop: it leaves at departure time.
-            wait = (summary.scheduled_departure_at - datetime.now(UTC)).total_seconds() / 60
+            wait = (summary.scheduled_departure_at - now).total_seconds() / 60
             minutes += max(math.ceil(wait), 0)
         return minutes
 
@@ -528,6 +561,42 @@ def _grid_cell(coordinate: float | None) -> Decimal | None:
     return (cells * SEARCH_GRID_DEGREES).quantize(Decimal("0.001"))
 
 
+def _reaches_at(
+    summary: TripSummary,
+    minutes_from_start: int | None,
+    eta_minutes: int | None,
+    now: datetime,
+    *,
+    late_after: timedelta,
+) -> datetime | None:
+    """When a vehicle that hasn't passed the pickup should be there.
+
+    On the road, its live ETA. Otherwise the timetable: its departure plus
+    the route's minutes to that stop (``minutes_from_start``), counted from
+    now when it is a little late leaving. None when that can't be told:
+
+    * the route was never timed that far;
+    * it is under way with no recent position, and the timetable says it
+      should already have been;
+    * it is still to leave more than ``late_after`` after its departure
+      time (``TRIP_NOT_STARTED_ALERT_MINUTES``, when the operations team is
+      alerted), with no recent position: nobody knows when it will go, or
+      whether it will at all.
+    """
+    if eta_minutes is not None:
+        return now + timedelta(minutes=eta_minutes)
+    if minutes_from_start is None:
+        return None
+    ride = timedelta(minutes=minutes_from_start)
+    departure = summary.scheduled_departure_at
+    if summary.status == TripStatus.IN_PROGRESS:
+        expected = departure + ride
+        return expected if expected >= now else None
+    if now - departure > late_after:
+        return None
+    return max(departure, now) + ride
+
+
 def _sort_key(offer: TripOffer, sort: SearchSort) -> tuple[object, ...]:
     # A vehicle that has already gone past cannot be caught: always last.
     departure = offer.summary.scheduled_departure_at
@@ -536,4 +605,8 @@ def _sort_key(offer: TripOffer, sort: SearchSort) -> tuple[object, ...]:
     if sort == "fastest":
         minutes = offer.ride_minutes if offer.ride_minutes is not None else math.inf
         return (offer.has_passed_pickup, minutes, departure)
+    if sort == "soonest":
+        # Those whose arrival can't be told come after those that can.
+        reaches = offer.reaches_pickup_at
+        return (offer.has_passed_pickup, reaches is None, reaches or departure, departure)
     return (offer.has_passed_pickup, departure)

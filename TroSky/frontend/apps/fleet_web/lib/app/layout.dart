@@ -21,4 +21,23 @@ abstract final class FleetLayout {
   /// The P4 field height that `TroskyInputField` uses (54 px), for the
   /// dropdown that sits in the same forms.
   static const double fieldHeight = 54;
+
+  /// V4 and V6 (`VehicleOwnerDesigns.tsx`): a fleet's colour dot,
+  /// `width: 8, height: 8`.
+  static const double dot = 8;
+
+  /// V4's share bar under each fleet: `height: 4`.
+  static const double shareBar = 4;
+
+  /// V7's avatar: `width: 64, height: 64`.
+  static const double avatar = 64;
+
+  /// V7's avatar ring: `border: '2px solid …'`.
+  static const double avatarRing = 2;
+
+  /// The label column of a label/value row (V7's settings rows).
+  static const double labelColumn = 120;
+
+  /// One alert row (V6): two lines of text and the chip, at least.
+  static const double alertRow = 56;
 }

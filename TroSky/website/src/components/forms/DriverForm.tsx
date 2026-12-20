@@ -25,8 +25,8 @@ type VehicleAccess = DriverEnquiry["vehicle_access"];
  */
 const vehicleAccess: { id: VehicleAccess; label: string }[] = [
   { id: "owns_vehicle", label: "Yes, I own a vehicle" },
-  { id: "drives_for_owner", label: "Yes, I drive for a vehicle owner" },
-  { id: "needs_vehicle", label: "No, I don’t have a vehicle yet" },
+  { id: "drives_for_owner", label: "Yes, I drive for a fleet owner" },
+  { id: "needs_vehicle", label: "No, I do not have a vehicle yet" },
 ];
 
 /**
@@ -52,13 +52,14 @@ export function DriverForm({ title, lead }: { title: string; lead?: string }) {
     const f = new FormData(e.currentTarget);
     const get = (k: string) => String(f.get(k) ?? "").trim();
     const found: Errors = {};
-    if (get("full_name").length < 2) found.full_name = "Enter your full name.";
-    if (!get("phone_number")) found.phone_number = "Enter your phone number so the TroSky team can call you.";
-    if (get("email") && !isEmail(get("email"))) found.email = "Check the email address.";
-    if (get("area").length < 2) found.area = "Enter the town or area where you drive.";
+    if (get("full_name").length < 2) found.full_name = "Please enter your full name.";
+    if (!get("phone_number"))
+      found.phone_number = "Please enter your phone number so that the TroSky team can call you.";
+    if (get("email") && !isEmail(get("email"))) found.email = "Please enter a valid email address.";
+    if (get("area").length < 2) found.area = "Please enter the town or area where you drive.";
     const access = vehicleAccess.find((a) => a.id === get("vehicle_access"))?.id;
-    if (!access) found.vehicle_access = "Choose whether you have a vehicle.";
-    if (!f.get("consent")) found.consent = "Tick the box so the TroSky team can contact you.";
+    if (!access) found.vehicle_access = "Please select whether you have a vehicle.";
+    if (!f.get("consent")) found.consent = "Please tick the box so that the TroSky team can contact you.";
     if (!access) return void send(found, null);
     void send(found, {
       kind: "driver",
@@ -103,7 +104,7 @@ export function DriverForm({ title, lead }: { title: string; lead?: string }) {
           />
           <Field
             name="email"
-            label="Email (optional)"
+            label="Email address (optional)"
             type="email"
             autoComplete="email"
             maxLength={254}
@@ -112,7 +113,7 @@ export function DriverForm({ title, lead }: { title: string; lead?: string }) {
           <Field
             name="area"
             label="Where you drive"
-            hint="Town or area, e.g. Madina"
+            hint="Enter a town or area, for example Madina."
             autoComplete="address-level2"
             maxLength={120}
             error={errors.area}
@@ -145,8 +146,8 @@ export function DriverForm({ title, lead }: { title: string; lead?: string }) {
               </p>
             )}
           </fieldset>
-          <VehicleTypes legend="What you drive or can drive (optional)" className="sm:col-span-2" />
-          <TextArea name="message" label="Anything else (optional)" rows={3} className="sm:col-span-2" />
+          <VehicleTypes legend="Vehicle types you drive or can drive (optional)" className="sm:col-span-2" />
+          <TextArea name="message" label="Additional information (optional)" rows={3} className="sm:col-span-2" />
           <div className="sm:col-span-2">
             <Consent error={errors.consent}>
               I agree that the TroSky team may contact me about driving with TroSky.

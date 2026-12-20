@@ -494,6 +494,115 @@ final class UserRepositoryProvider
 
 String _$userRepositoryHash() => r'444b702a418c33fe3de015e594c95859feec23e4';
 
+@ProviderFor(deviceRepository)
+final deviceRepositoryProvider = DeviceRepositoryProvider._();
+
+final class DeviceRepositoryProvider
+    extends
+        $FunctionalProvider<
+          DeviceRepository,
+          DeviceRepository,
+          DeviceRepository
+        >
+    with $Provider<DeviceRepository> {
+  DeviceRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'deviceRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$deviceRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<DeviceRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  DeviceRepository create(Ref ref) {
+    return deviceRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(DeviceRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<DeviceRepository>(value),
+    );
+  }
+}
+
+String _$deviceRepositoryHash() => r'84c74408f43d311b14389bc3f477f3185b7e2dbf';
+
+/// Work that must reach the backend while the user is still signed in,
+/// run by [SessionController.signOut] before the session ends: e.g. the
+/// app removing this phone's push token, so the next person to use it
+/// doesn't get this account's notifications. Each is best-effort.
+
+@ProviderFor(signOutHooks)
+final signOutHooksProvider = SignOutHooksProvider._();
+
+/// Work that must reach the backend while the user is still signed in,
+/// run by [SessionController.signOut] before the session ends: e.g. the
+/// app removing this phone's push token, so the next person to use it
+/// doesn't get this account's notifications. Each is best-effort.
+
+final class SignOutHooksProvider
+    extends
+        $FunctionalProvider<
+          List<Future<void> Function()>,
+          List<Future<void> Function()>,
+          List<Future<void> Function()>
+        >
+    with $Provider<List<Future<void> Function()>> {
+  /// Work that must reach the backend while the user is still signed in,
+  /// run by [SessionController.signOut] before the session ends: e.g. the
+  /// app removing this phone's push token, so the next person to use it
+  /// doesn't get this account's notifications. Each is best-effort.
+  SignOutHooksProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'signOutHooksProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$signOutHooksHash();
+
+  @$internal
+  @override
+  $ProviderElement<List<Future<void> Function()>> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  List<Future<void> Function()> create(Ref ref) {
+    return signOutHooks(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(List<Future<void> Function()> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<List<Future<void> Function()>>(
+        value,
+      ),
+    );
+  }
+}
+
+String _$signOutHooksHash() => r'0974f4fa04e3c98f30c16d9d8ab0131e730a9256';
+
 @ProviderFor(driverRepository)
 final driverRepositoryProvider = DriverRepositoryProvider._();
 

@@ -5,7 +5,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { site } from "@/lib/site";
 
 const passengerBody =
-  "Find a trotro, minibus or bus going your way, book one seat, and pay only for the distance you ride.";
+  "Find a trotro, minibus or bus travelling in your direction, book one seat and pay only for the distance you travel.";
 
 /**
  * The closing call to action: get the app (#get-the-app). Store buttons

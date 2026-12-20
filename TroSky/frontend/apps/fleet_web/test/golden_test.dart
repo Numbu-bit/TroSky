@@ -109,4 +109,37 @@ void main() {
     await tester.enterText(find.byType(TextField).first, '0201234567');
     await tapText(tester, 'Find driver');
   });
+
+  _golden('f10_earnings', (tester) async {
+    await pumpFleetApp(tester, signInAs: _owner);
+    await openPage(tester, 'Earnings');
+  });
+
+  _golden('f10_earnings_phone', (tester) async {
+    await pumpFleetApp(tester, signInAs: _owner, size: phone);
+    await tester.tap(find.text('Earnings').last);
+    await tester.pumpAndSettle();
+  });
+
+  _golden('f11_alerts', (tester) async {
+    await pumpFleetApp(tester, signInAs: _owner);
+    await openPage(tester, 'Alerts');
+  });
+
+  _golden('f11_alerts_phone', (tester) async {
+    await pumpFleetApp(tester, signInAs: _owner, size: phone);
+    await tester.tap(find.text('Alerts').last);
+    await tester.pumpAndSettle();
+  });
+
+  _golden('f12_account', (tester) async {
+    await pumpFleetApp(tester, signInAs: _owner);
+    await tapText(tester, 'Asante Transport Ltd');
+  });
+
+  _golden('f12_account_phone', (tester) async {
+    await pumpFleetApp(tester, signInAs: _owner, size: phone);
+    await tester.tap(find.byTooltip('Account'));
+    await tester.pumpAndSettle();
+  });
 }

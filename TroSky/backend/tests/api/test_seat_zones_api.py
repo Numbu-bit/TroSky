@@ -7,7 +7,6 @@ a measured distance rather than rely on the route's defaults.
 
 from __future__ import annotations
 
-import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -23,15 +22,12 @@ from app.models.identity import User, UserProfile
 from app.models.routes import RouteStop
 from app.models.vehicles import VehicleSeat
 from tests.integration.scenarios import TripScenario, build_trip_scenario
+from tests.phones import local_phone
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
 PASSWORD = "Str0ngPass"
 MADINA, LEGON, CIRCLE = 0, 1, 2
-
-
-def _local_number() -> str:
-    return "057" + "".join(secrets.choice("0123456789") for _ in range(7))
 
 
 @pytest.fixture(autouse=True)
@@ -47,7 +43,7 @@ async def trip(seed_identity_data: None, require_redis: None) -> TripScenario:
     async with get_session_factory()() as session:
 
         async def make_user(**_: object) -> User:
-            local = _local_number()
+            local = local_phone()
             user = User(phone_number="+233" + local[1:], password_hash=hash_password(PASSWORD))
             user.profile = UserProfile(full_name="Kojo Asante", preferred_language="en")
             session.add(user)
@@ -83,7 +79,7 @@ async def trip(seed_identity_data: None, require_redis: None) -> TripScenario:
 
 
 async def _passenger(client: AsyncClient) -> dict[str, str]:
-    phone = _local_number()
+    phone = local_phone()
     registered = await client.post(
         "/api/v1/auth/register",
         json={"phone_number": phone, "password": PASSWORD, "full_name": "Akua Mensah"},

@@ -5,8 +5,6 @@ cannot quietly push the code back behind more work."""
 
 from __future__ import annotations
 
-import secrets
-
 import pytest
 from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,6 +14,7 @@ from app.providers.email.sandbox import SandboxEmailProvider
 from app.providers.sms.base import SmsSendResult
 from app.schemas.auth import RegisterRequest
 from app.services.auth_service import AuthService
+from tests.phones import local_phone
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -42,7 +41,7 @@ async def test_the_code_goes_out_after_three_statements(
             db_session, get_redis_client(), Recorder(), SandboxEmailProvider()
         ).register(
             RegisterRequest(
-                phone_number=f"024{secrets.randbelow(10**7):07d}",
+                phone_number=local_phone(),
                 password="Str0ng-Passw0rd!",
                 full_name="Ama Mensah",
             )

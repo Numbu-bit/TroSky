@@ -322,6 +322,10 @@ class Settings(BaseSettings):
     # served through signed URLs valid for this long.
     AVATAR_MAX_SIZE_BYTES: int = Field(default=5 * 1024 * 1024, gt=0)
     AVATAR_URL_TTL_SECONDS: int = Field(default=3600, gt=0, le=604800)
+    # Ghana Card check (POST /users/me/ghana-card): each of its two photos
+    # up to this size, and how many times a person may send it in 24 hours.
+    GHANA_CARD_PHOTO_MAX_SIZE_BYTES: int = Field(default=5 * 1024 * 1024, gt=0)
+    GHANA_CARD_TRIES_PER_DAY: int = Field(default=3, gt=0)
     FAVOURITE_ROUTES_MAX_PER_USER: int = Field(default=20, gt=0)
     # Home and work count towards it.
     FAVOURITE_PLACES_MAX_PER_USER: int = Field(default=20, gt=0)
@@ -389,7 +393,8 @@ class Settings(BaseSettings):
     TRIP_ARRIVAL_SILENCE_MINUTES: int = Field(default=10, gt=0)
     # A trip not started this long after its departure time raises an alert
     # for the operations team, and is cancelled later still (0: never) if
-    # nothing has been heard from its vehicle.
+    # nothing has been heard from its vehicle. From the alert on, trip search
+    # no longer says when it will reach a pickup (reaches_pickup_at: null).
     TRIP_NOT_STARTED_ALERT_MINUTES: int = Field(default=15, gt=0)
     TRIP_NOT_STARTED_CANCEL_MINUTES: int = Field(default=120, ge=0)
 

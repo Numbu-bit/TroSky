@@ -8,6 +8,7 @@ export const revalidate = 300;
 /** Every page in the menu and footer. */
 const STATIC_PAGES = [
   "/",
+  "/about",
   "/how-it-works",
   "/fares",
   "/safety",

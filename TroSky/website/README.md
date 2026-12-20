@@ -4,7 +4,7 @@ The public website for TroSky (no domain yet; contact
 troskiconnectgh@gmail.com). TroSky lets a passenger book
 **one seat** on a trotro, minibus or bus running a set route at a set time, and
 pay a shared fare based on distance: "Book a seat, not a whole car." The site
-explains that to passengers, drivers and vehicle owners, lists the cities and
+explains that to passengers, drivers and fleet owners, lists the cities and
 routes TroSky has published, and sends enquiries to the TroSky backend.
 
 **Stack:** Next.js 16 (App Router) with React 19 and TypeScript, Tailwind CSS 4,
@@ -15,13 +15,42 @@ backend's OpenAPI schema.
 
 ## Where the words and numbers come from
 
-- **Copy:** `src/content/copy.ts` and `src/content/faqs.ts`, word for word from
-  "TroSky website: content and requirements". Change the doc first.
+- **Copy:** `src/content/copy.ts` and `src/content/faqs.ts`. The facts come from
+  "TroSky website: content and requirements"; the wording is the site's own,
+  professional English approved by the owner on 20 December 2026 ("Writing
+  style" below). Rewording is fine; a new or changed fact goes in the doc first.
 - **Figures:** `src/lib/facts.ts` (booking fee, driver share, seat hold, limits).
   Pages render these values; they never type a number. Money is integer pesewas,
   shown as GH₵.
 - **Gaps:** `docs/content-needed.md` lists everything TroSky still has to
   supply, with the marked placeholder the site shows meanwhile.
+
+### Writing style
+
+Everything a visitor can read (pages, menu, forms, messages, image descriptions,
+page titles) follows these rules:
+
+- British English as used in Ghana: licence, centre, travelling. Correct
+  grammar, spelling and punctuation.
+- Complete, short sentences in plain words: many visitors read on a phone.
+  Headings, labels and buttons may be shorter.
+- No contractions ("do not", never "don't"), slang, jargon or hype. "For
+  example", never "e.g.".
+- One term for one thing: "fleet owner" (not "vehicle owner"), "MTN Mobile
+  Money" or "mobile money" (not "MoMo"), "driver’s licence", "trip", "the TroSky
+  team". Passengers "travel" and "board"; TroSky "operates" in a city.
+- Sentence case for headings, labels and buttons. A heading has no full stop,
+  except the three headlines that are whole sentences (Home, Drive with TroSky,
+  Fleet owners). Curly apostrophes and quotation marks. No comma before "and" in
+  a simple list.
+- On the home page, in the header and in the footer: shorter still. A heading of
+  a few words, then one or two short sentences that speak to the reader ("Tap
+  the seat you want on the seat map.").
+- Errors start with "Please" and say what to do: "Please enter a valid email
+  address."
+- The facts, figures, conditions and promises stay exactly as TroSky gave them.
+
+`e2e/content.spec.ts` ("writing style") fails on a contraction or an old term.
 
 ## Run it
 
@@ -61,23 +90,25 @@ If the build crashes with `SIGBUS`, delete `node_modules` and `.next` and run
 
 | Page                        | Content                                                                                                                                 |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                         | Headline, three reasons, how TroSky differs from ride-hailing, the eight steps, passengers / drivers / owners, safety, FAQ, get the app |
-| `/how-it-works`             | The eight passenger steps on the route line                                                                                             |
+| `/`                         | Photos, what you can do, how to book a seat, how TroSky differs from ride-hailing, your city, earning, safety, FAQ, get the app         |
+| `/about`                    | Why we started TroSky, our name, mission and vision, what we stand for, our plan, work with us                                          |
+| `/how-it-works`             | The eight passenger steps on the route line, beside three screens of the app                                                            |
 | `/fares`                    | How fares work, how to pay, cancelling and refunds (no fixed fares, no refund time)                                                     |
 | `/safety`                   | Before, during and after a trip; other things the app does                                                                              |
-| `/where-we-run`             | Ghana only; published cities; "Coming to your city? Tell us" form                                                                       |
+| `/where-we-run`             | Ghana only; published cities; "Would you like TroSky in your city?" form                                                                      |
 | `/where-we-run/[city]`      | A published city's routes (ISR, 5 minutes)                                                                                              |
 | `/routes/[slug]`            | A published route's stops on the route line, the fare rule, onward and connecting routes (ISR, 5 minutes)                               |
 | `/drive`                    | Why drive, what you need, how it works, getting paid, documents, driver FAQ                                                             |
 | `/drive/sign-up`            | Driver sign-up form while the app is not in the stores (asks whether they have a vehicle); what happens next                            |
-| `/fleet-owners`             | Fleet-owner form in the hero; what owners will be able to do (coming soon). `/partners` redirects here                                  |
+| `/fleet-owners`             | What TroSky does for fleet owners; what they will be able to do (coming soon). `/partners` redirects here                               |
+| `/fleet-owners/sign-up`     | Fleet-owner sign-up form                                                                                                                |
 | `/faq`, `/help`, `/contact` | All FAQs; searchable help centre; general enquiry form                                                                                  |
 | `sitemap.xml`, `robots.txt` | Static pages plus published cities and routes                                                                                           |
 
 **Link previews.** Every page's metadata comes from `pageMeta()` in
 `src/lib/meta.ts`: its title, description and canonical URL, and the same title
 and description for WhatsApp, Facebook, LinkedIn and X, with one 1200 x 630
-preview image, `public/brand/link-preview.png`. `npm run og:image` draws that
+preview image, `public/brand/link-preview-2.png`. `npm run og:image` draws that
 image from `scripts/opengraph-image/template.html` (the app's fonts, logo and
 route line); apps keep a copy of a preview image for a long time, so give a
 changed image a new file name.
@@ -85,11 +116,12 @@ changed image a new file name.
 **When the API is slow or down.** Pages wait 10 seconds for the API, then give
 up (`READ_TIMEOUT_MS` in `src/lib/api/client.ts`). The cities list says it could
 not be loaded; while the site runs, Next.js keeps serving the last good copy of
-a city, route or "Where we run" page instead, and a page with no good copy yet
-shows the error page (`src/app/error.tsx`) with "Try again". No page shows an
-error code or other technical details. A form that takes over 6 seconds says it
-is still sending (a sleeping API takes about a minute to wake) and gives up
-after 75 seconds with a message to try again.
+a city, route or "Where we operate" page instead, and a page with no good copy yet
+shows the error page (`src/app/error.tsx`) with "Try again". A visitor who
+follows a link to one of these pages sees its skeleton while it loads. No page
+shows an error code or other technical details. A form that takes over 6 seconds
+says it is still sending (a sleeping API takes about a minute to wake) and gives
+up after 75 seconds with a message to try again.
 
 Forms post to `/api/v1/enquiries` (`general`, `partner`, `city_request`,
 `driver`) with a honeypot and a consent box; they need JavaScript and say so
@@ -107,29 +139,55 @@ including those rendered on request.
 
 ## Motion and interaction
 
-Every effect below is off for `prefers-reduced-motion`, and pointer effects are
-off on touch screens.
+With `prefers-reduced-motion` nothing below moves; the cursor spotlight is also
+off on touch screens. Do not bring back fade-ins on scroll (pages looked blank
+until scrolled) or buttons that follow the pointer: both were removed on
+17 December 2026.
 
-- **Magnetic** primary buttons, store buttons and feature/partner cards
-  (`components/motion/Magnetic.tsx`): up to 12 px pull for buttons, 6 px plus 4°
-  tilt for cards, spring return (a small spring in `requestAnimationFrame` that
-  writes the transform directly, with no React renders); keyboard focus never
-  moves anything.
+- **Page opening** (`PageHero.tsx`, `.rise` in `globals.css`): the label,
+  heading, sentence, buttons and picture rise 16 px, 80 ms apart, 500 ms each.
+  The heading only moves, so it can be read from the first frame; the others
+  also fade in. CSS only, so it needs no JavaScript.
+- **Home page video** (`StreetVideo.tsx`, `.street-video`): grows from 90% with
+  rounded corners to full size as it scrolls into view, and shrinks to 95% as it
+  scrolls away. One CSS scroll animation (`animation-timeline: view()`), from
+  768 px wide; browsers without it show the video at full size.
+- **App screens** (`AppTour.tsx`, on `/how-it-works`): one phone, three screens,
+  changed with Previous, Next, the dots or the arrow keys, never by itself. The
+  new screen fades in over the old one and settles from 102%. Each change is
+  read out ("Screen 2 of 3: Choose a trip"). Without JavaScript the first screen
+  shows and the controls are hidden.
+- **Step cards** (`StepCards.tsx`, "How to book a seat" on the home page): six
+  cards in a row that scrolls sideways, three in view on wide screens, two on
+  tablets and one on phones. Previous and Next move a whole view; swiping,
+  scrolling and tabbing to a card work too, and it never moves by itself. Each
+  change is read out ("Steps 4 to 6 of 6"). Without JavaScript the cards wrap
+  onto rows and the buttons are hidden.
+- **Skeletons** (`PageLoading.tsx`, `PageSkeletons.tsx`, `ui/Skeleton.tsx`): when
+  a link leads to `/where-we-run`, a city or a route and that page has not
+  arrived after 200 ms, grey blocks in its layout take the place of the current
+  page until it does. They pulse softly (1 s each way), are hidden from screen
+  readers, which hear "Loading" once, and give way without a jump. The blocks
+  get their size from sample text in the page's own type styles, and the name in
+  the address ("accra"). Change one of these pages and change its skeleton too:
+  `e2e/skeletons.spec.ts` compares their positions.
+  **Do not add a `loading.tsx`:** Next.js then builds each page with the skeleton
+  showing and the content hidden until JavaScript runs, so without JavaScript
+  only the skeleton is left. A page opened directly comes whole, as before.
 - **Cursor spotlight** on cards (`SpotlightGroup.tsx` + `.spotlight` in
   `globals.css`): a glow and an edge-light following the pointer in dark mode,
   a faint tint in light mode; one listener per grid.
-- **Scroll reveal** from below (`Reveal.tsx`): 24 px rise, 600 ms, staggered
-  80 ms, once. Content is only hidden when JavaScript runs, so it is always
-  readable without it. The hero is never hidden; it has its own load sequence.
 - **Sticky nav** shrinks 80 to 64 px after 24 px of scroll and turns to frosted
   glass (blur 14 px, saturate 180%), with a solid fallback.
 - **Hover feedback** on every interactive element, with matching focus rings.
   The ring is one style everywhere (`:focus-visible` in `globals.css`: 2 px
   brand green, 2 px out), form fields included; radio cards and vehicle-type
   pills show it on the whole card.
+- **Header links** (`headerLinks` in `site.ts`): from 1280 px wide the header
+  links to five pages directly. Narrower screens have them in the menu.
 - **Menu** (`Navbar.tsx`, no menu library): one "Menu" button opens the site
   map. On desktop it is a panel with a tab per audience (Passengers, Drivers,
-  Owners, Help); arrow keys move between tabs, and Escape, a click outside or
+  Fleet owners, Help); arrow keys move between tabs, and Escape, a click outside or
   tabbing out closes it. On phones it is a side sheet with one section open at
   a time, built on a native modal `<dialog>`: focus stays inside, Escape or the
   backdrop closes it, focus returns to the button and the page behind does not
@@ -150,6 +208,15 @@ the darker route green so white text passes 4.5:1; #0E9E6D is kept for the
 logo, icons and large text, and dark mode uses #12B87E for green text. Tokens
 live in `src/app/globals.css`.
 
+The home page, header and footer follow the layout of large ride apps' sites
+(the owner's wish, 20 December 2026): a collage of pictures beside the headline,
+tiles for what you can do, steps as picture cards, pictures beside short text,
+and a footer that is dark in both themes, with four columns. Only the layout:
+the words, pictures, colours and facts are TroSky's own. The footer's columns
+are `footerMenu` in `site.ts`; a page added to the menu must go there too.
+Pictures of the app are parts of real screens (`appDetails` in `pictures.ts`);
+where one shows the map, the page says "Map data © OpenStreetMap contributors".
+
 ## Quality checks
 
 Run `npm run check` and `npm run e2e` (with the backend running). The end-to-end
@@ -158,16 +225,20 @@ and no link is "#"; every anchor exists; one h1, a unique title, description
 and canonical URL per page; Organization data everywhere, BreadcrumbList on
 deep pages, FAQPage data identical to the visible answers; the sitemap matches
 the crawl; every page's link preview (title, description, the 1200 x 630
-image); no banned claim; every figure matches `facts.ts`; axe WCAG 2.2 AA in
+image); no banned claim; the writing style; every figure matches `facts.ts`; axe WCAG 2.2 AA in
 light and dark, including the open menus; at 320, 360, 375 and 768 px no
 sideways scrolling, button text that fits on one line, and one left edge for
 the logo, breadcrumbs and heading; a focus ring on every link, button and form
 control reached with Tab; readable with JavaScript off; nothing covers a link
 or button; the menus' keyboard and dismissal behaviour; the error page; the
 four forms (API stubbed, so no rows are written), including a slow send; and
-that `/partners` redirects to `/fleet-owners`. CI runs all of it on every pull
-request that touches the site (`.github/workflows/website.yml`), with no
-backend: the network pages then show their empty states.
+that `/partners` redirects to `/fleet-owners`. `motion.spec.ts` and
+`skeletons.spec.ts` check the effects above, reduced motion and no JavaScript
+included. For the city and route skeletons the second one starts a small slow
+API on port 8000, so it skips those tests when a real API is running there. CI
+runs all of it on every pull request that touches the site
+(`.github/workflows/website.yml`), with no backend: the network pages then show
+their empty states.
 
 **Performance.** Run Lighthouse (mobile) against `npm run start`, on a machine
 whose Lighthouse "benchmark index" is at least 1000. On a slower machine

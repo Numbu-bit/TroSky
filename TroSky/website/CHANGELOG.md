@@ -94,3 +94,81 @@ the driver sign-up page `/drive/sign-up` with the vehicle question, and `/partne
   TroSky, and the Drivers card) and a driver seen from behind (driver sign-up). No stranger's face
   is shown as a TroSky driver. Number plates are blurred; sources in `docs/content-needed.md`,
   section 6.
+
+## 2026-12-19 - Four animations, and skeletons while a page loads
+
+- **Pages open with a short rise.** The label, heading, sentence, buttons and picture rise 16 px one
+  after another, 80 ms apart. The heading only moves: it can be read from the first frame.
+- **The home page video grows into place** from 90% as it scrolls into view and shrinks to 95% as it
+  scrolls away (from 768 px wide, in browsers with CSS scroll animations). The Pause button works
+  throughout.
+- **How it works shows three real app screens** beside the eight steps: Search, Pick a trip and
+  Choose your seat, with Previous and Next buttons, dots and arrow keys. They never move by
+  themselves, and screen readers hear which screen is showing.
+- **Skeletons** for Where we run, the city pages and the route pages. When one of them takes more than
+  200 ms to open from a link, grey blocks in the page's own layout show until it arrives, and screen
+  readers hear "Loading". Not built with `loading.tsx`, which would have left only the skeleton for
+  visitors without JavaScript; pages opened directly still arrive whole, with real 404s.
+- With reduced motion nothing moves and the skeletons stay still. Fade-ins on scroll and buttons that
+  follow the pointer stay gone; the README no longer describes them.
+- **New end-to-end tests:** `e2e/motion.spec.ts` and `e2e/skeletons.spec.ts`.
+
+## 2026-12-20 - Professional English on every page
+
+- **All the website's text is now professional English** (the owner's decision): pages, questions and
+  answers, menu, footer, forms and their messages, the 404 and error pages, image descriptions, page
+  titles and search descriptions. Complete sentences, no contractions, British spelling, and one term
+  for one thing: "fleet owner", "MTN Mobile Money" or "mobile money", "driver's licence", "trip". No
+  fact, figure, condition or promise changed. The rules are in the README ("Writing style"), which no
+  longer asks for the content document's exact words.
+- **New names for some places:** "Where we run" is "Where we operate" (same address), "Getting paid" is
+  "How you are paid", and the menu's "Owners" is "Fleet owners".
+- **One correction:** "I own vehicles. How do I join TroSky?" sent owners to a form on the Fleet owners
+  page; the form has had its own page since 17 December, so the answer now names that one.
+- **The link preview picture** has the new sentence and a new file name (`link-preview-2.png`), so apps
+  do not show an old copy.
+- **A new end-to-end check** ("writing style") fails on a contraction or an old term on any page.
+
+## 2026-12-20 - About TroSky
+
+- **A new page, `/about`**, with the owner's wording: why TroSky exists, what it offers passengers,
+  drivers and fleet owners, our name, our mission and vision, our values, our plan and how to work with
+  us. It is in the menu and the footer (Help), in the sitemap, and the home page links to it from "How
+  TroSky is different". The text is in `src/content/copy.ts` (`about`).
+- **One statistic, with its source:** "more than half of motorised trips to work" in Accra, from the
+  World Bank's Connecting the Dots (2021).
+- The card, column and step sections take two cards or columns, a small note and links, for this page.
+
+## 2026-12-20 - About TroSky: new wording
+
+- **`/about` has new wording from the owner** (from the business proposal and brand document): why we
+  started TroSky, our name, our mission and vision, what we stand for, our plan in four steps and how
+  to work with us. It replaces the first version, with its "What TroSky offers" cards, its list of
+  drivers' problems and its World Bank statistic.
+- **The home page link** in "How TroSky is different" now says "Why we started TroSky".
+- The page links to How it works and Safety. The card and column sections lose the two options that
+  only the first version used.
+
+## 2026-12-20 - New home page, header and footer
+
+- **The home page has a new layout and shorter sentences**, after the owner's wish for a site in the
+  style of the large ride apps. Only the layout follows them: the words, pictures, colours and facts
+  are TroSky's own. In order: the headline beside a collage of photos and app screens; "What you can
+  do with TroSky" (six tiles); "How to book a seat" (six steps as picture cards, with Previous and
+  Next); the video of Accra; "How TroSky is different"; "Is TroSky in your city?"; "Earn with TroSky"
+  for drivers and fleet owners; "Safety on every trip"; the questions; "Get the app".
+- **What it replaces:** the three reasons (now in the tiles), the line of eight steps (all eight are
+  still on How it works) and the three cards for passengers, drivers and fleet owners.
+- **Close-ups of the real app** illustrate the tiles and steps, cut from screens captured on staging.
+- **The header links to five pages** from 1280 px wide: How it works, Drive, Fleet owners, Safety and
+  About. The menu is unchanged.
+- **The footer is dark in both themes**, with a help centre link and four columns: Company, Travel,
+  Earn, Safety and help. Store links, social accounts, the privacy policy and the terms still appear
+  only once TroSky has them.
+- **New end-to-end tests** for the step cards (buttons, keyboard, phones, no JavaScript), the header
+  links and the footer's columns.
+
+## 2026-12-20 - About TroSky: one word, matching buttons
+
+- "You pay only for the distance you **travel**" (it said "ride"), the same word as the rest of the site.
+- **The three "Work with us" buttons look the same**: "Sign up to drive" is no longer green.

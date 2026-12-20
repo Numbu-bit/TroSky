@@ -5,6 +5,7 @@ import { dispatchHandlers } from './dispatch'
 import { fleetHandlers } from './fleet'
 import { fleetsHandlers } from './fleets'
 import { fraudHandlers } from './fraud'
+import { identityHandlers } from './identity'
 import { liveHandlers } from './live'
 import { networkHandlers } from './network'
 import { overviewHandlers } from './overview'
@@ -26,6 +27,7 @@ export const handlers = [
   ...liveHandlers,
   ...safetyHandlers,
   ...queueHandlers,
+  ...identityHandlers,
   ...networkHandlers,
   ...websiteHandlers,
   ...tripHandlers,

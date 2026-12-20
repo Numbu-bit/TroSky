@@ -13,6 +13,7 @@ import {
   CircleHelp,
   ClipboardList,
   Handshake,
+  Info,
   LifeBuoy,
   ListOrdered,
   Mail,
@@ -31,7 +32,7 @@ export const site = {
   tagline,
   /** The home page's title, and the title of pages that set none. */
   defaultTitle: `TroSky: ${tagline}`,
-  description: `TroSky is ${facts.country}’s shared transport app. Find a trotro, minibus or bus going your way, book one seat, and pay only for the distance you ride.`,
+  description: `TroSky is ${facts.country}’s shared transport app. Find a trotro, minibus or bus travelling in your direction, book one seat and pay only for the distance you travel.`,
   /** The public address, for canonical links, link previews and the sitemap.
       A production build stops if NEXT_PUBLIC_SITE_URL is not set (see
       next.config.ts), so the fallback only ever applies to `next dev`. */
@@ -52,37 +53,37 @@ export type MenuLink = { title: string; href: string; description: string; icon:
 export type MenuTab = { id: string; title: string; intro: string; links: MenuLink[] };
 
 /**
- * The site map, one tab per audience. The header's mega menu and the footer
- * columns both read this, so they never disagree. Link only pages that exist.
+ * The header's menu, one tab per audience. Link only pages that exist, and put
+ * each new page in `footerMenu` as well (e2e/links.spec.ts checks that).
  */
 export const siteMenu: MenuTab[] = [
   {
     id: "passengers",
     title: "Passengers",
-    intro: "Book one seat on a vehicle going your way, and pay only for the distance you ride.",
+    intro: "Book one seat on a vehicle travelling in your direction and pay only for the distance you travel.",
     links: [
       {
         title: "How it works",
         href: "/how-it-works",
-        description: "From sign-up to a seat in eight steps.",
+        description: "Learn how to book a seat in eight steps.",
         icon: ListOrdered,
       },
       {
         title: "Fares and payments",
         href: "/fares",
-        description: "What you pay, how to pay, cancelling and refunds.",
+        description: "Read about fares, payments, cancellations and refunds.",
         icon: Wallet,
       },
       {
         title: "Safety",
         href: "/safety",
-        description: "Checked drivers and vehicles, live tracking, SOS.",
+        description: "Read about driver and vehicle checks, live tracking and the SOS button.",
         icon: ShieldCheck,
       },
       {
-        title: "Where we run",
+        title: "Where we operate",
         href: "/where-we-run",
-        description: `${facts.country} only. Tell us where you want TroSky next.`,
+        description: `TroSky operates in ${facts.country} only. Tell us where you would like TroSky next.`,
         icon: MapPinned,
       },
     ],
@@ -92,42 +93,42 @@ export const siteMenu: MenuTab[] = [
     title: "Drivers",
     intro: "Drive with TroSky. Fill more seats on every trip.",
     links: [
-      { title: "Drive with TroSky", href: "/drive", description: "How driving with TroSky works.", icon: Bus },
+      { title: "Drive with TroSky", href: "/drive", description: "Learn how driving with TroSky works.", icon: Bus },
       {
         title: "Sign up to drive",
         href: "/drive/sign-up",
-        description: "Leave your details and the TroSky team will call you.",
+        description: "Leave your details, and the TroSky team will call you.",
         icon: UserPlus,
       },
       {
-        title: "Why drive",
+        title: "Why drive with TroSky",
         href: "/drive#why-drive",
-        description: "Passengers book ahead and pay in the app.",
+        description: "Passengers book in advance and pay in the app.",
         icon: Sparkles,
       },
       {
         title: "What you need",
         href: "/drive#what-you-need",
-        description: "Your documents and your vehicle’s.",
+        description: "See which documents you and your vehicle need.",
         icon: ClipboardList,
       },
       {
-        title: "Getting paid",
+        title: "How you are paid",
         href: "/drive#getting-paid",
-        description: "Your share of each fare, and cashing out.",
+        description: "Learn about your share of each fare and how to withdraw your earnings.",
         icon: Banknote,
       },
     ],
   },
   {
     id: "owners",
-    title: "Owners",
-    intro: "Own one vehicle or a fleet? Put your vehicles on TroSky.",
+    title: "Fleet owners",
+    intro: "Register your vehicles with TroSky, whether you own one vehicle or a fleet.",
     links: [
       {
         title: "TroSky for fleet owners",
         href: "/fleet-owners",
-        description: "What owners can do with TroSky.",
+        description: "Learn what TroSky offers fleet owners.",
         icon: Bus,
       },
       {
@@ -141,19 +142,78 @@ export const siteMenu: MenuTab[] = [
   {
     id: "help",
     title: "Help",
-    intro: "Answers to common questions, and how to reach the TroSky team.",
+    intro: "Find answers to common questions and learn how to contact the TroSky team.",
     links: [
-      { title: "FAQ", href: "/faq", description: "Questions from passengers, drivers and owners.", icon: CircleHelp },
+      {
+        title: "FAQ",
+        href: "/faq",
+        description: "Find answers for passengers, drivers and fleet owners.",
+        icon: CircleHelp,
+      },
       {
         title: "Help centre",
         href: "/help",
-        description: "Search answers and find where to get help.",
+        description: "Search for answers and find out where to get help.",
         icon: LifeBuoy,
       },
       { title: "Contact us", href: "/contact", description: "Send the TroSky team a question.", icon: Mail },
+      {
+        title: "About TroSky",
+        href: "/about",
+        description: "Learn about our mission, our values and our plan.",
+        icon: Info,
+      },
     ],
   },
 ];
 
 /** Where "Get the app" points: the download section, until store links exist. */
 export const getAppHref = "/#get-the-app";
+
+export type PlainLink = { label: string; href: string };
+
+/** The pages people open most, as links in the header on wide screens. */
+export const headerLinks: PlainLink[] = [
+  { label: "How it works", href: "/how-it-works" },
+  { label: "Drive", href: "/drive" },
+  { label: "Fleet owners", href: "/fleet-owners" },
+  { label: "Safety", href: "/safety" },
+  { label: "About", href: "/about" },
+];
+
+/** The footer's columns: every page of the site, once. */
+export const footerMenu: { title: string; links: PlainLink[] }[] = [
+  {
+    title: "Company",
+    links: [
+      { label: "About TroSky", href: "/about" },
+      { label: "Where we operate", href: "/where-we-run" },
+      { label: "Contact us", href: "/contact" },
+    ],
+  },
+  {
+    title: "Travel",
+    links: [
+      { label: "How it works", href: "/how-it-works" },
+      { label: "Fares and payments", href: "/fares" },
+      { label: "Get the app", href: getAppHref },
+    ],
+  },
+  {
+    title: "Earn",
+    links: [
+      { label: "Drive with TroSky", href: "/drive" },
+      { label: "Sign up to drive", href: "/drive/sign-up" },
+      { label: "TroSky for fleet owners", href: "/fleet-owners" },
+      { label: "Sign up as a fleet owner", href: "/fleet-owners/sign-up" },
+    ],
+  },
+  {
+    title: "Safety and help",
+    links: [
+      { label: "Safety", href: "/safety" },
+      { label: "Help centre", href: "/help" },
+      { label: "Frequently asked questions", href: "/faq" },
+    ],
+  },
+];

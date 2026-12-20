@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,14 +39,32 @@ class BoardingQrScreen extends ConsumerStatefulWidget {
 class _BoardingQrScreenState extends ConsumerState<BoardingQrScreen> {
   Timer? _poll;
   bool _starting = false;
+  ValueListenable<TickerModeData>? _onScreen;
 
   @override
   void initState() {
     super.initState();
     ref.read(telemetryProvider).emit(TelemetryEvent('driver_qr_opened'));
-    _poll = Timer.periodic(BoardingQrScreen.manifestEvery, (_) {
-      if (mounted) ref.invalidate(driverManifestProvider(widget.tripId));
-    });
+    _poll = Timer.periodic(
+      BoardingQrScreen.manifestEvery,
+      (_) => _refreshManifest(),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // False while another screen covers this one.
+    _onScreen = TickerMode.getValuesNotifier(context);
+  }
+
+  /// Fetches the boarded list again, but only while the code is on screen
+  /// and the app is in front: a locked phone doesn't keep asking the server.
+  void _refreshManifest() {
+    if (!mounted || !(_onScreen?.value.enabled ?? true)) return;
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (lifecycle != null && lifecycle != AppLifecycleState.resumed) return;
+    ref.invalidate(driverManifestProvider(widget.tripId));
   }
 
   @override

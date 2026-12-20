@@ -227,6 +227,13 @@ class SessionController extends _$SessionController {
   /// server still waking, the session simply expires on the server and
   /// the phone signs out anyway.
   Future<void> signOut() async {
+    for (final hook in ref.read(signOutHooksProvider)) {
+      try {
+        await hook().timeout(logoutTimeout);
+      } on Object {
+        // Best-effort: signing out never waits on, or fails for, a hook.
+      }
+    }
     await _tokens.forgetRefreshToken();
     await _auth.logout().timeout(
       logoutTimeout,

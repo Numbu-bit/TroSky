@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!city) return { title: "City not found", robots: { index: false } };
   return pageMeta({
     title: `Routes in ${city.name}`,
-    description: `The TroSky routes running in ${city.name}, ${city.region}. Book one seat on a set route in the TroSky app.`,
+    description: `See the TroSky routes in ${city.name}, ${city.region}. Book one seat on a set route in the TroSky app.`,
     path: `/where-we-run/${city.slug}`,
   });
 }
@@ -39,13 +39,13 @@ export default async function CityPage({ params }: Props) {
         above={
           <Breadcrumbs
             trail={[
-              { name: "Where we run", href: "/where-we-run" },
+              { name: "Where we operate", href: "/where-we-run" },
               { name: city.name, href: `/where-we-run/${city.slug}` },
             ]}
           />
         }
         title={`TroSky in ${city.name}`}
-        lead={`The routes TroSky runs in ${city.name}, ${city.region}. ${whereWeRun.fareLine}`}
+        lead={`This page lists the TroSky routes in ${city.name}, ${city.region}. ${whereWeRun.fareLine}`}
       />
 
       <div className="mx-auto max-w-300 px-5 pb-20 sm:px-8">
@@ -55,7 +55,7 @@ export default async function CityPage({ params }: Props) {
           <p className="max-w-[60ch] text-[17px] leading-8 text-(--text)">
             No routes are listed in {city.name} yet.{" "}
             <Link href="/where-we-run#tell-us" className="link-grow font-semibold text-route dark:text-emerald">
-              Tell us where you want TroSky to run
+              Tell us where you would like TroSky to operate
             </Link>
             .
           </p>

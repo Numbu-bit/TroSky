@@ -48,11 +48,14 @@ export function HeroPhoto({
 export function AppScreen({
   picture,
   caption,
+  preload = true,
   className,
 }: {
   picture: Picture;
   /** Shown under the box, e.g. that the fares in it are examples. */
   caption?: string;
+  /** Load at once: true in a hero, false further down the page. */
+  preload?: boolean;
   className?: string;
 }) {
   return (
@@ -62,7 +65,7 @@ export function AppScreen({
           <Image
             src={picture.src}
             alt={picture.alt}
-            preload
+            preload={preload}
             sizes="(min-width: 1024px) 320px, 56vw"
             placeholder="blur"
             className="block h-auto w-full rounded-[2.1rem]"

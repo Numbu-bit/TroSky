@@ -44,6 +44,7 @@ const SCREENS = [
   '/network/website',
   '/approvals',
   '/approvals?queue=vehicles',
+  '/approvals?queue=cards',
   '/fleet/vehicles',
   '/fleet/drivers',
   '/fleet/fleets',

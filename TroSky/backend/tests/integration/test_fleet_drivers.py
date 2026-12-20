@@ -3,7 +3,6 @@ driver to assign by phone number -- against a real Postgres."""
 
 from __future__ import annotations
 
-import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -21,14 +20,11 @@ from tests.integration.scenarios import (
     driver_service,
     fleet_service,
 )
+from tests.phones import international_phone
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
 DEPARTURE = datetime.now(UTC) + timedelta(days=30)
-
-
-def _mtn_number() -> str:
-    return f"+23324{secrets.randbelow(10**7):07d}"
 
 
 class TestFleetDrivers:
@@ -77,7 +73,7 @@ class TestDriverLookup:
     async def test_finds_an_approved_driver_by_their_local_number(
         self, db_session: AsyncSession, make_user
     ) -> None:
-        phone = _mtn_number()
+        phone = international_phone()
         _, driver = await approved_driver(db_session, make_user, phone_number=phone)
 
         found = await fleet_service(db_session).lookup_driver("0" + phone[4:])
@@ -90,7 +86,7 @@ class TestDriverLookup:
     async def test_a_driver_awaiting_approval_is_not_found(
         self, db_session: AsyncSession, make_user
     ) -> None:
-        phone = _mtn_number()
+        phone = international_phone()
         user = await make_user(phone_number=phone)
         await driver_service(db_session).register(
             user.id,
@@ -105,6 +101,6 @@ class TestDriverLookup:
     async def test_unknown_and_invalid_numbers(self, db_session: AsyncSession) -> None:
         fleets = fleet_service(db_session)
         with pytest.raises(NotFoundError):
-            await fleets.lookup_driver(_mtn_number())
+            await fleets.lookup_driver(international_phone())
         with pytest.raises(ValidationAppError):
             await fleets.lookup_driver("12")

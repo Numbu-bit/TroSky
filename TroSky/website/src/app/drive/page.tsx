@@ -19,7 +19,7 @@ import { pageMeta } from "@/lib/meta";
 
 export const metadata: Metadata = pageMeta({
   title: "Drive with TroSky",
-  description: `Drive with TroSky and fill more seats on every trip. Passengers book ahead and pay in the app, and you earn ${fig.driverShare} of the fare for each seat.`,
+  description: `Drive with TroSky and fill more seats on every trip. Passengers book in advance and pay in the app, and you earn ${fig.driverShare} of the fare for each seat.`,
   path: "/drive",
 });
 
@@ -31,7 +31,7 @@ export default function DrivePage() {
       <PageHero
         above={<Breadcrumbs trail={[{ name: "Drive with TroSky", href: "/drive" }]} />}
         title={drive.headline}
-        lead={`Passengers book ahead and pay in the app, and you keep ${fig.driverShare} of every fare.`}
+        lead={`Passengers book in advance and pay in the app, and you keep ${fig.driverShare} of every fare.`}
         actions={[{ label: drive.button, href: appIsLive ? "#get-the-app" : "/drive/sign-up" }]}
         art={<HeroPhoto picture={photos.driverHand} position="40% 55%" />}
       />
@@ -95,19 +95,19 @@ export default function DrivePage() {
           <SectionHeading
             id="getting-paid-title"
             invert
-            title="Getting paid"
+            title="How you are paid"
             intro={`You earn ${fig.driverShare} of the fare for each seat. The booking fee goes to TroSky.`}
           />
           <ul className="grid gap-6">
             <li className="flex gap-4">
               <BarChart3 className="mt-1 size-6 shrink-0 text-gold" aria-hidden />
-              <p className="text-[17px] leading-8">The app shows your earnings trip by trip.</p>
+              <p className="text-[17px] leading-8">The app shows your earnings for each trip.</p>
             </li>
             <li className="flex gap-4">
               <Banknote className="mt-1 size-6 shrink-0 text-gold" aria-hidden />
               <p className="text-[17px] leading-8">
-                Your earnings build up as you complete trips. Ask to withdraw them, from {fig.minWithdrawal}. The TroSky
-                team approves each withdrawal before it is paid.
+                Your earnings increase as you complete trips. You can request a withdrawal of {fig.minWithdrawal} or
+                more. The TroSky team approves each withdrawal before it is paid.
               </p>
             </li>
             <li className="flex gap-4">
@@ -117,8 +117,8 @@ export default function DrivePage() {
             <li className="flex gap-4">
               <CalendarCheck className="mt-1 size-6 shrink-0 text-gold" aria-hidden />
               <p className="text-[17px] leading-8 text-white/80">
-                Fares depend on how far each passenger rides and how many seats are booked, so earnings differ from trip
-                to trip.
+                Fares depend on how far each passenger travels and how many seats are booked, so your earnings differ
+                from trip to trip.
               </p>
             </li>
           </ul>
@@ -134,7 +134,7 @@ export default function DrivePage() {
           <FileClock className="size-10 shrink-0 text-route dark:text-emerald" strokeWidth={1.5} aria-hidden />
           <div>
             <h2 id="documents-title" className="type-h3 text-(--heading)">
-              Keeping your documents current
+              Keeping your documents up to date
             </h2>
             <p className="mt-3 max-w-[65ch] text-[17px] leading-8 text-(--text)">{drive.documents}</p>
           </div>
@@ -144,12 +144,12 @@ export default function DrivePage() {
       <FaqSection
         title="Questions from drivers"
         items={faqs("become-driver", "driver-pay", "one-account")}
-        more={{ label: "All questions", href: "/faq" }}
+        more={{ label: "View all questions", href: "/faq" }}
       />
 
       <GetTheApp
         title={drive.button}
-        body="Download the app, sign up to drive, and upload your licence, photo, police report and vehicle documents."
+        body="Download the app, sign up to drive and upload your driver’s licence, photo, police report and vehicle documents."
       />
     </>
   );

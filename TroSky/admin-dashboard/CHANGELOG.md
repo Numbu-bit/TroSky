@@ -176,3 +176,33 @@ Notable changes to the TroSky admin dashboard, newest last. The dashboard as fir
   to be slow could hang the parser). Only in the build and lint tools (`@typescript-eslint`, Babel),
   never in what the browser loads. `npm audit` now finds 0 vulnerabilities. Lockfile written by npm 10,
   as CI uses.
+
+## 2026-12-19 - Approvals: Ghana Cards to check
+
+- **A "Ghana Cards" queue on the Approvals screen** (backend PR #187), for people who sent their card
+  for the optional verified badge in the app. The card and the selfie are side by side, with the
+  number in full, the name on the account and how many times they have sent a card. "Verify" needs
+  four checks ticked; "Reject" needs a reason, which the person sees, and deletes both photos.
+- **New permission `identity:verify`** ("Check Ghana Cards"), on the team page with the others. Admins
+  have it by default; staff need it given to them. Without it the queue isn't shown.
+- **A card that already verifies another account** shows a warning and can only be rejected. An
+  admin's own card is left to someone else.
+- **Opening a card is recorded in the audit log**, so the page asks for one only when it is chosen:
+  the oldest doesn't open by itself, and the minute-by-minute refresh leaves it alone. The photos have no "open in a new tab", as the link
+  would stay in the browser's history.
+- **Overview and the notification bell** count the cards waiting; the audit log has a "Ghana Cards"
+  filter.
+- **Demo mode** has five cards waiting, one of them already used by another account, and "A passenger
+  sends their Ghana Card" in the demo menu.
+
+## 2026-12-20 - Approvals: front and back, and papers first
+
+- **The front and the back of a licence or Ghana Card are named** ("Ghana Card (front)") in a driver's
+  documents, the review panel and its messages, once the app says which side a photo shows. Uploads
+  without a side look as they did.
+- **A driver can only be approved once the licence, Ghana Card and profile photo are each accepted.**
+  The server now refuses otherwise (409 `DRIVER_DOCUMENTS_INCOMPLETE`) and says what is missing, which
+  the approval window shows. A line under the checks says so beforehand. Demo mode still accepts
+  everything in one go.
+- Types regenerated from the backend (`side`, `reaches_pickup_at`, `max_wait_minutes`). In demo mode,
+  "A driver applies" sends a Ghana Card in two photos.

@@ -32,6 +32,7 @@ per-row below for that reason, not because it's excluded.
 |---|---|
 | `GET/PATCH/DELETE /users/me`, `/users/me/notification-preferences`, `/users/me/emergency-contacts*`, `/users/me/favourite-routes*`, `/users/me/favourite-places*`, `POST /users/me/devices` | Always the caller's own record — there is no "get other user's profile" route. |
 | `POST /users/me/change-password`, `/users/me/change-email`, `/users/me/change-email/confirm` | The caller's own account, and only with its current password (the confirm step with the code emailed to the new address). Rate-limited per IP (`account:*`). |
+| `GET/POST /users/me/ghana-card` | The caller's own card only; the number comes back masked. Sending is rate-limited per person (`identity:ghana_card`, 5 a day), and 409 after 3 tries in 24 hours. |
 | `POST /auth/logout`, `/auth/logout-all`, `GET /auth/sessions`, `DELETE /auth/sessions/{id}` | Caller's own sessions only. |
 | `POST /bookings`, `GET /bookings`, `GET /bookings/{id}`, `POST /bookings/{id}/cancel`, `POST /bookings/{id}/pay`, `GET /bookings/{id}/tickets`, `POST/GET /bookings/{id}/rating` | 404 (not 403) on another passenger's booking, unless the caller also holds `bookings:view_any`. `pay` rate-limited (`payments:initiate`). |
 | `GET/POST /payments*`, `GET/POST /wallet*`, `GET/POST /wallet/withdrawals*` | Caller's own payments/wallet only, unless `payments:review` / `withdrawals:review`. Wallet topup rate-limited (`payments:initiate`). |
@@ -68,6 +69,7 @@ just role membership. Includes `GET /fleets/{id}/analytics`.
 |---|---|
 | `drivers:approve` | `GET /admin/drivers/pending`, `POST /admin/drivers/{id}/approve`, `/reject`, `GET /admin/drivers/{id}/rating-summary` |
 | `vehicles:approve` | `GET /admin/vehicles/pending`, `POST /admin/vehicles/{id}/approve`, `/reject` |
+| `identity:verify` | `GET /admin/ghana-card-verifications`, `GET /admin/ghana-card-verifications/{id}` (full number, 5-minute photo links; each opening is in the audit log), `POST /admin/ghana-card-verifications/{id}/review` (403 on the caller's own card) |
 | `routes:manage` | `POST /admin/stops`, `/admin/routes`, `/admin/routes/{id}/schedules`; the public website's cities and publishing: `GET/POST /admin/website/cities`, `PATCH /admin/website/cities/{id}`, `GET/PUT /admin/routes/{id}/website` |
 | `trips:manage` | `POST /admin/trips`, `/admin/trips/from-schedule`, `/admin/trips/{id}/assign-driver`, `/assign-vehicle`, `/cancel` |
 | `bookings:view_any` | `GET /admin/bookings`, plus the read-bypass on every passenger-owned booking/ticket/payment route above |

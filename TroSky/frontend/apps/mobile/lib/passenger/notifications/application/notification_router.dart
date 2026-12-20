@@ -11,6 +11,7 @@
 import 'package:trosky_api/trosky_api.dart';
 
 import '../../../app/routes.dart';
+import '../../account/domain/account_args.dart';
 import '../../safety/domain/safety_args.dart';
 
 /// The route name + optional `extra` a notification's deep link
@@ -48,8 +49,21 @@ abstract final class NotificationRouter {
   static NotificationRoute? resolve(
     NotificationResponse notification, {
     required bool trackingEnabled,
+  }) => resolveLink(
+    notification.deepLink,
+    category: notification.category,
+    trackingEnabled: trackingEnabled,
+  );
+
+  /// [resolve] for a bare link, e.g. the `deep_link` in a push
+  /// notification's data. [category] is null when it isn't known, which
+  /// never opens the SOS flow.
+  static NotificationRoute? resolveLink(
+    String? deepLink, {
+    required NotificationCategory? category,
+    required bool trackingEnabled,
   }) {
-    final link = notification.deepLink?.trim();
+    final link = deepLink?.trim();
     if (link == null || link.isEmpty) return null;
     final uri = Uri.tryParse(link);
     if (uri == null || uri.pathSegments.isEmpty) return null;
@@ -99,6 +113,18 @@ abstract final class NotificationRouter {
       );
     }
 
+    // /profile/ghana-card: "Your Ghana Card is verified" or "We couldn't
+    // verify your Ghana Card".
+    if (segments[0] == 'profile' &&
+        segments.length == 2 &&
+        segments[1] == 'ghana-card' &&
+        ghanaCardEnabled) {
+      return NotificationRoute(
+        routeName: AppRoute.ghanaCard.name,
+        pathPattern: '/profile/ghana-card',
+      );
+    }
+
     // /search?origin_stop_id=...&destination_stop_id=... — the
     // query-string prefill isn't modelled in SearchPrefill today
     // (names are required by that class), so the deep link opens
@@ -117,7 +143,7 @@ abstract final class NotificationRouter {
     // flow from a transactional item.
     if (segments[0] == 'sos' &&
         segments.length >= 2 &&
-        notification.category == NotificationCategory.safety) {
+        category == NotificationCategory.safety) {
       return NotificationRoute(
         routeName: AppRoute.sosAlert.name,
         pathPattern: '/sos/{alert_id}',

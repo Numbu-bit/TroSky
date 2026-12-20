@@ -9,6 +9,7 @@ import '../dto/booking_dto.dart' show BookingStatus;
 import '../dto/driver_dto.dart' show ApprovalStatus;
 import '../dto/driver_trip_dto.dart';
 import '../dto/paginated.dart';
+import '../dto/payment_dto.dart' show PaymentChannel;
 import '../dto/route_dto.dart' show TripStatus;
 import '../dto/ticket_dto.dart';
 import '../dto/tracking_dto.dart';
@@ -156,6 +157,45 @@ class MockDriverWorld {
     ]..sort((a, b) => b.departureAt.compareTo(a.departureAt));
     return Ok(_page(rows, limit, offset));
   }
+
+  /// `GET /driver-trips/{trip_id}/payments` (trip_service.get_receipts):
+  /// every seat on the manifest paid the trip's fare; the mock alternates
+  /// mobile money and the wallet so the channel breakdown has two rows.
+  Result<TripPaymentsResponse> tripPayments(
+    String tripId,
+  ) => _assigned(tripId).map((trip) {
+    final fare = double.parse(trip.fare);
+    final receipts = [
+      for (final (i, p) in trip.passengers.indexed)
+        SeatReceiptResponse(
+          bookingReference: p.reference,
+          passengerName: p.name,
+          seatLabel: p.seat,
+          amount: trip.fare,
+          channel: i.isEven ? PaymentChannel.mtnMomo : PaymentChannel.wallet,
+          paidAt: trip.createdAt.add(Duration(minutes: 5 + i)),
+        ),
+    ];
+    final byChannel = <PaymentChannel, int>{};
+    for (final r in receipts) {
+      byChannel[r.channel] = (byChannel[r.channel] ?? 0) + 1;
+    }
+    return TripPaymentsResponse(
+      tripId: trip.id,
+      currency: 'GHS',
+      farePerSeat: trip.fare,
+      totalCollected: (fare * receipts.length).toStringAsFixed(2),
+      byChannel: [
+        for (final MapEntry(key: channel, value: count) in byChannel.entries)
+          ChannelTotalResponse(
+            channel: channel,
+            passengers: count,
+            amount: (fare * count).toStringAsFixed(2),
+          ),
+      ],
+      receipts: receipts,
+    );
+  });
 
   /// The typed references of [tripId]'s tickets not yet boarded, for
   /// tests (a driver only ever sees them on the passenger's phone).

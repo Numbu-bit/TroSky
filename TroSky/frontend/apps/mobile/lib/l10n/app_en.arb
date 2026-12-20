@@ -3604,5 +3604,462 @@
   "subscribeCtaWeekly": "Subscribe — {price}/week",
   "@subscribeCtaWeekly": { "description": "Subscribe button, weekly plan.", "placeholders": {"price": {"type": "String"}} },
   "subscribeCtaMonthly": "Subscribe — {price}/month",
-  "@subscribeCtaMonthly": { "description": "Subscribe button, monthly plan.", "placeholders": {"price": {"type": "String"}} }
+  "@subscribeCtaMonthly": { "description": "Subscribe button, monthly plan.", "placeholders": {"price": {"type": "String"}} },
+  "driverAcceptRequest": "Accept",
+  "@driverAcceptRequest": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverAcceptTrip": "Accept Trip",
+  "@driverAcceptTrip": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverAvailableBalance": "Available Balance",
+  "@driverAvailableBalance": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverBackHome": "Back to Home",
+  "@driverBackHome": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverChannelAirtelTigo": "AirtelTigo Money",
+  "@driverChannelAirtelTigo": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverChannelCard": "Debit Card",
+  "@driverChannelCard": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverChannelTelecel": "Telecel Cash",
+  "@driverChannelTelecel": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverChannelWallet": "TroSky Wallet",
+  "@driverChannelWallet": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverDecline": "Decline",
+  "@driverDecline": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverWithdrawUnconfirmed": "We couldn't confirm your request. Check Recent withdrawals before asking again.",
+  "@driverWithdrawUnconfirmed": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverDeclineCantReach": "Can't reach the pickup",
+  "@driverDeclineCantReach": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverDeclineConfirm": "Decline",
+  "@driverDeclineConfirm": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverDeclineOther": "Another reason",
+  "@driverDeclineOther": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverDeclineRequestTitle": "Decline this booking?",
+  "@driverDeclineRequestTitle": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverDeclineRunningLate": "Running late",
+  "@driverDeclineRunningLate": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverDeclineTripTitle": "Decline this trip?",
+  "@driverDeclineTripTitle": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverDeclineVehicleFull": "Vehicle is full",
+  "@driverDeclineVehicleFull": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverDeclineWhy": "Tell operations why. The passenger is offered another vehicle.",
+  "@driverDeclineWhy": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverDepartsAt": "Departs {time}",
+  "@driverDepartsAt": {"description": "Driver screens (D2, D7, D8, D9).", "placeholders": {"time": {"type": "String", "example": "08:30"}}},
+  "driverDistanceKm": "{km} km",
+  "@driverDistanceKm": {"description": "Driver screens (D2, D7, D8, D9).", "placeholders": {"km": {"type": "String", "example": "14.2"}}},
+  "driverDurationMin": "Est. {minutes} min",
+  "@driverDurationMin": {"description": "Driver screens (D2, D7, D8, D9).", "placeholders": {"minutes": {"type": "int", "example": "52"}}},
+  "driverEstimatedEarning": "Estimated earning",
+  "@driverEstimatedEarning": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverIncidentAboard": "{count, plural, =1{1 passenger on board} other{{count} passengers on board}}",
+  "@driverIncidentAboard": {"description": "Driver screens (D2, D7, D8, D9).", "placeholders": {"count": {"type": "int", "example": "8"}}},
+  "driverIncidentAboardHint": "Operations will see this with your report",
+  "@driverIncidentAboardHint": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverIncidentAccident": "Accident",
+  "@driverIncidentAccident": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverIncidentBreakdown": "Breakdown",
+  "@driverIncidentBreakdown": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverIncidentDescribeMore": "Describe what happened in a few words (at least 10 characters).",
+  "@driverIncidentDescribeMore": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverIncidentDescription": "Description",
+  "@driverIncidentDescription": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverIncidentDescriptionHint": "What happened? Are the passengers safe?",
+  "@driverIncidentDescriptionHint": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverIncidentGps": "GPS auto-detected",
+  "@driverIncidentGps": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverIncidentLocating": "Finding your location…",
+  "@driverIncidentLocating": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverIncidentLocationAttached": "Your current location is attached",
+  "@driverIncidentLocationAttached": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverIncidentNoLocation": "Location not available",
+  "@driverIncidentNoLocation": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverIncidentNoLocationHint": "The report is sent without it",
+  "@driverIncidentNoLocationHint": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverIncidentPassenger": "Passenger Issue",
+  "@driverIncidentPassenger": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverIncidentPickType": "Choose what happened.",
+  "@driverIncidentPickType": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverIncidentRoadHazard": "Road Hazard",
+  "@driverIncidentRoadHazard": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverIncidentSent": "Report sent. TroSky operations have been notified.",
+  "@driverIncidentSent": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverIncidentSubmit": "Submit Report",
+  "@driverIncidentSubmit": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverIncidentSubtitle": "Notify TroSky operations instantly",
+  "@driverIncidentSubtitle": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverIncidentType": "Incident type",
+  "@driverIncidentType": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverIncomingRequest": "Incoming Request",
+  "@driverIncomingRequest": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverMoreRequests": "{count, plural, =1{1 more request waiting} other{{count} more requests waiting}}",
+  "@driverMoreRequests": {"description": "Driver screens (D2, D7, D8, D9).", "placeholders": {"count": {"type": "int", "example": "2"}}},
+  "driverNewTripAssigned": "New trip assigned",
+  "@driverNewTripAssigned": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverNoRequestsBody": "New booking requests appear here while you're online.",
+  "@driverNoRequestsBody": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverNoRequestsTitle": "No requests waiting",
+  "@driverNoRequestsTitle": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverNoWithdrawals": "No withdrawals yet.",
+  "@driverNoWithdrawals": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverPassengerCount": "{count, plural, =1{1 passenger} other{{count} passengers}}",
+  "@driverPassengerCount": {"description": "Driver screens (D2, D7, D8, D9).", "placeholders": {"count": {"type": "int", "example": "5"}}},
+  "driverPassengerReceipts": "Passenger receipts",
+  "@driverPassengerReceipts": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverPaymentMethods": "Payment methods",
+  "@driverPaymentMethods": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverPaymentReceipts": "Payment Receipts",
+  "@driverPaymentReceipts": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverReceiptsEmpty": "No payments on this trip yet.",
+  "@driverReceiptsEmpty": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverRecentWithdrawals": "Recent withdrawals",
+  "@driverRecentWithdrawals": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverReportIncident": "Report Incident",
+  "@driverReportIncident": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverRequestAccepted": "Booking accepted. The passenger has been asked to pay.",
+  "@driverRequestAccepted": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverRequestDeclined": "Booking declined. It goes to another vehicle.",
+  "@driverRequestDeclined": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverRequestMoved": "Moved from another vehicle",
+  "@driverRequestMoved": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverRequestSeats": "{count, plural, =1{1 seat requested} other{{count} seats requested}}",
+  "@driverRequestSeats": {"description": "Driver screens (D2, D7, D8, D9).", "placeholders": {"count": {"type": "int", "example": "2"}}},
+  "driverRequestSeatsFor": "{count, plural, =1{1 seat} other{{count} seats}} for {name}",
+  "@driverRequestSeatsFor": {"description": "Driver screens (D2, D7, D8, D9).", "placeholders": {"count": {"type": "int", "example": "2"}, "name": {"type": "String", "example": "Adwoa N."}}},
+  "driverRequestSecondsLeft": "{seconds, plural, =1{1 second left to answer} other{{seconds} seconds left to answer}}",
+  "@driverRequestSecondsLeft": {"description": "Driver screens (D2, D7, D8, D9).", "placeholders": {"seconds": {"type": "int", "example": "22"}}},
+  "driverRequestGone": "This request has already been answered or has expired.",
+  "@driverRequestGone": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverRequestsWaiting": "{count, plural, =1{New booking request} other{{count} booking requests}}",
+  "@driverRequestsWaiting": {"description": "Driver screens (D2, D7, D8, D9).", "placeholders": {"count": {"type": "int", "example": "2"}}},
+  "driverRespond": "Respond",
+  "@driverRespond": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverRoute": "Route",
+  "@driverRoute": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverRouteEnd": "Last stop",
+  "@driverRouteEnd": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverRouteStart": "First stop",
+  "@driverRouteStart": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverSeatLabel": "Seat {seat}",
+  "@driverSeatLabel": {"description": "Driver screens (D2, D7, D8, D9).", "placeholders": {"seat": {"type": "String", "example": "4B"}}},
+  "driverSeatsOf": "{booked} / {total}",
+  "@driverSeatsOf": {"description": "Driver screens (D2, D7, D8, D9).", "placeholders": {"booked": {"type": "int", "example": "4"}, "total": {"type": "int", "example": "14"}}},
+  "driverStatPassengers": "Passengers",
+  "@driverStatPassengers": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverStatPerSeat": "Per Seat",
+  "@driverStatPerSeat": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverTodaysEarnings": "Today's Earnings",
+  "@driverTodaysEarnings": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverTripAccepted": "Trip accepted.",
+  "@driverTripAccepted": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverTripCollected": "This Trip Collected",
+  "@driverTripCollected": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverTripDeclined": "Trip declined. Operations will assign another driver.",
+  "@driverTripDeclined": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverWithdraw": "Withdraw",
+  "@driverWithdraw": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverWithdrawAboveBalance": "That is more than your available balance.",
+  "@driverWithdrawAboveBalance": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverWithdrawAmount": "Withdrawal amount",
+  "@driverWithdrawAmount": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverWithdrawAmountCta": "Withdraw {amount}",
+  "@driverWithdrawAmountCta": {"description": "Driver screens (D2, D7, D8, D9).", "placeholders": {"amount": {"type": "String", "example": "₵500.00"}}},
+  "driverWithdrawAmountInvalid": "Enter an amount like 150 or 150.50.",
+  "@driverWithdrawAmountInvalid": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverWithdrawConfirm": "Withdraw",
+  "@driverWithdrawConfirm": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverWithdrawConfirmBody": "We will send it to {network} {number} once TroSky approves the payout. Check the number: payouts to a wrong number cannot be reversed.",
+  "@driverWithdrawConfirmBody": {"description": "Driver screens (D2, D7, D8, D9).", "placeholders": {"network": {"type": "String", "example": "MTN MoMo"}, "number": {"type": "String", "example": "0551234567"}}},
+  "driverWithdrawConfirmTitle": "Withdraw {amount}?",
+  "@driverWithdrawConfirmTitle": {"description": "Driver screens (D2, D7, D8, D9).", "placeholders": {"amount": {"type": "String", "example": "₵500.00"}}},
+  "driverWithdrawFrozen": "Your wallet is on hold. Please contact TroSky support.",
+  "@driverWithdrawFrozen": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverWithdrawMax": "Max",
+  "@driverWithdrawMax": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverWithdrawMinimum": "The minimum withdrawal is {amount}.",
+  "@driverWithdrawMinimum": {"description": "Driver screens (D2, D7, D8, D9).", "placeholders": {"amount": {"type": "String", "example": "₵10.00"}}},
+  "driverWithdrawNote": "Processing fee: ₵0.00 · Paid out after TroSky approves it, usually within a day.",
+  "@driverWithdrawNote": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverWithdrawNumber": "Mobile money number",
+  "@driverWithdrawNumber": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverWithdrawPhoneLabel": "Number to pay",
+  "@driverWithdrawPhoneLabel": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverWithdrawPhoneInvalid": "Enter a valid Ghana mobile number.",
+  "@driverWithdrawPhoneInvalid": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverWithdrawSent": "Withdrawal requested. You will be paid once it is approved.",
+  "@driverWithdrawSent": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverWithdrawSubtitle": "Transfer to Mobile Money",
+  "@driverWithdrawSubtitle": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverWithdrawTitle": "Withdraw Earnings",
+  "@driverWithdrawTitle": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverWithdrawToMomo": "Withdraw to MoMo",
+  "@driverWithdrawToMomo": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverWithdrawalApproved": "Approved",
+  "@driverWithdrawalApproved": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverWithdrawalCompleted": "Completed",
+  "@driverWithdrawalCompleted": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverWithdrawalFailed": "Failed",
+  "@driverWithdrawalFailed": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverWithdrawalPending": "Pending review",
+  "@driverWithdrawalPending": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverWithdrawalRejected": "Rejected",
+  "@driverWithdrawalRejected": {"description": "Driver screens (D2, D7, D8, D9)."},
+  "driverIncidentLocation": "Location",
+  "@driverIncidentLocation": {"description": "Driver screens (D8)."},
+  "profileGhanaCardUnverified": "Ghana Card Unverified",
+  "@profileGhanaCardUnverified": {
+    "description": "P-21 Profile (Figma P11). Header pill: no card sent."
+  },
+  "profileGhanaCardPending": "Ghana Card under review",
+  "@profileGhanaCardPending": {
+    "description": "P-21 Profile (Figma P11). Header pill: waiting for an admin."
+  },
+  "profileGhanaCardVerified": "Ghana Card Verified",
+  "@profileGhanaCardVerified": {
+    "description": "P-21 Profile (Figma P11). Header pill: approved."
+  },
+  "profileGhanaCardRejected": "Ghana Card not verified",
+  "@profileGhanaCardRejected": {
+    "description": "P-21 Profile (Figma P11). Header pill: last one turned down."
+  },
+  "profileAvatarVerified": "Verified",
+  "@profileAvatarVerified": {
+    "description": "P-21 Profile (Figma P11). Screen reader label for the tick on the avatar."
+  },
+  "profileVerifyCardTitle": "Verify Ghana Card",
+  "@profileVerifyCardTitle": {
+    "description": "P-21 Profile (Figma P11). Verify card title."
+  },
+  "profileVerifyCardBody": "Higher limits · Extra trust badge",
+  "@profileVerifyCardBody": {
+    "description": "P-21 Profile (Figma P11). Verify card subtitle."
+  },
+  "profileVerifyCardAction": "Verify",
+  "@profileVerifyCardAction": {
+    "description": "P-21 Profile (Figma P11). Verify card button."
+  },
+  "profileVerifyCardPendingBody": "We’ll let you know when it’s checked",
+  "@profileVerifyCardPendingBody": {
+    "description": "P-21 Profile (Figma P11). Verify card subtitle while under review."
+  },
+  "profileVerifyCardRejectedBody": "Tap to see why and send it again",
+  "@profileVerifyCardRejectedBody": {
+    "description": "P-21 Profile (Figma P11). Verify card subtitle after a rejection."
+  },
+  "profileVerifyCardRetry": "Try again",
+  "@profileVerifyCardRetry": {
+    "description": "P-21 Profile (Figma P11). Verify card button after a rejection."
+  },
+  "profileRowSavedAddresses": "Saved addresses",
+  "@profileRowSavedAddresses": {
+    "description": "P-21 Profile (Figma P11). Account row: saved places."
+  },
+  "profileRowTrustedContacts": "Trusted contacts",
+  "@profileRowTrustedContacts": {
+    "description": "P-21 Profile (Figma P11). Account row: SOS contacts."
+  },
+  "profileRowPrivacySecurity": "Privacy & security",
+  "@profileRowPrivacySecurity": {
+    "description": "P-21 Profile (Figma P11). Preferences row: opens password, email and delete account."
+  },
+  "ghanaCardTitle": "Verify your Ghana Card",
+  "@ghanaCardTitle": {
+    "description": "P-21b Ghana Card verification (derived). Title."
+  },
+  "ghanaCardIntro": "Optional. A verified card adds a trust badge to your profile and higher limits.",
+  "@ghanaCardIntro": {
+    "description": "P-21b Ghana Card verification (derived). Intro."
+  },
+  "ghanaCardPrivacy": "Only TroSky’s verification team sees these photos. If your card isn’t accepted, they’re deleted.",
+  "@ghanaCardPrivacy": {
+    "description": "P-21b Ghana Card verification (derived). Privacy note."
+  },
+  "ghanaCardNumberLabel": "Ghana Card number",
+  "@ghanaCardNumberLabel": {
+    "description": "P-21b Ghana Card verification (derived). Field label."
+  },
+  "ghanaCardNumberHint": "GHA-123456789-0",
+  "@ghanaCardNumberHint": {
+    "description": "P-21b Ghana Card verification (derived). Field hint."
+  },
+  "ghanaCardNumberInvalid": "Enter the number as it is on your card, like GHA-123456789-0.",
+  "@ghanaCardNumberInvalid": {
+    "description": "P-21b Ghana Card verification (derived). Field error."
+  },
+  "ghanaCardFrontTitle": "Front of your card",
+  "@ghanaCardFrontTitle": {
+    "description": "P-21b Ghana Card verification (derived). Photo slot title."
+  },
+  "ghanaCardFrontHint": "Lay it flat in good light, with all four corners in the photo.",
+  "@ghanaCardFrontHint": {
+    "description": "P-21b Ghana Card verification (derived). Photo slot hint."
+  },
+  "ghanaCardSelfieTitle": "A selfie",
+  "@ghanaCardSelfieTitle": {
+    "description": "P-21b Ghana Card verification (derived). Photo slot title."
+  },
+  "ghanaCardSelfieHint": "Face the camera with no hat or sunglasses. We compare it with your card photo.",
+  "@ghanaCardSelfieHint": {
+    "description": "P-21b Ghana Card verification (derived). Photo slot hint."
+  },
+  "ghanaCardTakePhoto": "Take photo",
+  "@ghanaCardTakePhoto": {
+    "description": "P-21b Ghana Card verification (derived). Button: open the camera."
+  },
+  "ghanaCardChooseGallery": "Choose from gallery",
+  "@ghanaCardChooseGallery": {
+    "description": "P-21b Ghana Card verification (derived). Button: pick an existing photo."
+  },
+  "ghanaCardRetake": "Retake",
+  "@ghanaCardRetake": {
+    "description": "P-21b Ghana Card verification (derived). Button: replace a photo."
+  },
+  "ghanaCardPhotoAdded": "Photo added",
+  "@ghanaCardPhotoAdded": {
+    "description": "P-21b Ghana Card verification (derived). Screen reader label for a filled photo slot."
+  },
+  "ghanaCardSubmit": "Send for checking",
+  "@ghanaCardSubmit": {
+    "description": "P-21b Ghana Card verification (derived). Submit button."
+  },
+  "ghanaCardCameraDenied": "TroSky can’t use the camera. Allow it in Settings, or choose a photo from your gallery.",
+  "@ghanaCardCameraDenied": {
+    "description": "P-21b Ghana Card verification (derived). Camera permission refused."
+  },
+  "ghanaCardPhotoFailed": "That photo couldn’t be used. Try another one.",
+  "@ghanaCardPhotoFailed": {
+    "description": "P-21b Ghana Card verification (derived). Picker failed."
+  },
+  "ghanaCardNotAvailable": "Ghana Card verification isn’t available yet. Please try again soon.",
+  "@ghanaCardNotAvailable": {
+    "description": "P-21b Ghana Card verification (derived). Backend lacks the endpoint."
+  },
+  "ghanaCardSubmitFailed": "We couldn’t send your card. Check your connection and try again.",
+  "@ghanaCardSubmitFailed": {
+    "description": "P-21b Ghana Card verification (derived). Generic send failure."
+  },
+  "ghanaCardPendingTitle": "We’re checking your card",
+  "@ghanaCardPendingTitle": {
+    "description": "P-21b Ghana Card verification (derived). Pending state title."
+  },
+  "ghanaCardPendingBody": "This usually takes up to a day. We’ll send you a notification when it’s done.",
+  "@ghanaCardPendingBody": {
+    "description": "P-21b Ghana Card verification (derived). Pending state body."
+  },
+  "ghanaCardVerifiedTitle": "Your Ghana Card is verified",
+  "@ghanaCardVerifiedTitle": {
+    "description": "P-21b Ghana Card verification (derived). Verified state title."
+  },
+  "ghanaCardVerifiedBody": "Your profile shows the verified badge.",
+  "@ghanaCardVerifiedBody": {
+    "description": "P-21b Ghana Card verification (derived). Verified state body."
+  },
+  "ghanaCardRejectedTitle": "We couldn’t verify your card",
+  "@ghanaCardRejectedTitle": {
+    "description": "P-21b Ghana Card verification (derived). Rejected state title."
+  },
+  "ghanaCardRejectedReason": "Reason: {reason}",
+  "@ghanaCardRejectedReason": {
+    "description": "P-21b Ghana Card verification (derived). Rejected state: the admin's reason.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "ghanaCardSendAgain": "Send it again",
+  "@ghanaCardSendAgain": {
+    "description": "P-21b Ghana Card verification (derived). Rejected state button."
+  },
+  "ghanaCardNumberOnFile": "Card {number}",
+  "@ghanaCardNumberOnFile": {
+    "description": "P-21b Ghana Card verification (derived). The masked card number.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "ghanaCardLoadFailed": "Couldn’t load your verification status.",
+  "@ghanaCardLoadFailed": {
+    "description": "P-21b Ghana Card verification (derived). Load error."
+  },
+  "ghanaCardRetry": "Retry",
+  "@ghanaCardRetry": {
+    "description": "P-21b Ghana Card verification (derived). Retry button."
+  },
+  "trustedContactsTitle": "Trusted contacts",
+  "@trustedContactsTitle": {
+    "description": "P-21c Trusted contacts (derived). Title."
+  },
+  "trustedContactsIntro": "If you send an SOS, TroSky texts these people so they know you need help.",
+  "@trustedContactsIntro": {
+    "description": "P-21c Trusted contacts (derived). Intro."
+  },
+  "trustedContactsEmptyTitle": "No trusted contacts yet",
+  "@trustedContactsEmptyTitle": {
+    "description": "P-21c Trusted contacts (derived). Empty state title."
+  },
+  "trustedContactsEmptyBody": "Add someone you trust, like a family member, so they hear from us if you send an SOS.",
+  "@trustedContactsEmptyBody": {
+    "description": "P-21c Trusted contacts (derived). Empty state body."
+  },
+  "trustedContactsAdd": "Add contact",
+  "@trustedContactsAdd": {
+    "description": "P-21c Trusted contacts (derived). Add button."
+  },
+  "trustedContactsNameLabel": "Name",
+  "@trustedContactsNameLabel": {
+    "description": "P-21c Trusted contacts (derived). Field label."
+  },
+  "trustedContactsPhoneLabel": "Phone number",
+  "@trustedContactsPhoneLabel": {
+    "description": "P-21c Trusted contacts (derived). Field label."
+  },
+  "trustedContactsRelationLabel": "Relationship (optional)",
+  "@trustedContactsRelationLabel": {
+    "description": "P-21c Trusted contacts (derived). Field label."
+  },
+  "trustedContactsSave": "Save",
+  "@trustedContactsSave": {
+    "description": "P-21c Trusted contacts (derived). Save button."
+  },
+  "trustedContactsPrimary": "Primary",
+  "@trustedContactsPrimary": {
+    "description": "P-21c Trusted contacts (derived). Chip on the primary contact."
+  },
+  "trustedContactsRemove": "Remove",
+  "@trustedContactsRemove": {
+    "description": "P-21c Trusted contacts (derived). Remove button."
+  },
+  "trustedContactsRemoveTitle": "Remove {name}?",
+  "@trustedContactsRemoveTitle": {
+    "description": "P-21c Trusted contacts (derived). Confirm title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "trustedContactsRemoveBody": "They won’t be texted if you send an SOS.",
+  "@trustedContactsRemoveBody": {
+    "description": "P-21c Trusted contacts (derived). Confirm body."
+  },
+  "trustedContactsCancel": "Cancel",
+  "@trustedContactsCancel": {
+    "description": "P-21c Trusted contacts (derived). Cancel button."
+  },
+  "trustedContactsNameInvalid": "Enter their name.",
+  "@trustedContactsNameInvalid": {
+    "description": "P-21c Trusted contacts (derived). Field error."
+  },
+  "trustedContactsSaveFailed": "Couldn’t save this contact. Try again.",
+  "@trustedContactsSaveFailed": {
+    "description": "P-21c Trusted contacts (derived). Save failure."
+  },
+  "trustedContactsRemoveFailed": "Couldn’t remove this contact. Try again.",
+  "@trustedContactsRemoveFailed": {
+    "description": "P-21c Trusted contacts (derived). Remove failure."
+  },
+  "trustedContactsLoadFailed": "Couldn’t load your trusted contacts.",
+  "@trustedContactsLoadFailed": {
+    "description": "P-21c Trusted contacts (derived). Load error."
+  }
 }

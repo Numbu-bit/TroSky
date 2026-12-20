@@ -8,6 +8,8 @@ import 'package:trosky_ui/trosky_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import '../passenger/trips/application/ticket_providers.dart';
+import 'crash_reporting.dart';
+import 'push/push_service.dart';
 import 'routes.dart';
 import 'secure_window.dart';
 import 'server_wake_bar.dart';
@@ -29,6 +31,31 @@ class _TroskyMobileAppState extends ConsumerState<TroskyMobileApp> {
     // after a while (decision 33): it answers quicker when it's needed.
     _wake();
     _lifecycle = AppLifecycleListener(onResume: _wake);
+    ref.listenManual<AsyncValue<SessionState>>(
+      sessionControllerProvider,
+      (_, next) => unawaited(_syncPush(next.value)),
+      fireImmediately: true,
+    );
+  }
+
+  /// Registers this phone for push notifications while someone is signed
+  /// in (when the build has push settings).
+  Future<void> _syncPush(SessionState? session) async {
+    final push = ref.read(pushServiceProvider);
+    if (push == null) return;
+    try {
+      switch (session) {
+        case SessionAuthenticated(offline: false):
+          await push.signedIn();
+        case SessionExpired():
+          await push.sessionEnded();
+        default:
+          break;
+      }
+    } on Object catch (error, stack) {
+      // Push is a bonus: the app works without it.
+      unawaited(reportError(error, stack));
+    }
   }
 
   @override

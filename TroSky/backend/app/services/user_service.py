@@ -104,6 +104,12 @@ class UserService:
         await self._sessions.revoke_all_sessions_for_user(user_id, reason="account_deleted")
         # Where someone lives and works is not kept once they leave.
         await self._places.delete_all_for_user(user_id)
+        # Nor is their Ghana Card, which may verify another account now. The
+        # worker deletes the photos and the requests within the hour
+        # (app/workers/tasks/identity.py).
+        if user.profile is not None:
+            user.profile.ghana_card_number = None
+            user.profile.ghana_card_verified_at = None
         await self._users.soft_delete(user)
 
     # ------------------------------------------------------------------

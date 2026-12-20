@@ -13,7 +13,6 @@ live endpoint does.
 
 from __future__ import annotations
 
-import random
 import uuid
 
 import pytest
@@ -29,18 +28,15 @@ from app.core.redis import close_redis
 from app.core.security import TokenType, decode_token
 from app.main import create_app
 from app.models.identity import User
+from tests.phones import local_phone
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
 PASSWORD = "Str0ngPass!"
 
 
-def _phone() -> str:
-    return f"024{random.randint(1_000_000, 9_999_999)}"
-
-
 async def _signed_in(client: AsyncClient) -> str:
-    phone = _phone()
+    phone = local_phone()
     registered = await client.post(
         "/api/v1/auth/register",
         json={"phone_number": phone, "password": PASSWORD, "full_name": "Ama Mensah"},
@@ -117,7 +113,7 @@ class TestRealHandshake:
         ones on that loop."""
         await dispose_engine()
         await close_redis()
-        phone = _phone()
+        phone = local_phone()
         with TestClient(create_app()) as http:
             assert (
                 http.post(
