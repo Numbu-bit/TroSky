@@ -48,7 +48,10 @@ export const CHECKLISTS: Record<QueueKind, { id: string; label: string }[]> = {
       label: 'The licence is in date and its class allows commercial passenger driving.',
     },
     { id: 'photo', label: 'The profile photo clearly shows the person on the licence.' },
-    { id: 'identity', label: 'The Ghana Card is in date and matches the name and the photo on the licence.' },
+    {
+      id: 'identity',
+      label: 'The Ghana Card is in date and matches the name and the photo on the licence.',
+    },
     { id: 'experience', label: 'The years of experience fit the licence.' },
   ],
   vehicles: [
