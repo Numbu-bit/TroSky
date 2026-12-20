@@ -164,7 +164,8 @@ test.describe("step cards on the home page", () => {
     await expect(next).toHaveAttribute("aria-disabled", "true");
     await expect(next).toBeFocused();
     await page.keyboard.press("Enter");
-    expect(await inView(page)).toEqual(["Pay", "Board", "Travel"]);
+    // Next stops before the row has finished sliding, so wait for the end of the slide.
+    await expect.poll(() => inView(page)).toEqual(["Pay", "Board", "Travel"]);
   });
 
   test("each card opens its own step; tabbing to a card brings it into view", async ({ page }) => {
