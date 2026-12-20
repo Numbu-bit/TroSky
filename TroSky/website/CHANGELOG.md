@@ -167,3 +167,8 @@ the driver sign-up page `/drive/sign-up` with the vehicle question, and `/partne
   only once TroSky has them.
 - **New end-to-end tests** for the step cards (buttons, keyboard, phones, no JavaScript), the header
   links and the footer's columns.
+
+## 2026-12-20 - About TroSky: one word, matching buttons
+
+- "You pay only for the distance you **travel**" (it said "ride"), the same word as the rest of the site.
+- **The three "Work with us" buttons look the same**: "Sign up to drive" is no longer green.
