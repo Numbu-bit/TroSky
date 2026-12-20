@@ -43,6 +43,9 @@ page titles) follows these rules:
   except the three headlines that are whole sentences (Home, Drive with TroSky,
   Fleet owners). Curly apostrophes and quotation marks. No comma before "and" in
   a simple list.
+- On the home page, in the header and in the footer: shorter still. A heading of
+  a few words, then one or two short sentences that speak to the reader ("Tap
+  the seat you want on the seat map.").
 - Errors start with "Please" and say what to do: "Please enter a valid email
   address."
 - The facts, figures, conditions and promises stay exactly as TroSky gave them.
@@ -87,7 +90,7 @@ If the build crashes with `SIGBUS`, delete `node_modules` and `.next` and run
 
 | Page                        | Content                                                                                                                                 |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                         | Headline, three reasons, how TroSky differs from ride-hailing, the eight steps, passengers / drivers / owners, safety, FAQ, get the app |
+| `/`                         | Photos, what you can do, how to book a seat, how TroSky differs from ride-hailing, your city, earning, safety, FAQ, get the app         |
 | `/about`                    | Why TroSky exists (with its one source), what it offers, our name, mission and vision, values, plan, work with us                       |
 | `/how-it-works`             | The eight passenger steps on the route line, beside three screens of the app                                                            |
 | `/fares`                    | How fares work, how to pay, cancelling and refunds (no fixed fares, no refund time)                                                     |
@@ -154,6 +157,12 @@ until scrolled) or buttons that follow the pointer: both were removed on
   new screen fades in over the old one and settles from 102%. Each change is
   read out ("Screen 2 of 3: Choose a trip"). Without JavaScript the first screen
   shows and the controls are hidden.
+- **Step cards** (`StepCards.tsx`, "How to book a seat" on the home page): six
+  cards in a row that scrolls sideways, three in view on wide screens, two on
+  tablets and one on phones. Previous and Next move a whole view; swiping,
+  scrolling and tabbing to a card work too, and it never moves by itself. Each
+  change is read out ("Steps 4 to 6 of 6"). Without JavaScript the cards wrap
+  onto rows and the buttons are hidden.
 - **Skeletons** (`PageLoading.tsx`, `PageSkeletons.tsx`, `ui/Skeleton.tsx`): when
   a link leads to `/where-we-run`, a city or a route and that page has not
   arrived after 200 ms, grey blocks in its layout take the place of the current
@@ -174,6 +183,8 @@ until scrolled) or buttons that follow the pointer: both were removed on
   The ring is one style everywhere (`:focus-visible` in `globals.css`: 2 px
   brand green, 2 px out), form fields included; radio cards and vehicle-type
   pills show it on the whole card.
+- **Header links** (`headerLinks` in `site.ts`): from 1280 px wide the header
+  links to five pages directly. Narrower screens have them in the menu.
 - **Menu** (`Navbar.tsx`, no menu library): one "Menu" button opens the site
   map. On desktop it is a panel with a tab per audience (Passengers, Drivers,
   Fleet owners, Help); arrow keys move between tabs, and Escape, a click outside or
@@ -196,6 +207,15 @@ the route pages; the hero's seat map shows "book a seat". Filled buttons use
 the darker route green so white text passes 4.5:1; #0E9E6D is kept for the
 logo, icons and large text, and dark mode uses #12B87E for green text. Tokens
 live in `src/app/globals.css`.
+
+The home page, header and footer follow the layout of large ride apps' sites
+(the owner's wish, 20 December 2026): a collage of pictures beside the headline,
+tiles for what you can do, steps as picture cards, pictures beside short text,
+and a footer that is dark in both themes, with four columns. Only the layout:
+the words, pictures, colours and facts are TroSky's own. The footer's columns
+are `footerMenu` in `site.ts`; a page added to the menu must go there too.
+Pictures of the app are parts of real screens (`appDetails` in `pictures.ts`);
+where one shows the map, the page says "Map data © OpenStreetMap contributors".
 
 ## Quality checks
 

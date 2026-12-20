@@ -117,6 +117,77 @@ test.describe("home page video", () => {
   });
 });
 
+test.describe("step cards on the home page", () => {
+  const cards = (page: Page) => page.getByRole("group", { name: "How to book a seat" });
+  /** The titles of the cards that are wholly inside the row. */
+  const inView = (page: Page) =>
+    cards(page)
+      .locator("ol")
+      .evaluate((row) => {
+        const box = row.getBoundingClientRect();
+        return [...row.children]
+          .filter((c) => {
+            const r = c.getBoundingClientRect();
+            return r.left >= box.left - 2 && r.right <= box.right + 2;
+          })
+          .map((c) => c.querySelector("h3")!.textContent!.replace(/^Step \d: /, ""));
+      });
+
+  for (const [width, first, second, count] of [
+    [1280, ["Sign up", "Search", "Choose your seat"], ["Pay", "Board", "Travel"], "Steps 4 to 6 of 6"],
+    [768, ["Sign up", "Search"], ["Choose your seat", "Pay"], "Steps 3 to 4 of 6"],
+    [390, ["Sign up"], ["Search"], "Step 2 of 6"],
+  ] as const) {
+    test(`at ${width} px, Next and Previous show the next and the previous cards and say which`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/");
+      const next = cards(page).getByRole("button", { name: "Next steps" });
+      const previous = cards(page).getByRole("button", { name: "Previous steps" });
+      await next.scrollIntoViewIfNeeded();
+      expect(await inView(page)).toEqual(first);
+      await expect(previous).toHaveAttribute("aria-disabled", "true");
+      await next.click();
+      await expect.poll(() => inView(page)).toEqual(second);
+      await expect(cards(page).locator("[aria-live]")).toHaveText(count);
+      await expect(previous).toHaveAttribute("aria-disabled", "false");
+      await previous.click();
+      await expect.poll(() => inView(page)).toEqual(first);
+    });
+  }
+
+  test("at the last card Next stops, and keeps the focus", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    const next = cards(page).getByRole("button", { name: "Next steps" });
+    await next.focus();
+    await page.keyboard.press("Enter");
+    await expect(next).toHaveAttribute("aria-disabled", "true");
+    await expect(next).toBeFocused();
+    await page.keyboard.press("Enter");
+    expect(await inView(page)).toEqual(["Pay", "Board", "Travel"]);
+  });
+
+  test("each card opens its own step; tabbing to a card brings it into view", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto("/");
+    const links = cards(page).getByRole("link");
+    await links.first().focus();
+    for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
+    await expect(links.nth(3)).toBeFocused();
+    await expect.poll(() => inView(page)).toEqual(["Pay"]);
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/how-it-works#pay$/);
+  });
+
+  test("without JavaScript every card shows and the buttons are hidden", async ({ browser }) => {
+    const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 1280, height: 800 } });
+    await page.goto("/");
+    expect(await inView(page)).toHaveLength(6);
+    await expect(cards(page).getByRole("button", { name: "Next steps" })).toBeHidden();
+    await page.close();
+  });
+});
+
 test.describe("app screens on How it works", () => {
   const tour = (page: Page) => page.getByRole("group", { name: "Screens of the TroSky app" });
   const spoken = (page: Page) => tour(page).locator("[aria-live=polite]");

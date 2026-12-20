@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
-import { getAppHref, siteMenu, type MenuLink } from "@/lib/site";
+import { getAppHref, headerLinks, siteMenu, type MenuLink } from "@/lib/site";
 import { Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -14,7 +14,8 @@ import { ThemeToggle } from "./ThemeToggle";
  * Sticky header. At the top of the page it is 80 px and transparent; after
  * 24 px of scroll it shrinks to 64 px and becomes frosted glass.
  *
- * One "Menu" button opens the site map: on desktop a click-to-open panel with
+ * Wide screens (1280 px and up) show links to five pages. The "Menu" button
+ * opens the site map: on desktop a click-to-open panel with
  * a tab per audience, on phones a full-height sheet (a native modal <dialog>).
  * Both are plain HTML with a little state, no menu library. Without
  * JavaScript the button is replaced by a link to the same site map in the
@@ -47,7 +48,7 @@ export function Navbar() {
         Skip to content
       </a>
       <div className="mx-auto flex h-full max-w-300 items-center gap-2 px-5 sm:px-8">
-        <Link href="/" className="mr-auto shrink-0">
+        <Link href="/" className="mr-auto shrink-0 xl:mr-0">
           <span className="sr-only">Home: </span>
           <span
             className={cn(
@@ -58,6 +59,8 @@ export function Navbar() {
             <Logo compact={scrolled} />
           </span>
         </Link>
+
+        <HeaderLinks />
 
         <Link href="/help" className={cn(pill, "hidden md:flex")}>
           Help
@@ -84,6 +87,28 @@ const pill =
 function useIsCurrent() {
   const pathname = usePathname();
   return (href: string) => href === pathname;
+}
+
+/** On wide screens, the pages people open most. The menu has every page. */
+function HeaderLinks() {
+  const isCurrent = useIsCurrent();
+  return (
+    <nav aria-label="Pages" className="mr-auto ml-3 hidden xl:block">
+      <ul className="flex gap-0.5">
+        {headerLinks.map((l) => (
+          <li key={l.href}>
+            <Link
+              href={l.href}
+              aria-current={isCurrent(l.href) ? "page" : undefined}
+              className={cn(pill, "flex aria-[current=page]:bg-emerald/12")}
+            >
+              {l.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
 }
 
 /** Up, Down, Home and End move focus between the buttons of a list. */
