@@ -137,7 +137,7 @@ written consent):
 | Home (video band) | Ten silent seconds of Accra from the air, looping: a flyover and the stations beside it (`public/media/accra-from-the-air.mp4`, 1.9 MB) | LG Sekyere, Pexels: https://www.pexels.com/video/29742817/ |
 | Home (cards), Fleet owners | Three new coaches parked side by side (plates blurred) | Safi Erneste, Pexels: https://www.pexels.com/photo/18029643/ |
 | Home (cards), Drive with TroSky | A bus driver's hand on the wheel of a modern bus | Nimit N, Pexels: https://www.pexels.com/photo/40350223/ |
-| Home (cards) | A clean white minibus at a drop-off point (cropped) | Yazid N, Pexels: https://www.pexels.com/photo/39075475/ |
+| Home (cards), About TroSky | A white minibus at a drop-off point (cropped) | Yazid N, Pexels: https://www.pexels.com/photo/39075475/ |
 | Driver sign-up  | A bus driver at the wheel, seen from behind | Gonzalo 8a, Pexels: https://www.pexels.com/photo/34107472/ |
 | Fleet-owner sign-up | A new blue coach (plate blurred) | Safi Erneste, Pexels: https://www.pexels.com/photo/18029611/ |
 | Help centre     | A new white coach (plate blurred) | Safi Erneste, Pexels: https://www.pexels.com/photo/18029614/ |
@@ -233,3 +233,15 @@ part of the route", never as the fare.
     "until you renew"): must the team approve the renewal first?
   - The site says "TroSky operates in Ghana only", in the present tense, before
     the launch.
+- **About page `/about`** (added 2026-12-20). The owner gave and approved its
+  wording (`about` in `copy.ts`); change it only with the owner's approval.
+  - Written for the site, please approve: the search description ("Learn why
+    TroSky exists, what it offers passengers, drivers and fleet owners in Ghana,
+    and our mission, values and plan.") and the menu line ("Learn about our
+    mission, our values and our plan.").
+  - The statistic was checked in the report (2026-12-20): trotros make "nearly
+    60 percent of motorized trips to jobs in Accra" (pages xii and 9 of
+    "Connecting the Dots: People, Jobs, and Social Services in Urban Ghana",
+    World Bank, 2021, ISBN 978-1-4648-1676-5), so "more than half" is right.
+  - "Our plan" names cities and services that are not decided elsewhere. Update
+    it when the plan changes.

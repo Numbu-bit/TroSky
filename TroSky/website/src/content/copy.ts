@@ -275,3 +275,135 @@ export const whereWeRun = {
   fareLine:
     "You pay for the distance you travel, and the fare decreases as more seats are booked. The app shows your exact price before you pay.",
 };
+
+/** /about. The owner's wording, approved 20 December 2026: change it only with their approval. */
+export const about = {
+  title: "About TroSky",
+  lead: `TroSky is a digital platform that makes travelling by trotro, minibus or bus in ${facts.country} easier to plan, book and pay for.`,
+  why: {
+    title: "Why TroSky exists",
+    intro:
+      "The trotro is central to urban transport in Ghana. In Accra, more than half of motorised trips to work are made by trotro. People also depend on it to reach school, the market and the hospital, yet travelling by trotro still presents daily challenges.",
+    source: "Source: World Bank, Connecting the Dots, 2021.",
+    passengers: [
+      {
+        title: "Unpredictable waiting times",
+        body: "Many vehicles leave only when they are full, so departure times are difficult to predict.",
+      },
+      {
+        title: "Limited transport at busy times",
+        body: "Finding a seat is hardest during rush hour and in bad weather.",
+      },
+      {
+        title: "Cash payments",
+        body: "Passengers often need to carry the exact fare, and disputes over change are common.",
+      },
+      {
+        title: "Limited support",
+        body: "It can be difficult to report an incident or to know whether a vehicle has been checked.",
+      },
+    ] satisfies Item[],
+    drivers: [
+      { title: "Cash handling", body: "Carrying large amounts of cash exposes drivers to the risk of theft." },
+      { title: "Unclear earnings", body: "Without records, it is difficult to see what each trip has earned." },
+      { title: "Limited feedback", body: "Drivers have few ways to build a reputation for good service." },
+    ] satisfies Item[],
+  },
+  offers: {
+    title: "What TroSky offers",
+    items: [
+      {
+        title: "Passengers",
+        body: "Choose a seat and see the fare before you travel, pay in the app and board with a QR ticket.",
+      },
+      {
+        title: "Drivers",
+        body: "Know which passengers have booked, avoid handling cash and view the earnings from each trip.",
+      },
+      {
+        title: "Fleet owners",
+        body: "Register your vehicles with the support of the TroSky team and fill more seats on every trip.",
+      },
+    ] satisfies Item[],
+    /** One per item, in the same order. */
+    links: [
+      { label: "How it works", href: "/how-it-works" },
+      { label: "Drive with TroSky", href: "/drive" },
+      { label: "TroSky for fleet owners", href: "/fleet-owners" },
+    ],
+  },
+  name: {
+    title: "Our name",
+    body: "TroSky combines “trotro”, Ghana’s iconic minibus, with “Sky”, which represents ambition, visibility and the potential of digital technology.",
+  },
+  mission: {
+    title: "Mission and vision",
+    items: [
+      {
+        title: "Our mission",
+        body: "To make public transportation in Ghana predictable, safe, affordable and digitally accessible for everyone.",
+      },
+      {
+        title: "Our vision",
+        body: "To become Ghana’s leading intelligent mobility platform and eventually expand across West Africa.",
+      },
+    ] satisfies Item[],
+  },
+  values: {
+    title: "Our values",
+    items: [
+      {
+        title: "Safety first",
+        body: "Every passenger deserves a secure journey. The TroSky team checks every driver and vehicle before they carry passengers.",
+      },
+      {
+        title: "Transparency",
+        body: "Clear information builds trust. Passengers see the full price before they pay.",
+      },
+      {
+        title: "Inclusion",
+        body: "Digital transport services should be available to all Ghanaians, regardless of income.",
+      },
+      { title: "Innovation", body: "Technology should serve people, not the other way around." },
+      {
+        title: "Partnership",
+        body: "We aim to work closely with drivers, transport unions and communities.",
+      },
+    ] satisfies Item[],
+  },
+  plan: {
+    title: "Our plan",
+    steps: [
+      {
+        title: "Launch in Accra",
+        body: "TroSky will begin with a small number of routes, using approved drivers and vehicles.",
+      },
+      {
+        title: "Learn and improve",
+        body: "Feedback from passengers and drivers will guide improvements before more routes are added.",
+      },
+      {
+        title: "Expand across Ghana",
+        body: "Planned cities include Kumasi, Takoradi, Cape Coast and Tamale.",
+      },
+      {
+        title: "Introduce new services",
+        body: "Future plans include intercity travel, corporate transport and parcel delivery.",
+      },
+      {
+        title: "Expand across West Africa",
+        body: "In the long term, TroSky aims to serve other West African cities.",
+      },
+    ] satisfies Item[],
+    note: "These plans may change as TroSky develops.",
+  },
+  workWithUs: {
+    title: "Work with us",
+    body: "TroSky welcomes enquiries from drivers, fleet owners, transport unions, station managers, employers and payment providers.",
+    links: [
+      { label: "Sign up to drive", href: "/drive/sign-up" },
+      { label: "Sign up as a fleet owner", href: "/fleet-owners/sign-up" },
+      { label: "Contact us", href: "/contact" },
+    ],
+  },
+};

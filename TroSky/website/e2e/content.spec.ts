@@ -86,6 +86,37 @@ test.describe("writing style", () => {
   });
 });
 
+test.describe("the About page", () => {
+  const about = () => pages().find((p) => p.url === "/about");
+
+  test("has its sections, the source of its one statistic and the links to the rest of the site", () => {
+    const page = about();
+    expect(page?.h1).toBe("About TroSky");
+    expect(page?.title).toBe("About us | TroSky");
+    expect(page?.ids).toEqual(expect.arrayContaining(["why-trosky", "values", "plan", "work-with-us", "get-the-app"]));
+    expect(page?.links).toEqual(
+      expect.arrayContaining([
+        "/how-it-works",
+        "/drive",
+        "/fleet-owners",
+        "/drive/sign-up",
+        "/fleet-owners/sign-up",
+        "/contact",
+      ]),
+    );
+    expect(page?.text).toMatch(
+      /more than half of motorised trips to work[\s\S]*Source: World Bank, Connecting the Dots, 2021\./,
+    );
+    expect(page?.text).toContain("These plans may change as TroSky develops.");
+  });
+
+  test("is linked from the footer of every page and from the home page's own text", () => {
+    const missing = pages().filter((p) => !p.links.includes("/about"));
+    expect(missing.map((p) => p.url)).toEqual([]);
+    expect(pages().find((p) => p.url === "/")?.anchors).toContainEqual(["/about", "why-trosky"]);
+  });
+});
+
 /** Figures that are stated with a unit: "10 minutes", "about two minutes", "30 days", "6-digit". */
 const NUMBER = String.raw`\d+(?:[.,]\d+)?|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty`;
 const UNIT = String.raw`minutes?|mins?|hours?|hrs?|days?|weeks?|months?|seats?|digits?|passengers?|percent|per cent`;

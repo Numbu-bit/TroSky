@@ -11,7 +11,7 @@ import { RouteStrip } from "@/components/page/RouteSteps";
 import { StreetVideo } from "@/components/page/StreetVideo";
 import { GetTheApp } from "@/components/sections/GetTheApp";
 import { SectionHeading } from "@/components/sections/SectionHeading";
-import { drive, home, partners, passengerSteps, safety } from "@/content/copy";
+import { about, drive, home, partners, passengerSteps, safety } from "@/content/copy";
 import { faqs } from "@/content/faqs";
 import { appScreens, photos, streetVideo } from "@/content/pictures";
 import { pageMeta } from "@/lib/meta";
@@ -86,7 +86,18 @@ export default function HomePage() {
         className="bg-navy py-20 text-white lg:py-28 dark:bg-night-2"
       >
         <div className="mx-auto grid max-w-300 gap-12 px-5 sm:px-8 lg:grid-cols-[1fr_1.1fr] lg:items-center">
-          <SectionHeading id="different-title" invert title={home.different.title} intro={home.different.body} />
+          <div>
+            <SectionHeading id="different-title" invert title={home.different.title} intro={home.different.body} />
+            <p className="mt-8">
+              <Link
+                href="/about#why-trosky"
+                className="link-grow inline-flex items-center gap-1.5 font-semibold text-white"
+              >
+                {about.why.title}
+                <ArrowRight className="size-4" aria-hidden />
+              </Link>
+            </p>
+          </div>
           <div>
             <dl className="grid gap-4">
               <div className="rounded-[28px] border border-white/15 p-7">

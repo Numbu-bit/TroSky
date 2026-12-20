@@ -13,6 +13,7 @@ import {
   CircleHelp,
   ClipboardList,
   Handshake,
+  Info,
   LifeBuoy,
   ListOrdered,
   Mail,
@@ -156,6 +157,12 @@ export const siteMenu: MenuTab[] = [
         icon: LifeBuoy,
       },
       { title: "Contact us", href: "/contact", description: "Send the TroSky team a question.", icon: Mail },
+      {
+        title: "About TroSky",
+        href: "/about",
+        description: "Learn about our mission, our values and our plan.",
+        icon: Info,
+      },
     ],
   },
 ];

@@ -128,3 +128,13 @@ the driver sign-up page `/drive/sign-up` with the vehicle question, and `/partne
 - **The link preview picture** has the new sentence and a new file name (`link-preview-2.png`), so apps
   do not show an old copy.
 - **A new end-to-end check** ("writing style") fails on a contraction or an old term on any page.
+
+## 2026-12-20 - About TroSky
+
+- **A new page, `/about`**, with the owner's wording: why TroSky exists, what it offers passengers,
+  drivers and fleet owners, our name, our mission and vision, our values, our plan and how to work with
+  us. It is in the menu and the footer (Help), in the sitemap, and the home page links to it from "How
+  TroSky is different". The text is in `src/content/copy.ts` (`about`).
+- **One statistic, with its source:** "more than half of motorised trips to work" in Accra, from the
+  World Bank's Connecting the Dots (2021).
+- The card, column and step sections take two cards or columns, a small note and links, for this page.
