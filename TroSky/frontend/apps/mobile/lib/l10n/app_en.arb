@@ -266,6 +266,10 @@
       }
     }
   },
+  "codeSentToAccountEmail": "Code sent to the email address on your account",
+  "@codeSentToAccountEmail": {
+    "description": "Code screen subtitle when a phone number's code went by email (the server sends codes by email)"
+  },
   "codeFieldLabel": "6-digit code",
   "@codeFieldLabel": {
     "description": "Screen reader label for the code boxes."
@@ -339,7 +343,7 @@
   "@signInCodeTitle": {
     "description": "Sign in screen (S-05, not in Figma) heading in code mode."
   },
-  "signInCodeSubtitle": "We'll text a code to your phone.",
+  "signInCodeSubtitle": "We'll send you a code.",
   "@signInCodeSubtitle": {
     "description": "Sign in screen (S-05, not in Figma) subtitle in code mode."
   },
