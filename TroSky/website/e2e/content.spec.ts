@@ -89,25 +89,27 @@ test.describe("writing style", () => {
 test.describe("the About page", () => {
   const about = () => pages().find((p) => p.url === "/about");
 
-  test("has its sections, the source of its one statistic and the links to the rest of the site", () => {
+  test("has its sections, the plan with its note and the links to the rest of the site", () => {
     const page = about();
     expect(page?.h1).toBe("About TroSky");
     expect(page?.title).toBe("About us | TroSky");
-    expect(page?.ids).toEqual(expect.arrayContaining(["why-trosky", "values", "plan", "work-with-us", "get-the-app"]));
-    expect(page?.links).toEqual(
+    expect(page?.ids).toEqual(
       expect.arrayContaining([
-        "/how-it-works",
-        "/drive",
-        "/fleet-owners",
-        "/drive/sign-up",
-        "/fleet-owners/sign-up",
-        "/contact",
+        "why-trosky",
+        "our-name",
+        "mission-and-vision",
+        "values",
+        "plan",
+        "work-with-us",
+        "get-the-app",
       ]),
     );
-    expect(page?.text).toMatch(
-      /more than half of motorised trips to work[\s\S]*Source: World Bank, Connecting the Dots, 2021\./,
+    expect(page?.links).toEqual(
+      expect.arrayContaining(["/how-it-works", "/safety", "/drive/sign-up", "/fleet-owners/sign-up", "/contact"]),
     );
-    expect(page?.text).toContain("These plans may change as TroSky develops.");
+    expect(page?.text).toMatch(
+      /Start in Accra[\s\S]*Listen and improve[\s\S]*Grow across Ghana[\s\S]*Add new services[\s\S]*These are our plans\. They may change as we learn\./,
+    );
   });
 
   test("is linked from the footer of every page and from the home page's own text", () => {

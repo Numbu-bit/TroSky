@@ -13,27 +13,38 @@ import { cn } from "@/lib/cn";
 const width = 358;
 const height = 149;
 
-export function Logo({ className, compact = false }: { className?: string; compact?: boolean }) {
+export function Logo({
+  className,
+  compact = false,
+  onDark = false,
+}: {
+  className?: string;
+  compact?: boolean;
+  /** On a background that is dark in both themes (the footer). */
+  onDark?: boolean;
+}) {
   const size = compact ? "h-10 w-auto" : "h-12 w-auto";
   return (
     <span className={cn("inline-flex", className)}>
-      <Image
-        src="/brand/trosky-logo-light.webp"
-        alt="TroSky"
-        width={width}
-        height={height}
-        unoptimized
-        preload
-        className={cn(size, "dark:hidden")}
-      />
+      {!onDark && (
+        <Image
+          src="/brand/trosky-logo-light.webp"
+          alt="TroSky"
+          width={width}
+          height={height}
+          unoptimized
+          preload
+          className={cn(size, "dark:hidden")}
+        />
+      )}
       <Image
         src="/brand/trosky-logo-dark.webp"
         alt="TroSky"
         width={width}
         height={height}
         unoptimized
-        preload
-        className={cn(size, "hidden dark:block")}
+        preload={!onDark}
+        className={cn(size, !onDark && "hidden dark:block")}
       />
     </span>
   );

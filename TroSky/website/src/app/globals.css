@@ -382,6 +382,16 @@ html:has(.menu-sheet[open]) {
   }
 }
 
+/* --- Step cards (StepCards.tsx): a row that scrolls sideways, without its
+   scrollbar because Previous and Next stand under it. Without JavaScript the
+   cards wrap onto several rows instead. ---------------------------------- */
+html.js .step-cards {
+  scrollbar-width: none;
+}
+html:not(.js) .step-cards {
+  flex-wrap: wrap;
+}
+
 /* --- Skeletons (Skeleton.tsx): grey blocks that pulse softly, 1 s each way.
    .skeleton-lines takes the size of the (invisible) text inside it and shows
    one bar per line; the mask is one line tall and repeats. ---------------- */

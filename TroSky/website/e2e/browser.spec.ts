@@ -290,6 +290,19 @@ test.describe("header", () => {
     expect(problems).toEqual([]);
   });
 
+  test("wide screens link to the main pages; narrower ones have them in the menu only", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    const links = page.getByRole("navigation", { name: "Pages" }).getByRole("link");
+    await expect(links).toHaveText(["How it works", "Drive", "Fleet owners", "Safety", "About"]);
+    await links.filter({ hasText: "Safety" }).click();
+    await expect(page).toHaveURL(/\/safety$/);
+    await expect(links.filter({ hasText: "Safety" })).toHaveAttribute("aria-current", "page");
+    await page.setViewportSize({ width: 1279, height: 800 });
+    await expect(links).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Menu", exact: true })).toBeVisible();
+  });
+
   test("Get the app goes to the download section", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/drive");
@@ -409,7 +422,7 @@ test.describe("forms", () => {
       ["Sign up as a fleet owner", /\/fleet-owners\/sign-up$/, "Tell us about your vehicles"],
     ] as const) {
       await page.goto("/");
-      await page.locator("#audiences").getByRole("link", { name: link }).click();
+      await page.locator("#earn").getByRole("link", { name: link }).click();
       await expect(page).toHaveURL(url);
       await expect(page.getByRole("form", { name: form })).toBeVisible();
     }

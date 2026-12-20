@@ -138,3 +138,37 @@ the driver sign-up page `/drive/sign-up` with the vehicle question, and `/partne
 - **One statistic, with its source:** "more than half of motorised trips to work" in Accra, from the
   World Bank's Connecting the Dots (2021).
 - The card, column and step sections take two cards or columns, a small note and links, for this page.
+
+## 2026-12-20 - About TroSky: new wording
+
+- **`/about` has new wording from the owner** (from the business proposal and brand document): why we
+  started TroSky, our name, our mission and vision, what we stand for, our plan in four steps and how
+  to work with us. It replaces the first version, with its "What TroSky offers" cards, its list of
+  drivers' problems and its World Bank statistic.
+- **The home page link** in "How TroSky is different" now says "Why we started TroSky".
+- The page links to How it works and Safety. The card and column sections lose the two options that
+  only the first version used.
+
+## 2026-12-20 - New home page, header and footer
+
+- **The home page has a new layout and shorter sentences**, after the owner's wish for a site in the
+  style of the large ride apps. Only the layout follows them: the words, pictures, colours and facts
+  are TroSky's own. In order: the headline beside a collage of photos and app screens; "What you can
+  do with TroSky" (six tiles); "How to book a seat" (six steps as picture cards, with Previous and
+  Next); the video of Accra; "How TroSky is different"; "Is TroSky in your city?"; "Earn with TroSky"
+  for drivers and fleet owners; "Safety on every trip"; the questions; "Get the app".
+- **What it replaces:** the three reasons (now in the tiles), the line of eight steps (all eight are
+  still on How it works) and the three cards for passengers, drivers and fleet owners.
+- **Close-ups of the real app** illustrate the tiles and steps, cut from screens captured on staging.
+- **The header links to five pages** from 1280 px wide: How it works, Drive, Fleet owners, Safety and
+  About. The menu is unchanged.
+- **The footer is dark in both themes**, with a help centre link and four columns: Company, Travel,
+  Earn, Safety and help. Store links, social accounts, the privacy policy and the terms still appear
+  only once TroSky has them.
+- **New end-to-end tests** for the step cards (buttons, keyboard, phones, no JavaScript), the header
+  links and the footer's columns.
+
+## 2026-12-20 - About TroSky: one word, matching buttons
+
+- "You pay only for the distance you **travel**" (it said "ride"), the same word as the rest of the site.
+- **The three "Work with us" buttons look the same**: "Sign up to drive" is no longer green.

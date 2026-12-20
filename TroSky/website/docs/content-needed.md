@@ -103,7 +103,7 @@ before those forms go live (Ghana's Data Protection Act, 2012, Act 843).
 | -------------------------------------- | --------------------------------------------------------- | --------------------------------------- |
 | Final logo files (SVG, light and dark) | `src/components/layout/Logo.tsx`, `public/brand/`         | The app's official logo, cut from its raster image (see below) |
 | TroSky's own photos (vehicles, drivers, passengers, with consent) | `src/assets/photos/`, listed in `photos` in `src/content/pictures.ts` | Licensed photos of Ghana's roads and trotros (below) |
-| App screens from the live app          | `src/assets/app/`, listed in `appScreens` in `src/content/pictures.ts` | Real screens of the TroSky app, captured on staging with demo data |
+| App screens from the live app          | `src/assets/app/`, listed in `appScreens` and `appDetails` in `src/content/pictures.ts` | Real screens of the TroSky app, captured on staging with demo data |
 | Social sharing image (Open Graph)      | `public/brand/link-preview-2.png` (`npm run og:image`)    | Brand image: logo, tagline and route line, no photo |
 
 Since 2026-12-09 the site uses the app's brand (TroSky's decision): the app's
@@ -135,13 +135,13 @@ written consent):
 | Page            | Photo                                   | Source                                                         |
 | --------------- | --------------------------------------- | -------------------------------------------------------------- |
 | Home (video band) | Ten silent seconds of Accra from the air, looping: a flyover and the stations beside it (`public/media/accra-from-the-air.mp4`, 1.9 MB) | LG Sekyere, Pexels: https://www.pexels.com/video/29742817/ |
-| Home (cards), Fleet owners | Three new coaches parked side by side (plates blurred) | Safi Erneste, Pexels: https://www.pexels.com/photo/18029643/ |
-| Home (cards), Drive with TroSky | A bus driver's hand on the wheel of a modern bus | Nimit N, Pexels: https://www.pexels.com/photo/40350223/ |
-| Home (cards), About TroSky | A white minibus at a drop-off point (cropped) | Yazid N, Pexels: https://www.pexels.com/photo/39075475/ |
-| Driver sign-up  | A bus driver at the wheel, seen from behind | Gonzalo 8a, Pexels: https://www.pexels.com/photo/34107472/ |
-| Fleet-owner sign-up | A new blue coach (plate blurred) | Safi Erneste, Pexels: https://www.pexels.com/photo/18029611/ |
-| Help centre     | A new white coach (plate blurred) | Safi Erneste, Pexels: https://www.pexels.com/photo/18029614/ |
-| Where we operate | A road interchange at Kwabenya, Accra, from the air | Knobstudios Ghana, Pexels: https://www.pexels.com/photo/11601941/ |
+| Home (top and Earn), Fleet owners | Three new coaches parked side by side (plates blurred) | Safi Erneste, Pexels: https://www.pexels.com/photo/18029643/ |
+| Home (top), Drive with TroSky | A bus driver's hand on the wheel of a modern bus | Nimit N, Pexels: https://www.pexels.com/photo/40350223/ |
+| Home (top and steps), About TroSky | A white minibus at a drop-off point (cropped) | Yazid N, Pexels: https://www.pexels.com/photo/39075475/ |
+| Home (Earn), Driver sign-up | A bus driver at the wheel, seen from behind | Gonzalo 8a, Pexels: https://www.pexels.com/photo/34107472/ |
+| Home (top and tiles), Fleet-owner sign-up | A new blue coach (plate blurred) | Safi Erneste, Pexels: https://www.pexels.com/photo/18029611/ |
+| Home (tiles), Help centre | A new white coach (plate blurred) | Safi Erneste, Pexels: https://www.pexels.com/photo/18029614/ |
+| Home (top and "Is TroSky in your city?"), Where we operate | A road interchange at Kwabenya, Accra, from the air | Knobstudios Ghana, Pexels: https://www.pexels.com/photo/11601941/ |
 
 The video plays only when the reader's settings allow motion and data, only
 while it is on screen, and has a Pause button; otherwise its first frame
@@ -150,7 +150,9 @@ shows as a still picture and the file is never downloaded.
 Home, How it works and Safety show screens of the real app instead
 (`design/*/built-*-live.png` in `TroSky/frontend`): the seat map, search
 results, and the home screen with the SOS button. On the home page the three
-also stand side by side in phones in the "Get the app" box. They were captured on
+also stand side by side in phones in the "Get the app" box, and close-ups of
+the sign-up, search, seat, payment, results and map screens illustrate the tiles
+and the steps ("The app screens show example trips and fares. Map data © OpenStreetMap contributors."). They were captured on
 staging with demo data ("Kwame Asante" is a test account); the fares in the
 search results say so under the picture. Capture them again from the live
 app before launch.
@@ -217,6 +219,16 @@ part of the route", never as the fare.
   self-sign-up for owners needs the fleet-owner web app (`fleet_web`, the
   frontend teammate's, still a placeholder); until then the team sets owners
   up.
+- **Home page in short sentences** (2026-12-20; please approve). The owner asked
+  for wording and a layout in the style of large ride apps' sites. Every
+  sentence restates a fact the site already had (`home` in `copy.ts`). Two that
+  say it in fewer words: "Enter where you are going. See departure times and
+  fares." and "When the driver accepts, pay with MTN Mobile Money or your TroSky
+  Wallet."
+- **Footer.** It has no place yet for things TroSky does not have: social
+  accounts, store buttons, a privacy policy, terms, an accessibility statement,
+  news or jobs pages. The first four appear by themselves once they are set in
+  `site.ts`.
 - **Points to confirm after the rewording (2026-12-20).** The old sentences
   could be read in more than one way; the new ones keep their meaning as it
   stood. Please confirm or correct:
@@ -233,15 +245,18 @@ part of the route", never as the fare.
     "until you renew"): must the team approve the renewal first?
   - The site says "TroSky operates in Ghana only", in the present tense, before
     the launch.
-- **About page `/about`** (added 2026-12-20). The owner gave and approved its
-  wording (`about` in `copy.ts`); change it only with the owner's approval.
-  - Written for the site, please approve: the search description ("Learn why
-    TroSky exists, what it offers passengers, drivers and fleet owners in Ghana,
-    and our mission, values and plan.") and the menu line ("Learn about our
-    mission, our values and our plan.").
-  - The statistic was checked in the report (2026-12-20): trotros make "nearly
-    60 percent of motorized trips to jobs in Accra" (pages xii and 9 of
-    "Connecting the Dots: People, Jobs, and Social Services in Urban Ghana",
-    World Bank, 2021, ISBN 978-1-4648-1676-5), so "more than half" is right.
+- **About page `/about`** (added 2026-12-20, new wording the same day). Wording
+  approved by the owner, taken from the business proposal and brand document
+  (`about` in `copy.ts`); change it only with the owner's approval.
+  - One word differs from the approved text: "You often do not know when the next
+    vehicle leaves", not "don't" (the writing style allows no contractions).
+  - "You pay only for the distance you travel" (it said "ride"): changed at the
+    owner's request, 2026-12-20, to match the other pages.
+  - Written for the site, please approve: the search description ("Learn why we
+    started TroSky, what our name means, and our mission, vision, values and plan
+    for shared transport in Ghana.") and the menu line ("Learn about our mission,
+    our values and our plan.").
+  - The first version quoted a statistic. The page has none now; if one comes
+    back, it needs its source beside it.
   - "Our plan" names cities and services that are not decided elsewhere. Update
     it when the plan changes.

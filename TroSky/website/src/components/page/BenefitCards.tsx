@@ -1,5 +1,4 @@
 import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
 import { SpotlightGroup } from "@/components/motion/SpotlightGroup";
 import { SectionHeading } from "@/components/sections/SectionHeading";
 import { cn } from "@/lib/cn";
@@ -15,15 +14,12 @@ export function BenefitCards({
   title,
   intro,
   items,
-  after,
   className,
 }: {
   id: string;
   title: string;
   intro?: string;
   items: Benefit[];
-  /** Shown under the cards, e.g. links. */
-  after?: ReactNode;
   className?: string;
 }) {
   const five = items.length > 3;
@@ -53,7 +49,6 @@ export function BenefitCards({
           </div>
         ))}
       </SpotlightGroup>
-      {after}
     </section>
   );
 }
