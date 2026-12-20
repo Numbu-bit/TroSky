@@ -114,8 +114,8 @@ export default function AboutPage() {
             </h2>
             <p className="mt-3 max-w-[65ch] text-[17px] leading-8 text-(--text)">{about.workWithUs.body}</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              {about.workWithUs.links.map((l, i) => (
-                <ButtonLink key={l.href} href={l.href} variant={i === 0 ? "primary" : "secondary"}>
+              {about.workWithUs.links.map((l) => (
+                <ButtonLink key={l.href} href={l.href} variant="secondary">
                   {l.label}
                 </ButtonLink>
               ))}
