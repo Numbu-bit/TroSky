@@ -67,6 +67,8 @@ export interface ScheduleRec {
 export interface DocumentRec {
   id: string
   document_type: Enum<'DocumentType'>
+  /** Front or back, when the app said which the photo shows. */
+  side?: Enum<'DocumentSide'>
   status: Enum<'DocumentStatus'>
   uploaded_at: Iso
   expires_at: string | null

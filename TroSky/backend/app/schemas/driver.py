@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from app.models.drivers import ApprovalStatus, DocumentStatus, DocumentType
+from app.models.drivers import ApprovalStatus, DocumentSide, DocumentStatus, DocumentType
 from app.models.vehicles import VehicleType
 from app.providers.payments.base import PaymentChannel
 from app.schemas.common import ApiModel, RequestModel
@@ -66,6 +66,9 @@ class BoardingCodeResponse(ApiModel):
 class DriverDocumentResponse(ApiModel):
     id: uuid.UUID
     document_type: DocumentType
+    side: DocumentSide | None = Field(
+        default=None, description="Which side the photo shows; null if the upload didn't say."
+    )
     status: DocumentStatus
     original_filename: str
     mime_type: str

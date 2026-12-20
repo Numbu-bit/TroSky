@@ -108,6 +108,14 @@ class TripSearchResultResponse(ApiModel):
         default=False,
         description="The vehicle has already gone past the pickup; it cannot be booked from there.",
     )
+    reaches_pickup_at: datetime | None = Field(
+        default=None,
+        description=(
+            "When the vehicle should be at the pickup: from its live position once it is on "
+            "the road, else its departure (or now, if it is late leaving) plus the scheduled "
+            "minutes to that stop. Null once it has passed, or when it can't be told."
+        ),
+    )
 
 
 class TripVehicleResponse(ApiModel):

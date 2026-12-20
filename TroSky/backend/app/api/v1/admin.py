@@ -162,6 +162,10 @@ async def approve_driver(
     principal: CurrentPrincipal,
     drivers: DriverServiceDep,
 ) -> DriverResponse:
+    """Let a driver take trips. 409 ``DRIVER_DOCUMENTS_INCOMPLETE`` until
+    their licence, Ghana Card and profile photo are each approved and in
+    date; ``details.documents`` lists what is missing, waiting, sent back or
+    expired. Approve each with ``POST /admin/documents/{id}/review``."""
     driver = await drivers.approve(driver_id, reviewer_id=principal.user_id, notes=body.notes)
     return await driver_response(driver, drivers)
 

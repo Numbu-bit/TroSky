@@ -79,7 +79,8 @@ The two Search links carry each stop's name beside its id, percent-encoded (a sp
 | Renew your insurance | Days 1 to 30 after expiry | `action: "insurance_warning"`, `expiry_date`, `day` (days after) | `/driver/insurance` |
 | Your driver account is blocked | Day 31 after expiry | `action: "insurance_blocked"`, `expiry_date` | `/driver/insurance` |
 | Your driver account is unblocked | A later date was confirmed | `action: "insurance_unblocked"`, `expiry_date` | `/driver/insurance` |
-| TroSky needs new documents | An admin sent their documents back | `type: "documents_requested"`, `driver_id`, `document_types` | `/driver/documents` |
+| TroSky needs new documents | An admin sent their documents back, or approved one whose date had passed | `type: "documents_requested"`, `driver_id`, `document_types`; about a single document also `document_id` and, if the upload gave one, `side` | `/driver/documents` |
+| Document approved | An admin approved one of their documents | `type: "document_approved"`, `driver_id`, `document_id`, `document_type`, and `side` if the upload gave one | `/driver/documents` |
 
 Trips and bookings are `booking_updates`; insurance and documents are `account`. The driver app has
 no `/driver/trips/:tripId`, `/driver/insurance` or `/driver/documents` screens yet: these are the

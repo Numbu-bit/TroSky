@@ -78,6 +78,7 @@ class TestDeepLinks:
             ({"action": "insurance_blocked", "driver_id": str(uuid.uuid4())}, None),
             ({"type": "documents_requested", "driver_id": "d"}, "/driver/documents"),
             ({"type": "documents_requested", "vehicle_id": "v"}, None),
+            ({"type": "document_approved", "driver_id": "d"}, "/driver/documents"),
             # Anyone
             ({"type": "complaint_message", "complaint_id": "c1"}, "/complaints/c1"),
             ({"type": "ghana_card_reviewed", "status": "rejected"}, "/profile/ghana-card"),
