@@ -94,3 +94,21 @@ the driver sign-up page `/drive/sign-up` with the vehicle question, and `/partne
   TroSky, and the Drivers card) and a driver seen from behind (driver sign-up). No stranger's face
   is shown as a TroSky driver. Number plates are blurred; sources in `docs/content-needed.md`,
   section 6.
+
+## 2026-12-19 - Four animations, and skeletons while a page loads
+
+- **Pages open with a short rise.** The label, heading, sentence, buttons and picture rise 16 px one
+  after another, 80 ms apart. The heading only moves: it can be read from the first frame.
+- **The home page video grows into place** from 90% as it scrolls into view and shrinks to 95% as it
+  scrolls away (from 768 px wide, in browsers with CSS scroll animations). The Pause button works
+  throughout.
+- **How it works shows three real app screens** beside the eight steps: Search, Pick a trip and
+  Choose your seat, with Previous and Next buttons, dots and arrow keys. They never move by
+  themselves, and screen readers hear which screen is showing.
+- **Skeletons** for Where we run, the city pages and the route pages. When one of them takes more than
+  200 ms to open from a link, grey blocks in the page's own layout show until it arrives, and screen
+  readers hear "Loading". Not built with `loading.tsx`, which would have left only the skeleton for
+  visitors without JavaScript; pages opened directly still arrive whole, with real 404s.
+- With reduced motion nothing moves and the skeletons stay still. Fade-ins on scroll and buttons that
+  follow the pointer stay gone; the README no longer describes them.
+- **New end-to-end tests:** `e2e/motion.spec.ts` and `e2e/skeletons.spec.ts`.

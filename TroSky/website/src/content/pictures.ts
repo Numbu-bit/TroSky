@@ -41,6 +41,13 @@ export const appScreens = {
   },
 } satisfies Record<string, Picture>;
 
+/** The screens beside the eight steps on /how-it-works, each named after its step. */
+export const appTour: { title: string; picture: Picture }[] = [
+  { title: "Search", picture: appScreens.homeWithSos },
+  { title: "Pick a trip", picture: appScreens.searchResults },
+  { title: "Choose your seat", picture: appScreens.chooseSeat },
+];
+
 /**
  * PLACEHOLDER photos (docs/content-needed.md, section 6): real photographs,
  * free to use under the Pexels licence, until TroSky has its own. The owner
