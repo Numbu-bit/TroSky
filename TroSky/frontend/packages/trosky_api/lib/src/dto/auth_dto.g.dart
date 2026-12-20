@@ -173,10 +173,16 @@ Map<String, dynamic> _$TokenPairResponseToJson(_TokenPairResponse instance) =>
     };
 
 _MessageResponse _$MessageResponseFromJson(Map<String, dynamic> json) =>
-    _MessageResponse(message: json['message'] as String);
+    _MessageResponse(
+      message: json['message'] as String,
+      channel: $enumDecodeNullable(_$OtpChannelEnumMap, json['channel']),
+    );
 
 Map<String, dynamic> _$MessageResponseToJson(_MessageResponse instance) =>
-    <String, dynamic>{'message': instance.message};
+    <String, dynamic>{
+      'message': instance.message,
+      'channel': ?_$OtpChannelEnumMap[instance.channel],
+    };
 
 _ForgotPasswordRequest _$ForgotPasswordRequestFromJson(
   Map<String, dynamic> json,
