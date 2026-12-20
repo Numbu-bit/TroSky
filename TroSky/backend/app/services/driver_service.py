@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Collection, Sequence
-from datetime import date
+from datetime import UTC, date, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,6 +21,7 @@ from app.core.permissions import SystemRole
 from app.models.drivers import (
     ApprovalDecision,
     ApprovalStatus,
+    DocumentSide,
     DocumentType,
     Driver,
     DriverAssignment,
@@ -40,6 +41,7 @@ from app.repositories.user_repository import UserRepository
 from app.repositories.vehicle_repository import VehicleRepository
 from app.schemas.driver import DriverRegisterRequest, DriverUpdateRequest
 from app.services.document_service import check_expiry_date, store_uploaded_document
+from app.services.driver_papers import paper_problems, papers_incomplete
 from app.services.role_service import grant_role
 
 logger = get_logger(__name__)
@@ -144,6 +146,7 @@ class DriverService:
         content_type: str,
         data: bytes,
         expiry_date: date | None = None,
+        side: DocumentSide | None = None,
     ) -> DriverDocument:
         check_expiry_date(expiry_date)
         driver = await self.get_own_profile(user_id)
@@ -164,6 +167,7 @@ class DriverService:
             mime_type=content_type,
             file_size_bytes=uploaded.size_bytes,
             expiry_date=expiry_date,
+            side=side,
         )
         logger.info(
             "driver_document_uploaded", driver_id=str(driver.id), document_id=str(document.id)
@@ -229,11 +233,21 @@ class DriverService:
     async def approve(
         self, driver_id: uuid.UUID, *, reviewer_id: uuid.UUID, notes: str | None
     ) -> Driver:
+        """Let this driver take trips. Refused (409
+        ``DRIVER_DOCUMENTS_INCOMPLETE``) until their licence, Ghana Card and
+        profile photo are each approved and in date."""
         driver = await self._drivers.get_by_id(driver_id)
         if driver is None:
             raise NotFoundError("Driver not found.")
         if driver.status == ApprovalStatus.APPROVED:
             raise InvalidStateTransitionError("This driver is already approved.")
+        problems = paper_problems(
+            await self._drivers.list_documents(driver.id),
+            license_expiry=driver.license_expiry,
+            today=datetime.now(UTC).date(),
+        )
+        if problems:
+            raise papers_incomplete(problems)
         await self._drivers.record_approval_decision(
             driver,
             reviewer_id=reviewer_id,

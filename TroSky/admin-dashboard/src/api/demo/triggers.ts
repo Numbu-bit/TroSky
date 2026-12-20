@@ -13,10 +13,15 @@ const DAY = 86_400_000
 
 const dateOnly = (time: number) => new Date(time).toISOString().slice(0, 10)
 
-function upload(type: DocumentRec['document_type'], expires: string | null): DocumentRec {
+function upload(
+  type: DocumentRec['document_type'],
+  expires: string | null,
+  side?: DocumentRec['side'],
+): DocumentRec {
   return {
     id: random.uuid(),
     document_type: type,
+    side,
     status: 'pending',
     uploaded_at: new Date().toISOString(),
     expires_at: expires,
@@ -63,7 +68,7 @@ export function addDemoDriverApplication(): DriverRec {
     info_requests: [],
     rejection_reason: null,
   }
-  if (random.chance(0.5)) driver.documents.push(upload('ghana_card', null))
+  driver.documents.push(upload('ghana_card', null, 'front'), upload('ghana_card', null, 'back'))
   db.users.push(user)
   db.drivers.push(driver)
   touch()

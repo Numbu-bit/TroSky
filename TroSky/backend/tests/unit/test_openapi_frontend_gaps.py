@@ -58,6 +58,22 @@ def test_new_query_parameters_are_documented(spec: dict[str, Any]) -> None:
         spec, "get", "/api/v1/admin/trips"
     )
     assert {"latitude", "longitude", "radius_m"} <= _params(spec, "get", "/api/v1/vehicles/nearby")
+    assert {"sort", "max_wait_minutes"} <= _params(spec, "get", "/api/v1/trips/search")  # G42
+
+
+def test_the_soonest_sort_and_document_sides_are_documented(spec: dict[str, Any]) -> None:
+    sort = next(
+        p for p in spec["paths"]["/api/v1/trips/search"]["get"]["parameters"] if p["name"] == "sort"
+    )
+    assert "soonest" in sort["schema"]["enum"]
+    assert "reaches_pickup_at" in _fields(spec, "TripSearchResultResponse")
+    assert "side" in _fields(spec, "DriverDocumentResponse")
+    assert "side" in _fields(spec, "DocumentSummary")
+    assert spec["components"]["schemas"]["DocumentSide"]["enum"] == ["front", "back"]
+    upload = spec["paths"]["/api/v1/drivers/me/documents"]["post"]["requestBody"]["content"]
+    form = upload["multipart/form-data"]["schema"]["$ref"].rsplit("/", 1)[-1]
+    assert "side" in _fields(spec, form)
+    assert "side" not in spec["components"]["schemas"][form]["required"]
 
 
 def test_new_fields_are_documented(spec: dict[str, Any]) -> None:

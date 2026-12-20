@@ -35,6 +35,7 @@ export function documentSummary(document: DocumentRec): Schemas['DocumentSummary
   return {
     id: document.id,
     document_type: document.document_type,
+    side: document.side ?? null,
     status: document.status,
     expiry_date: document.expires_at,
     original_filename: document.original_filename,

@@ -1914,6 +1914,7 @@
      "drivers"
     ],
     "summary": "Upload My Document",
+    "description": "Send one document for an admin to check. Ten an hour per driver; more\nis a 429.",
     "operationId": "upload_my_document_api_v1_drivers_me_documents_post",
     "requestBody": {
      "content": {
@@ -3783,7 +3784,7 @@
      "routes"
     ],
     "summary": "Search Trips",
-    "description": "Trips a passenger can take, where they would board each one, and what\nit costs from there.\n\nThe pickup defaults to the passenger's GPS position: send\n``pickup_latitude``/``pickup_longitude`` and every stop within walking\ndistance becomes a candidate boarding point. Send ``origin_stop_id``\ninstead, or as well, when the passenger has chosen a pickup by hand;\na manual choice always overrides the coordinates.\n\nTrips already on the road are included: a trotro picks people up along\nits route. ``has_passed_pickup`` says when it is too late to catch one,\nand ``vehicle_eta_to_pickup_minutes`` how far away it is otherwise.",
+    "description": "Trips a passenger can take, where they would board each one, and what\nit costs from there.\n\nThe pickup defaults to the passenger's GPS position: send\n``pickup_latitude``/``pickup_longitude`` and every stop within walking\ndistance becomes a candidate boarding point. Send ``origin_stop_id``\ninstead, or as well, when the passenger has chosen a pickup by hand;\na manual choice always overrides the coordinates.\n\nTrips already on the road are included: a trotro picks people up along\nits route. ``has_passed_pickup`` says when it is too late to catch one,\nand ``vehicle_eta_to_pickup_minutes`` how far away it is otherwise.\n``reaches_pickup_at`` gives a time for every vehicle still to come, those\nyet to leave included.",
     "operationId": "search_trips_api_v1_trips_search_get",
     "parameters": [
      {
@@ -3912,14 +3913,15 @@
        "enum": [
         "departure",
         "cheapest",
-        "fastest"
+        "fastest",
+        "soonest"
        ],
        "type": "string",
-       "description": "departure: soonest first. cheapest: lowest current fare. fastest: shortest scheduled ride. Vehicles that have already passed the pickup always come last.",
+       "description": "departure: earliest to leave first. cheapest: lowest current fare. fastest: shortest scheduled ride. soonest: first to reach the pickup (reaches_pickup_at). Vehicles that have already passed the pickup always come last.",
        "default": "departure",
        "title": "Sort"
       },
-      "description": "departure: soonest first. cheapest: lowest current fare. fastest: shortest scheduled ride. Vehicles that have already passed the pickup always come last."
+      "description": "departure: earliest to leave first. cheapest: lowest current fare. fastest: shortest scheduled ride. soonest: first to reach the pickup (reaches_pickup_at). Vehicles that have already passed the pickup always come last."
      },
      {
       "name": "vehicle_type",
@@ -3950,6 +3952,26 @@
        "title": "Seats"
       },
       "description": "Seats to price each result for."
+     },
+     {
+      "name": "max_wait_minutes",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "maximum": 1440,
+         "minimum": 1
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Only vehicles that reach the pickup within this many minutes. Leaves out those that have passed it and those whose arrival can't be told.",
+       "title": "Max Wait Minutes"
+      },
+      "description": "Only vehicles that reach the pickup within this many minutes. Leaves out those that have passed it and those whose arrival can't be told."
      },
      {
       "name": "limit",
@@ -7391,6 +7413,7 @@
      "admin"
     ],
     "summary": "Approve Driver",
+    "description": "Let a driver take trips. 409 ``DRIVER_DOCUMENTS_INCOMPLETE`` until\ntheir licence, Ghana Card and profile photo are each approved and in\ndate; ``details.documents`` lists what is missing, waiting, sent back or\nexpired. Approve each with ``POST /admin/documents/{id}/review``.",
     "operationId": "approve_driver_api_v1_admin_drivers__driver_id__approve_post",
     "security": [
      {
@@ -19347,6 +19370,17 @@
       ],
       "title": "Expiry Date",
       "description": "When it expires, if it does. An admin confirms this date."
+     },
+     "side": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DocumentSide"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Which side of a licence or card this photo shows. With a side, the front and the back must both be approved; without one, the upload counts as the whole paper."
      }
     },
     "type": "object",
@@ -21812,6 +21846,15 @@
     ],
     "title": "DocumentReviewResponse"
    },
+   "DocumentSide": {
+    "type": "string",
+    "enum": [
+     "front",
+     "back"
+    ],
+    "title": "DocumentSide",
+    "description": "Which side of a two-sided paper a photo shows."
+   },
    "DocumentStatus": {
     "type": "string",
     "enum": [
@@ -21832,6 +21875,17 @@
      },
      "document_type": {
       "$ref": "#/components/schemas/DocumentType"
+     },
+     "side": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DocumentSide"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Front or back of a driver's paper; null if it wasn't said."
      },
      "status": {
       "$ref": "#/components/schemas/DocumentStatus"
@@ -22137,6 +22191,17 @@
      },
      "document_type": {
       "$ref": "#/components/schemas/DocumentType"
+     },
+     "side": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DocumentSide"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Which side the photo shows; null if the upload didn't say."
      },
      "status": {
       "$ref": "#/components/schemas/DocumentStatus"
@@ -33877,6 +33942,19 @@
       "title": "Has Passed Pickup",
       "description": "The vehicle has already gone past the pickup; it cannot be booked from there.",
       "default": false
+     },
+     "reaches_pickup_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reaches Pickup At",
+      "description": "When the vehicle should be at the pickup: from its live position once it is on the road, else its departure (or now, if it is late leaving) plus the scheduled minutes to that stop. Null once it has passed, or when it can't be told."
      }
     },
     "type": "object",

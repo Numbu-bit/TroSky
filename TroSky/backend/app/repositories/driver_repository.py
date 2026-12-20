@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.drivers import (
     ApprovalDecision,
     ApprovalStatus,
+    DocumentSide,
     DocumentType,
     Driver,
     DriverApproval,
@@ -132,6 +133,7 @@ class DriverRepository:
         mime_type: str,
         file_size_bytes: int,
         expiry_date: date | None = None,
+        side: DocumentSide | None = None,
     ) -> DriverDocument:
         document = DriverDocument(
             driver_id=driver_id,
@@ -141,6 +143,7 @@ class DriverRepository:
             mime_type=mime_type,
             file_size_bytes=file_size_bytes,
             expiry_date=expiry_date,
+            side=side,
         )
         self._session.add(document)
         await self._session.flush()

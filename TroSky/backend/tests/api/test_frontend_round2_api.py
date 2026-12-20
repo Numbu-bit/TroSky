@@ -145,8 +145,37 @@ class TestTripSearchAndDetails:  # G20, G21, G22
         assert result["has_passed_pickup"] is False
         assert result["vehicle_eta_to_pickup_minutes"] is None
 
+    async def test_soonest_and_the_longest_wait(self, client: AsyncClient, world: World) -> None:
+        search = {
+            "origin_stop_id": world.stop(LEGON),
+            "destination_stop_id": world.stop(CIRCLE),
+            "travel_date": world.departs.date().isoformat(),
+            "sort": "soonest",
+        }
+        any_wait = await client.get("/api/v1/trips/search", params=search)
+        short_wait = await client.get(
+            "/api/v1/trips/search", params={**search, "max_wait_minutes": 1}
+        )
+
+        assert any_wait.status_code == 200, any_wait.text
+        [result] = any_wait.json()["items"]
+        # Legon is 20 minutes along the route.
+        reaches = datetime.fromisoformat(result["reaches_pickup_at"])
+        assert reaches == datetime.fromisoformat(result["scheduled_departure_at"]) + timedelta(
+            minutes=20
+        )
+        assert short_wait.json()["items"] == []
+        assert short_wait.json()["total"] == 0
+
     @pytest.mark.parametrize(
-        "bad", [{"sort": "price"}, {"seats": "0"}, {"vehicle_type": "spaceship"}]
+        "bad",
+        [
+            {"sort": "price"},
+            {"seats": "0"},
+            {"vehicle_type": "spaceship"},
+            {"max_wait_minutes": "0"},
+            {"max_wait_minutes": "1441"},
+        ],
     )
     async def test_search_rejects_unknown_options(self, client: AsyncClient, bad: dict) -> None:
         response = await client.get(
@@ -526,5 +555,5 @@ async def test_every_new_endpoint_is_in_the_openapi_document(app_instance) -> No
     missing = {(method, path) for method, path in expected if method not in paths.get(path, {})}
     assert missing == set()
     search = {p["name"] for p in paths["/api/v1/trips/search"]["get"]["parameters"]}
-    assert {"sort", "vehicle_type", "seats"} <= search
+    assert {"sort", "vehicle_type", "seats", "max_wait_minutes"} <= search
     assert "/share/{token}" not in paths  # a page, not part of the API
