@@ -9,6 +9,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'booking_dto.dart' show BookingStatus;
 import 'json_decimal.dart';
+import 'payment_dto.dart' show PaymentChannel;
 import 'route_dto.dart' show TripStatus;
 
 part 'driver_trip_dto.freezed.dart';
@@ -404,3 +405,56 @@ String? _coordinate(double? value) => value?.toStringAsFixed(6);
 String? _twoPlaces(double? value) => value?.toStringAsFixed(2);
 
 String? _utc(DateTime? value) => value?.toUtc().toIso8601String();
+
+/// `ChannelTotalResponse`: what one payment channel brought in on a trip.
+@freezed
+abstract class ChannelTotalResponse with _$ChannelTotalResponse {
+  const factory ChannelTotalResponse({
+    @JsonKey(unknownEnumValue: PaymentChannel.card)
+    required PaymentChannel channel,
+    required int passengers,
+    @JsonKey(fromJson: decimalString) required String amount,
+  }) = _ChannelTotalResponse;
+
+  factory ChannelTotalResponse.fromJson(Map<String, dynamic> json) =>
+      _$ChannelTotalResponseFromJson(json);
+}
+
+/// `SeatReceiptResponse`: one paid seat on a trip (D7). The fare excludes
+/// TroSky's fee. The passenger's name is PII: never log it.
+@freezed
+abstract class SeatReceiptResponse with _$SeatReceiptResponse {
+  const factory SeatReceiptResponse({
+    required String bookingReference,
+    required String passengerName,
+    required String seatLabel,
+    @JsonKey(fromJson: decimalString) required String amount,
+    @JsonKey(unknownEnumValue: PaymentChannel.card)
+    required PaymentChannel channel,
+    DateTime? paidAt,
+  }) = _SeatReceiptResponse;
+
+  factory SeatReceiptResponse.fromJson(Map<String, dynamic> json) =>
+      _$SeatReceiptResponseFromJson(json);
+}
+
+/// `TripPaymentsResponse` from `GET /driver-trips/{trip_id}/payments`:
+/// what a trip's passengers paid, per channel and per seat (D7).
+@freezed
+abstract class TripPaymentsResponse with _$TripPaymentsResponse {
+  const factory TripPaymentsResponse({
+    required String tripId,
+    required String currency,
+
+    /// The listed fare for the whole route; riders on part of it pay less.
+    @JsonKey(fromJson: decimalString) required String farePerSeat,
+
+    /// Fares paid for this trip, fees excluded.
+    @JsonKey(fromJson: decimalString) required String totalCollected,
+    required List<ChannelTotalResponse> byChannel,
+    required List<SeatReceiptResponse> receipts,
+  }) = _TripPaymentsResponse;
+
+  factory TripPaymentsResponse.fromJson(Map<String, dynamic> json) =>
+      _$TripPaymentsResponseFromJson(json);
+}

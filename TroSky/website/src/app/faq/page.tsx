@@ -11,7 +11,7 @@ import { pageMeta } from "@/lib/meta";
 export const metadata: Metadata = pageMeta({
   title: "Frequently asked questions",
   description:
-    "Answers for TroSky passengers, drivers and vehicle owners: what TroSky is, fares and payment, cancelling, safety, driving and partnering with TroSky.",
+    "Find answers for TroSky passengers, drivers and fleet owners about fares, payments, cancellations, refunds, safety and driving with TroSky.",
   path: "/faq",
 });
 
@@ -21,7 +21,7 @@ export default function FaqPage() {
       <PageHero
         above={<Breadcrumbs trail={[{ name: "FAQ", href: "/faq" }]} />}
         title="Frequently asked questions"
-        lead="Answers for passengers, drivers and vehicle owners."
+        lead="Find answers for passengers, drivers and fleet owners."
       />
       <nav aria-label="Questions by group" className="mx-auto max-w-300 px-5 sm:px-8">
         <ul className="flex flex-wrap gap-2">

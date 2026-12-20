@@ -79,6 +79,15 @@ void main() {
       expect(r?.useGo, isTrue);
     });
 
+    test('/profile/ghana-card → the Ghana Card screen', () {
+      final r = NotificationRouter.resolve(
+        _n(link: '/profile/ghana-card'),
+        trackingEnabled: true,
+      );
+      expect(r?.routeName, 'ghanaCard');
+      expect(r?.useGo, isFalse);
+    });
+
     test('/search → search screen', () {
       final r = NotificationRouter.resolve(
         _n(link: '/search?origin_stop_id=abc&destination_stop_id=def'),

@@ -35,6 +35,7 @@ export function documentSummary(document: DocumentRec): Schemas['DocumentSummary
   return {
     id: document.id,
     document_type: document.document_type,
+    side: document.side ?? null,
     status: document.status,
     expiry_date: document.expires_at,
     original_filename: document.original_filename,
@@ -115,7 +116,7 @@ function expiringWithin(url: URL): number | null {
 }
 
 /** A stand-in image for a document: obviously a demo, never a real one. */
-function documentImage(title: string, owner: string, detail: string): string {
+export function documentImage(title: string, owner: string, detail: string): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="560" viewBox="0 0 900 560">
 <rect width="900" height="560" rx="24" fill="#f5f5f5" stroke="#12355b" stroke-width="6"/>
 <rect x="0" y="0" width="900" height="90" rx="24" fill="#12355b"/>

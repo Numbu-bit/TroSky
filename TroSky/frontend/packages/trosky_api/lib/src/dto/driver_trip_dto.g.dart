@@ -489,3 +489,84 @@ Map<String, dynamic> _$DriverRatingSummaryResponseToJson(
   'professionalism_average': ?instance.professionalismAverage,
   'timeliness_average': ?instance.timelinessAverage,
 };
+
+_ChannelTotalResponse _$ChannelTotalResponseFromJson(
+  Map<String, dynamic> json,
+) => _ChannelTotalResponse(
+  channel: $enumDecode(
+    _$PaymentChannelEnumMap,
+    json['channel'],
+    unknownValue: PaymentChannel.card,
+  ),
+  passengers: (json['passengers'] as num).toInt(),
+  amount: decimalString(json['amount']),
+);
+
+Map<String, dynamic> _$ChannelTotalResponseToJson(
+  _ChannelTotalResponse instance,
+) => <String, dynamic>{
+  'channel': _$PaymentChannelEnumMap[instance.channel]!,
+  'passengers': instance.passengers,
+  'amount': instance.amount,
+};
+
+const _$PaymentChannelEnumMap = {
+  PaymentChannel.mtnMomo: 'mtn_momo',
+  PaymentChannel.telecelCash: 'telecel_cash',
+  PaymentChannel.airteltigoMoney: 'airteltigo_money',
+  PaymentChannel.card: 'card',
+  PaymentChannel.wallet: 'wallet',
+};
+
+_SeatReceiptResponse _$SeatReceiptResponseFromJson(Map<String, dynamic> json) =>
+    _SeatReceiptResponse(
+      bookingReference: json['booking_reference'] as String,
+      passengerName: json['passenger_name'] as String,
+      seatLabel: json['seat_label'] as String,
+      amount: decimalString(json['amount']),
+      channel: $enumDecode(
+        _$PaymentChannelEnumMap,
+        json['channel'],
+        unknownValue: PaymentChannel.card,
+      ),
+      paidAt: json['paid_at'] == null
+          ? null
+          : DateTime.parse(json['paid_at'] as String),
+    );
+
+Map<String, dynamic> _$SeatReceiptResponseToJson(
+  _SeatReceiptResponse instance,
+) => <String, dynamic>{
+  'booking_reference': instance.bookingReference,
+  'passenger_name': instance.passengerName,
+  'seat_label': instance.seatLabel,
+  'amount': instance.amount,
+  'channel': _$PaymentChannelEnumMap[instance.channel]!,
+  'paid_at': ?instance.paidAt?.toIso8601String(),
+};
+
+_TripPaymentsResponse _$TripPaymentsResponseFromJson(
+  Map<String, dynamic> json,
+) => _TripPaymentsResponse(
+  tripId: json['trip_id'] as String,
+  currency: json['currency'] as String,
+  farePerSeat: decimalString(json['fare_per_seat']),
+  totalCollected: decimalString(json['total_collected']),
+  byChannel: (json['by_channel'] as List<dynamic>)
+      .map((e) => ChannelTotalResponse.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  receipts: (json['receipts'] as List<dynamic>)
+      .map((e) => SeatReceiptResponse.fromJson(e as Map<String, dynamic>))
+      .toList(),
+);
+
+Map<String, dynamic> _$TripPaymentsResponseToJson(
+  _TripPaymentsResponse instance,
+) => <String, dynamic>{
+  'trip_id': instance.tripId,
+  'currency': instance.currency,
+  'fare_per_seat': instance.farePerSeat,
+  'total_collected': instance.totalCollected,
+  'by_channel': instance.byChannel.map((e) => e.toJson()).toList(),
+  'receipts': instance.receipts.map((e) => e.toJson()).toList(),
+};

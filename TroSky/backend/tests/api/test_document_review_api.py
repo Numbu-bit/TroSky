@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import secrets
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -22,16 +21,13 @@ from app.services.insurance_service import BLOCK_REASON
 from app.workers.tasks.insurance import _check_driver_insurance_async
 from tests.api.test_admin_dashboard_api import PASSWORD, _committed_user, _login
 from tests.integration.scenarios import approved_driver
+from tests.phones import local_phone
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
 
 def _today() -> date:
     return datetime.now(UTC).date()
-
-
-def _local_number() -> str:
-    return "057" + "".join(secrets.choice("0123456789") for _ in range(7))
 
 
 @dataclass(frozen=True)
@@ -53,7 +49,7 @@ async def _driver(
     async with get_session_factory()() as session:
 
         async def make_user(**_: object) -> User:
-            local = _local_number()
+            local = local_phone()
             user = User(phone_number="+233" + local[1:], password_hash=hash_password(PASSWORD))
             user.profile = UserProfile(full_name="Kofi Mensah", preferred_language="en")
             session.add(user)

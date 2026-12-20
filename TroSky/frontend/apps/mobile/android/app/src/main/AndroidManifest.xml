@@ -5,6 +5,9 @@
          for once, at runtime; the app works without it. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <!-- firebase_messaging merges POST_NOTIFICATIONS (asked for at sign-in,
+         Android 13+), WAKE_LOCK and ACCESS_NETWORK_STATE: booking, trip and
+         safety alerts while the app is closed (app/push/, decision 44). -->
     <application
         android:label="${appLabel}"
         android:name="${applicationName}"

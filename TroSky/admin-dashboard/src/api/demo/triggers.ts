@@ -1,5 +1,6 @@
 import { getDb, touch } from './db'
 import { COMPLAINTS } from './db/build'
+import { addCard, type CardRec } from './db/identity'
 import type { ComplaintRec, DocumentRec, DriverRec, VehicleRec } from './db/model'
 import { platformState, SETTING_DEFAULTS } from './db/platform'
 import { demoEmail, demoPhone, personName, plate, SEATS, VEHICLE_MODELS } from './ghana'
@@ -12,10 +13,15 @@ const DAY = 86_400_000
 
 const dateOnly = (time: number) => new Date(time).toISOString().slice(0, 10)
 
-function upload(type: DocumentRec['document_type'], expires: string | null): DocumentRec {
+function upload(
+  type: DocumentRec['document_type'],
+  expires: string | null,
+  side?: DocumentRec['side'],
+): DocumentRec {
   return {
     id: random.uuid(),
     document_type: type,
+    side,
     status: 'pending',
     uploaded_at: new Date().toISOString(),
     expires_at: expires,
@@ -62,7 +68,7 @@ export function addDemoDriverApplication(): DriverRec {
     info_requests: [],
     rejection_reason: null,
   }
-  if (random.chance(0.5)) driver.documents.push(upload('ghana_card', null))
+  driver.documents.push(upload('ghana_card', null, 'front'), upload('ghana_card', null, 'back'))
   db.users.push(user)
   db.drivers.push(driver)
   touch()
@@ -106,6 +112,11 @@ export function addDemoVehicleApplication(): VehicleRec {
   db.vehicles.push(vehicle)
   touch()
   return vehicle
+}
+
+/** A passenger sends their Ghana Card to be checked. */
+export function addDemoGhanaCard(): CardRec {
+  return addCard(random)
 }
 
 /** A passenger complains about a trip they took, due within the SLA set. */

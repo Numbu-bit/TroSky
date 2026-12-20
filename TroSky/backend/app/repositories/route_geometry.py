@@ -72,6 +72,14 @@ class RouteGeometry:
             return max(end.offset_minutes - start.offset_minutes, 0)
         return self.duration_minutes
 
+    def minutes_from_start(self, stop_id: uuid.UUID) -> int | None:
+        """Scheduled minutes from leaving the first stop to reaching
+        ``stop_id``. None when the route was never timed that far."""
+        point = self.point(stop_id)
+        if point is not None and point.offset_minutes is not None:
+            return point.offset_minutes
+        return 0 if stop_id == self.origin_stop_id else None
+
     def ride_km(self, origin: uuid.UUID, destination: uuid.UUID) -> Decimal | None:
         """Kilometres between two stops along the route: the whole route's
         length for its own end stops when they carry no measured offset.

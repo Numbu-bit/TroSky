@@ -185,13 +185,13 @@ test.describe("header", () => {
     const trigger = page.getByRole("button", { name: "Menu", exact: true });
     await trigger.click();
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
-    for (const tab of ["Passengers", "Drivers", "Owners", "Help"]) {
+    for (const tab of ["Passengers", "Drivers", "Fleet owners", "Help"]) {
       await expect(page.getByRole("button", { name: tab, exact: true })).toBeVisible();
     }
     await expect(page.getByRole("link", { name: /How it works/ }).first()).toBeVisible();
     await page.getByRole("button", { name: "Drivers", exact: true }).click();
-    await expect(page.getByRole("link", { name: /Getting paid/ }).first()).toBeVisible();
-    await page.getByRole("button", { name: "Owners", exact: true }).click();
+    await expect(page.getByRole("link", { name: /How you are paid/ }).first()).toBeVisible();
+    await page.getByRole("button", { name: "Fleet owners", exact: true }).click();
     await expect(page.getByRole("link", { name: /Sign up as a fleet owner/ }).first()).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
@@ -212,7 +212,7 @@ test.describe("header", () => {
     const sheet = page.getByRole("dialog");
     await expect(sheet).toBeVisible();
     await sheet.getByRole("button", { name: "Drivers" }).click();
-    await sheet.getByRole("link", { name: /Getting paid/ }).click();
+    await sheet.getByRole("link", { name: /How you are paid/ }).click();
     await expect(page).toHaveURL(/\/drive#getting-paid$/);
     await expect(sheet).toBeHidden();
   });
@@ -276,7 +276,7 @@ test.describe("header", () => {
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.goto("/");
       await page.getByRole("button", { name: "Menu", exact: true }).click();
-      await page.getByRole("button", { name: "Owners", exact: true }).click();
+      await page.getByRole("button", { name: "Fleet owners", exact: true }).click();
       const desktop = await new AxeBuilder({ page }).withTags(WCAG).include("header").analyze();
       problems.push(...desktop.violations.map((v) => `desktop ${scheme} [${v.id}] ${v.help}`));
 
@@ -288,6 +288,19 @@ test.describe("header", () => {
       problems.push(...sheet.violations.map((v) => `sheet ${scheme} [${v.id}] ${v.help}`));
     }
     expect(problems).toEqual([]);
+  });
+
+  test("wide screens link to the main pages; narrower ones have them in the menu only", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    const links = page.getByRole("navigation", { name: "Pages" }).getByRole("link");
+    await expect(links).toHaveText(["How it works", "Drive", "Fleet owners", "Safety", "About"]);
+    await links.filter({ hasText: "Safety" }).click();
+    await expect(page).toHaveURL(/\/safety$/);
+    await expect(links.filter({ hasText: "Safety" })).toHaveAttribute("aria-current", "page");
+    await page.setViewportSize({ width: 1279, height: 800 });
+    await expect(links).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Menu", exact: true })).toBeVisible();
   });
 
   test("Get the app goes to the download section", async ({ page }) => {
@@ -308,10 +321,10 @@ test.describe("help centre", () => {
     await expect(page.getByRole("heading", { level: 2, name: /answers? for “cancel”/ })).toBeVisible();
 
     await page.goto("/help");
-    const question = page.getByRole("button", { name: "How do I pay? Can I pay cash?" });
+    const question = page.getByRole("button", { name: "How do I pay? Can I pay in cash?" });
     await question.click();
     await expect(question).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByText(/no cash on board/i).first()).toBeVisible();
+    await expect(page.getByText(/no cash payment on board/i).first()).toBeVisible();
   });
 });
 
@@ -338,12 +351,12 @@ test.describe("forms", () => {
     await expect(page).toHaveURL(/\/fleet-owners\/sign-up$/);
     const form = page.getByRole("form", { name: "Tell us about your vehicles" });
     await form.getByRole("button", { name: "Send" }).click();
-    await expect(form.getByText("Choose at least one vehicle type.")).toBeVisible();
+    await expect(form.getByText("Please select at least one vehicle type.")).toBeVisible();
     expect(sent).toHaveLength(0);
 
     await form.getByLabel("Full name").fill("Ama Mensah");
     await form.getByLabel("Phone number").fill("024 123 4567");
-    await form.getByLabel("Email").fill("ama@example.com");
+    await form.getByLabel("Email address").fill("ama@example.com");
     await form.getByLabel("Number of vehicles").fill("3");
     await form.getByLabel("Area").fill("Kasoa");
     await form.getByLabel("Minibus").check();
@@ -372,16 +385,16 @@ test.describe("forms", () => {
     await expect(page).toHaveURL(/\/drive\/sign-up$/);
     const form = page.getByRole("form", { name: "Your details" });
     await form.getByLabel("Full name").fill("Yaw Boateng");
-    await form.getByLabel("Email (optional)").fill("yaw@example.com");
+    await form.getByLabel("Email address (optional)").fill("yaw@example.com");
     await form.getByRole("button", { name: "Send" }).click();
-    await expect(form.getByText("Enter your phone number so the TroSky team can call you.")).toBeVisible();
-    await expect(form.getByText("Enter the town or area where you drive.")).toBeVisible();
-    await expect(form.getByText("Choose whether you have a vehicle.")).toBeVisible();
+    await expect(form.getByText("Please enter your phone number so that the TroSky team can call you.")).toBeVisible();
+    await expect(form.getByText("Please enter the town or area where you drive.")).toBeVisible();
+    await expect(form.getByText("Please select whether you have a vehicle.")).toBeVisible();
     expect(sent).toHaveLength(0);
 
     await form.getByLabel("Phone number").fill("024 123 4567");
     await form.getByLabel("Where you drive").fill("Madina");
-    await form.getByRole("radio", { name: "No, I don’t have a vehicle yet" }).check();
+    await form.getByRole("radio", { name: "No, I do not have a vehicle yet" }).check();
     await form.getByLabel("Minibus").check();
     await form.getByRole("checkbox", { name: /driving with TroSky/ }).check();
     await form.getByRole("button", { name: "Send" }).click();
@@ -409,7 +422,7 @@ test.describe("forms", () => {
       ["Sign up as a fleet owner", /\/fleet-owners\/sign-up$/, "Tell us about your vehicles"],
     ] as const) {
       await page.goto("/");
-      await page.locator("#audiences").getByRole("link", { name: link }).click();
+      await page.locator("#earn").getByRole("link", { name: link }).click();
       await expect(page).toHaveURL(url);
       await expect(page.getByRole("form", { name: form })).toBeVisible();
     }
@@ -424,12 +437,12 @@ test.describe("forms", () => {
   test("city request form sends the city and a phone number or email", async ({ page }) => {
     const sent = await stubEnquiries(page);
     await page.goto("/where-we-run");
-    const form = page.getByRole("form", { name: "Coming to your city? Tell us" });
+    const form = page.getByRole("form", { name: "Would you like TroSky in your city?" });
     await form.getByLabel("Full name").fill("Efua Owusu");
     await form.getByLabel("City or town").fill("Cape Coast");
-    await form.getByLabel("Phone number or email").fill("efua@example.com");
+    await form.getByLabel("Phone number or email address").fill("efua@example.com");
     await form.getByRole("button", { name: "Send" }).click();
-    await expect(form.getByText("Tick the box so the TroSky team can contact you.")).toBeVisible();
+    await expect(form.getByText("Please tick the box so that the TroSky team can contact you.")).toBeVisible();
     expect(sent).toHaveLength(0);
     await form.getByRole("checkbox").check();
     await form.getByRole("button", { name: "Send" }).click();
@@ -457,12 +470,12 @@ test.describe("forms", () => {
     await page.goto("/contact");
     const form = page.getByRole("form", { name: "Send the TroSky team a question" });
     await form.getByLabel("Full name").fill("Kofi Boateng");
-    await form.getByLabel("Email").fill("kofi@example.com");
+    await form.getByLabel("Email address").fill("kofi@example.com");
     await form.getByLabel("Your question").fill("Does TroSky run on Sundays?");
     await form.getByRole("checkbox").check();
     await form.getByRole("button", { name: "Send" }).click();
     await expect(form.getByRole("button", { name: "Sending…" })).toBeDisabled();
-    await expect(form.getByRole("status")).toHaveText(/Still sending/, { timeout: 10_000 });
+    await expect(form.getByRole("status")).toHaveText(/still being sent/, { timeout: 10_000 });
     await expect(page.getByRole("status")).toContainText("ENQ-SLOW01", { timeout: 10_000 });
   });
 
@@ -471,7 +484,7 @@ test.describe("forms", () => {
     await page.goto("/contact");
     const form = page.getByRole("form", { name: "Send the TroSky team a question" });
     await form.getByLabel("Full name").fill("Kofi Boateng");
-    await form.getByLabel("Email").fill("kofi@example.com");
+    await form.getByLabel("Email address").fill("kofi@example.com");
     await form.getByLabel("Your question").fill("Does TroSky run on Sundays?");
     await form.getByRole("checkbox").check();
     await form.getByRole("button", { name: "Send" }).click();

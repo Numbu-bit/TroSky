@@ -28,6 +28,7 @@ from app.services.driver_service import DriverService
 from app.services.fleet_service import FleetService
 from app.services.trip_service import TripService
 from app.utilities.geo import latlng_to_wkt
+from tests.integration.scenarios import add_approved_papers
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -69,6 +70,7 @@ async def _make_approved_driver_and_vehicle(
             license_expiry=date.today() + timedelta(days=365),
         ),
     )
+    await add_approved_papers(db_session, driver.id)
     await driver_service.approve(driver.id, reviewer_id=(await make_user()).id, notes=None)
 
     fleet_service = FleetService(db_session, SandboxStorageProvider(), NoOpMalwareScanner())

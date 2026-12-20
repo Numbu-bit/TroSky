@@ -228,16 +228,24 @@ void main() {
     });
   });
 
-  test('build_web.sh uses the Flutter version CI uses', () {
+  test('both build_web.sh scripts use the Flutter version CI uses', () {
     String pin(String path, RegExp pattern) =>
         pattern.firstMatch(File(path).readAsStringSync())!.group(1)!;
 
-    expect(
-      pin('tool/build_web.sh', RegExp(r'FLUTTER_VERSION="([^"]+)"')),
-      pin(
-        '../../../../.github/workflows/frontend.yml',
-        RegExp(r'FLUTTER_VERSION: "([^"]+)"'),
-      ),
+    final ci = pin(
+      '../../../../.github/workflows/frontend.yml',
+      RegExp(r'FLUTTER_VERSION: "([^"]+)"'),
     );
+    // The fleet console's script builds with this tool too.
+    for (final script in [
+      'tool/build_web.sh',
+      '../fleet_web/tool/build_web.sh',
+    ]) {
+      expect(
+        pin(script, RegExp(r'FLUTTER_VERSION="([^"]+)"')),
+        ci,
+        reason: script,
+      );
+    }
   });
 }

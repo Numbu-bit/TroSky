@@ -1,5 +1,6 @@
 import { teamMembers } from '../accounts'
 import { fraudState } from './fraud'
+import { cards } from './identity'
 import { getDb, index } from './index'
 import { describe, platformState, recordAudit } from './platform'
 import { websiteState } from './website'
@@ -13,6 +14,7 @@ function locate(table: string, id: string | null): object | undefined {
   const lookups: Record<string, () => object | undefined> = {
     drivers: () => index().drivers.get(id),
     vehicles: () => index().vehicles.get(id),
+    ghana_card_verifications: () => cards().find((record) => record.id === id),
     trips: () => index().trips.get(id),
     routes: () => index().routes.get(id),
     stops: () => index().stops.get(id),

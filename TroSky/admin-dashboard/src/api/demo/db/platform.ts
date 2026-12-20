@@ -210,6 +210,7 @@ function seedAudit(state: PlatformState, db: DemoDb) {
 const TABLES: Record<string, string> = {
   drivers: 'drivers',
   vehicles: 'vehicles',
+  'ghana-card-verifications': 'ghana_card_verifications',
   trips: 'trips',
   routes: 'routes',
   stops: 'stops',

@@ -12,7 +12,7 @@ import { pageMeta } from "@/lib/meta";
 export const metadata: Metadata = pageMeta({
   title: "Sign up as a fleet owner",
   description:
-    "Own one vehicle or a fleet? Tell us about your vehicles and the TroSky team will contact you to set them up.",
+    "Sign up as a fleet owner with one vehicle or more. Tell us about your vehicles, and the TroSky team will contact you to set them up.",
   path: "/fleet-owners/sign-up",
 });
 
@@ -35,14 +35,14 @@ export default function FleetOwnerSignUpPage() {
         lead={partners.body}
         form={<PartnerForm />}
       >
-        <h2 className="mt-10 text-lg font-semibold text-(--heading)">What owners will be able to do</h2>
+        <h2 className="mt-10 text-lg font-semibold text-(--heading)">What fleet owners will be able to do</h2>
         <CheckList items={partners.willBeAble} className="mt-4" />
       </FormHero>
 
       <FaqSection
-        title="Questions from owners"
+        title="Questions from fleet owners"
         items={faqs("owners-join")}
-        more={{ label: "All questions", href: "/faq" }}
+        more={{ label: "View all questions", href: "/faq" }}
       />
     </>
   );

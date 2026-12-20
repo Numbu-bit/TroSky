@@ -5,8 +5,66 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Trip search no longer says a long-late trip reaches the pickup "now".** A trip still to leave more
+  than `TRIP_NOT_STARTED_ALERT_MINUTES` (15) after its departure time, with no live position, now has
+  `reaches_pickup_at: null`: nobody knows when it will go, or whether it will. It comes after the trips
+  with a known time in `sort=soonest`, and `max_wait_minutes` leaves it out. Until then it is still
+  counted from now, and a boarding vehicle that sends its position keeps its live ETA. Seen on staging
+  on 20 Dec, where demo trips nobody starts stayed "scheduled" until they were cancelled 2 hours late.
+
 ### Added
 
+- **Drivers can't be approved without their papers.** `POST /admin/drivers/{id}/approve` answers 409
+  `DRIVER_DOCUMENTS_INCOMPLETE` unless the driver has an approved licence, Ghana Card and profile
+  photo, each still in date. `details.documents` lists every one that isn't, as `{document_type, side,
+  state}` with `state` one of `missing`, `in_review`, `rejected` or `expired`, and the message says the
+  same in words. A paper counts through the day it expires; a licence approved without a date goes by
+  the driver's `license_expiry`. Sending in a replacement doesn't undo an approved paper. Drivers
+  approved before this stay approved, and the demo and load-test accounts are still seeded without
+  papers.
+- **Front and back of a document: `side` (`front` or `back`)**, optional on `POST /drivers/me/documents`
+  and returned with every driver document, admin answers included. Once a paper is sent by side, both
+  sides must be approved; an upload without a side counts as the whole paper, as before. Migration
+  `20261220_0031` adds the nullable column.
+- **Drivers hear about each document an admin checks.** Approved: "Document approved" (`type:
+  "document_approved"`), once per document. Rejected: "TroSky needs new documents" with the reason, as
+  before, now with `document_id` and `side` too. A document approved with a date already past asks for
+  a new one instead. Both open `/driver/documents` (`docs/notifications.md`).
+- **Uploads of driver documents are limited to 10 an hour per driver** (429 past that).
+- **Trip search: when each vehicle reaches the pickup (G42).** `GET /trips/search` results carry
+  `reaches_pickup_at`: the live ETA for a vehicle on the road, otherwise its departure (or now, if it is
+  late leaving) plus the scheduled minutes from the route's start to the pickup. Null once it has passed
+  the pickup, or when it can't be told (a stop the route was never timed to, or a vehicle on the road
+  with no recent position that should already have been there). `sort=soonest` ranks by it across every
+  page: known times first, then unknown ones, then vehicles that have passed. `max_wait_minutes` (1 to
+  1440) keeps only vehicles that reach the pickup within that long. The other sorts are unchanged.
+- **Optional Ghana Card verification (G17).** For the app's new passenger profile:
+  - `GET /users/me/ghana-card` says where the check stands (`unverified`, `pending`, `verified`,
+    `rejected`), with the card number masked (`GHA-•••••6789-0`), the rejection reason and the
+    dates.
+  - `POST /users/me/ghana-card` (multipart `card_number`, `card_front`, `selfie`; JPEG or PNG, up to
+    5 MB each) sends a card. 409 while one waits, once verified, or after three tries in 24 hours;
+    429 past five requests a day, counted per person. An `Idempotency-Key` makes a resend safe.
+  - `GET /admin/ghana-card-verifications?status=pending`, `GET …/{id}` (photo links valid for five
+    minutes) and `POST …/{id}/review` with `{"decision": "approved" | "rejected", "reason": …}`,
+    behind the new `identity:verify` permission, which the next start gives the admin role.
+  - Approving sets `ghana_card_verified_at`. Rejecting deletes both photos at once; an hourly task
+    retries any that storage refused to delete. The person is notified either way
+    (`ghana_card_reviewed`, opening `/profile/ghana-card`).
+  - Photos go through the same checks, scan and private bucket as driver documents, under names the
+    server makes. One card verifies one account: a card already verified elsewhere is taken, the
+    admin is told (`verifies_another_account`) and approving answers 409 `GHANA_CARD_IN_USE`. Nobody
+    reviews their own card (403).
+  - Deciding and opening someone's photos are both in the audit log; card numbers never are.
+  - Deleting an account clears its card number at once and its photos within the hour, and frees
+    the card.
+
+  Migration `20261219_0030` adds `ghana_card_verifications` and a unique index on verified card
+  numbers. `GET /users/me` now masks `ghana_card_number` too (nothing filled it before). This one
+  route may receive 10 MB; every other keeps `MAX_REQUEST_BODY_BYTES`. Uploads need object storage
+  (`docs/deploy-render.md`, "File uploads").
 - **Code requests say how codes are sent: `channel` (`sms` or `email`)** on the answers of
   `POST /auth/resend-otp` and `POST /auth/password/forgot` (`CodeSentResponse`). It is the server's
   `OTP_DELIVERY_CHANNEL`, the same for every target, so it reveals nothing about which accounts
@@ -262,6 +320,11 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Tests: two test accounts can no longer draw the same phone number.** Twenty test files each made
+  up `024` plus seven random digits, and API tests commit, so now and then a number came up twice and
+  an unrelated test failed with 409 `PHONE_ALREADY_REGISTERED` (seen on #187). They now all take
+  theirs from `tests/phones.py`, which never gives the same one twice in a run and uses `054`, which
+  no number written out in tests or demo data uses. Nothing in the app changes.
 - **A rollback on Render couldn't start after a newer migration.** Every start runs `alembic
   upgrade head`, and an older version doesn't know the newer revision in the database. It stopped
   with "Can't locate revision", so Render kept the bad deploy running. Reproduced with the code

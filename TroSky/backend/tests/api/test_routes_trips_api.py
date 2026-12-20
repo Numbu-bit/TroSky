@@ -3,7 +3,6 @@ trip lifecycle endpoints."""
 
 from __future__ import annotations
 
-import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -17,14 +16,9 @@ from app.providers.email.sandbox import SandboxEmailProvider
 from app.providers.sms.sandbox import SandboxSmsProvider
 from app.services.trip_service import TripService
 from app.utilities.geo import latlng_to_wkt
+from tests.phones import local_phone
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
-
-
-def _fresh_phone() -> str:
-    """A valid MTN number no other test or earlier run has registered —
-    registrations here are committed, and phone numbers are unique."""
-    return f"024{secrets.randbelow(10**7):07d}"
 
 
 def _extract_otp(message: str) -> str:
@@ -128,7 +122,7 @@ class TestDriverTripLifecycleApi:
     async def test_non_driver_cannot_start_a_trip(
         self, client: AsyncClient, seed_identity_data: None
     ) -> None:
-        token = await _register_and_login(client, _fresh_phone(), "A Passenger", "passenger")
+        token = await _register_and_login(client, local_phone(), "A Passenger", "passenger")
         response = await client.post(
             f"/api/v1/driver-trips/{uuid.uuid4()}/start",
             headers={"Authorization": f"Bearer {token}"},
@@ -138,7 +132,7 @@ class TestDriverTripLifecycleApi:
     async def test_driver_start_requires_active_assignment(
         self, client: AsyncClient, seed_identity_data: None
     ) -> None:
-        token = await _register_and_login(client, _fresh_phone(), "A Driver", "driver")
+        token = await _register_and_login(client, local_phone(), "A Driver", "driver")
         # A real trip, so the request gets past "trip not found" (404) to
         # the assignment guard.
         trip_id = await _seed_committed_trip()

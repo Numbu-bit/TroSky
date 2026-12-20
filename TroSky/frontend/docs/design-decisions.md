@@ -750,3 +750,131 @@ Design: derived (no Figma), from the ticket screen's offline state (title headin
 body14Regular in textSecondary, outline retry button) on the app's white background, with dark
 status bar icons. Golden: `design/S-11/derived/crash-screen.png` (also
 `apps/mobile/test/app/goldens/crash_screen_390.png`).
+
+## 41. The last four driver screens from Figma: D2, D7, D8, D9 (19 Dec 2026)
+
+The owner asked to compare the Figma Make file ("TroSky Design Implementation Guide", exported
+19 Dec 2026, copied into `design/figma-make/`) with the app and build what was missing. The
+passenger screens were all in the app. Four driver screens were not; they are now built from the
+Figma code (`DriverDesigns.tsx`), with the tokens it already had (`incomingRequestHeader`,
+`incidentHeader`, `amberAvatar`, `receiptCard`...).
+
+1. **Booking requests (D2, inventory D-13).** Since backend 0.20.0 a booking waits up to 120 s
+   for its driver. Home shows "New booking request" (amber) while any wait; it opens "Incoming
+   Request": the countdown disc (amber, red in the last 10 s), the map, the route, the estimated
+   earning, the seats and who asked, Decline and Accept. Decline asks why (vehicle full, running
+   late, can't reach the pickup, another reason): the backend wants 3-500 characters of reason.
+   The list is fetched every 10 s while online (`bookingRequestsProvider`), and the countdown runs
+   from the server's `seconds_left`, not the phone's clock. A trip operations assigned that the
+   driver hasn't answered shows on Home as "New trip assigned" with Accept Trip and Decline.
+   Staging still runs with `BOOKING_ACCEPTANCE_REQUIRED=false` (render.yaml); with this screen in
+   the app it can be turned on.
+2. **Payment receipts (D7).** From the trip screen and from each trip on Earnings: total
+   collected, passengers, fare per seat, totals by payment method and one row per seat. D7's
+   "100% Paid" stat is left out: the endpoint lists paid seats only.
+3. **Report incident (D8).** From the trip screen (behind `REPORT_ENABLED`): the four D8 types,
+   the phone's position when location is already allowed, a description (10-2000 characters) and
+   who is on board. Not built: "Attach photo" (no photo picker in the app yet) and the street name
+   (no reverse geocoding); the location card says "Your current location is attached" instead.
+4. **Withdraw earnings (D9).** "Withdraw to MoMo" on the Earnings card (D4) opens it, behind
+   `WALLET_ENABLED`. Balance from `GET /wallet`, today's and this week's earnings, amount with Max
+   and quick amounts, MTN MoMo or Telecel Cash (their logos, decision 37) and the number, a
+   confirmation dialog, then recent payouts with their status. Two changes from D9: the number is
+   typed (saved numbers come masked, so they can't be sent), prefilled with the driver's own
+   number; and the note says payouts are paid once TroSky approves them, not "arrives instantly",
+   because an admin approves each one. Amounts are checked in pesewas (no floating point): at
+   least GHS 10, no more than the balance, at most two decimals. No automatic retry: the backend
+   takes no idempotency key on withdrawals (G40).
+5. **Analytics:** `driver_request_opened`, `driver_request_answered {accepted, ok, reason?}`,
+   `driver_trip_answered {accepted, ok, reason?}`, `driver_receipts_opened`,
+   `driver_incident_opened`, `driver_incident_submitted {type, ok, has_location, reason?}`,
+   `driver_withdraw_opened`, `driver_withdraw_max`, `driver_withdraw_requested {channel, ok,
+   reason?}`. No names, numbers or positions.
+6. **After review.** Polling backs off (doubling to 80 s, or what `Retry-After` asks) when it
+   fails, and `BOOKING_REQUESTS_ENABLED=false` turns the requests banner off. A decline reason is
+   sent as fixed English text whatever the phone's language, so operations reads the same words.
+   A request answered elsewhere, expired or moved (409 `BOOKING_NOT_AWAITING_ACCEPTANCE` or 404)
+   says so and leaves the list. The payout network follows the typed number's prefix, and the
+   driver can still switch it for a ported number. Selected labels use `amberTextDeep` and
+   `greenDark` for AA contrast.
+7. **Design reference.** The Figma Make code in `design/figma-make/` is the reference for these
+   screens (no PNG frames were exported). The vehicle-owner screens in the same file (V1-V7) are
+   web screens and are compared in their own decision.
+
+## 42. Passenger profile from Figma P11, with optional Ghana Card verification (19 Dec 2026)
+
+1. **Profile (P11).** Navy header: avatar (photo if `avatar_url` is set, otherwise the initial; a
+   green tick when the Ghana Card is verified), name, phone written as `+233 55 821 4493`, and a
+   pill with the Ghana Card status. The owner's mockup shows the phone again, so the header does
+   too. Under it a dashed amber "Verify Ghana Card" card while unverified; "under review" while
+   pending (no button); "Try again" after a rejection; hidden once verified. Then Account (Personal
+   info, Saved addresses, Trusted contacts), Preferences (Notifications, Privacy & security,
+   Language), Payments, Support and a red Sign out. Pull to refresh reloads the user and the status.
+2. **Deviations.** Material icons instead of the mockup's emoji. Change password, change email
+   and delete account move into a Privacy & security sheet. "Rate TroSky" and "Terms" rows aren't
+   added (no store listing or terms page yet). Avatar upload isn't wired: the owner said it comes
+   soon, and the header already has the slot.
+3. **Verify Ghana Card (derived).** Optional, never asked at sign-up or booking. Card number
+   (formatted as `GHA-123456789-0` while typing), a photo of the card front (camera or gallery)
+   and a selfie (camera only, front camera), then Send. Photos are re-encoded by the picker (max
+   1600 px, quality 85, no metadata) and only JPEG/PNG are sent. The screen blocks screenshots
+   (`TroskySecureScreen`) and drops the photos from memory after sending. An admin approves or
+   rejects in the dashboard. Until the backend ships (G17) the status reads Unverified and Send
+   says the feature isn't available yet. `GHANA_CARD_ENABLED=false` hides it all.
+4. **Trusted contacts (derived).** The Account row opens a list of emergency contacts with add
+   (name, Ghana phone checked and stored as E.164, relation) and remove with a confirmation.
+5. **Analytics:** `ghana_card_opened`, `ghana_card_photo_added {slot, source}`,
+   `ghana_card_photo_failed {slot, reason}`, `ghana_card_submitted`,
+   `ghana_card_submit_succeeded`, `ghana_card_submit_failed {reason}`, `trusted_contacts_opened`,
+   `trusted_contact_added`, `trusted_contact_add_failed {reason}`, `trusted_contact_removed`. No
+   card numbers, names or phone numbers.
+
+## 43. The vehicle-owner screens from Figma: V4, V6, V7 in the fleet console (19 Dec 2026)
+
+The Figma Make file draws seven vehicle-owner screens (V1-V7) as phone screens. Owners use the
+fleet console (`apps/fleet_web`), which already covers V1 dashboard (F-04), V2 tracking as the
+live trips list (F-09), V3 vehicle (F-05 to F-07) and V5 drivers (F-08). The owner chose to build
+the other three with the data the backend has today, in the console, with its tokens. They are
+**derived** from V4, V6 and V7 (the console's layout, V4/V6/V7's content and colours), so the owner
+approves them from the screenshots in `design/F-10/derived/`, `design/F-11/derived/` and
+`design/F-12/derived/` (desktop and phone):
+
+1. **Earnings (V4, F-10).** V4's navy card with the total in amber, then trips completed, revenue
+   per completed trip and vehicles, then "Revenue by fleet" with V4's coloured dots and share bars.
+   It is all-time fare revenue from `/fleets/{id}/analytics`, summed in pesewas (no double). Not
+   built: the period tabs, the bar chart, per-vehicle revenue and the payout breakdown (V4's 8 %
+   fee and 30 % driver share are not TroSky's figures); a note says they come with G41.
+2. **Alerts (V6, F-11).** From each vehicle's papers: a required paper (registration, insurance,
+   roadworthy) never uploaded, or expired, or rejected, is Urgent; expiring within 60 days is Soon;
+   waiting for TroSky's check is In review. The newest upload of each type counts. Each row opens
+   the vehicle to upload. A vehicle whose papers fail to load shows "Papers not loaded" and the
+   others still show; only when none load does the page show the error with Retry. The service, mileage, fuel and health parts of V6 wait for G41.
+3. **Account (V7, F-12).** V7's navy header as a card: company, registration number, partner
+   since, TroSky's check as a chip; the person signed in; the fleets in numbers; Sign out. Read
+   only: the backend has no endpoint to edit the company.
+4. **Navigation.** Earnings and Alerts join the sidebar and the phone tab bar (five tabs). Account
+   opens from the company name at the foot of the sidebar, or the person icon in the phone top bar.
+5. **Analytics:** `fleet_earnings_opened`, `fleet_alerts_opened {count, urgent}` (once per fleet
+   shown), `fleet_alerts_refreshed`, `fleet_alert_opened {level}`, `fleet_account_opened {from:
+   sidebar|top_bar}`; `fleet_retry {screen}` gains earnings, alerts, account, account_totals.
+6. **Numbers:** decision 41 and gap G40 are the driver screens' (PR 184), decision 42 the passenger profile (PR 186). Revenue is summed in
+   pesewas; a total that doesn't parse shows the error state rather than ₵0.
+
+## 44. Push notifications in the Android app (19 Dec 2026)
+
+The backend already sent booking, trip and safety alerts through Firebase (`POST /users/me/devices`),
+but the app never registered, so nothing reached a closed app. Bolt, Uber and Yango all rely on this.
+
+1. **Settings, not a file.** Firebase starts from `FIREBASE_*` build settings (env/README.md), not a
+   committed `google-services.json`. A build without them has no push and behaves as before.
+2. **When.** On sign-in the app asks once to show notifications (Android 13+ prompt) and, if
+   allowed, sends the token with a random per-install id. A rotated token is sent again.
+3. **Shared phones.** Before sign-out the token is removed from the account (`signOutHooksProvider`
+   in trosky_auth), then thrown away. If the backend ended the session, only the local token is
+   thrown away; the backend gap is in the backend message.
+4. **Taps.** A tapped push opens what the inbox would (`NotificationRouter.resolveLink`); push data
+   has no category, so a push link never opens SOS. A driver lands on their own home. A push that
+   arrives while the app is open refreshes the inbox and its badge.
+5. **Not yet:** iOS (needs an APNs key in Firebase), a monochrome small icon, and a softer
+   pre-prompt before Android's dialog.
+

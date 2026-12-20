@@ -12,7 +12,7 @@ import { JsonLd } from "./JsonLd";
  */
 export function FaqSection({
   id = "faq",
-  title = "Questions people ask",
+  title = "Frequently asked questions",
   intro,
   items,
   more,

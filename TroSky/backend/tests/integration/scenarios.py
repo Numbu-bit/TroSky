@@ -17,6 +17,7 @@ from decimal import Decimal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.bookings import Booking
+from app.models.drivers import DocumentStatus, DriverDocument
 from app.models.vehicles import VehicleType
 from app.providers.storage.malware_scan import NoOpMalwareScanner
 from app.providers.storage.sandbox import SandboxStorageProvider
@@ -30,6 +31,7 @@ from app.schemas.fleet import (
     VehicleCreateRequest,
 )
 from app.services.booking_service import BookingService
+from app.services.driver_papers import REQUIRED_PAPERS
 from app.services.driver_service import DriverService
 from app.services.fleet_service import FleetService
 from app.services.route_service import RouteService
@@ -60,6 +62,24 @@ def driver_service(session: AsyncSession) -> DriverService:
     return DriverService(session, SandboxStorageProvider(), NoOpMalwareScanner())
 
 
+async def add_approved_papers(session: AsyncSession, driver_id: uuid.UUID) -> None:
+    """The licence, Ghana Card and profile photo a driver can't be approved
+    without, each already approved."""
+    for document_type in REQUIRED_PAPERS:
+        session.add(
+            DriverDocument(
+                driver_id=driver_id,
+                document_type=document_type,
+                storage_key=f"drivers/{driver_id}/documents/{document_type.value}.jpg",
+                original_filename=f"{document_type.value}.jpg",
+                mime_type="image/jpeg",
+                file_size_bytes=100,
+                status=DocumentStatus.APPROVED,
+            )
+        )
+    await session.flush()
+
+
 async def approved_driver(session: AsyncSession, make_user, **user_fields: object):
     """An approved driver; returns ``(user, driver)``."""
     user = await make_user(**user_fields)
@@ -71,6 +91,7 @@ async def approved_driver(session: AsyncSession, make_user, **user_fields: objec
             license_expiry=date.today() + timedelta(days=365),
         ),
     )
+    await add_approved_papers(session, driver.id)
     await drivers.approve(driver.id, reviewer_id=(await make_user()).id, notes=None)
     return user, driver
 

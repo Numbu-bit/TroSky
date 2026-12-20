@@ -13,6 +13,7 @@ Each app reads these compile-time defines:
 | `GIT_COMMIT` | Short SHA shown in the tester menu's Build info. Pass `--dart-define=GIT_COMMIT=$(git rev-parse --short HEAD)` at build time | unset |
 | `BUILD_DATE` | ISO-8601 UTC timestamp shown in the tester menu's Build info. Pass `--dart-define=BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)` at build time | unset |
 | `SENTRY_DSN` | The Sentry project's DSN for crash reports (`apps/mobile/lib/app/crash_reporting.dart`). Empty sends nothing. Put the real one only in your own `env/*.json`, never in a template | empty (off) |
+| `FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_SENDER_ID`, `FIREBASE_PROJECT_ID` | Push notifications (`apps/mobile/lib/app/push/`). The Android app's values from the Firebase project the backend sends through (Project settings, Your apps: API key, App ID, Sender ID, Project ID). They identify the project, they don't unlock it, but keep them in your own `env/*.json`, not a template. Any one empty: no push | empty (off) |
 
 **Before a real `SENTRY_DSN` goes into any env file**, set up the Sentry
 project so it keeps nothing personal even if the app misses something:

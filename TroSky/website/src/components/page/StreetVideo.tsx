@@ -12,6 +12,9 @@ type NetworkInformation = { saveData?: boolean };
  * saver) and only while it is on screen; the button pauses it (WCAG 2.2.2).
  * Without JavaScript, or with motion reduced, the first frame stays as a
  * still picture and the video file is never downloaded.
+ *
+ * On wide screens the box grows to full size as it scrolls into view and
+ * shrinks a little as it scrolls away: CSS only (.street-video in globals.css).
  */
 export function StreetVideo({ video, caption }: { video: Video; caption: string }) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -48,7 +51,7 @@ export function StreetVideo({ video, caption }: { video: Video; caption: string 
   return (
     <figure>
       <div
-        className="relative h-[clamp(240px,36vw,520px)] w-full overflow-hidden bg-(--surface)"
+        className="street-video relative h-[clamp(240px,36vw,520px)] w-full overflow-hidden bg-(--surface)"
         data-placeholder="video"
       >
         <video

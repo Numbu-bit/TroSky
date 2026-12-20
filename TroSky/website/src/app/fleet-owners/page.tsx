@@ -14,7 +14,7 @@ import { pageMeta } from "@/lib/meta";
 export const metadata: Metadata = pageMeta({
   title: "TroSky for fleet owners",
   description:
-    "Own one vehicle or a fleet? Put your vehicles on TroSky. Tell us about your vehicles and the TroSky team will contact you to set them up.",
+    "Register your vehicles with TroSky, whether you own one vehicle or a fleet. Tell us about them, and the TroSky team will contact you to set them up.",
   path: "/fleet-owners",
 });
 
@@ -39,8 +39,8 @@ export default function FleetOwnersPage() {
             <p className="eyebrow mb-4 inline-flex rounded-full bg-gold/20 px-3 py-1 text-(--heading)">Coming soon</p>
             <SectionHeading
               id="coming-soon-title"
-              title="What owners will be able to do"
-              intro="Until then, the TroSky team sets owners up directly."
+              title="What fleet owners will be able to do"
+              intro="Until then, the TroSky team completes the set-up for each fleet owner directly."
             />
           </div>
           <CheckList items={partners.willBeAble} />
@@ -52,7 +52,7 @@ export default function FleetOwnersPage() {
           <UserRound className="size-10 shrink-0 text-route dark:text-emerald" strokeWidth={1.5} aria-hidden />
           <div>
             <h2 id="one-account-title" className="type-h3 text-(--heading)">
-              Own a vehicle and drive it too?
+              Do you own a vehicle and also drive it?
             </h2>
             <p className="mt-3 max-w-[65ch] text-[17px] leading-8 text-(--text)">{partners.oneAccount}</p>
           </div>
@@ -60,9 +60,9 @@ export default function FleetOwnersPage() {
       </section>
 
       <FaqSection
-        title="Questions from owners"
+        title="Questions from fleet owners"
         items={faqs("owners-join")}
-        more={{ label: "All questions", href: "/faq" }}
+        more={{ label: "View all questions", href: "/faq" }}
       />
     </>
   );

@@ -24,8 +24,8 @@ describe('permissions', () => {
     expect(hasAny(granted, undefined)).toBe(true)
   })
 
-  it('are the backend’s 23', () => {
-    expect(PERMISSIONS).toHaveLength(23)
+  it('are the backend’s 24', () => {
+    expect(PERMISSIONS).toHaveLength(24)
   })
 })
 

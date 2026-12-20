@@ -186,18 +186,18 @@ export function useEnquiry() {
     } catch (err) {
       if (stop.signal.aborted) {
         // The send may still have arrived, so this does not say it was lost.
-        setErrors({ form: "TroSky did not answer in time. Please try again in a minute." });
+        setErrors({ form: "TroSky did not respond in time. Please try again in a minute." });
       } else if (err instanceof ApiError && err.status === 429) {
-        setErrors({ form: "Too many messages from this connection. Please try again in an hour." });
+        setErrors({ form: "Too many messages have been sent from this connection. Please try again in an hour." });
       } else if (err instanceof ApiError && err.status === 422) {
         const problems = (err.details?.errors as { loc: string[] }[] | undefined) ?? [];
         setErrors(
           problems.some((p) => p.loc.includes("phone_number"))
-            ? { phone_number: "Enter a valid Ghana phone number, e.g. 024 123 4567." }
-            : { form: "Check the details and try again." },
+            ? { phone_number: "Please enter a valid Ghanaian phone number, for example 024 123 4567." }
+            : { form: "Please check your details and try again." },
         );
       } else {
-        setErrors({ form: "Your details could not be sent. Check your connection and try again." });
+        setErrors({ form: "Your details could not be sent. Please check your internet connection and try again." });
       }
     } finally {
       clearTimeout(slowTimer);
@@ -226,7 +226,7 @@ export function FormFooter({ error, busy, slow }: { error?: string; busy: boolea
         </Button>
       </div>
       <p role="status" className="text-[15px] leading-6 text-(--text) not-empty:mt-4">
-        {slow ? "Still sending. This can take up to a minute; please keep this page open." : null}
+        {slow ? "Your details are still being sent. This can take up to a minute. Please keep this page open." : null}
       </p>
     </>
   );
@@ -258,7 +258,7 @@ export function Sent({ title, body, reference }: { title: string; body: string; 
 export function NoJsNote() {
   return (
     <p className="no-js-only rounded-2xl border border-(--border) bg-(--surface) p-5 text-[16px] text-(--text)">
-      This form needs JavaScript. Turn it on in your browser to send your details.
+      This form requires JavaScript. Please turn on JavaScript in your browser to send your details.
     </p>
   );
 }

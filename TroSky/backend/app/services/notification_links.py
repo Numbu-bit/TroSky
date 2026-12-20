@@ -49,11 +49,13 @@ def deep_link_for(data: Mapping[str, Any]) -> str | None:
         # A fleet owner's copy names the driver; fleet owners use the
         # fleet portal, which is not this app.
         return None if "driver_id" in data else "/driver/insurance"
-    if kind == "documents_requested":
+    if kind in ("documents_requested", "document_approved"):
         # Vehicle documents go to whoever uploaded them, often a fleet owner.
         return "/driver/documents" if "driver_id" in data else None
 
     # Anyone
+    if kind == "ghana_card_reviewed":
+        return "/profile/ghana-card"
     if kind == "complaint_message" and data.get("complaint_id"):
         return f"/complaints/{data['complaint_id']}"
     if booking_id:

@@ -8,7 +8,6 @@ configuration rather than a developer's local ``.env``.
 from __future__ import annotations
 
 import os
-import secrets
 import uuid
 from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable
 from pathlib import Path
@@ -55,6 +54,7 @@ from app.core.redis import close_redis, get_redis_client  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.models import Base  # noqa: E402
 from app.models.identity import User, UserProfile  # noqa: E402
+from tests.phones import international_phone  # noqa: E402
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -218,16 +218,9 @@ async def seed_identity_data(require_postgres: None) -> AsyncIterator[None]:
     yield
 
 
-def _unique_phone() -> str:
-    """A distinct, well-formed Ghanaian number per call. Phone numbers are
-    globally unique (``uq_users_phone_number``), so committed fixtures must
-    not collide across tests or across runs."""
-    return f"+233{secrets.randbelow(900_000_000) + 100_000_000}"
-
-
 def _build_user(**overrides: object) -> User:
     user = User(
-        phone_number=overrides.pop("phone_number", _unique_phone()),
+        phone_number=overrides.pop("phone_number", international_phone()),
         email=overrides.pop("email", None),
         password_hash=overrides.pop("password_hash", "not-a-real-hash"),
         **overrides,

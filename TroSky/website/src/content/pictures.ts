@@ -2,6 +2,14 @@ import type { StaticImageData } from "next/image";
 import seatScreen from "@/assets/app/choose-your-seat.webp";
 import homeScreen from "@/assets/app/home-with-sos.webp";
 import resultsScreen from "@/assets/app/search-results.webp";
+import stepPay from "@/assets/app/step-pay.webp";
+import stepSearch from "@/assets/app/step-search.webp";
+import stepSeat from "@/assets/app/step-seat.webp";
+import stepSignUp from "@/assets/app/step-sign-up.webp";
+import stepTravel from "@/assets/app/step-travel.webp";
+import tileArriving from "@/assets/app/tile-arriving.webp";
+import tileGroup from "@/assets/app/tile-group.webp";
+import tilePay from "@/assets/app/tile-pay.webp";
 import accraFromTheAir from "@/assets/photos/accra-from-the-air.webp";
 import interchange from "@/assets/photos/accra-interchange-from-above.webp";
 import blueCoach from "@/assets/photos/blue-coach.webp";
@@ -26,20 +34,63 @@ export type Picture = {
 export const appScreens = {
   chooseSeat: {
     src: seatScreen,
-    alt: "The TroSky app's Choose Your Seat screen: a minibus seat map with free seats in green and seat B2 selected.",
+    alt: "The TroSky app’s Choose Your Seat screen, showing a minibus seat map with available seats in green and seat B2 selected.",
     source: "TroSky app, staging (design/P-05/built-seats-live.png)",
   },
   searchResults: {
     src: resultsScreen,
-    alt: "TroSky search results for Accra Legon to Accra Circle: two minibuses with their departure times, arrival estimates, seats left and fares.",
+    alt: "TroSky search results for Accra Legon to Accra Circle, showing two minibuses with their departure times, estimated arrival times, available seats and fares.",
     source: "TroSky app, staging (design/P-03/built-results-live.png)",
   },
   homeWithSos: {
     src: homeScreen,
-    alt: "The TroSky app's home screen: a search box, a live map of Accra with a vehicle on it, and the red SOS button.",
+    alt: "The TroSky app’s home screen, showing a search box, a live map of Accra with a vehicle on it and the red SOS button.",
     source: "TroSky app, staging (design/P-01/built-home-live.png)",
   },
 } satisfies Record<string, Picture>;
+
+/**
+ * Close-ups for the home page: parts of the same kind of screens, cut out and
+ * otherwise untouched. Where one shows the map, the page must credit
+ * OpenStreetMap in text (home.steps.note): the credit in the picture is covered.
+ */
+export const appDetails = {
+  signUp: {
+    src: stepSignUp,
+    alt: "The TroSky app’s welcome screen, with a box for a Ghanaian phone number.",
+    source: "TroSky app, staging (design/S-04/built-welcome.png)",
+  },
+  search: {
+    src: stepSearch,
+    alt: "The TroSky app’s search screen, from Accra Madina to Accra Circle, with the choices Now and Schedule.",
+    source: "TroSky app, staging (design/P-02/built-search-live.png)",
+  },
+  seatMap: {
+    src: stepSeat,
+    alt: "The seat map in the TroSky app, with one seat selected.",
+    source: "TroSky app, staging (design/P-05/built-seats-live.png)",
+  },
+  payWith: {
+    src: stepPay,
+    alt: "The TroSky app’s payment choices: TroSky Wallet and MTN Mobile Money.",
+    source: "TroSky app, staging (design/P-07/built-method-sheet-live.png)",
+  },
+  liveMap: {
+    src: stepTravel,
+    alt: "The map in the TroSky app, showing a vehicle in Accra and the red SOS button.",
+    source: "TroSky app, staging (design/P-01/built-home-live.png); map © OpenStreetMap contributors",
+  },
+  arriving: { src: tileArriving, alt: "", source: "TroSky app, staging (design/P-03/built-results-live.png)" },
+  twoSeats: { src: tileGroup, alt: "", source: "TroSky app, staging (design/P-05/built-seats-group-live.png)" },
+  payMethods: { src: tilePay, alt: "", source: "TroSky app, staging (design/P-07/built-method-sheet-live.png)" },
+} satisfies Record<string, Picture>;
+
+/** The screens beside the eight steps on /how-it-works, each named after its step. */
+export const appTour: { title: string; picture: Picture }[] = [
+  { title: "Search", picture: appScreens.homeWithSos },
+  { title: "Choose a trip", picture: appScreens.searchResults },
+  { title: "Choose your seat", picture: appScreens.chooseSeat },
+];
 
 /**
  * PLACEHOLDER photos (docs/content-needed.md, section 6): real photographs,
@@ -53,7 +104,7 @@ export const appScreens = {
 export const photos = {
   driverHand: {
     src: driverHand,
-    alt: "A bus driver's hand on the steering wheel of a modern bus, beside its dashboard.",
+    alt: "A bus driver’s hand on the steering wheel of a modern bus, beside the dashboard.",
     source: "Nimit N, Pexels licence: https://www.pexels.com/photo/40350223/",
   },
   driverFromBehind: {
@@ -78,12 +129,12 @@ export const photos = {
   },
   whiteMinibus: {
     src: whiteMinibus,
-    alt: "A clean white minibus waiting at a drop-off point.",
+    alt: "A white minibus waiting at a drop-off point.",
     source: "Yazid N, Pexels licence: https://www.pexels.com/photo/39075475/ (cropped)",
   },
   interchange: {
     src: interchange,
-    alt: "Flyovers of a road interchange at Kwabenya, Accra, from the air, with houses on the hills behind.",
+    alt: "An aerial view of the flyovers at a road interchange in Kwabenya, Accra, with houses on the hills behind.",
     source: "Knobstudios Ghana, Pexels licence: https://www.pexels.com/photo/11601941/",
   },
 } satisfies Record<string, Picture>;

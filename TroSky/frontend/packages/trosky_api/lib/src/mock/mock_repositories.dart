@@ -470,6 +470,9 @@ class MockDriverTripRepository implements DriverTripRepository {
   }) => _run(
     (w) => w.earningsTrips(from: from, to: to, limit: limit, offset: offset),
   );
+  @override
+  Future<Result<TripPaymentsResponse>> tripPayments(String tripId) =>
+      _run((w) => w.tripPayments(tripId));
 }
 
 /// [RouteRepository] on a [MockBackend] (`API_MODE=mock`).
@@ -756,6 +759,25 @@ class MockPaymentRepository implements PaymentRepository {
       Paginated(items: const [], total: 0, limit: limit, offset: offset),
     );
   }
+
+  @override
+  Future<Result<WithdrawalResponse>> requestWithdrawal(
+    RequestWithdrawalRequest request,
+  ) => _authenticated(
+    _tokens(),
+    latency,
+    (token) => _backend.requestWithdrawal(token, request),
+  );
+
+  @override
+  Future<Result<Paginated<WithdrawalResponse>>> withdrawals({
+    int limit = 20,
+    int offset = 0,
+  }) => _authenticated(
+    _tokens(),
+    latency,
+    (token) => _backend.listWithdrawals(token, limit: limit, offset: offset),
+  );
 }
 
 /// [TrackingRepository] on a [MockBackend] (`API_MODE=mock`): invented

@@ -342,6 +342,33 @@ void main() {
     expect(backend.activeSessions('0241234567'), 1);
   });
 
+  test('sign-out hooks run while still signed in, and a failing one '
+      'does not stop the sign-out', () async {
+    String? tokenDuringHook;
+    late ProviderContainer c;
+    c = start(
+      extra: [
+        signOutHooksProvider.overrideWith(
+          (ref) => [
+            () async =>
+                tokenDuringHook = c.read(tokenManagerProvider).accessToken,
+            () async => throw StateError('push is down'),
+          ],
+        ),
+      ],
+    );
+    await signInAsPassenger(c);
+
+    await controller(c).signOut();
+
+    expect(tokenDuringHook, isNotNull);
+    expect(
+      c.read(sessionControllerProvider).value,
+      isA<SessionUnauthenticated>(),
+    );
+    expect(store.token, isNull);
+  });
+
   test('sign out does not wait on a server that never answers', () async {
     final c = start(
       extra: [
