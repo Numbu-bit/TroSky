@@ -385,7 +385,7 @@ export const about = {
       },
       {
         title: "Affordable for everyone",
-        body: "You pay only for the distance you ride, and sharing brings the fare down.",
+        body: "You pay only for the distance you travel, and sharing brings the fare down.",
       },
       {
         title: "Innovation",
