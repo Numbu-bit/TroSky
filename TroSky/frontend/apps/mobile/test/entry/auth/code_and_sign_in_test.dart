@@ -288,6 +288,50 @@ void main() {
       expect(find.byType(HomeScreen), findsOneWidget);
     });
 
+    testWidgets('an unverified account whose code goes by email says so', (
+      tester,
+    ) async {
+      // The code screen sends this code itself: it must read the channel
+      // from its own request, not only from the screen before.
+      final world = TestWorld();
+      world.backend.register(
+        const RegisterRequest(
+          phoneNumber: '0551234567',
+          email: 'efua.owusu@gmail.com',
+          password: 'Kumasi2026',
+          fullName: 'Efua Owusu',
+          latitude: 6.6885,
+          longitude: -1.6244,
+        ),
+      );
+      world.now = world.now.add(const Duration(seconds: 61));
+      await openSignIn(
+        tester,
+        world: world,
+        overrides: [
+          authRepositoryProvider.overrideWith(
+            (ref) => _EmailCodesAuth(
+              MockAuthRepository(
+                world.backend,
+                tokens: () => ref.read(tokenManagerProvider),
+              ),
+            ),
+          ),
+        ],
+      );
+      await signIn(tester, phone: '0551234567', password: 'Kumasi2026');
+
+      expect(find.byType(VerifyCodeScreen), findsOneWidget);
+      expect(
+        find.text('Code sent to the email address on your account'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('by text'), findsNothing);
+
+      await typeCode(tester, MockBackend.otpCode);
+      expect(find.byType(HomeScreen), findsOneWidget);
+    });
+
     testWidgets('an unverified account inside the cooldown waits it out', (
       tester,
     ) async {
