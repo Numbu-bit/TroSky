@@ -7565,6 +7565,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unknown device'**
   String get devicesUnknown;
+
+  /// Decision 53 lock screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky is locked'**
+  String get appLockTitle;
+
+  /// Lock screen subline.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your fingerprint, face or phone PIN to open TroSky.'**
+  String get appLockSubline;
+
+  /// Lock screen primary button; asks for the fingerprint, face or PIN.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get appLockUnlock;
+
+  /// Lock screen escape: signs out (password needed to come back).
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get appLockSignOut;
+
+  /// Lock screen danger button; opens the SOS screen without unlocking.
+  ///
+  /// In en, this message translates to:
+  /// **'SOS: get help now'**
+  String get appLockSos;
+
+  /// Reason shown in the phone's fingerprint/PIN prompt when unlocking.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock TroSky'**
+  String get appLockPromptUnlock;
+
+  /// Reason in the phone's prompt when turning the lock on.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it\'s you to turn on app lock'**
+  String get appLockPromptEnable;
+
+  /// Reason in the phone's prompt when turning the lock off.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it\'s you to turn off app lock'**
+  String get appLockPromptDisable;
+
+  /// Setting row title (Profile privacy sheet, driver Profile).
+  ///
+  /// In en, this message translates to:
+  /// **'App lock'**
+  String get appLockSetting;
+
+  /// Setting row description.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for your fingerprint, face or phone PIN when TroSky opens'**
+  String get appLockDescription;
+
+  /// Setting row description when the phone has no screen lock; the switch is greyed out.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a screen lock on your phone first'**
+  String get appLockUnsupported;
+
+  /// Snackbar after turning the lock on.
+  ///
+  /// In en, this message translates to:
+  /// **'App lock is on'**
+  String get appLockTurnedOn;
+
+  /// Snackbar after turning the lock off.
+  ///
+  /// In en, this message translates to:
+  /// **'App lock is off'**
+  String get appLockTurnedOff;
 }
 
 class _AppLocalizationsDelegate

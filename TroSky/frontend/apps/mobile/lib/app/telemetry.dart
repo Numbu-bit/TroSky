@@ -163,6 +163,15 @@ const Map<String, Set<String>> _telemetrySchema = {
   // failed to start); never the error itself.
   'crash_screen_shown': {'cause'},
   'crash_screen_retry_tapped': {},
+  // App lock (decision 53). `cause` is `start` or `resume`; `from` is
+  // `profile` or `driver_profile`.
+  'app_lock_shown': {'cause'},
+  'app_lock_unlocked': {'auto'},
+  'app_lock_unlock_failed': {'auto'},
+  'app_lock_sos_tapped': {},
+  'app_lock_sign_out_tapped': {},
+  'app_lock_toggled': {'enabled', 'from'},
+  'app_lock_toggle_cancelled': {'enabled', 'from'},
   // Account
   'account_delete_opened': {},
   'account_delete_confirmed': {},

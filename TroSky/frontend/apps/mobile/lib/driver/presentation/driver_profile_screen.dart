@@ -7,6 +7,8 @@ import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../app/app_lock.dart';
+import '../../app/app_lock_gate.dart';
 import '../../app/routes.dart';
 import '../../l10n/app_localizations.dart';
 import '../application/driver_providers.dart';
@@ -52,6 +54,15 @@ class DriverProfileScreen extends ConsumerWidget {
                     const _DocumentsCard(),
                     const SizedBox(height: TroskySpacing.s12),
                     const _VehicleCard(),
+                    if (appLockEnabled) ...[
+                      const SizedBox(height: TroskySpacing.s12),
+                      const DriverCard(
+                        padding: EdgeInsets.symmetric(
+                          vertical: TroskySpacing.s4,
+                        ),
+                        child: AppLockSwitchTile(from: 'driver_profile'),
+                      ),
+                    ],
                     const SizedBox(height: TroskySpacing.s16),
                     DriverSignOutLink(
                       onSignedOut: () => context.goNamed(AppRoute.signIn.name),

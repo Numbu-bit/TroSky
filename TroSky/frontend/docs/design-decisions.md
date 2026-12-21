@@ -1038,3 +1038,36 @@ them, so a lost or shared phone could not be signed out (audit 04, P1 #18).
    build have no name; the app falls back to the user agent, then "Unknown device". The IP address
    the API returns is neither shown nor kept.
 4. **Analytics:** `devices_opened`, `devices_signed_out {count, all, failed}`. No device names.
+
+## 53. App lock: fingerprint, face or phone PIN to open TroSky (audit H3, 21 Dec 2026)
+
+The lock's controller shipped in Nov (H3) but nothing used it: no setting, no lock screen, and its
+timer locked the app 30 s after unlocking even while it was in use.
+
+1. **Setting.** Off by default. Passenger: Profile → Privacy & security → "App lock" switch.
+   Driver: a card with the same switch above Sign out on the driver Profile. Turning it on or off
+   asks for the fingerprint, face or phone PIN first, so someone holding an unlocked phone can't
+   switch it off. The phone's PIN/pattern counts (not biometrics only), so phones without a
+   fingerprint reader can use it. A phone with no screen lock greys the switch out with "Set a
+   screen lock on your phone first". Saved per user on the phone; never an "unlocked" flag.
+2. **When it locks.** Opening the app with a saved session, and coming back after 30 s or more in
+   the background. Not after a sign-in the person just did, and not when the phone's own prompt
+   (the PIN screen is another activity) sends the app to the background.
+3. **Lock screen (S-13, Design: derived from S-11 crash screen).** White, centred lucide lock
+   (existing `TroskyIcons.lock`, 48 px, green), "TroSky is locked" (heading20Bold), subline
+   (body14Regular textSecondary), primary "Unlock", text "Sign out" (the way out if the phone's
+   screen lock was removed). It asks once on its own; after a cancel it waits for Unlock. The app
+   underneath keeps its state but is not painted, tappable or read out. Goldens:
+   `design/S-13/derived/app_lock_390.png`, `app_lock_no_sos_390.png`.
+4. **SOS never waits for the lock.** A red "SOS: get help now" (danger button) opens the SOS
+   screen over the lock (off-trip SOS, with location). Closing it, or anything else opening on top,
+   covers the app again. Hidden in builds without `SOS_ENABLED`.
+5. **New visuals flagged:** the setting row uses Material `Icons.fingerprint` (the other rows in
+   that sheet are Material icons too). Nothing else new.
+6. **Kill switch:** `--dart-define=APP_LOCK_ENABLED=false` hides the setting and never locks.
+   If the setting can't be read, the app opens (the server still guards every action) rather than
+   locking people out of their tickets.
+7. **Android** needs the FlutterFragmentActivity from PR 203 for the prompt to show.
+8. **Analytics:** `app_lock_shown {cause: start|resume}`, `app_lock_unlocked {auto}`,
+   `app_lock_unlock_failed {auto}`, `app_lock_sos_tapped`, `app_lock_sign_out_tapped`,
+   `app_lock_toggled {enabled, from}`, `app_lock_toggle_cancelled {enabled, from}`.
