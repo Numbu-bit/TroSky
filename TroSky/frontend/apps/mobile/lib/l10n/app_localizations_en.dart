@@ -212,6 +212,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get codeSentToAccountEmail =>
+      'Code sent to the email address on your account';
+
+  @override
   String get codeFieldLabel => '6-digit code';
 
   @override
@@ -266,7 +270,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInCodeTitle => 'Sign in with a code';
 
   @override
-  String get signInCodeSubtitle => 'We\'ll text a code to your phone.';
+  String get signInCodeSubtitle => 'We\'ll send you a code.';
 
   @override
   String get signInSendCode => 'Send code';

@@ -88,6 +88,13 @@ class DocumentStatus(StrEnum):
     EXPIRED = "expired"
 
 
+class DocumentSide(StrEnum):
+    """Which side of a two-sided paper a photo shows."""
+
+    FRONT = "front"
+    BACK = "back"
+
+
 class ApprovalDecision(StrEnum):
     APPROVED = "approved"
     REJECTED = "rejected"
@@ -163,6 +170,11 @@ class DriverDocument(UUIDAuditBase):
     document_type: Mapped[DocumentType] = mapped_column(
         PgEnum(DocumentType, name="document_type", native_enum=True, values_callable=enum_values),
         nullable=False,
+    )
+    # NULL: the upload didn't say, and is taken as the whole paper.
+    side: Mapped[DocumentSide | None] = mapped_column(
+        PgEnum(DocumentSide, name="document_side", native_enum=True, values_callable=enum_values),
+        nullable=True,
     )
     storage_key: Mapped[str] = mapped_column(String(500), nullable=False)
     original_filename: Mapped[str] = mapped_column(String(255), nullable=False)

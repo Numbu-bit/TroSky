@@ -71,6 +71,10 @@ DEFAULT_RULES: dict[str, RateLimitRule] = {
     # The driver's phone fetches a fresh code every rotation.
     "tickets:boarding_code": RateLimitRule("tickets:boarding_code", limit=30, window_seconds=60),
     "drivers:availability": RateLimitRule("drivers:availability", limit=20, window_seconds=60),
+    # A full set of papers is six photos, with room to send some again.
+    "drivers:document_upload": RateLimitRule(
+        "drivers:document_upload", limit=10, window_seconds=3600
+    ),
     "sos:trigger": RateLimitRule("sos:trigger", limit=10, window_seconds=600),
     "tracking:location_publish": RateLimitRule(
         "tracking:location_publish", limit=30, window_seconds=60

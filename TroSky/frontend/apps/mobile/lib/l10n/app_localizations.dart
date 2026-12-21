@@ -466,6 +466,12 @@ abstract class AppLocalizations {
   /// **'Code sent by email to {target}'**
   String codeSentByEmail(String target);
 
+  /// Code screen subtitle when a phone number's code went by email (the server sends codes by email)
+  ///
+  /// In en, this message translates to:
+  /// **'Code sent to the email address on your account'**
+  String get codeSentToAccountEmail;
+
   /// Screen reader label for the code boxes.
   ///
   /// In en, this message translates to:
@@ -571,7 +577,7 @@ abstract class AppLocalizations {
   /// Sign in screen (S-05, not in Figma) subtitle in code mode.
   ///
   /// In en, this message translates to:
-  /// **'We\'ll text a code to your phone.'**
+  /// **'We\'ll send you a code.'**
   String get signInCodeSubtitle;
 
   /// Sign in screen (S-05, not in Figma) button in code mode.
