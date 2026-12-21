@@ -7,7 +7,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from sqlalchemy import case, delete, func, select
+from sqlalchemy import case, delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -115,6 +115,14 @@ class DeviceRepository:
             )
         )
         return list(result.scalars().all())
+
+    async def deactivate_all_for_user(self, user_id: uuid.UUID) -> None:
+        """No more pushes to any of the user's phones (the account is going)."""
+        await self._session.execute(
+            update(DeviceRegistration)
+            .where(DeviceRegistration.user_id == user_id, DeviceRegistration.is_active.is_(True))
+            .values(is_active=False, push_token=None)
+        )
 
     async def upsert(
         self,

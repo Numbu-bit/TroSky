@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import exists, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.identity import RefreshToken, UserSession
@@ -96,6 +96,28 @@ class SessionRepository:
                 RefreshToken.revoked_at.is_(None),
             )
             .values(revoked_at=now)
+        )
+
+    async def has_signed_in_session(self, user_id: uuid.UUID) -> bool:
+        """Whether the user is still signed in somewhere: a session not
+        signed out whose refresh token is still usable. A phone that was
+        wiped or lost without signing out stops counting once its refresh
+        token expires."""
+        now = datetime.now(UTC)
+        return bool(
+            await self._session.scalar(
+                select(
+                    exists()
+                    .select_from(UserSession)
+                    .join(RefreshToken, RefreshToken.session_id == UserSession.id)
+                    .where(
+                        UserSession.user_id == user_id,
+                        UserSession.revoked_at.is_(None),
+                        RefreshToken.revoked_at.is_(None),
+                        RefreshToken.expires_at > now,
+                    )
+                )
+            )
         )
 
     async def list_active_sessions_for_user(self, user_id: uuid.UUID) -> list[UserSession]:

@@ -130,7 +130,7 @@ class BookingAcceptanceService:
             seats = booking.passenger_count
             await self._notifications.notify(
                 driver_to_ask.user_id,
-                topic=NotificationTopic.BOOKING_UPDATES,
+                topic=NotificationTopic.DRIVER_JOBS,
                 title="New booking request",
                 body=(
                     f"{seats} seat{'s' if seats > 1 else ''} requested "

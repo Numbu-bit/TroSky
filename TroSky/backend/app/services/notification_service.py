@@ -5,7 +5,9 @@ Every notification has a ``topic`` (``NotificationTopic``). It goes out on
 a channel only when the user has both that channel and that topic on
 (``delivers``). Safety and account notifications have no switch: an SOS
 acknowledgement, a password change or a blocked driver account always
-reaches the person. Promotions are off until the user turns them on. The
+reaches the person. Driver jobs (booking requests, trips assigned or
+cancelled) have no topic switch and always go by push; their SMS and email
+follow the channel switches. Promotions are off until the user turns them on. The
 in-app inbox gets every notification whatever the switches say.
 
 A failure on any one channel never blocks the others or the in-app
@@ -54,6 +56,12 @@ def delivers(
     every channel on, every topic on except promotions."""
     if topic in ALWAYS_ON_TOPICS:
         return True
+    if topic == NotificationTopic.DRIVER_JOBS:
+        # The "Bookings & trips" switch is the passenger's: a driver who turns
+        # it off must still hear about their work, or requests time out.
+        if channel == "push" or preference is None:
+            return True
+        return bool(getattr(preference, _CHANNEL_SWITCHES[channel]))
     if preference is None:
         return topic != NotificationTopic.PROMOTIONS
     return bool(getattr(preference, _TOPIC_SWITCHES[topic])) and bool(

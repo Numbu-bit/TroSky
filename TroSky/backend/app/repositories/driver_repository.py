@@ -37,6 +37,14 @@ class DriverRepository:
         result = await self._session.execute(select(Driver).where(Driver.user_id == user_id))
         return result.scalar_one_or_none()
 
+    async def account_deleted(self, driver: Driver) -> bool:
+        """Whether the driver deleted their account: the profile stays for the
+        records, but they take no more work."""
+        deleted_at = await self._session.scalar(
+            select(User.deleted_at).where(User.id == driver.user_id)
+        )
+        return deleted_at is not None
+
     async def get_by_license_number(self, license_number: str) -> Driver | None:
         result = await self._session.execute(
             select(Driver).where(Driver.license_number == license_number)
