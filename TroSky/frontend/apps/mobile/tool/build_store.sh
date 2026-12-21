@@ -6,6 +6,12 @@
 #   tool/build_store.sh apk [--env staging|prod]   # APK (sideload / test tracks)
 #   tool/build_store.sh ios [--env staging|prod]   # iOS archive (macOS only)
 #
+#   --build-number N   the store build number (versionCode / CFBundleVersion).
+#                      Each upload needs a higher one than the last. Default:
+#                      the number of commits on the checked-out branch, which
+#                      only grows on main. A shallow clone has no full count:
+#                      pass it (CI: the run number).
+#
 # Defaults to --env prod. The script enforces every piece of the C1/C2
 # release contract:
 #
@@ -29,8 +35,17 @@ set -euo pipefail
 PLATFORM="${1:-}"
 shift || true
 ENV_NAME="prod"
+BUILD_NUMBER="${BUILD_NUMBER:-}"
 while (($# > 0)); do
   case "$1" in
+    --build-number)
+      BUILD_NUMBER="${2:?--build-number needs a value}"
+      shift 2
+      ;;
+    --build-number=*)
+      BUILD_NUMBER="${1#--build-number=}"
+      shift
+      ;;
     --env)
       ENV_NAME="${2:?--env needs a value}"
       shift 2
@@ -99,7 +114,21 @@ if [[ -z "$version_line" ]]; then
 fi
 version="${version_line#version:}"
 version="${version// /}"
-# version pattern: 0.1.0+1 -> "0.1.0+1"
+# version pattern: 0.1.0+1 -> name "0.1.0"; the build number comes from
+# --build-number or the commit count, never the pubspec's fixed "+1".
+build_name="${version%%+*}"
+if [[ -z "$BUILD_NUMBER" ]]; then
+  if [[ "$(git -C "$frontend_dir/.." rev-parse --is-shallow-repository 2>/dev/null)" == "true" ]]; then
+    echo "error: shallow clone; pass --build-number N (each store upload needs a higher one)." >&2
+    exit 1
+  fi
+  BUILD_NUMBER=$(git -C "$frontend_dir/.." rev-list --count HEAD 2>/dev/null || true)
+fi
+if ! [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]{0,8}$ ]]; then
+  echo "error: build number must be a positive whole number (got '$BUILD_NUMBER')." >&2
+  exit 1
+fi
+version="${build_name}+${BUILD_NUMBER}"
 symbols_root="$mobile_dir/build/symbols/${version}/${PLATFORM}"
 mkdir -p "$symbols_root"
 
@@ -123,6 +152,8 @@ common_defines=(
 
 common_flags=(
   "--release"
+  "--build-name=$build_name"
+  "--build-number=$BUILD_NUMBER"
   "--obfuscate"
   "--split-debug-info=$symbols_root"
 )

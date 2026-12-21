@@ -3,6 +3,7 @@
 library;
 
 export 'src/client/api_client.dart';
+export 'src/client/app_config_client.dart';
 export 'src/client/interceptors.dart';
 export 'src/client/server_wake.dart';
 export 'src/dto/auth_dto.dart';

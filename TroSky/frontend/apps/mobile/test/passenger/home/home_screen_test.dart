@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart' show MaterialApp, Text;
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/passenger/safety/application/safety_providers.dart';
+import 'package:mobile/passenger/safety/data/safety_outbox.dart';
 import 'package:mobile/entry/auth/presentation/sign_in_screen.dart';
 import 'package:mobile/passenger/home/data/home_store.dart';
 import 'package:mobile/passenger/home/data/location_service.dart';
@@ -518,8 +520,22 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(MaterialApp)),
       );
+      // Signed in and online: the safety outbox was replayed. A queued
+      // report must not go out under the next account.
+      final outbox = container.read(safetyOutboxProvider) as MemorySafetyOutbox;
+      expect(outbox.replays, greaterThan(0));
+      await outbox.enqueue(
+        SafetyOutboxEntry(
+          id: 'queued',
+          kind: SafetyOutboxKind.sosOffTrip,
+          payload: const {},
+          enqueuedAt: DateTime.utc(2026, 12, 21),
+        ),
+      );
+
       await container.read(sessionControllerProvider.notifier).signOut();
       await tester.pumpAndSettle();
+      expect(outbox.entries, isEmpty);
 
       expect(find.byType(SignInScreen), findsOneWidget);
       expect(world.tokens.token, isNull);

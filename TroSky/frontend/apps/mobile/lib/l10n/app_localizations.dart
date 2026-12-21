@@ -5088,6 +5088,30 @@ abstract class AppLocalizations {
   /// **'Favourite, {label}'**
   String searchFavouriteChipSemantics(String label);
 
+  /// Forced update screen title: this app version is no longer supported.
+  ///
+  /// In en, this message translates to:
+  /// **'Update TroSky'**
+  String get updateRequiredTitle;
+
+  /// Forced update screen text, with an Update button below.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of TroSky is no longer supported. Update to keep booking and riding.'**
+  String get updateRequiredBody;
+
+  /// Forced update screen text when there is no store link.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of TroSky is no longer supported. Get the new version from your app store.'**
+  String get updateRequiredNoLink;
+
+  /// Forced update screen button: opens the store page.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get updateRequiredAction;
+
   /// Crash screen title, shown when a screen fails to build or the app fails to start.
   ///
   /// In en, this message translates to:

@@ -961,9 +961,54 @@ the trip autopilot and the boarding position check had no data from a real drive
    passengers can see your bus" with "Turn on", which opens the right setting or asks again.
 6. **Tracking frames.** The WebSocket's frames have no `is_stale`; `LiveLocationResponse.isStale` now
    defaults to false (a pushed frame is fresh), and an unreadable frame is logged by error type only.
-   Backend follow-up (in the audit's backend message): add `is_stale` and `trip_status` to the frames.
+   Backend follow-up (gap G48 in `backend-requests.md`): add `is_stale` and `trip_status` to the frames.
 7. **Analytics:** `driver_gps_started`, `driver_gps_refused {code}`. No coordinates leave through
    telemetry.
+
+## 48. Release blockers: forced update, app lock activity, iOS settings, build numbers (audit P0, 21 Dec 2026)
+
+1. **Forced update.** `app-config.json` on the website (`website/public/app-config.json`) says, per
+   platform, the lowest supported build (`min_build`) and the store page. The app reads it at start and
+   on resume (at most hourly), keeps the last answer for offline starts, and below `min_build` shows only
+   "Update TroSky" (S-12, derived from the crash screen: same layout, tokens and button; goldens in
+   `design/S-12/derived/`) with "Update" to the
+   store. A missing or unreadable file never blocks the app. Dev builds don't read it unless
+   `APP_CONFIG_URL` is set; staging and prod read `app-config.json` at the help centre's origin. To force
+   an update: raise `min_build` in that file and redeploy the website. Backend follow-up (optional):
+   `426 Upgrade Required` from an `X-App-Build` header.
+2. **Android app lock.** `MainActivity` extends `FlutterFragmentActivity`: `local_auth` needs it for
+   the biometric prompt. The secure-window channel is unchanged. The lock's gate and the Profile toggle
+   are still not wired (the H3 follow-up); this makes them possible.
+3. **iOS.** `NSFaceIDUsageDescription` (iOS ends the app on the first Face ID prompt without it),
+   `UIBackgroundModes: remote-notification`, and `Runner.entitlements` with `aps-environment` for push.
+   Firebase on iOS still needs the owner's `GoogleService-Info.plist` / APNs key.
+4. **Build numbers.** `tool/build_store.sh` passes `--build-number` (flag, `BUILD_NUMBER` env, or the
+   commit count; a shallow clone must pass it) and `--build-name` from the pubspec, so each upload is
+   higher than the last. The pubspec's `+1` is no longer what ships. Once `min_build` is above 1, any
+   APK built another way (still `+1`) shows the update screen, so release and tester builds come only
+   from main through `build_store.sh` (commit counts differ between branches).
+## 49. Report a problem reaches the server; the safety outbox replays (audit P0, 21 Dec 2026)
+
+1. **Profile's "Report a problem"** (no trip) now goes to `POST /complaints`, which the backend already
+   had. The category maps to the backend's complaint categories (accident, safety concern and road
+   hazard → safety; breakdown → vehicle condition; the rest → other), and the subject is the category's
+   English name for the support team. A report on a trip still goes to `/trips/{id}/incidents`.
+2. **Success only from the server.** "Report submitted" shows only after the server answers. Before,
+   an off-trip report was saved on the phone and shown as sent, but nothing ever sent it.
+3. **Outbox replay.** The SOS/report outbox is replayed when the app starts signed in and online, when
+   it comes back online, and on resume. Dropped connection, timeout, rate limit, 5xx or 401: kept for
+   next time. Any other refusal: dropped, so nothing retries forever. An SOS older than 10 minutes is
+   dropped unsent (a late alert alarms contacts after the moment has passed). Concurrent replays share
+   one run, and a replay skips what a screen is still sending (no second SOS or complaint when the app
+   resumes mid-send). Reports leave the outbox once the server has answered; a delivered SOS leaves it
+   even if the passenger already left the screen. The outbox covers an app killed mid-send. "I'm safe"
+   after a failed SOS removes the queued alert. A second tap on Submit while the first is queued does
+   nothing.
+4. **Sign-out empties the outbox,** so one person's queued SOS or report never goes out under the next
+   account (audit 10-mobile-security #10); a replay already running stops before its next send.
+5. Old entries queued with an empty trip id (the earlier bug) are sent as complaints.
+6. Backend follow-ups already in the audit's backend message (item 11): honour `Idempotency-Key` on SOS
+   and incidents. `/complaints` takes no key either.
 
 ## 50. Wallet shows its balance; top-ups can be retried and never look failed while MoMo is still pending (audit 04, 21 Dec 2026)
 
