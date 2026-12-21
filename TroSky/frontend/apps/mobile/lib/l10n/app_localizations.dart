@@ -6558,6 +6558,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{New booking request} other{{count} booking requests}}'**
   String driverRequestsWaiting(int count);
 
+  /// Body of the ringing notification for a new booking request (decision 45).
+  ///
+  /// In en, this message translates to:
+  /// **'Accept or decline before it goes to another vehicle.'**
+  String get driverRequestAlertBody;
+
   /// Driver screens (D2, D7, D8, D9).
   ///
   /// In en, this message translates to:

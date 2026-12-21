@@ -890,6 +890,10 @@ class MockBackend {
     return call(_worldFor(driverId), driverId);
   }
 
+  /// A new booking request for the seeded driver
+  /// ([MockDriverWorld.addRequest]).
+  void addDriverBookingRequest() => _driverWorld.addRequest();
+
   MockDriverWorld _worldFor(String driverId) =>
       driverId == _seedDriverId ? _driverWorld : _emptyDriverWorld;
 

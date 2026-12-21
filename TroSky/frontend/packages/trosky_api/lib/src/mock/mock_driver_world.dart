@@ -59,6 +59,29 @@ class MockDriverWorld {
   bool online = false;
   DateTime? onlineChangedAt;
 
+  /// A passenger books the driver's next scheduled trip: a new request,
+  /// as the backend offers one (for tests of the request alert).
+  void addRequest({String passengerName = 'Kofi Asante'}) {
+    final trip = _trips.firstWhere(
+      (t) => t.status == TripStatus.scheduled,
+      orElse: () => _trips.first,
+    );
+    _counter++;
+    _requests.add(
+      _Request(
+        bookingId: _id(),
+        offerId: _id(),
+        reference: 'TSK-${8000 + _counter}',
+        trip: trip,
+        passengerName: passengerName,
+        seats: const ['4'],
+        from: trip.from,
+        to: trip.to,
+        expiresAt: _now().add(const Duration(seconds: 120)),
+      ),
+    );
+  }
+
   // ---- reads ----------------------------------------------------------
 
   Result<Paginated<DriverTripSummary>> myTrips({

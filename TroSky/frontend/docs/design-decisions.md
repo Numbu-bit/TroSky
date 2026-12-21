@@ -885,10 +885,12 @@ vehicles near them by when each one arrives. Both flows already existed (D2 and 
 and 41); two gaps against Bolt, Uber and Yango were closed. No new components, colours or icons.
 
 1. **Driver alert.** A request expires in 120 s but showed only as a banner on Home. Now, while the
-   driver is online, a new request on any tab gives a haptic buzz and opens the request screen
-   (`DriverShell`), unless it is already open. There is no sound yet: Flutter's system alert sound
-   is ignored on Android and iOS, and the buzz follows the phone's touch-feedback setting. A real
-   ringtone and vibration pattern need a local notification channel (follow-up). Each booking alerts once; closed
+   driver is online, a new request on any tab gives a haptic buzz, rings, and opens the request
+   screen (`DriverShell`), unless it is already open. The ring is a local notification on a
+   high-importance "Booking requests" channel (`request_alert.dart`, flutter_local_notifications):
+   Android plays the phone's notification sound and shows it on the lock screen; it expires with
+   the request. The channel and Android 13's permission prompt are set up when the driver shell
+   opens, not over the first request. Each booking alerts once; closed
    without an answer it stays on the Home banner. `BOOKING_REQUESTS_ENABLED=false` turns it off
    with the rest of D2. A request that arrives while the app is closed still comes by push.
 2. **When it reaches you.** Each result card for a vehicle that hasn't set off says "Reaches

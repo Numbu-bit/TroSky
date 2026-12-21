@@ -3746,6 +3746,8 @@
   "@driverRequestGone": {"description": "Driver screens (D2, D7, D8, D9)."},
   "driverRequestsWaiting": "{count, plural, =1{New booking request} other{{count} booking requests}}",
   "@driverRequestsWaiting": {"description": "Driver screens (D2, D7, D8, D9).", "placeholders": {"count": {"type": "int", "example": "2"}}},
+  "driverRequestAlertBody": "Accept or decline before it goes to another vehicle.",
+  "@driverRequestAlertBody": {"description": "Body of the ringing notification for a new booking request (decision 45)."},
   "driverRespond": "Respond",
   "@driverRespond": {"description": "Driver screens (D2, D7, D8, D9)."},
   "driverRoute": "Route",

@@ -10,6 +10,7 @@ import 'package:mobile/driver/application/booking_requests.dart';
 import 'package:mobile/driver/application/driver_money_providers.dart';
 import 'package:mobile/driver/presentation/active_trip_screen.dart';
 import 'package:mobile/driver/presentation/driver_home_screen.dart';
+import 'package:mobile/driver/presentation/earnings_screen.dart';
 import 'package:mobile/driver/presentation/incident_report_screen.dart';
 import 'package:mobile/driver/presentation/ride_request_screen.dart';
 import 'package:mobile/driver/presentation/trip_receipts_screen.dart';
@@ -94,11 +95,13 @@ void main() {
         null,
       ),
     );
-    await openDriverHome(tester);
+    final w = await openDriverHome(tester);
     expect(find.text('New booking request'), findsNothing);
     expect(alerts, isEmpty);
+    expect(w.requestAlert.prepared, 1);
     await goOnline(tester, keepRequest: true);
     expect(alerts, ['HapticFeedback.vibrate']);
+    expect(w.requestAlert.rings, ['New booking request']);
     expect(find.byType(RideRequestScreen), findsOneWidget);
     expect(find.text('Incoming Request'), findsOneWidget);
     expect(
@@ -120,6 +123,34 @@ void main() {
     await tester.tap(find.text('Back to Home'));
     await settle(tester);
     expect(find.text('New booking request'), findsNothing);
+  });
+
+  testWidgets('a request that arrives on another tab opens over it and '
+      'rings', (tester) async {
+    final w = await openDriverHome(tester);
+    // Online, with the waiting request answered, then over to Earnings.
+    await goOnline(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DriverHomeScreen)),
+    );
+    final first = container.read(bookingRequestsProvider).value!.single;
+    await container
+        .read(driverTripRepositoryProvider)
+        .acceptBooking(first.request.tripId, first.request.bookingId);
+    await tester.pump(BookingRequestsController.pollEvery);
+    await settle(tester);
+    await tester.tap(find.text('Earnings').last);
+    await settle(tester);
+    expect(find.byType(EarningsScreen), findsOneWidget);
+    await settle(tester);
+    expect(w.requestAlert.rings, hasLength(1));
+
+    // A passenger books: the next poll brings it.
+    w.backend.addDriverBookingRequest();
+    await tester.pump(BookingRequestsController.pollEvery);
+    await settle(tester);
+    expect(find.byType(RideRequestScreen), findsOneWidget);
+    expect(w.requestAlert.rings, hasLength(2));
   });
 
   testWidgets('closed without an answer, the request stays on Home and '

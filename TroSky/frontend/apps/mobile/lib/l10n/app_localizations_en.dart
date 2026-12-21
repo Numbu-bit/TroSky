@@ -3792,6 +3792,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get driverRequestAlertBody =>
+      'Accept or decline before it goes to another vehicle.';
+
+  @override
   String get driverRespond => 'Respond';
 
   @override
