@@ -254,7 +254,7 @@ void main() {
       );
       await signIn(tester);
       expect(
-        find.text('Too many tries. Wait 300 s and try again.'),
+        find.text('Too many tries. Wait 5 minutes and try again.'),
         findsOneWidget,
       );
       expect(auth, isNotNull);

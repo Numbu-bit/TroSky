@@ -676,6 +676,18 @@ abstract class AppLocalizations {
   /// **'Too many tries. Wait a moment and try again.'**
   String get errorRateLimitedNoTime;
 
+  /// Error message when the wait is a minute or more (rounded up to whole minutes)
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{Too many tries. Wait a minute and try again.} other{Too many tries. Wait {minutes} minutes and try again.}}'**
+  String errorRateLimitedMinutes(int minutes);
+
+  /// Error message when the wait is an hour or more (rounded up to whole hours)
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =1{Too many tries. Wait an hour and try again.} other{Too many tries. Wait {hours} hours and try again.}}'**
+  String errorRateLimitedHours(int hours);
+
   /// Error message
   ///
   /// In en, this message translates to:

@@ -426,6 +426,24 @@
   "@errorRateLimitedNoTime": {
     "description": "Error message"
   },
+  "errorRateLimitedMinutes": "{minutes, plural, =1{Too many tries. Wait a minute and try again.} other{Too many tries. Wait {minutes} minutes and try again.}}",
+  "@errorRateLimitedMinutes": {
+    "description": "Error message when the wait is a minute or more (rounded up to whole minutes)",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "errorRateLimitedHours": "{hours, plural, =1{Too many tries. Wait an hour and try again.} other{Too many tries. Wait {hours} hours and try again.}}",
+  "@errorRateLimitedHours": {
+    "description": "Error message when the wait is an hour or more (rounded up to whole hours)",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
   "errorNetwork": "No connection. Check your internet and try again.",
   "@errorNetwork": {
     "description": "Error message"
