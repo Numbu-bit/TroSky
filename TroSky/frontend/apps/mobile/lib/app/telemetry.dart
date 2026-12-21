@@ -353,10 +353,19 @@ const Map<String, Set<String>> _telemetrySchema = {
   'wallet_add_method_refused': {'type', 'reason'},
   'wallet_payment_method_action_failed': {'action', 'type'},
   'wallet_topup_opened': {},
-  'wallet_topup_submitted': {'amount'},
+  'wallet_topup_submitted': {'amount', 'new_attempt'},
   'wallet_topup_preset_picked': {'amount'},
   'wallet_topup_success': {},
   'wallet_topup_failed': {'reason'},
+  'wallet_topup_tapped': {'from'},
+  'wallet_topup_pending': {},
+  'wallet_topup_done': {},
+  'wallet_view_trip_tapped': {},
+  'search_saved_place_tapped': {'kind', 'field'},
+  'search_swapped': {},
+  'favourite_place_search': {'kind'},
+  'devices_opened': {},
+  'devices_signed_out': {'count', 'all', 'failed'},
 };
 
 /// Events deliberately dropped from the sink. Listed here so a future
