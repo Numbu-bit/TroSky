@@ -136,6 +136,7 @@ Use the **Screen ID** as the screenshot filename (e.g. `S-04.png`). "Figma" is t
 | P-21 | **Profile** (Figma P11, decision 42): navy header with avatar slot, phone and Ghana Card pill, optional "Verify Ghana Card" card, Account / Preferences / Payments / Support cards, Sign out. Change password, change email and delete account sit in a Privacy & security sheet. Avatar upload not wired yet (coming soon) | `GET/PATCH /users/me`, `POST /users/me/avatar` | ✅ (G5 done; uploads need object storage, which the Render staging server doesn't have) |
 | P-21b | **Verify Ghana Card** (decision 42). **Design: derived**. Optional: card number, photo of the card front (camera or gallery), selfie (camera), then pending / verified / rejected with the reason. Behind `GHANA_CARD_ENABLED` | `GET/POST /users/me/ghana-card` (G17, waiting on backend) | ✅ screen; ❌ G17 (until it ships, status shows Unverified and Send says "not available yet") |
 | P-21c | **Trusted contacts** (decision 42). **Design: derived**. List, add (name, phone, relation), remove with confirm | `/users/me/emergency-contacts` | ✅ |
+| P-21d | **Devices & sessions** (decision 52). **Design: derived**. Signed-in devices, this phone first; sign out one or all others, with confirm | `GET /auth/sessions`, `DELETE /auth/sessions/{id}` | ✅ |
 | P-22 | Emergency contacts | `/users/me/emergency-contacts` (CRUD) | ✅ |
 | P-23 | Notification settings (one Promotions switch, decision 51) | `GET/PATCH /users/me/notification-preferences` | ✅ |
 | P-24 | Complaints (file + list) | `POST/GET /complaints` | ✅ |

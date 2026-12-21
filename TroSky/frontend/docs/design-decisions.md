@@ -1016,3 +1016,25 @@ never be retried, and a slow MoMo approval was shown as "failed", inviting a sec
    controlled one value.
 6. **Analytics:** `search_swapped`, `search_saved_place_tapped {kind, field}`,
    `favourite_place_search {kind}`.
+
+## 52. Devices & sessions: see signed-in phones and sign them out (audit 04, 21 Dec 2026)
+
+The backend already had `GET /auth/sessions` and `DELETE /auth/sessions/{id}` but the app never used
+them, so a lost or shared phone could not be signed out (audit 04, P1 #18).
+
+1. **Screen (P-21d, Design: derived from P-21c Trusted contacts).** Privacy & security → "Devices &
+   sessions". One card lists this phone first ("This phone" green chip, "Active now"), then other
+   devices by last activity ("Last active 19 Dec 2026, 18:30"), each with a red 48 dp "Sign out".
+   With two or more other devices, an outline button "Sign out of all other devices". Both ask
+   first in a bottom sheet (as P-21c's remove). This phone never shows Sign out here: Profile's own
+   Sign out does that. Loading, error + Retry, offline banner and pull to refresh as on P-21c.
+   Golden: `design/P-21d/derived/devices_390.png`.
+2. **Signing out others** calls `DELETE /auth/sessions/{id}` for each other session (never
+   `/auth/logout-all`, which would also sign out this phone). A 404 (already gone) counts as signed
+   out. The server only revokes this account's own sessions.
+3. **Device names.** Sign-in now sends `device: {device_name}` with only the kind of device
+   ("Android phone", "iPhone", "Web browser"), from `thisDevice()` in `trosky_auth`. No model,
+   device ID or push token, so the backend doesn't register push from it. Sessions from before this
+   build have no name; the app falls back to the user agent, then "Unknown device". The IP address
+   the API returns is neither shown nor kept.
+4. **Analytics:** `devices_opened`, `devices_signed_out {count, all, failed}`. No device names.

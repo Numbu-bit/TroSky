@@ -4322,4 +4322,76 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get trustedContactsLoadFailed =>
       'Couldn’t load your trusted contacts.';
+
+  @override
+  String get devicesTitle => 'Devices & sessions';
+
+  @override
+  String get devicesIntro =>
+      'Phones and browsers signed in to your account. If you don\'t recognise one, or lost a phone, sign it out.';
+
+  @override
+  String get devicesThisPhone => 'This phone';
+
+  @override
+  String get devicesActiveNow => 'Active now';
+
+  @override
+  String devicesLastActive(String when) {
+    return 'Last active $when';
+  }
+
+  @override
+  String get devicesSignOut => 'Sign out';
+
+  @override
+  String devicesSignOutSemantics(String device) {
+    return 'Sign out $device';
+  }
+
+  @override
+  String get devicesSignOutOthers => 'Sign out of all other devices';
+
+  @override
+  String devicesSignOutOneTitle(String device) {
+    return 'Sign out $device?';
+  }
+
+  @override
+  String get devicesSignOutOneBody =>
+      'It will need your password or a code to sign in again.';
+
+  @override
+  String get devicesSignOutOthersTitle => 'Sign out of all other devices?';
+
+  @override
+  String get devicesSignOutOthersBody =>
+      'Every device except this phone will need your password or a code to sign in again.';
+
+  @override
+  String devicesSignedOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Signed out of $count devices.',
+      one: 'Signed out of 1 device.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get devicesLoadFailed =>
+      'Couldn\'t load your devices. Check your connection.';
+
+  @override
+  String get devicesAndroid => 'Android phone';
+
+  @override
+  String get devicesIphone => 'iPhone';
+
+  @override
+  String get devicesBrowser => 'Web browser';
+
+  @override
+  String get devicesUnknown => 'Unknown device';
 }

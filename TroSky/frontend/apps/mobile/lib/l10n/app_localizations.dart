@@ -7451,6 +7451,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn’t load your trusted contacts.'**
   String get trustedContactsLoadFailed;
+
+  /// P-21d title and its row in Privacy & security.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices & sessions'**
+  String get devicesTitle;
+
+  /// P-21d text above the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Phones and browsers signed in to your account. If you don\'t recognise one, or lost a phone, sign it out.'**
+  String get devicesIntro;
+
+  /// P-21d chip on the session this app is using.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone'**
+  String get devicesThisPhone;
+
+  /// P-21d detail line for this phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Active now'**
+  String get devicesActiveNow;
+
+  /// P-21d detail line for another device.
+  ///
+  /// In en, this message translates to:
+  /// **'Last active {when}'**
+  String devicesLastActive(String when);
+
+  /// P-21d button on another device's row, and the confirm button.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get devicesSignOut;
+
+  /// Screen reader label for a row's Sign out.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out {device}'**
+  String devicesSignOutSemantics(String device);
+
+  /// P-21d button under the list (two or more other devices).
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of all other devices'**
+  String get devicesSignOutOthers;
+
+  /// P-21d confirm sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out {device}?'**
+  String devicesSignOutOneTitle(String device);
+
+  /// P-21d confirm sheet body.
+  ///
+  /// In en, this message translates to:
+  /// **'It will need your password or a code to sign in again.'**
+  String get devicesSignOutOneBody;
+
+  /// P-21d confirm sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of all other devices?'**
+  String get devicesSignOutOthersTitle;
+
+  /// P-21d confirm sheet body.
+  ///
+  /// In en, this message translates to:
+  /// **'Every device except this phone will need your password or a code to sign in again.'**
+  String get devicesSignOutOthersBody;
+
+  /// P-21d snackbar after signing devices out.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Signed out of 1 device.} other{Signed out of {count} devices.}}'**
+  String devicesSignedOut(int count);
+
+  /// P-21d load error.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your devices. Check your connection.'**
+  String get devicesLoadFailed;
+
+  /// P-21d label for a device with no name, by its browser/app string.
+  ///
+  /// In en, this message translates to:
+  /// **'Android phone'**
+  String get devicesAndroid;
+
+  /// P-21d device label.
+  ///
+  /// In en, this message translates to:
+  /// **'iPhone'**
+  String get devicesIphone;
+
+  /// P-21d device label.
+  ///
+  /// In en, this message translates to:
+  /// **'Web browser'**
+  String get devicesBrowser;
+
+  /// P-21d device label when nothing identifies it.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown device'**
+  String get devicesUnknown;
 }
 
 class _AppLocalizationsDelegate
