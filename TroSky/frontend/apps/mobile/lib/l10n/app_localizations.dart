@@ -5622,6 +5622,36 @@ abstract class AppLocalizations {
   /// **'This trip isn\'t in today\'s list. Open it from the Trips tab, or pull down to refresh.'**
   String get driverTripNotToday;
 
+  /// Driver app: title of Android's ongoing notification while the trip's location is shared.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky trip in progress'**
+  String get driverGpsNotificationTitle;
+
+  /// Driver app: text of Android's ongoing notification while the trip's location is shared.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing your bus\'s location with passengers.'**
+  String get driverGpsNotificationText;
+
+  /// Driver trip screen: the phone's location is switched off during a trip.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on location so passengers can see your bus.'**
+  String get driverGpsOff;
+
+  /// Driver trip screen: the app may not read the location during a trip.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow location so passengers can see your bus.'**
+  String get driverGpsDenied;
+
+  /// Driver trip screen: opens the setting that fixes location sharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get driverGpsFix;
+
   /// Booking details: opens the camera to scan the driver's boarding QR.
   ///
   /// In en, this message translates to:

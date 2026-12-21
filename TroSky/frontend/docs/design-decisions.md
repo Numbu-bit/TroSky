@@ -931,3 +931,36 @@ and 41); two gaps against Bolt, Uber and Yango were closed. No new components, c
 3. **Soonest.** A new first sort pill orders the vehicles still to come by when they reach the
    stop, the soonest first, and makes it the best match. The backend has no such sort, so the
    app orders what has loaded (backend gap G47); Cheapest and Fastest turn it off.
+
+## 47. The driver app sends the trip's GPS, also from the background (audit P0, 21 Dec 2026)
+
+The Dec 20 audit found that nothing called `reportLocation`: passengers' live tracking, auto drop-off,
+the trip autopilot and the boarding position check had no data from a real driver.
+
+1. **When.** `TripLocationReporter` (`driver/application/trip_location_reporter.dart`) sends the
+   current trip's position from 25 minutes before departure (the server takes positions from 30,
+   `TRIP_AUTO_WINDOW_MINUTES`) and while it is boarding, under way or paused. It runs for the whole
+   driver interface (`TripLocationHost` in the app's builder), not just the trip screen, so it keeps
+   going on other tabs and while the driver is in Google Maps.
+2. **Background.** Android: geolocator's `location` foreground service with an ongoing notification
+   ("TroSky trip in progress") and a wake lock. It starts only while the app is in front, so
+   `ACCESS_BACKGROUND_LOCATION` (and its Play review) isn't needed; the app declares
+   `FOREGROUND_SERVICE_LOCATION` itself rather than relying on the plugin's manifest. iOS:
+   `UIBackgroundModes: location` with the blue status-bar indicator. A trip that comes due while
+   the app is in the background starts when the driver opens it again (Android 12+ refuses the
+   service from the background, silently), and a stream with no fix for 30 s is started again then.
+   One check runs at a time: a newer one (the permission dialog closing, say) makes an older one stop,
+   so two streams are never open.
+3. **Rate.** At most one position every 5 s (the server allows 30 a minute). The newest fix wins; a
+   fix that can't be sent is replaced, never queued. Fixes worse than 150 m are skipped.
+4. **Refusals.** `TRIP_NOT_IN_PROGRESS` or `RATE_LIMIT_EXCEEDED`: wait a minute. `FORBIDDEN`/`NOT_FOUND`
+   (another driver's trip now): stop for that trip. When a ping's `trip_status` differs from the list,
+   today's trips reload so the screens show boarding / under way / arrived.
+5. **Permission.** Asked once when a trip starts needing it, never on a timer. When location is off or
+   refused, the trip screen shows a derived notice (TroskyInfoBanner, P6 style) "Turn on location so
+   passengers can see your bus" with "Turn on", which opens the right setting or asks again.
+6. **Tracking frames.** The WebSocket's frames have no `is_stale`; `LiveLocationResponse.isStale` now
+   defaults to false (a pushed frame is fresh), and an unreadable frame is logged by error type only.
+   Backend follow-up (in the audit's backend message): add `is_stale` and `trip_status` to the frames.
+7. **Analytics:** `driver_gps_started`, `driver_gps_refused {code}`. No coordinates leave through
+   telemetry.

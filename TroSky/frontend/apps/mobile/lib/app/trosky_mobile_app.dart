@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../driver/presentation/widgets/trip_location_host.dart';
 import '../l10n/app_localizations.dart';
 import '../passenger/trips/application/ticket_providers.dart';
 import 'crash_reporting.dart';
@@ -99,7 +100,9 @@ class _TroskyMobileAppState extends ConsumerState<TroskyMobileApp> {
       // its bar is on top, under dark icons.
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: TroskySystemUi.darkIcons,
-        child: TroskyPrivacyCover(child: ServerWakeBar(child: child!)),
+        child: TroskyPrivacyCover(
+          child: ServerWakeBar(child: TripLocationHost(child: child!)),
+        ),
       ),
     );
   }
