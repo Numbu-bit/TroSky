@@ -1,0 +1,372 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:trosky_api/trosky_api.dart';
+import 'package:trosky_auth/trosky_auth.dart';
+import 'package:trosky_core/trosky_core.dart';
+
+import '../../app/app_providers.dart';
+import '../../app/telemetry.dart';
+import '../../passenger/home/application/home_providers.dart';
+import '../../passenger/home/data/location_service.dart';
+import 'driver_providers.dart';
+
+/// One GPS fix from the driver's phone.
+@immutable
+class DriverFix {
+  const DriverFix({
+    required this.latitude,
+    required this.longitude,
+    required this.recordedAt,
+    this.speedKmh,
+    this.headingDegrees,
+    this.accuracyMeters,
+  });
+
+  final double latitude;
+  final double longitude;
+  final DateTime recordedAt;
+  final double? speedKmh;
+  final double? headingDegrees;
+  final double? accuracyMeters;
+}
+
+/// The phone's position, as a stream that keeps running while the driver
+/// is in another app (Google Maps for directions): on Android through a
+/// foreground service with its own notification, on iOS through the
+/// "location" background mode with the blue status-bar pill.
+abstract interface class DriverPositionSource {
+  /// [notificationTitle] and [notificationText] are the Android
+  /// foreground-service notification's words.
+  Stream<DriverFix> watch({
+    required String notificationTitle,
+    required String notificationText,
+  });
+}
+
+/// [DriverPositionSource] on the geolocator plugin.
+class GeolocatorDriverPositionSource implements DriverPositionSource {
+  const GeolocatorDriverPositionSource();
+
+  @override
+  Stream<DriverFix> watch({
+    required String notificationTitle,
+    required String notificationText,
+  }) {
+    final LocationSettings settings = switch (defaultTargetPlatform) {
+      TargetPlatform.android => AndroidSettings(
+        accuracy: LocationAccuracy.high,
+        intervalDuration: TripLocationReporter.sendEvery,
+        foregroundNotificationConfig: ForegroundNotificationConfig(
+          notificationTitle: notificationTitle,
+          notificationText: notificationText,
+          notificationChannelName: notificationTitle,
+          // Keeps the CPU awake between fixes so each one is sent.
+          enableWakeLock: true,
+          setOngoing: true,
+        ),
+      ),
+      TargetPlatform.iOS => AppleSettings(
+        accuracy: LocationAccuracy.high,
+        activityType: ActivityType.automotiveNavigation,
+        allowBackgroundLocationUpdates: true,
+        showBackgroundLocationIndicator: true,
+      ),
+      _ => const LocationSettings(accuracy: LocationAccuracy.high),
+    };
+    return Geolocator.getPositionStream(locationSettings: settings).map(
+      (p) => DriverFix(
+        latitude: p.latitude,
+        longitude: p.longitude,
+        recordedAt: p.timestamp.toUtc(),
+        // Negative values mean "unknown" on both platforms.
+        speedKmh: p.speed >= 0 ? p.speed * 3.6 : null,
+        headingDegrees: p.heading >= 0 && p.heading <= 360 ? p.heading : null,
+        accuracyMeters: p.accuracy >= 0 ? p.accuracy : null,
+      ),
+    );
+  }
+}
+
+final driverPositionSourceProvider = Provider<DriverPositionSource>(
+  (ref) => const GeolocatorDriverPositionSource(),
+);
+
+/// What the reporter is doing, for the trip screen's notice.
+sealed class TripLocationState {
+  const TripLocationState();
+}
+
+/// No trip needs the driver's position now.
+class TripLocationIdle extends TripLocationState {
+  const TripLocationIdle();
+}
+
+/// Sending [tripId]'s position. [lastSentAt] is null until the server
+/// has taken one.
+class TripLocationSending extends TripLocationState {
+  const TripLocationSending(this.tripId, {this.lastSentAt});
+
+  final String tripId;
+  final DateTime? lastSentAt;
+}
+
+/// [tripId] needs the position but the app can't read it: the phone's
+/// location is off, or the driver refused the permission ([forever]: only
+/// the phone's settings can change it).
+class TripLocationBlocked extends TripLocationState {
+  const TripLocationBlocked(
+    this.tripId, {
+    required this.gpsOff,
+    this.forever = false,
+  });
+
+  final String tripId;
+  final bool gpsOff;
+  final bool forever;
+}
+
+/// Sends the driver's GPS to `POST /driver-trips/{id}/location` while a
+/// trip needs it: from [startBefore] the departure of the next accepted
+/// trip, and while it is boarding, under way or paused. The server moves
+/// the trip along from these positions (boarding, start, arrive), drops
+/// passengers off at their stops, checks boarding scans against the
+/// vehicle's position, and shows passengers the bus live.
+///
+/// One position every [sendEvery] (the server takes 30 a minute). The
+/// newest fix wins: a fix that can't be sent is replaced by the next one,
+/// never queued, so a weak signal doesn't end in a burst of old points.
+class TripLocationReporter extends Notifier<TripLocationState> {
+  /// The server takes positions from 30 minutes before departure
+  /// (TRIP_AUTO_WINDOW_MINUTES); starting a little later avoids refusals.
+  static const Duration startBefore = Duration(minutes: 25);
+  static const Duration sendEvery = Duration(seconds: 5);
+
+  /// How long to wait after the server refuses (too many, not yet open).
+  static const Duration backOff = Duration(minutes: 1);
+
+  /// Fixes worse than this tell the server nothing useful.
+  static const double worstAccuracyMeters = 150;
+
+  StreamSubscription<DriverFix>? _fixes;
+  Timer? _tick;
+  String? _tripId;
+  DriverFix? _pending;
+  DateTime? _lastSent;
+  DateTime? _pausedUntil;
+  bool _sending = false;
+
+  /// Trips the server says aren't this driver's (any more).
+  final Set<String> _refused = {};
+  String? _notificationTitle;
+  String? _notificationText;
+
+  DateTime _now() => ref.read(clockProvider)();
+
+  @override
+  TripLocationState build() {
+    ref.onDispose(_stop);
+    // A timer re-checks the departure window; a change in today's
+    // trips (started, ended, accepted) re-checks at once.
+    final timer = Timer.periodic(const Duration(seconds: 30), (_) => _check());
+    ref.onDispose(timer.cancel);
+    ref.listen(driverTodayTripsProvider, (_, _) => _check());
+    // Back from the phone's settings (or the permission dialog): look
+    // again, without asking.
+    final lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (state is TripLocationBlocked) unawaited(_check(force: true));
+      },
+    );
+    ref.onDispose(lifecycle.dispose);
+    scheduleMicrotask(_check);
+    return const TripLocationIdle();
+  }
+
+  /// The words on Android's "sharing your location" notification, in the
+  /// app's language. Set by the app before the first trip.
+  void setNotification({required String title, required String text}) {
+    _notificationTitle = title;
+    _notificationText = text;
+  }
+
+  /// The trip whose position the server wants now, if any.
+  String? _tripToReport() {
+    final trips = ref.read(driverTodayTripsProvider).value?.valueOrNull?.items;
+    if (trips == null) return null;
+    final trip = currentTrip(trips);
+    if (trip == null || _refused.contains(trip.tripId)) return null;
+    return switch (trip.status) {
+      TripStatus.boarding ||
+      TripStatus.inProgress ||
+      TripStatus.paused => trip.tripId,
+      TripStatus.scheduled
+          when !_now().isBefore(
+            trip.scheduledDepartureAt.subtract(startBefore),
+          ) =>
+        trip.tripId,
+      _ => null,
+    };
+  }
+
+  /// Called after the driver taps "Turn on": asks for the permission
+  /// again where the phone still can.
+  Future<void> retry() => _check(force: true, request: true);
+
+  /// [force] starts over even for the same trip; [request] shows the
+  /// phone's permission dialog when the app may still ask. It asks on its
+  /// own only when a new trip starts, never on a timer, so a driver who
+  /// said no isn't asked again every half minute.
+  Future<void> _check({bool force = false, bool request = false}) async {
+    if (!ref.mounted) return;
+    final tripId = _tripToReport();
+    if (tripId == _tripId && !force) return;
+    final isNewTrip = tripId != _tripId;
+    _stop();
+    _tripId = tripId;
+    if (tripId == null) {
+      state = const TripLocationIdle();
+      return;
+    }
+    final location = ref.read(locationServiceProvider);
+    if (!await location.serviceEnabled()) {
+      if (ref.mounted && _tripId == tripId) {
+        state = TripLocationBlocked(tripId, gpsOff: true);
+      }
+      return;
+    }
+    var permission = await location.checkPermission();
+    if (permission == LocationPermissionStatus.denied &&
+        (request || isNewTrip)) {
+      permission = await location.requestPermission();
+    }
+    if (!ref.mounted || _tripId != tripId) return;
+    if (permission != LocationPermissionStatus.granted) {
+      state = TripLocationBlocked(
+        tripId,
+        gpsOff: false,
+        forever: permission == LocationPermissionStatus.deniedForever,
+      );
+      return;
+    }
+    state = TripLocationSending(tripId);
+    _emit('driver_gps_started');
+    _fixes = ref
+        .read(driverPositionSourceProvider)
+        .watch(
+          notificationTitle: _notificationTitle ?? 'TroSky',
+          notificationText:
+              _notificationText ?? 'Sharing your location with passengers',
+        )
+        .listen(
+          (fix) {
+            _pending = fix;
+            unawaited(_send());
+          },
+          onError: (Object error) {
+            // Location switched off mid-trip, or the permission taken away.
+            if (!ref.mounted || _tripId != tripId) return;
+            _stop();
+            _tripId = tripId;
+            state = TripLocationBlocked(
+              tripId,
+              gpsOff: error is LocationServiceDisabledException,
+            );
+          },
+        );
+    // Fixes can arrive faster than the server takes them; the tick sends
+    // the newest one held back.
+    _tick = Timer.periodic(sendEvery, (_) => unawaited(_send()));
+  }
+
+  Future<void> _send() async {
+    final tripId = _tripId;
+    final fix = _pending;
+    if (tripId == null || fix == null || _sending) return;
+    final now = _now();
+    if (_pausedUntil != null && now.isBefore(_pausedUntil!)) return;
+    if (_lastSent != null && now.difference(_lastSent!) < sendEvery) return;
+    final accuracy = fix.accuracyMeters;
+    if (accuracy != null && accuracy > worstAccuracyMeters) return;
+    _pending = null;
+    _sending = true;
+    _lastSent = now;
+    final result = await ref
+        .read(driverTripRepositoryProvider)
+        .reportLocation(
+          tripId,
+          LocationPingRequest(
+            latitude: fix.latitude,
+            longitude: fix.longitude,
+            speedKmh: fix.speedKmh,
+            headingDegrees: fix.headingDegrees,
+            accuracyMeters: fix.accuracyMeters,
+            recordedAt: fix.recordedAt,
+          ),
+        );
+    _sending = false;
+    if (!ref.mounted || _tripId != tripId) return;
+    switch (result) {
+      case Ok(:final value):
+        _pausedUntil = null;
+        state = TripLocationSending(tripId, lastSentAt: now);
+        // The server moved the trip along (boarding, under way, arrived):
+        // the screens show the new status.
+        final known = ref
+            .read(driverTodayTripsProvider)
+            .value
+            ?.valueOrNull
+            ?.items
+            .where((t) => t.tripId == tripId)
+            .firstOrNull
+            ?.status;
+        if (value.tripStatus != null && value.tripStatus != known) {
+          ref.invalidate(driverTodayTripsProvider);
+        }
+      case Err(:final failure):
+        switch (failure.code) {
+          // Not open yet, or over: today's trips say what's next.
+          case 'TRIP_NOT_IN_PROGRESS':
+            _pausedUntil = now.add(backOff);
+            ref.invalidate(driverTodayTripsProvider);
+          case 'RATE_LIMIT_EXCEEDED':
+            _pausedUntil = now.add(backOff);
+          // Someone else drives it now.
+          case 'FORBIDDEN' || 'NOT_FOUND':
+            _refused.add(tripId);
+            _stop();
+            state = const TripLocationIdle();
+            ref.invalidate(driverTodayTripsProvider);
+          // A jump the server doesn't believe, a dropped connection: the
+          // next fix tries again.
+          default:
+            break;
+        }
+        _emit('driver_gps_refused', {'code': failure.code});
+    }
+  }
+
+  void _emit(String name, [Map<String, Object?> data = const {}]) =>
+      ref.read(telemetryProvider).emit(TelemetryEvent(name, data));
+
+  void _stop() {
+    unawaited(_fixes?.cancel());
+    _fixes = null;
+    _tick?.cancel();
+    _tick = null;
+    _tripId = null;
+    _pending = null;
+    _lastSent = null;
+    _pausedUntil = null;
+  }
+}
+
+/// Kept alive by the driver interface (decision 47): the position keeps
+/// going while the driver is on another tab or in another app.
+final tripLocationReporterProvider =
+    NotifierProvider.autoDispose<TripLocationReporter, TripLocationState>(
+      TripLocationReporter.new,
+    );

@@ -3207,6 +3207,23 @@ class AppLocalizationsEn extends AppLocalizations {
       'This trip isn\'t in today\'s list. Open it from the Trips tab, or pull down to refresh.';
 
   @override
+  String get driverGpsNotificationTitle => 'TroSky trip in progress';
+
+  @override
+  String get driverGpsNotificationText =>
+      'Sharing your bus\'s location with passengers.';
+
+  @override
+  String get driverGpsOff => 'Turn on location so passengers can see your bus.';
+
+  @override
+  String get driverGpsDenied =>
+      'Allow location so passengers can see your bus.';
+
+  @override
+  String get driverGpsFix => 'Turn on';
+
+  @override
   String get bookingScanToBoard => 'Scan to board';
 
   @override

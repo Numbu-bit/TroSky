@@ -905,3 +905,31 @@ the app; a driver can't be approved without them.
    sides by that name, so an old back never stands in for a new front.
 7. **Analytics:** `driver_documents_opened`, `driver_document_photo_added {kind, side, source}`,
    `driver_document_submitted|succeeded|failed {kind, reason}`.
+
+## 47. The driver app sends the trip's GPS, also from the background (audit P0, 21 Dec 2026)
+
+The Dec 20 audit found that nothing called `reportLocation`: passengers' live tracking, auto drop-off,
+the trip autopilot and the boarding position check had no data from a real driver.
+
+1. **When.** `TripLocationReporter` (`driver/application/trip_location_reporter.dart`) sends the
+   current trip's position from 25 minutes before departure (the server takes positions from 30,
+   `TRIP_AUTO_WINDOW_MINUTES`) and while it is boarding, under way or paused. It runs for the whole
+   driver interface (`TripLocationHost` in the app's builder), not just the trip screen, so it keeps
+   going on other tabs and while the driver is in Google Maps.
+2. **Background.** Android: geolocator's `location` foreground service with an ongoing notification
+   ("TroSky trip in progress") and a wake lock. It starts while the app is open, so
+   `ACCESS_BACKGROUND_LOCATION` (and its Play review) isn't needed. iOS: `UIBackgroundModes: location`
+   with the blue status-bar indicator.
+3. **Rate.** At most one position every 5 s (the server allows 30 a minute). The newest fix wins; a
+   fix that can't be sent is replaced, never queued. Fixes worse than 150 m are skipped.
+4. **Refusals.** `TRIP_NOT_IN_PROGRESS` or `RATE_LIMIT_EXCEEDED`: wait a minute. `FORBIDDEN`/`NOT_FOUND`
+   (another driver's trip now): stop for that trip. When a ping's `trip_status` differs from the list,
+   today's trips reload so the screens show boarding / under way / arrived.
+5. **Permission.** Asked once when a trip starts needing it, never on a timer. When location is off or
+   refused, the trip screen shows a derived notice (TroskyInfoBanner, P6 style) "Turn on location so
+   passengers can see your bus" with "Turn on", which opens the right setting or asks again.
+6. **Tracking frames.** The WebSocket's frames have no `is_stale`; `LiveLocationResponse.isStale` now
+   defaults to false (a pushed frame is fresh), and an unreadable frame is logged by error type only.
+   Backend follow-up (in the audit's backend message): add `is_stale` and `trip_status` to the frames.
+7. **Analytics:** `driver_gps_started`, `driver_gps_refused {code}`. No coordinates leave through
+   telemetry.

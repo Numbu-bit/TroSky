@@ -12,6 +12,7 @@ import '../../app/telemetry.dart';
 import '../../l10n/app_localizations.dart';
 import '../../passenger/home/application/home_providers.dart';
 import '../application/driver_providers.dart';
+import '../application/trip_location_reporter.dart';
 import 'widgets/driver_map.dart';
 import '../../passenger/safety/domain/safety_args.dart' show reportEnabled;
 import 'widgets/driver_widgets.dart';
@@ -149,6 +150,7 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
           children: [
             _Header(trip: trip, aboard: aboard, tripId: widget.tripId),
             const DriverOfflineBanner(),
+            _GpsNotice(tripId: widget.tripId),
             Expanded(
               child: RefreshIndicator(
                 color: TroskyColors.green,
@@ -222,6 +224,38 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Says so when this trip's position can't reach passengers: the phone's
+/// location is off, or the app isn't allowed to read it. "Turn on" opens
+/// the right setting (or asks again), then tries again.
+class _GpsNotice extends ConsumerWidget {
+  const _GpsNotice({required this.tripId});
+
+  final String tripId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(tripLocationReporterProvider);
+    if (state is! TripLocationBlocked || state.tripId != tripId) {
+      return const SizedBox.shrink();
+    }
+    final l10n = AppLocalizations.of(context);
+    return TroskyInfoBanner(
+      text: state.gpsOff ? l10n.driverGpsOff : l10n.driverGpsDenied,
+      action: l10n.driverGpsFix,
+      actionColor: TroskyColors.green,
+      onAction: () async {
+        final location = ref.read(locationServiceProvider);
+        if (state.gpsOff) {
+          await location.openLocationSettings();
+        } else if (state.forever) {
+          await location.openAppSettings();
+        }
+        await ref.read(tripLocationReporterProvider.notifier).retry();
+      },
     );
   }
 }

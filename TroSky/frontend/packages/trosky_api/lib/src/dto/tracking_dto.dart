@@ -27,7 +27,10 @@ abstract class LiveLocationResponse with _$LiveLocationResponse {
     @JsonKey(fromJson: decimalOrNull) double? speedKmh,
     @JsonKey(fromJson: decimalOrNull) double? headingDegrees,
     required DateTime recordedAt,
-    required bool isStale,
+
+    /// The WebSocket's frames leave it out (a pushed position is fresh by
+    /// definition), so it defaults to false; polling answers carry it.
+    @Default(false) bool isStale,
     @JsonKey(unknownEnumValue: null) TripStatus? tripStatus,
 
     /// Current per-seat fare, split across confirmed riders (PR #89).
