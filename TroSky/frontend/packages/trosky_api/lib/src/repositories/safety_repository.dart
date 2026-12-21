@@ -42,6 +42,10 @@ abstract interface class SafetyRepository {
     required String filename,
     required String contentType,
   });
+
+  /// `POST /complaints`: a problem reported away from a trip (Profile's
+  /// "Report a problem"). The backend takes no `Idempotency-Key` here yet.
+  Future<Result<ComplaintResponse>> fileComplaint(FileComplaintRequest request);
 }
 
 class LiveSafetyRepository implements SafetyRepository {
@@ -107,5 +111,13 @@ class LiveSafetyRepository implements SafetyRepository {
       }),
     ),
     (data) => IncidentResponse.fromJson(jsonObject(data)),
+  );
+
+  @override
+  Future<Result<ComplaintResponse>> fileComplaint(
+    FileComplaintRequest request,
+  ) => apiCall(
+    () => _dio.post<Object?>('/complaints', data: request.toJson()),
+    (data) => ComplaintResponse.fromJson(jsonObject(data)),
   );
 }

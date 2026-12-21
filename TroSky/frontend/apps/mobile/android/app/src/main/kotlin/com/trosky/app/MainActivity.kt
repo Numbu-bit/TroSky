@@ -1,11 +1,13 @@
 package com.trosky.app
 
 import android.view.WindowManager
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity() {
+// FlutterFragmentActivity, not FlutterActivity: local_auth (the app lock)
+// shows Android's biometric prompt as a fragment and fails without one.
+class MainActivity : FlutterFragmentActivity() {
     private val secureWindowChannel = "com.trosky.app/secure_window"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

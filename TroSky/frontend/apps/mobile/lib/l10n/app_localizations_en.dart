@@ -2845,6 +2845,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get updateRequiredTitle => 'Update TroSky';
+
+  @override
+  String get updateRequiredBody =>
+      'This version of TroSky is no longer supported. Update to keep booking and riding.';
+
+  @override
+  String get updateRequiredNoLink =>
+      'This version of TroSky is no longer supported. Get the new version from your app store.';
+
+  @override
+  String get updateRequiredAction => 'Update';
+
+  @override
   String get crashTitle => 'Something went wrong';
 
   @override
