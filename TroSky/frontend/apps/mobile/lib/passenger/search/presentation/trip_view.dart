@@ -66,7 +66,7 @@ class ResultsView {
 /// route's last stop. Without stop offsets the backend also falls back to
 /// the whole route's minutes, which would put a stop in the middle of the
 /// route at the departure time. Both give null (the card keeps "Board at
-/// …") until the backend sends the time itself (G42).
+/// …") until the backend sends the time itself (G47).
 ///
 /// Null too when it passed the pickup or the schedule doesn't say.
 DateTime? reachesPickupAt(

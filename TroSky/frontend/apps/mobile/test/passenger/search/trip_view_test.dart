@@ -164,7 +164,7 @@ void main() {
       expect(reachesPickupAt(trip, now), DateTime(2026, 10, 1, 9).toUtc());
     });
 
-    test('getting off before the end of the route: unknown (G42)', () {
+    test('getting off before the end of the route: unknown (G47)', () {
       // ride_minutes runs to the passenger's stop, not the route's end, so
       // the end's arrival less it would be late.
       final trip = liveTrip(

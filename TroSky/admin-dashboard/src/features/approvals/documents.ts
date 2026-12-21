@@ -27,7 +27,7 @@ export const EXPECTED: Record<QueueKind, { type: DocumentType; required: boolean
   drivers: [
     { type: 'driver_license', required: true },
     { type: 'profile_photo', required: true },
-    { type: 'ghana_card', required: false },
+    { type: 'ghana_card', required: true },
   ],
   vehicles: [
     { type: 'vehicle_registration', required: true },
@@ -48,7 +48,10 @@ export const CHECKLISTS: Record<QueueKind, { id: string; label: string }[]> = {
       label: 'The licence is in date and its class allows commercial passenger driving.',
     },
     { id: 'photo', label: 'The profile photo clearly shows the person on the licence.' },
-    { id: 'identity', label: 'The Ghana Card, if uploaded, matches the name and the photo.' },
+    {
+      id: 'identity',
+      label: 'The Ghana Card is in date and matches the name and the photo on the licence.',
+    },
     { id: 'experience', label: 'The years of experience fit the licence.' },
   ],
   vehicles: [

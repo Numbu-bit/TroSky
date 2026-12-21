@@ -878,7 +878,35 @@ but the app never registered, so nothing reached a closed app. Bolt, Uber and Ya
 5. **Not yet:** iOS (needs an APNs key in Firebase), a monochrome small icon, and a softer
    pre-prompt before Android's dialog.
 
-## 45. New booking requests alert the driver; passengers see when each vehicle reaches them (20 Dec 2026)
+## 45. Driver documents: upload for verification (D-02, 20 Dec 2026)
+
+The backend has taken driver documents since the start (`POST/GET /drivers/me/documents`) and the admin
+Approvals screen reviews them, but the app only listed them. Bolt, Uber and Yango all collect papers in
+the app; a driver can't be approved without them.
+
+1. **Design: derived** from the Ghana Card screen (P-21b, photo slots) and the D5 profile cards. No new
+   colours, sizes or components. Goldens: `driver_documents_390`, `driver_document_upload_390`.
+2. **What's asked.** Driver's licence and Ghana Card (front and back, with the expiry date the admin then
+   confirms), a profile photo (front camera only, no gallery, so it is live), and an optional police
+   clearance. These match the dashboard's expected list; the Ghana Card is now **required** there too
+   (person's decision, 20 Dec 2026).
+3. **Status per paper** from its latest upload, one per side: any side sent back or expired counts for
+   the paper, with the admin's reason; "In review" otherwise until every side is approved.
+4. **Ways in:** Profile ("Upload or update documents") and Waiting for approval, which leads with
+   "Upload your documents" while a required paper is missing or sent back.
+5. **Security.** Both pages block screenshots (TroskySecureScreen). Photos are re-encoded without EXIF
+   (the shared photo picker), JPEG/PNG only, checked by signature. A retry after a dropped connection
+   sends only the sides that didn't arrive. The picker deletes image_picker's cached copy once read, so
+   no ID photo stays on the phone. Server error text (byte counts, extensions) is never shown; the
+   driver gets plain words by error code.
+6. **Backend gaps** G42 (approve without papers), G43 (no upload rate limit), G44 (no front/back side),
+   G45 (no review notification), G46 (no `Idempotency-Key`, so a lost answer then a retry can store a
+   side twice). Until G44, each side is its own upload named `<paper>-front.jpg`, and the status pairs
+   sides by that name, so an old back never stands in for a new front.
+7. **Analytics:** `driver_documents_opened`, `driver_document_photo_added {kind, side, source}`,
+   `driver_document_submitted|succeeded|failed {kind, reason}`.
+
+## 46. New booking requests alert the driver; passengers see when each vehicle reaches them (20 Dec 2026)
 
 The owner asked for drivers to accept or decline bookings and for passengers to pick from the
 vehicles near them by when each one arrives. Both flows already existed (D2 and P6, decisions 21
@@ -898,8 +926,8 @@ and 41); two gaps against Bolt, Uber and Yango were closed. No new components, c
    `ride_minutes` runs from the pickup to the passenger's own stop, so the time shows only when
    they ride to the route's last stop, and not for a pickup mid-route when the backend fell back
    to the whole route's minutes (no stop offsets). Otherwise the card keeps "Board at …" until the
-   backend sends the time (G42). Vehicles on the road keep
+   backend sends the time (G47). Vehicles on the road keep
    "~4 min away" from the live ETA. Unknown times keep the old "Board at …" text.
 3. **Soonest.** A new first sort pill orders the vehicles still to come by when they reach the
    stop, the soonest first, and makes it the best match. The backend has no such sort, so the
-   app orders what has loaded (backend gap G42); Cheapest and Fastest turn it off.
+   app orders what has loaded (backend gap G47); Cheapest and Fastest turn it off.

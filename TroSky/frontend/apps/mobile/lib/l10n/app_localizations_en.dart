@@ -3391,6 +3391,107 @@ class AppLocalizationsEn extends AppLocalizations {
   String get driverDocExpired => 'Expired';
 
   @override
+  String get driverDocsTitle => 'Documents';
+
+  @override
+  String get driverDocsIntro =>
+      'Upload clear photos of your papers. A TroSky admin checks your licence with DVLA and your Ghana Card with NIA before you can drive.';
+
+  @override
+  String driverDocsProgress(int approved, int total) {
+    return '$approved of $total required documents approved';
+  }
+
+  @override
+  String get driverDocsPrivacy =>
+      'Only TroSky\'s verification team can see your documents. They are stored securely and never shown to passengers.';
+
+  @override
+  String get driverDocsRequired => 'Required';
+
+  @override
+  String get driverDocsOptional => 'Optional';
+
+  @override
+  String get driverDocsNotUploaded => 'Not uploaded';
+
+  @override
+  String get driverDocsInReview => 'In review';
+
+  @override
+  String driverDocsRejectedReason(String reason) {
+    return 'Please upload it again: $reason';
+  }
+
+  @override
+  String get driverDocsUpload => 'Upload';
+
+  @override
+  String get driverDocsUploadAgain => 'Upload again';
+
+  @override
+  String get driverDocsReplace => 'Replace';
+
+  @override
+  String get driverDocsLicenceHint =>
+      'Take a photo of the front and back of your DVLA driver\'s licence. Make sure every word is sharp and nothing is cut off.';
+
+  @override
+  String get driverDocsGhanaCardHint =>
+      'Take a photo of the front and back of your Ghana Card. Make sure the card number and your photo are clear.';
+
+  @override
+  String get driverDocsPhotoHint =>
+      'Take a clear photo of your face in good light, with no hat or sunglasses. We use it to confirm it\'s you.';
+
+  @override
+  String get driverDocsPoliceHint =>
+      'If you have a police clearance report, photograph its first page.';
+
+  @override
+  String get driverDocsSideFront => 'Front';
+
+  @override
+  String get driverDocsSideBack => 'Back';
+
+  @override
+  String get driverDocsSidePhoto => 'Your photo';
+
+  @override
+  String get driverDocsSidePage => 'First page';
+
+  @override
+  String get driverDocsExpiry => 'Expiry date';
+
+  @override
+  String get driverDocsSubmit => 'Send for review';
+
+  @override
+  String get driverDocsUploadFailed =>
+      'We couldn\'t send your document. Check your connection and try again.';
+
+  @override
+  String get driverDocsFileRejected =>
+      'We couldn\'t use that photo. Retake it in good light and try again.';
+
+  @override
+  String get driverDocsDatePassed =>
+      'That expiry date has passed. Upload a document that\'s still valid.';
+
+  @override
+  String get driverDocsSent => 'Sent. We\'ll let you know once it\'s checked.';
+
+  @override
+  String get driverProfileManageDocuments => 'Upload or update documents';
+
+  @override
+  String get driverAwaitingUploadDocs => 'Upload your documents';
+
+  @override
+  String get driverAwaitingDocsMissing =>
+      'Upload your licence, Ghana Card and photo so we can check them.';
+
+  @override
   String get driverProfileVehicle => 'Vehicle';
 
   @override

@@ -16,7 +16,7 @@ import '../presentation/widgets/driver_widgets.dart';
 ///
 /// While the driver is online, a new booking request alerts them on any
 /// tab, as other ride apps do: a buzz, a ringing notification
-/// ([RequestAlert], decision 45), and the request screen opens (unless it
+/// ([RequestAlert], decision 46), and the request screen opens (unless it
 /// is open already). Requests expire within minutes, so a banner on Home
 /// alone is easy to miss.
 class DriverShell extends ConsumerStatefulWidget {

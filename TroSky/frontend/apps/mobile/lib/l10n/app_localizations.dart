@@ -5916,6 +5916,180 @@ abstract class AppLocalizations {
   /// **'Expired'**
   String get driverDocExpired;
 
+  /// Driver documents (D-02): app bar title.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents'**
+  String get driverDocsTitle;
+
+  /// Driver documents (D-02): intro.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload clear photos of your papers. A TroSky admin checks your licence with DVLA and your Ghana Card with NIA before you can drive.'**
+  String get driverDocsIntro;
+
+  /// Driver documents (D-02): progress line.
+  ///
+  /// In en, this message translates to:
+  /// **'{approved} of {total} required documents approved'**
+  String driverDocsProgress(int approved, int total);
+
+  /// Driver documents (D-02): privacy note.
+  ///
+  /// In en, this message translates to:
+  /// **'Only TroSky\'s verification team can see your documents. They are stored securely and never shown to passengers.'**
+  String get driverDocsPrivacy;
+
+  /// Driver documents (D-02): a document the driver must upload.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get driverDocsRequired;
+
+  /// Driver documents (D-02): a document the driver may upload.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get driverDocsOptional;
+
+  /// Driver documents (D-02): status chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Not uploaded'**
+  String get driverDocsNotUploaded;
+
+  /// Driver documents (D-02): status chip (pending or under review).
+  ///
+  /// In en, this message translates to:
+  /// **'In review'**
+  String get driverDocsInReview;
+
+  /// Driver documents (D-02): why the admin sent it back.
+  ///
+  /// In en, this message translates to:
+  /// **'Please upload it again: {reason}'**
+  String driverDocsRejectedReason(String reason);
+
+  /// Driver documents (D-02): button for a missing document.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload'**
+  String get driverDocsUpload;
+
+  /// Driver documents (D-02): button for a rejected or expired document.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload again'**
+  String get driverDocsUploadAgain;
+
+  /// Driver documents (D-02): button for a document in review or approved.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get driverDocsReplace;
+
+  /// Driver document upload (D-02): licence.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo of the front and back of your DVLA driver\'s licence. Make sure every word is sharp and nothing is cut off.'**
+  String get driverDocsLicenceHint;
+
+  /// Driver document upload (D-02): Ghana Card.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo of the front and back of your Ghana Card. Make sure the card number and your photo are clear.'**
+  String get driverDocsGhanaCardHint;
+
+  /// Driver document upload (D-02): profile photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a clear photo of your face in good light, with no hat or sunglasses. We use it to confirm it\'s you.'**
+  String get driverDocsPhotoHint;
+
+  /// Driver document upload (D-02): police report.
+  ///
+  /// In en, this message translates to:
+  /// **'If you have a police clearance report, photograph its first page.'**
+  String get driverDocsPoliceHint;
+
+  /// Driver document upload (D-02): photo slot.
+  ///
+  /// In en, this message translates to:
+  /// **'Front'**
+  String get driverDocsSideFront;
+
+  /// Driver document upload (D-02): photo slot.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get driverDocsSideBack;
+
+  /// Driver document upload (D-02): photo slot for the selfie.
+  ///
+  /// In en, this message translates to:
+  /// **'Your photo'**
+  String get driverDocsSidePhoto;
+
+  /// Driver document upload (D-02): photo slot for a one-page document.
+  ///
+  /// In en, this message translates to:
+  /// **'First page'**
+  String get driverDocsSidePage;
+
+  /// Driver document upload (D-02): label above the date picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiry date'**
+  String get driverDocsExpiry;
+
+  /// Driver document upload (D-02): submit button.
+  ///
+  /// In en, this message translates to:
+  /// **'Send for review'**
+  String get driverDocsSubmit;
+
+  /// Driver document upload (D-02): generic error.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t send your document. Check your connection and try again.'**
+  String get driverDocsUploadFailed;
+
+  /// Driver document upload (D-02): the server refused the file.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t use that photo. Retake it in good light and try again.'**
+  String get driverDocsFileRejected;
+
+  /// Driver document upload (D-02): expiry date in the past.
+  ///
+  /// In en, this message translates to:
+  /// **'That expiry date has passed. Upload a document that\'s still valid.'**
+  String get driverDocsDatePassed;
+
+  /// Driver document upload (D-02): snackbar after sending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent. We\'ll let you know once it\'s checked.'**
+  String get driverDocsSent;
+
+  /// Driver profile (D5): button under the documents card.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload or update documents'**
+  String get driverProfileManageDocuments;
+
+  /// Awaiting approval (D-03): button to the documents screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload your documents'**
+  String get driverAwaitingUploadDocs;
+
+  /// Awaiting approval (D-03): shown while a required document is missing or sent back.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload your licence, Ghana Card and photo so we can check them.'**
+  String get driverAwaitingDocsMissing;
+
   /// Driver profile (D5): vehicle card title, and its first row's label.
   ///
   /// In en, this message translates to:
@@ -6576,7 +6750,7 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{New booking request} other{{count} booking requests}}'**
   String driverRequestsWaiting(int count);
 
-  /// Body of the ringing notification for a new booking request (decision 45).
+  /// Body of the ringing notification for a new booking request (decision 46).
   ///
   /// In en, this message translates to:
   /// **'Accept or decline before it goes to another vehicle.'**

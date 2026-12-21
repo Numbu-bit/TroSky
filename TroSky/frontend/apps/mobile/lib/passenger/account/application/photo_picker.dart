@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -72,6 +75,16 @@ class ImagePickerPhotoPicker implements PhotoPicker {
       bytes = await file.readAsBytes();
     } on Object {
       return const PhotoPick(failure: PhotoPickFailure.unusable);
+    } finally {
+      // image_picker leaves its resized copy in the app's cache; an ID
+      // photo shouldn't outlive the upload on the phone.
+      if (!kIsWeb) {
+        try {
+          await File(file.path).delete();
+        } on Object {
+          // Already gone, or the OS will clear it.
+        }
+      }
     }
     final photo = uploadPhotoFrom(bytes, stem);
     return photo == null

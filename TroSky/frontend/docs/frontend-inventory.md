@@ -148,7 +148,7 @@ Use the **Screen ID** as the screenshot filename (e.g. `S-04.png`). "Figma" is t
 | ID | Screen | Endpoints | API |
 |---|---|---|---|
 | D-01 | Driver onboarding (licence details). **Design: derived** (S-06 form, P-07 header), built Dec 2026 | `POST /drivers/me` | ✅ |
-| D-02 | Upload documents (licence, insurance, photo…) | `POST/GET /drivers/me/documents` | ✅ |
+| D-02 | Upload documents: licence and Ghana Card (front and back, expiry date), profile photo (front camera), police report (optional). **Design: derived** (decision 45); built 20 Dec 2026. Opens from Profile and from Waiting for approval | `POST/GET /drivers/me/documents` | ✅ (G42–G46 open) |
 | D-03 | Awaiting approval / rejected. **Design: derived** (P-07 waiting state), built Dec 2026 | `GET /drivers/me` (approval status) | ✅ |
 | D-04 | Driver dashboard (today's trips). Home built from Figma D1 with the Online/Offline switch; the Trips tab list is **Design: derived** | `GET /drivers/me/trips` | ✅ (G2 done) |
 | D-05 | Active trip (start / pause / resume / end + map). Built from Figma D3 | `/driver-trips/{id}/start, pause, resume, end`, `/location` (GPS every 5–10 s) | ✅ |
@@ -223,6 +223,11 @@ Ranked by how badly each blocks the frontend. Most are small additions to router
 | ✅ G16 | **Done (backend 0.12.0).** Home map with **nearby vehicle clusters** (badges 5, 2) | Only per-trip location (`/trips/{id}/location`) | Add a "vehicles near me" endpoint, or show nearby **stops** (which exist) instead |
 | G40 | **No idempotency on `POST /wallet/withdrawals`.** A retried request (a dropped answer, a double tap that gets past the app) can file two payouts; the admin review is the only guard | D-09 | Accept `Idempotency-Key` as `/wallet/topups` does, or refuse a second pending payout of the same amount within a minute |
 | G17 | Optional Ghana Card verification (P11 profile, P-21b) | `ghana_card_number` and `ghana_card_verified` fields exist, but no verification endpoint | Requested 19 Dec 2026: `GET/POST /users/me/ghana-card` + admin review queue (backend-requests.md, G17). The app is built and waits for it |
+| G42 | An admin can approve a driver with no approved licence, Ghana Card or photo; only the dashboard's checklist stops it | D-02, admin Approvals (decision 45) | `POST /admin/drivers/{id}/approve` refuses until those three are approved and in date |
+| G43 | `POST /drivers/me/documents` has no rate limit (the Ghana Card identity upload has one) | D-02 | `rate_limit("drivers:documents")`, about 10 an hour |
+| G44 | A document has one file, so a licence or Ghana Card is sent as two uploads of the same type (`licence-front.jpg`, `licence-back.jpg`) | D-02, admin Approvals | An optional `side` (front/back) on the upload and in `DriverDocumentResponse` |
+| G46 | `POST /drivers/me/documents` takes no `Idempotency-Key`: if a side is stored but the answer is lost, the retry stores it twice | D-02 | Accept `Idempotency-Key` on driver and vehicle document uploads (as G37) |
+| G45 | Approving or rejecting a document doesn't notify the driver | D-02 (the driver sees it only by opening Documents) | A push and inbox notification on review, linking to `/driver/documents` |
 | **G18** | **Sign up is phone → Send OTP only** (passwordless) with a "Continue with Email" option | Register requires phone + **Gmail** email + name + password, *then* the OTP | Decided 1 Oct 2026: keep the backend; see design-decisions.md, decision 6 |
 
 ---
