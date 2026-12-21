@@ -172,6 +172,7 @@ const Map<String, Set<String>> _telemetrySchema = {
   'app_lock_sign_out_tapped': {},
   'app_lock_toggled': {'enabled', 'from'},
   'app_lock_toggle_cancelled': {'enabled', 'from'},
+  'app_lock_toggle_unavailable': {'enabled', 'from'},
   // Account
   'account_delete_opened': {},
   'account_delete_confirmed': {},

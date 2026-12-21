@@ -4439,4 +4439,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appLockTurnedOff => 'App lock is off';
+
+  @override
+  String get appLockUnavailable =>
+      'Couldn\'t ask for your fingerprint, face or PIN. Try again.';
 }

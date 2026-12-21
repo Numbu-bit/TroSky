@@ -4281,5 +4281,7 @@
   "appLockTurnedOn": "App lock is on",
   "@appLockTurnedOn": { "description": "Snackbar after turning the lock on." },
   "appLockTurnedOff": "App lock is off",
-  "@appLockTurnedOff": { "description": "Snackbar after turning the lock off." }
+  "@appLockTurnedOff": { "description": "Snackbar after turning the lock off." },
+  "appLockUnavailable": "Couldn't ask for your fingerprint, face or PIN. Try again.",
+  "@appLockUnavailable": { "description": "Snackbar when the phone couldn't show the app lock check (not a cancel)." }
 }

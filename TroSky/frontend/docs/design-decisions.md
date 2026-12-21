@@ -1060,14 +1060,24 @@ timer locked the app 30 s after unlocking even while it was in use.
    underneath keeps its state but is not painted, tappable or read out. Goldens:
    `design/S-13/derived/app_lock_390.png`, `app_lock_no_sos_390.png`.
 4. **SOS never waits for the lock.** A red "SOS: get help now" (danger button) opens the SOS
-   screen over the lock (off-trip SOS, with location). Closing it, or anything else opening on top,
-   covers the app again. Hidden in builds without `SOS_ENABLED`.
+   screen (off-trip SOS, with location) in the lock's own Navigator, over the lock screen: the app
+   underneath is never painted, not during the transition and not during a back swipe. Closing it
+   shows the lock screen again. The lock has its own ScaffoldMessenger, so the app's snackbars don't
+   land on it. Hidden in builds without `SOS_ENABLED`.
 5. **New visuals flagged:** the setting row uses Material `Icons.fingerprint` (the other rows in
    that sheet are Material icons too). Nothing else new.
-6. **Kill switch:** `--dart-define=APP_LOCK_ENABLED=false` hides the setting and never locks.
+6. **Kill switch:** `APP_LOCK_ENABLED` hides the setting and never locks when false. **It defaults to
+   false until PR 203 is on main**, then flips to true: without 203 Android can't show the prompt
+   (no FlutterFragmentActivity) and iOS ends the app on Face ID (no NSFaceIDUsageDescription). Build
+   with `--dart-define=APP_LOCK_ENABLED=true` to try it before then.
    If the setting can't be read, the app opens (the server still guards every action) rather than
    locking people out of their tickets.
-7. **Android** needs the FlutterFragmentActivity from PR 203 for the prompt to show.
+7. **What it is not:** a server-side control (the setting is a per-user boolean on the phone, so
+   root or a backup restore can turn it off), and it doesn't hide the app-switcher preview (only
+   screens with FLAG_SECURE do). A switch prompt left up for 30 s or more and then cancelled locks,
+   so leaving the phone on that prompt doesn't skip the 30 s rule. If the phone can't show the
+   check at all, the switch says so.
 8. **Analytics:** `app_lock_shown {cause: start|resume}`, `app_lock_unlocked {auto}`,
    `app_lock_unlock_failed {auto}`, `app_lock_sos_tapped`, `app_lock_sign_out_tapped`,
-   `app_lock_toggled {enabled, from}`, `app_lock_toggle_cancelled {enabled, from}`.
+   `app_lock_toggled {enabled, from}`, `app_lock_toggle_cancelled {enabled, from}`,
+   `app_lock_toggle_unavailable {enabled, from}`.

@@ -46,6 +46,9 @@ class _Auth implements AppLockAuthenticator {
   final List<bool> answers = [];
   final List<String> reasons = [];
 
+  /// When set, the next check can't be shown at all.
+  bool unavailable = false;
+
   /// Held open until completed, to test a prompt that sends the app away.
   Completer<bool>? hold;
 
@@ -53,12 +56,30 @@ class _Auth implements AppLockAuthenticator {
   Future<bool> isSupported() async => supported;
 
   @override
-  Future<bool> authenticate(String reason) async {
+  Future<AppLockAuthResult> authenticate(String reason) async {
     reasons.add(reason);
-    if (hold case final h?) return h.future;
-    return answers.isEmpty ? false : answers.removeAt(0);
+    if (unavailable) return AppLockAuthResult.unavailable;
+    final ok = switch (hold) {
+      final h? => await h.future,
+      null => answers.isEmpty ? false : answers.removeAt(0),
+    };
+    return ok ? AppLockAuthResult.matched : AppLockAuthResult.cancelled;
   }
 }
+
+/// Answers "supported?" only when [answer] completes.
+class _SlowSupport implements AppLockAuthenticator {
+  _SlowSupport(this.answer);
+  final Future<bool> answer;
+  @override
+  Future<bool> isSupported() => answer;
+  @override
+  Future<AppLockAuthResult> authenticate(String reason) async =>
+      AppLockAuthResult.cancelled;
+}
+
+const _matched = AppLockAuthResult.matched;
+const _cancelled = AppLockAuthResult.cancelled;
 
 class _Telemetry implements TelemetryService {
   final List<TelemetryEvent> events = [];
@@ -83,6 +104,7 @@ void main() {
         sessionControllerProvider.overrideWith(() => _Session(initial)),
         appLockAuthenticatorProvider.overrideWithValue(auth),
         appLockClockProvider.overrideWithValue(() => now),
+        appLockEnabledProvider.overrideWithValue(true),
       ],
     );
     addTearDown(c.dispose);
@@ -143,13 +165,13 @@ void main() {
       final lock = c.read(appLockProvider.notifier);
 
       auth.answers.add(false);
-      expect(await lock.enable('on'), isFalse);
+      expect(await lock.enable('on'), _cancelled);
       expect(c.read(appLockProvider), AppLockState.disabled);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool(appLockPrefKey(_userId)), isNull);
 
       auth.answers.add(true);
-      expect(await lock.enable('on'), isTrue);
+      expect(await lock.enable('on'), _matched);
       expect(c.read(appLockProvider), AppLockState.unlocked);
       expect(prefs.getBool(appLockPrefKey(_userId)), isTrue);
       expect(auth.reasons, ['on', 'on']);
@@ -160,10 +182,10 @@ void main() {
       final lock = c.read(appLockProvider.notifier);
       auth.answers.addAll([true, false]);
       await lock.unlock('unlock');
-      expect(await lock.disable('off'), isFalse);
+      expect(await lock.disable('off'), _cancelled);
       expect(c.read(appLockProvider), AppLockState.unlocked);
       auth.answers.add(true);
-      expect(await lock.disable('off'), isTrue);
+      expect(await lock.disable('off'), _matched);
       expect(c.read(appLockProvider), AppLockState.disabled);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool(appLockPrefKey(_userId)), isFalse);
@@ -206,11 +228,66 @@ void main() {
       auth.hold = Completer<bool>();
       final turningOff = lock.disable('off');
       lock.noteBackgrounded();
-      now = now.add(const Duration(minutes: 2));
+      now = now.add(const Duration(seconds: 10));
       expect(lock.noteResumed(), isFalse);
       auth.hold!.complete(false);
-      expect(await turningOff, isFalse);
+      expect(await turningOff, _cancelled);
       expect(c.read(appLockProvider), AppLockState.unlocked);
+    });
+
+    test(
+      'a switch prompt left up 30 s or more, then cancelled, locks',
+      () async {
+        final c = await restored(on: true);
+        final lock = c.read(appLockProvider.notifier);
+        auth.answers.add(true);
+        await lock.unlock('u');
+
+        auth.hold = Completer<bool>();
+        final turningOff = lock.disable('off');
+        lock.noteBackgrounded();
+        now = now.add(const Duration(minutes: 2));
+        // Still prompting: nothing locks under the prompt.
+        expect(lock.noteResumed(), isFalse);
+        expect(c.read(appLockProvider), AppLockState.unlocked);
+        auth.hold!.complete(false);
+        expect(await turningOff, _cancelled);
+        expect(c.read(appLockProvider), AppLockState.locked);
+      },
+    );
+
+    test('a switch prompt that matches after a long wait stays open', () async {
+      final c = await restored(on: true);
+      final lock = c.read(appLockProvider.notifier);
+      auth.answers.add(true);
+      await lock.unlock('u');
+
+      auth.hold = Completer<bool>();
+      final turningOff = lock.disable('off');
+      lock.noteBackgrounded();
+      now = now.add(const Duration(minutes: 2));
+      expect(lock.noteResumed(), isFalse);
+      auth.hold!.complete(true);
+      expect(await turningOff, _matched);
+      expect(c.read(appLockProvider), AppLockState.disabled);
+    });
+
+    test('the kill switch keeps it off whatever was saved', () async {
+      SharedPreferences.setMockInitialValues({appLockPrefKey(_userId): true});
+      final c = ProviderContainer(
+        overrides: [
+          sessionControllerProvider.overrideWith(
+            () => _Session(SessionAuthenticated(_user)),
+          ),
+          appLockAuthenticatorProvider.overrideWithValue(auth),
+          appLockEnabledProvider.overrideWithValue(false),
+        ],
+      );
+      addTearDown(c.dispose);
+      c.listen(appLockProvider, (_, _) {});
+      await c.read(sessionControllerProvider.future);
+      await settle();
+      expect(c.read(appLockProvider), AppLockState.disabled);
     });
 
     test('signing out turns it off; no unlocked state survives', () async {
@@ -263,6 +340,7 @@ void main() {
           ),
           appLockAuthenticatorProvider.overrideWithValue(auth),
           appLockClockProvider.overrideWithValue(() => now),
+          appLockEnabledProvider.overrideWithValue(true),
           routerProvider.overrideWithValue(router),
           telemetryProvider.overrideWithValue(telemetry),
         ],
@@ -277,7 +355,21 @@ void main() {
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             routerConfig: router,
-            builder: (_, child) => AppLockGate(sos: sos, child: child!),
+            builder: (_, child) => AppLockGate(
+              sos: sos,
+              sosScreen: (context) => Scaffold(
+                body: Column(
+                  children: [
+                    const Text('SOS screen'),
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: const Text('Close SOS'),
+                    ),
+                  ],
+                ),
+              ),
+              child: child!,
+            ),
           ),
         ),
       );
@@ -321,18 +413,44 @@ void main() {
     ) async {
       await pumpGate(tester, on: true);
       await tester.tap(find.byKey(const Key('appLockSos')));
+      // Mid-transition, the app underneath is never painted.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Your ticket'), findsNothing);
       await tester.pumpAndSettle();
       expect(find.text('SOS screen'), findsOneWidget);
-      expect(find.byKey(const Key('appLockScreen')), findsNothing);
+      expect(find.text('Your ticket'), findsNothing);
+      // SOS stays out of the app's own navigation.
+      expect(
+        router.routerDelegate.currentConfiguration.last.matchedLocation,
+        '/',
+      );
       expect(
         telemetry.events.map((e) => e.name),
         contains('app_lock_sos_tapped'),
       );
 
-      router.pop();
+      await tester.tap(find.text('Close SOS'));
       await tester.pumpAndSettle();
+      expect(find.text('SOS screen'), findsNothing);
       expect(find.byKey(const Key('appLockScreen')), findsOneWidget);
       expect(find.text('Your ticket'), findsNothing);
+    });
+
+    testWidgets('a second Unlock tap while asking is not a failure', (
+      tester,
+    ) async {
+      await pumpGate(tester, on: true);
+      telemetry.events.clear();
+      auth.hold = Completer<bool>();
+      await tester.tap(find.byKey(const Key('appLockUnlock')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('appLockUnlock')));
+      await tester.pump();
+      auth.hold!.complete(true);
+      await tester.pumpAndSettle();
+      expect(telemetry.events.map((e) => e.name), ['app_lock_unlocked']);
+      expect(find.text('Your ticket'), findsOneWidget);
     });
 
     testWidgets('no SOS in builds without it', (tester) async {
@@ -350,15 +468,24 @@ void main() {
   });
 
   group('AppLockSwitchTile', () {
-    Future<ProviderContainer> pumpTile(WidgetTester tester) async {
-      SharedPreferences.setMockInitialValues({});
+    late _Telemetry telemetry;
+    setUp(() => telemetry = _Telemetry());
+
+    Future<ProviderContainer> pumpTile(
+      WidgetTester tester, {
+      bool on = false,
+    }) async {
+      SharedPreferences.setMockInitialValues({
+        if (on) appLockPrefKey(_userId): true,
+      });
       final c = ProviderContainer(
         overrides: [
           sessionControllerProvider.overrideWith(
             () => _Session(SessionAuthenticated(_user)),
           ),
           appLockAuthenticatorProvider.overrideWithValue(auth),
-          telemetryProvider.overrideWithValue(_Telemetry()),
+          appLockEnabledProvider.overrideWithValue(true),
+          telemetryProvider.overrideWithValue(telemetry),
         ],
       );
       addTearDown(c.dispose);
@@ -393,6 +520,81 @@ void main() {
       expect(c.read(appLockProvider), AppLockState.unlocked);
       expect(find.text('App lock is on'), findsOneWidget);
       expect(auth.reasons, ["Confirm it's you to turn on app lock"]);
+      expect(telemetry.events.single.name, 'app_lock_toggled');
+    });
+
+    testWidgets('cancelled: stays off, says nothing', (tester) async {
+      await pumpTile(tester);
+      auth.answers.add(false);
+      await tester.tap(find.byKey(const Key('appLockSwitch')));
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      expect(theSwitch(tester).value, isFalse);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(telemetry.events.single.name, 'app_lock_toggle_cancelled');
+    });
+
+    testWidgets("the phone can't ask: says so", (tester) async {
+      await pumpTile(tester);
+      auth.unavailable = true;
+      await tester.tap(find.byKey(const Key('appLockSwitch')));
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      expect(theSwitch(tester).value, isFalse);
+      expect(
+        find.text("Couldn't ask for your fingerprint, face or PIN. Try again."),
+        findsOneWidget,
+      );
+      expect(telemetry.events.single.name, 'app_lock_toggle_unavailable');
+    });
+
+    testWidgets('turns off after the check', (tester) async {
+      final c = await pumpTile(tester, on: true);
+      // A restored session starts locked; unlock first, as the gate would.
+      auth.answers.addAll([true, true]);
+      await tester.runAsync(() => c.read(appLockProvider.notifier).unlock('u'));
+      await tester.pumpAndSettle();
+      expect(theSwitch(tester).value, isTrue);
+      await tester.tap(find.byKey(const Key('appLockSwitch')));
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      expect(theSwitch(tester).value, isFalse);
+      expect(c.read(appLockProvider), AppLockState.disabled);
+      expect(find.text('App lock is off'), findsOneWidget);
+    });
+
+    testWidgets('greyed out while checking the phone', (tester) async {
+      final gate = Completer<bool>();
+      final slow = _SlowSupport(gate.future);
+      SharedPreferences.setMockInitialValues({});
+      final c = ProviderContainer(
+        overrides: [
+          sessionControllerProvider.overrideWith(
+            () => _Session(SessionAuthenticated(_user)),
+          ),
+          appLockAuthenticatorProvider.overrideWithValue(slow),
+          appLockEnabledProvider.overrideWithValue(true),
+          telemetryProvider.overrideWithValue(telemetry),
+        ],
+      );
+      addTearDown(c.dispose);
+      await tester.runAsync(() => c.read(sessionControllerProvider.future));
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: c,
+          child: MaterialApp(
+            theme: TroskyTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const Scaffold(body: AppLockSwitchTile()),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(theSwitch(tester).onChanged, isNull);
+      gate.complete(true);
+      await tester.pumpAndSettle();
+      expect(theSwitch(tester).onChanged, isNotNull);
     });
 
     testWidgets('no screen lock on the phone: greyed out with a reason', (

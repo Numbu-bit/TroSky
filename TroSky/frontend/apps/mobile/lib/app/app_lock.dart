@@ -13,7 +13,14 @@
 //   - SOS stays reachable from the lock screen (app_lock_gate.dart): a
 //     passenger in trouble must not have to unlock first.
 //
-// On Android local_auth needs a FlutterFragmentActivity (PR 203).
+// On Android local_auth needs a FlutterFragmentActivity, and iOS needs
+// NSFaceIDUsageDescription (both in PR 203). Until that lands the lock
+// ships off: APP_LOCK_ENABLED defaults to false.
+//
+// What it is not: a server-side control. The setting is a per-user boolean
+// on the phone and fails open when it can't be read; the server still
+// guards every action. It also doesn't hide the app-switcher preview (only
+// screens with FLAG_SECURE do).
 
 import 'dart:async';
 
@@ -30,11 +37,29 @@ import 'package:trosky_auth/trosky_auth.dart';
 const Duration appLockGrace = Duration(seconds: 30);
 
 /// Kill switch: `--dart-define=APP_LOCK_ENABLED=false` hides the setting
-/// and never locks, whatever people turned on.
+/// and never locks, whatever people turned on. Off by default until PR 203
+/// (FlutterFragmentActivity, NSFaceIDUsageDescription) is on main: without
+/// it Android can't show the prompt and iOS ends the app on Face ID.
+/// Build with `--dart-define=APP_LOCK_ENABLED=true` to try it before then.
 const bool appLockEnabled = bool.fromEnvironment(
   'APP_LOCK_ENABLED',
-  defaultValue: true,
+  defaultValue: false,
 );
+
+/// [appLockEnabled], as a provider so tests can turn the lock on.
+final appLockEnabledProvider = Provider<bool>((ref) => appLockEnabled);
+
+/// How a fingerprint, face or PIN check ended.
+enum AppLockAuthResult {
+  /// It matched.
+  matched,
+
+  /// The person cancelled or it didn't match.
+  cancelled,
+
+  /// The phone couldn't ask (no plugin, a platform error).
+  unavailable,
+}
 
 /// The lock's state.
 enum AppLockState {
@@ -56,9 +81,8 @@ abstract interface class AppLockAuthenticator {
   /// Whether this phone has a screen lock the app can ask for.
   Future<bool> isSupported();
 
-  /// Asks for the fingerprint, face or PIN, saying [reason]. True when it
-  /// matched; false when cancelled, failed or unavailable.
-  Future<bool> authenticate(String reason);
+  /// Asks for the fingerprint, face or PIN, saying [reason].
+  Future<AppLockAuthResult> authenticate(String reason);
 }
 
 class LocalAuthAuthenticator implements AppLockAuthenticator {
@@ -83,9 +107,9 @@ class LocalAuthAuthenticator implements AppLockAuthenticator {
   }
 
   @override
-  Future<bool> authenticate(String reason) async {
+  Future<AppLockAuthResult> authenticate(String reason) async {
     try {
-      return await _auth.authenticate(
+      final ok = await _auth.authenticate(
         localizedReason: reason,
         options: const AuthenticationOptions(
           biometricOnly: false,
@@ -93,11 +117,12 @@ class LocalAuthAuthenticator implements AppLockAuthenticator {
           useErrorDialogs: true,
         ),
       );
+      return ok ? AppLockAuthResult.matched : AppLockAuthResult.cancelled;
     } on PlatformException catch (e) {
       if (kDebugMode) debugPrint('AppLock prompt failed: ${e.code}');
-      return false;
+      return AppLockAuthResult.unavailable;
     } on MissingPluginException {
-      return false;
+      return AppLockAuthResult.unavailable;
     }
   }
 }
@@ -135,7 +160,7 @@ class AppLockController extends Notifier<AppLockState> {
 
   @override
   AppLockState build() {
-    if (!appLockEnabled) return AppLockState.disabled;
+    if (!ref.watch(appLockEnabledProvider)) return AppLockState.disabled;
     _userId = null;
     _backgroundedAt = null;
     _seenSignedOut = false;
@@ -202,32 +227,42 @@ class AppLockController extends Notifier<AppLockState> {
   bool get isOn =>
       state == AppLockState.locked || state == AppLockState.unlocked;
 
-  /// Turns the lock on after a successful check now. False if cancelled.
-  Future<bool> enable(String reason) => _set(true, reason);
+  /// Whether the phone's prompt is up now.
+  bool get prompting => _prompting;
 
-  /// Turns the lock off after a successful check now. False if cancelled.
-  Future<bool> disable(String reason) => _set(false, reason);
+  /// Turns the lock on after a successful check now.
+  Future<AppLockAuthResult> enable(String reason) => _set(true, reason);
 
-  Future<bool> _set(bool on, String reason) async {
+  /// Turns the lock off after a successful check now.
+  Future<AppLockAuthResult> disable(String reason) => _set(false, reason);
+
+  Future<AppLockAuthResult> _set(bool on, String reason) async {
     final userId = _userId;
-    if (userId == null || _prompting) return false;
-    if (!await _prompt(reason)) return false;
-    if (userId != _userId) return false;
+    if (userId == null || _prompting) return AppLockAuthResult.cancelled;
+    final result = await _prompt(reason);
+    if (result != AppLockAuthResult.matched) {
+      // A sticky prompt can stay up while the phone sits unattended: time
+      // away during it still counts once it didn't match.
+      _lockIfAwayTooLong();
+      return result;
+    }
+    _backgroundedAt = null;
+    if (userId != _userId) return AppLockAuthResult.cancelled;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(appLockPrefKey(userId), on);
     } on Object {
-      return false;
+      return AppLockAuthResult.unavailable;
     }
     state = on ? AppLockState.unlocked : AppLockState.disabled;
-    return true;
+    return AppLockAuthResult.matched;
   }
 
   /// Asks to unlock. True when unlocked (or there was nothing to unlock).
   Future<bool> unlock(String reason) async {
     if (state != AppLockState.locked) return state != AppLockState.checking;
     if (_prompting) return false;
-    final ok = await _prompt(reason);
+    final ok = await _prompt(reason) == AppLockAuthResult.matched;
     if (ok && state == AppLockState.locked) {
       state = AppLockState.unlocked;
       _backgroundedAt = null;
@@ -235,27 +270,32 @@ class AppLockController extends Notifier<AppLockState> {
     return ok;
   }
 
-  /// The app went to the background.
+  /// The app went to the background. Recorded even while a prompt is up;
+  /// whether it counts is decided once the prompt ends.
   void noteBackgrounded() {
-    if (_prompting || state != AppLockState.unlocked) return;
+    if (state != AppLockState.unlocked) return;
     _backgroundedAt ??= ref.read(appLockClockProvider)();
   }
 
   /// The app is back. Locks if it was away for [appLockGrace] or more.
-  /// True when that locked it.
+  /// True when that locked it. While a prompt is up, the prompt itself may
+  /// have sent the app away: nothing locks until it ends.
   bool noteResumed() {
+    if (_prompting) return false;
+    return _lockIfAwayTooLong();
+  }
+
+  bool _lockIfAwayTooLong() {
     final since = _backgroundedAt;
     _backgroundedAt = null;
-    if (_prompting || since == null || state != AppLockState.unlocked) {
-      return false;
-    }
+    if (since == null || state != AppLockState.unlocked) return false;
     final away = ref.read(appLockClockProvider)().difference(since);
     if (away < appLockGrace) return false;
     state = AppLockState.locked;
     return true;
   }
 
-  Future<bool> _prompt(String reason) async {
+  Future<AppLockAuthResult> _prompt(String reason) async {
     _prompting = true;
     try {
       return await ref.read(appLockAuthenticatorProvider).authenticate(reason);

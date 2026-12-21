@@ -140,7 +140,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               divided: true,
               onTap: () => Navigator.of(sheetCtx).pop(AppRoute.changeEmail),
             ),
-            if (appLockEnabled)
+            if (ref.read(appLockEnabledProvider))
               const DecoratedBox(
                 decoration: BoxDecoration(
                   border: Border(top: BorderSide(color: TroskyColors.border)),

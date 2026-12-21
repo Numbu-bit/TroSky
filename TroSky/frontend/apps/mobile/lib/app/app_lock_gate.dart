@@ -4,8 +4,9 @@
 // the lock is on and locked it hides the app (not painted, no taps, nothing
 // for a screen reader) behind [AppLockScreen], and asks for the phone's
 // fingerprint, face or PIN once on its own. SOS stays one tap away: it opens
-// the SOS screen over the lock, and the lock covers the app again when that
-// screen closes or anything else opens on top of it.
+// the SOS screen in the lock's own Navigator, over the lock screen, so the
+// app underneath is never painted (not during the transition, not during a
+// back swipe). Closing it shows the lock screen again.
 //
 // No Figma frame: the lock screen reuses the crash screen's layout (centred
 // heading20Bold title, body14Regular subline in textSecondary) with the
@@ -25,12 +26,24 @@ import 'package:trosky_ui/trosky_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import '../passenger/safety/domain/safety_args.dart';
+import '../passenger/safety/presentation/sos_screen.dart';
 import 'app_lock.dart';
 import 'routes.dart';
 import 'telemetry.dart';
 
+Widget _defaultSosScreen(BuildContext context) =>
+    const SosScreen(args: SosArgs());
+
 class AppLockGate extends ConsumerStatefulWidget {
-  const AppLockGate({super.key, required this.child, this.sos = sosEnabled});
+  const AppLockGate({
+    super.key,
+    required this.child,
+    this.sos = sosEnabled,
+    this.sosScreen = _defaultSosScreen,
+  });
+
+  /// The SOS screen shown over the lock. A seam for tests.
+  final WidgetBuilder sosScreen;
 
   final Widget child;
 
@@ -48,8 +61,13 @@ class _AppLockGateState extends ConsumerState<AppLockGate> {
   /// The lock asked on its own since it last locked; later asks wait for
   /// the Unlock button, so a cancelled prompt doesn't come straight back.
   bool _autoPrompted = false;
-  bool _sosOnTop = false;
+
+  /// SOS is open over the lock screen (in the lock's own Navigator).
+  bool _sosOverLock = false;
   bool _splashOnTop = false;
+
+  static const _lockPageKey = ValueKey('appLockPage');
+  static const _sosPageKey = ValueKey('appLockSosPage');
 
   @override
   void initState() {
@@ -75,7 +93,6 @@ class _AppLockGateState extends ConsumerState<AppLockGate> {
     if (identical(router, _router)) return;
     _router?.routerDelegate.removeListener(_onRoute);
     _router = router..routerDelegate.addListener(_onRoute);
-    _sosOnTop = _topIs(router, AppRoute.sosAlert);
     _splashOnTop = _topIs(router, AppRoute.splash);
   }
 
@@ -89,13 +106,9 @@ class _AppLockGateState extends ConsumerState<AppLockGate> {
     }
     final router = _router;
     if (router == null || !mounted) return;
-    final sos = _topIs(router, AppRoute.sosAlert);
     final splash = _topIs(router, AppRoute.splash);
-    if ((sos != _sosOnTop || splash != _splashOnTop) && mounted) {
-      setState(() {
-        _sosOnTop = sos;
-        _splashOnTop = splash;
-      });
+    if (splash != _splashOnTop && mounted) {
+      setState(() => _splashOnTop = splash);
     }
   }
 
@@ -111,20 +124,17 @@ class _AppLockGateState extends ConsumerState<AppLockGate> {
   Future<void> _unlock({required bool auto}) async {
     final l10n = AppLocalizations.of(context);
     if (auto) _autoPrompted = true;
-    final ok = await ref
-        .read(appLockProvider.notifier)
-        .unlock(l10n.appLockPromptUnlock);
+    final lock = ref.read(appLockProvider.notifier);
+    // A second tap while the prompt is up isn't a failed unlock.
+    if (lock.prompting) return;
+    final ok = await lock.unlock(l10n.appLockPromptUnlock);
     if (!mounted) return;
     _emit(ok ? 'app_lock_unlocked' : 'app_lock_unlock_failed', {'auto': auto});
   }
 
   void _sos() {
     _emit('app_lock_sos_tapped');
-    unawaited(
-      ref
-          .read(routerProvider)
-          .pushNamed(AppRoute.sosAlert.name, extra: const SosArgs()),
-    );
+    setState(() => _sosOverLock = true);
   }
 
   Future<void> _signOut() async {
@@ -138,6 +148,7 @@ class _AppLockGateState extends ConsumerState<AppLockGate> {
     ref.listen<AppLockState>(appLockProvider, (prev, next) {
       if (next != AppLockState.locked) {
         _autoPrompted = false;
+        _sosOverLock = false;
       } else if (prev == AppLockState.checking) {
         _emit('app_lock_shown', {'cause': 'start'});
       }
@@ -147,7 +158,7 @@ class _AppLockGateState extends ConsumerState<AppLockGate> {
     // in view: no white flash on every start. Anything else is covered.
     final covered = switch (lock) {
       AppLockState.checking => !_splashOnTop,
-      AppLockState.locked => !(widget.sos && _sosOnTop),
+      AppLockState.locked => true,
       _ => false,
     };
     if (covered && lock == AppLockState.locked && !_autoPrompted) {
@@ -165,10 +176,32 @@ class _AppLockGateState extends ConsumerState<AppLockGate> {
           Positioned.fill(
             child: lock == AppLockState.checking
                 ? const ColoredBox(color: TroskyColors.surface)
-                : AppLockScreen(
-                    onUnlock: () => unawaited(_unlock(auto: false)),
-                    onSos: widget.sos ? _sos : null,
-                    onSignOut: () => unawaited(_signOut()),
+                // Its own messenger (no snackbars from the app's work land
+                // on the lock) and Navigator (SOS opens over the lock
+                // screen, never over the app).
+                : ScaffoldMessenger(
+                    child: Navigator(
+                      pages: [
+                        MaterialPage<void>(
+                          key: _lockPageKey,
+                          child: AppLockScreen(
+                            onUnlock: () => unawaited(_unlock(auto: false)),
+                            onSos: widget.sos ? _sos : null,
+                            onSignOut: () => unawaited(_signOut()),
+                          ),
+                        ),
+                        if (widget.sos && _sosOverLock)
+                          MaterialPage<void>(
+                            key: _sosPageKey,
+                            child: Builder(builder: widget.sosScreen),
+                          ),
+                      ],
+                      onDidRemovePage: (page) {
+                        if (page.key == _sosPageKey && mounted) {
+                          setState(() => _sosOverLock = false);
+                        }
+                      },
+                    ),
                   ),
           ),
       ],
@@ -322,25 +355,29 @@ class _AppLockSwitchTileState extends ConsumerState<AppLockSwitchTile> {
     final messenger = ScaffoldMessenger.maybeOf(context);
     setState(() => _busy = true);
     final lock = ref.read(appLockProvider.notifier);
-    final ok = on
+    final result = on
         ? await lock.enable(l10n.appLockPromptEnable)
         : await lock.disable(l10n.appLockPromptDisable);
     if (!mounted) return;
     setState(() => _busy = false);
-    ref
-        .read(telemetryProvider)
-        .emit(
-          TelemetryEvent(
-            ok ? 'app_lock_toggled' : 'app_lock_toggle_cancelled',
-            {'enabled': on, 'from': widget.from},
+    final props = {'enabled': on, 'from': widget.from};
+    final telemetry = ref.read(telemetryProvider);
+    switch (result) {
+      case AppLockAuthResult.matched:
+        telemetry.emit(TelemetryEvent('app_lock_toggled', props));
+        messenger?.showSnackBar(
+          SnackBar(
+            content: Text(on ? l10n.appLockTurnedOn : l10n.appLockTurnedOff),
           ),
         );
-    if (ok) {
-      messenger?.showSnackBar(
-        SnackBar(
-          content: Text(on ? l10n.appLockTurnedOn : l10n.appLockTurnedOff),
-        ),
-      );
+      case AppLockAuthResult.cancelled:
+        // The person said no: nothing to tell them.
+        telemetry.emit(TelemetryEvent('app_lock_toggle_cancelled', props));
+      case AppLockAuthResult.unavailable:
+        telemetry.emit(TelemetryEvent('app_lock_toggle_unavailable', props));
+        messenger?.showSnackBar(
+          SnackBar(content: Text(l10n.appLockUnavailable)),
+        );
     }
   }
 
@@ -384,7 +421,7 @@ class _AppLockSwitchTileState extends ConsumerState<AppLockSwitchTile> {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(top: 2),
+                      padding: const EdgeInsets.only(top: TroskySpacing.s2),
                       child: Text(
                         description,
                         style: TroskyTypography.body12Regular.copyWith(

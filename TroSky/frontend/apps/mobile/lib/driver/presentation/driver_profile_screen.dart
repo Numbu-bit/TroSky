@@ -54,7 +54,7 @@ class DriverProfileScreen extends ConsumerWidget {
                     const _DocumentsCard(),
                     const SizedBox(height: TroskySpacing.s12),
                     const _VehicleCard(),
-                    if (appLockEnabled) ...[
+                    if (ref.watch(appLockEnabledProvider)) ...[
                       const SizedBox(height: TroskySpacing.s12),
                       const DriverCard(
                         padding: EdgeInsets.symmetric(

@@ -7643,6 +7643,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'App lock is off'**
   String get appLockTurnedOff;
+
+  /// Snackbar when the phone couldn't show the app lock check (not a cancel).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t ask for your fingerprint, face or PIN. Try again.'**
+  String get appLockUnavailable;
 }
 
 class _AppLocalizationsDelegate
