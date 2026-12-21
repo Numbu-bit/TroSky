@@ -172,3 +172,10 @@ the driver sign-up page `/drive/sign-up` with the vehicle question, and `/partne
 
 - "You pay only for the distance you **travel**" (it said "ride"), the same word as the rest of the site.
 - **The three "Work with us" buttons look the same**: "Sign up to drive" is no longer green.
+
+## 2026-12-21 - "What you can do with TroSky" without pictures
+
+- **The six cards on the home page have no pictures any more**, at the owner's request: each has a small
+  icon in the style of the Safety section, its title, its sentence and "Details", on one plain card that
+  links to the page explaining it. Phones still show two cards in a row, with the icon and the title.
+  The three app close-ups only these cards used stay in `src/assets/app/` for now.

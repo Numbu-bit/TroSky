@@ -2,12 +2,16 @@ import {
   ArrowRight,
   Armchair,
   ClipboardCheck,
+  Coins,
   MapPinned,
   QrCode,
   Search,
+  Share2,
   Siren,
+  Smartphone,
   UserCheck,
   UserPlus,
+  UsersRound,
   Wallet,
 } from "lucide-react";
 import type { Metadata } from "next";
@@ -35,12 +39,12 @@ export const metadata: Metadata = pageMeta({ description: site.description, path
 const { explore, steps, city, earn } = home;
 
 const tiles = [
-  { ...explore.items.book, href: "/how-it-works", picture: photos.whiteCoach },
-  { ...explore.items.share, href: "/fares", picture: photos.blueCoach },
-  { ...explore.items.pay, href: "/fares#how-to-pay", picture: appDetails.payMethods, position: "left" },
-  { ...explore.items.follow, href: "/safety#trip-safety", picture: appDetails.arriving, position: "left" },
-  { ...explore.items.others, href: "/how-it-works#choose-your-seat", picture: appDetails.twoSeats },
-  { ...explore.items.family, href: "/safety#trip-safety", picture: { ...photos.interchange, src: streetVideo.poster } },
+  { ...explore.items.book, href: "/how-it-works", icon: Armchair },
+  { ...explore.items.share, href: "/fares", icon: Coins },
+  { ...explore.items.pay, href: "/fares#how-to-pay", icon: Smartphone },
+  { ...explore.items.follow, href: "/safety#trip-safety", icon: MapPinned },
+  { ...explore.items.others, href: "/how-it-works#choose-your-seat", icon: UsersRound },
+  { ...explore.items.family, href: "/safety#trip-safety", icon: Share2 },
 ];
 
 const stepCards = [

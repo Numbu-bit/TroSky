@@ -1,14 +1,13 @@
-import Image from "next/image";
+import { ArrowRight, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { SectionHeading } from "@/components/sections/SectionHeading";
-import type { Picture } from "@/content/pictures";
 
-export type Tile = { title: string; body: string; href: string; picture: Picture; position?: string };
+export type Tile = { title: string; body: string; href: string; icon: LucideIcon };
 
 /**
- * What you can do with TroSky: one tile for each thing, with a sentence, a
- * picture and the page that explains it. Phones show the picture and the title
- * only, two in a row. The pictures repeat the titles, so they have no alt text.
+ * What you can do with TroSky: one card for each thing, with an icon, a
+ * sentence and the page that explains it. No pictures: the cards are read,
+ * not looked at. Phones show the icon and the title only, two in a row.
  */
 export function ExploreTiles({ id, title, tiles }: { id: string; title: string; tiles: Tile[] }) {
   return (
@@ -22,34 +21,25 @@ export function ExploreTiles({ id, title, tiles }: { id: string; title: string; 
         {tiles.map((t) => (
           <li
             key={t.title}
-            className="group relative flex flex-col overflow-hidden rounded-2xl border border-(--border) bg-(--surface) transition-colors duration-150 hover:border-emerald sm:min-h-48 sm:flex-row"
+            className="group relative flex flex-col items-start rounded-2xl border border-(--border) bg-(--surface) p-4 transition-colors duration-150 hover:border-emerald sm:p-6"
           >
-            <div className="order-last flex min-w-0 flex-1 flex-col items-start p-4 sm:order-none sm:p-5">
-              <h3 className="text-[15px] leading-snug font-semibold text-(--heading) sm:text-lg">
-                {/* The link covers the whole tile. */}
-                <Link href={t.href} className="after:absolute after:inset-0">
-                  {t.title}
-                </Link>
-              </h3>
-              <p className="mt-1.5 hidden text-[15px] leading-6 text-(--muted) sm:block">{t.body}</p>
-              <p aria-hidden className="mt-auto hidden pt-5 sm:block">
-                <span className="inline-flex h-9 items-center rounded-full border border-(--border) bg-(--surface-raised) px-4 text-sm font-semibold text-(--heading) transition-colors duration-150 group-hover:border-route group-hover:bg-route group-hover:text-white">
-                  Details
-                </span>
-              </p>
-            </div>
-            <div className="relative aspect-3/2 w-full shrink-0 bg-(--surface-raised) sm:aspect-auto sm:w-[36%]">
-              <Image
-                src={t.picture.src}
-                alt=""
-                fill
-                // Wider than the box: it is tall, so a wide photo fills it by its height.
-                sizes="(min-width: 640px) 500px, 60vw"
-                placeholder="blur"
-                className="object-cover"
-                style={{ objectPosition: t.position }}
-              />
-            </div>
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald/12 text-route sm:size-11 dark:text-emerald">
+              <t.icon className="size-5 sm:size-5.5" strokeWidth={1.75} aria-hidden />
+            </span>
+            <h3 className="mt-4 text-[15px] leading-snug font-semibold text-(--heading) sm:mt-5 sm:text-lg">
+              {/* The link covers the whole card. */}
+              <Link href={t.href} className="after:absolute after:inset-0 after:rounded-2xl">
+                {t.title}
+              </Link>
+            </h3>
+            <p className="mt-1.5 hidden text-[15px] leading-6 text-(--muted) sm:block">{t.body}</p>
+            <p
+              aria-hidden
+              className="mt-auto hidden items-center gap-1.5 pt-5 text-sm font-semibold text-route sm:inline-flex dark:text-emerald"
+            >
+              Details
+              <ArrowRight className="size-4 transition-transform duration-150 group-hover:translate-x-0.5" />
+            </p>
           </li>
         ))}
       </ul>
