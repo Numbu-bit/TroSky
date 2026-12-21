@@ -95,6 +95,17 @@ final driverPositionSourceProvider = Provider<DriverPositionSource>(
   (ref) => const GeolocatorDriverPositionSource(),
 );
 
+/// Whether the app is in front. The GPS stream may only start then:
+/// Android 12+ refuses to start a foreground service from the background,
+/// and iOS doesn't start "while using" updates there, both without an
+/// error reaching Dart.
+final appInForegroundProvider = Provider<bool Function()>(
+  (ref) => () {
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    return lifecycle == null || lifecycle == AppLifecycleState.resumed;
+  },
+);
+
 /// What the reporter is doing, for the trip screen's notice.
 sealed class TripLocationState {
   const TripLocationState();
@@ -151,6 +162,10 @@ class TripLocationReporter extends Notifier<TripLocationState> {
   /// Fixes worse than this tell the server nothing useful.
   static const double worstAccuracyMeters = 150;
 
+  /// A stream this long without a fix is started again when the driver
+  /// comes back to the app.
+  static const Duration quietFor = Duration(seconds: 30);
+
   StreamSubscription<DriverFix>? _fixes;
   Timer? _tick;
   String? _tripId;
@@ -158,6 +173,14 @@ class TripLocationReporter extends Notifier<TripLocationState> {
   DateTime? _lastSent;
   DateTime? _pausedUntil;
   bool _sending = false;
+
+  /// Counts [_check] runs: a run that finds a newer one started after any
+  /// await stops there, so two runs never both open a stream.
+  int _run = 0;
+
+  /// When the stream started, and when its last fix came.
+  DateTime? _streamStartedAt;
+  DateTime? _lastFixAt;
 
   /// Trips the server says aren't this driver's (any more).
   final Set<String> _refused = {};
@@ -174,13 +197,7 @@ class TripLocationReporter extends Notifier<TripLocationState> {
     final timer = Timer.periodic(const Duration(seconds: 30), (_) => _check());
     ref.onDispose(timer.cancel);
     ref.listen(driverTodayTripsProvider, (_, _) => _check());
-    // Back from the phone's settings (or the permission dialog): look
-    // again, without asking.
-    final lifecycle = AppLifecycleListener(
-      onResume: () {
-        if (state is TripLocationBlocked) unawaited(_check(force: true));
-      },
-    );
+    final lifecycle = AppLifecycleListener(onResume: resumed);
     ref.onDispose(lifecycle.dispose);
     scheduleMicrotask(_check);
     return const TripLocationIdle();
@@ -212,6 +229,21 @@ class TripLocationReporter extends Notifier<TripLocationState> {
     };
   }
 
+  /// The app is in front again: back from the phone's settings or the
+  /// permission dialog (look again, without asking), from a trip that
+  /// came due while the app was in the background (start it now), or from
+  /// a stream that went quiet (start it again).
+  @visibleForTesting
+  void resumed() {
+    final current = state;
+    final quietSince = _lastFixAt ?? _streamStartedAt;
+    final quiet =
+        current is TripLocationSending &&
+        quietSince != null &&
+        _now().difference(quietSince) > quietFor;
+    unawaited(_check(force: current is TripLocationBlocked || quiet));
+  }
+
   /// Called after the driver taps "Turn on": asks for the permission
   /// again where the phone still can.
   Future<void> retry() => _check(force: true, request: true);
@@ -225,25 +257,33 @@ class TripLocationReporter extends Notifier<TripLocationState> {
     final tripId = _tripToReport();
     if (tripId == _tripId && !force) return;
     final isNewTrip = tripId != _tripId;
+    final run = ++_run;
     _stop();
-    _tripId = tripId;
     if (tripId == null) {
       state = const TripLocationIdle();
       return;
     }
-    final location = ref.read(locationServiceProvider);
-    if (!await location.serviceEnabled()) {
-      if (ref.mounted && _tripId == tripId) {
-        state = TripLocationBlocked(tripId, gpsOff: true);
-      }
+    // In the background the stream can't start (and no dialog should
+    // show): the trip stays unclaimed, and [resumed] starts it.
+    if (!ref.read(appInForegroundProvider)()) {
+      state = const TripLocationIdle();
       return;
     }
+    _tripId = tripId;
+    bool current() => ref.mounted && run == _run;
+    final location = ref.read(locationServiceProvider);
+    if (!await location.serviceEnabled()) {
+      if (current()) state = TripLocationBlocked(tripId, gpsOff: true);
+      return;
+    }
+    if (!current()) return;
     var permission = await location.checkPermission();
-    if (permission == LocationPermissionStatus.denied &&
+    if (current() &&
+        permission == LocationPermissionStatus.denied &&
         (request || isNewTrip)) {
       permission = await location.requestPermission();
     }
-    if (!ref.mounted || _tripId != tripId) return;
+    if (!current()) return;
     if (permission != LocationPermissionStatus.granted) {
       state = TripLocationBlocked(
         tripId,
@@ -254,6 +294,7 @@ class TripLocationReporter extends Notifier<TripLocationState> {
     }
     state = TripLocationSending(tripId);
     _emit('driver_gps_started');
+    _streamStartedAt = _now();
     _fixes = ref
         .read(driverPositionSourceProvider)
         .watch(
@@ -263,12 +304,13 @@ class TripLocationReporter extends Notifier<TripLocationState> {
         )
         .listen(
           (fix) {
+            _lastFixAt = _now();
             _pending = fix;
             unawaited(_send());
           },
           onError: (Object error) {
             // Location switched off mid-trip, or the permission taken away.
-            if (!ref.mounted || _tripId != tripId) return;
+            if (!current()) return;
             _stop();
             _tripId = tripId;
             state = TripLocationBlocked(
@@ -361,6 +403,8 @@ class TripLocationReporter extends Notifier<TripLocationState> {
     _pending = null;
     _lastSent = null;
     _pausedUntil = null;
+    _streamStartedAt = null;
+    _lastFixAt = null;
   }
 }
 

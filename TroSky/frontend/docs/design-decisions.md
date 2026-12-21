@@ -917,9 +917,14 @@ the trip autopilot and the boarding position check had no data from a real drive
    driver interface (`TripLocationHost` in the app's builder), not just the trip screen, so it keeps
    going on other tabs and while the driver is in Google Maps.
 2. **Background.** Android: geolocator's `location` foreground service with an ongoing notification
-   ("TroSky trip in progress") and a wake lock. It starts while the app is open, so
-   `ACCESS_BACKGROUND_LOCATION` (and its Play review) isn't needed. iOS: `UIBackgroundModes: location`
-   with the blue status-bar indicator.
+   ("TroSky trip in progress") and a wake lock. It starts only while the app is in front, so
+   `ACCESS_BACKGROUND_LOCATION` (and its Play review) isn't needed; the app declares
+   `FOREGROUND_SERVICE_LOCATION` itself rather than relying on the plugin's manifest. iOS:
+   `UIBackgroundModes: location` with the blue status-bar indicator. A trip that comes due while
+   the app is in the background starts when the driver opens it again (Android 12+ refuses the
+   service from the background, silently), and a stream with no fix for 30 s is started again then.
+   One check runs at a time: a newer one (the permission dialog closing, say) makes an older one stop,
+   so two streams are never open.
 3. **Rate.** At most one position every 5 s (the server allows 30 a minute). The newest fix wins; a
    fix that can't be sent is replaced, never queued. Fixes worse than 150 m are skipped.
 4. **Refusals.** `TRIP_NOT_IN_PROGRESS` or `RATE_LIMIT_EXCEEDED`: wait a minute. `FORBIDDEN`/`NOT_FOUND`

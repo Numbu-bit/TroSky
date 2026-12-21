@@ -122,6 +122,22 @@ class _Gps implements DriverPositionSource {
   );
 }
 
+/// A permission dialog that stays open until the test closes it.
+class _OpenDialog extends FakeLocationService {
+  _OpenDialog() : super(dialogAnswer: LocationPermissionStatus.denied);
+
+  Completer<void>? showing;
+
+  @override
+  Future<LocationPermissionStatus> requestPermission() async {
+    final dialog = showing;
+    if (dialog == null) return super.requestPermission();
+    dialogs++;
+    await dialog.future;
+    return permission = dialogAnswer;
+  }
+}
+
 class _Setup {
   _Setup({List<DriverTripSummary>? trips, FakeLocationService? location})
     : trips = _Trips(trips ?? [_trip()]),
@@ -133,6 +149,7 @@ class _Setup {
   final FakeLocationService location;
   final gps = _Gps();
   DateTime now = _now;
+  bool foreground = true;
   late final ProviderContainer container = ProviderContainer(
     overrides: [
       sessionControllerProvider.overrideWith(_Session.new),
@@ -140,6 +157,7 @@ class _Setup {
       locationServiceProvider.overrideWithValue(location),
       driverPositionSourceProvider.overrideWithValue(gps),
       clockProvider.overrideWithValue(() => now),
+      appInForegroundProvider.overrideWithValue(() => foreground),
     ],
   );
 
@@ -352,6 +370,79 @@ void main() {
     await s.container.read(tripLocationReporterProvider.notifier).retry();
     await s.settle();
     expect(s.location.dialogs, 2);
+    expect(s.state, isA<TripLocationSending>());
+  });
+
+  test('a trip that comes due in the background starts when the app is in '
+      'front again', () async {
+    final s = _Setup()..foreground = false;
+    addTearDown(s.container.dispose);
+    await s.start();
+    expect(s.gps.started, 0, reason: 'Android refuses the service here');
+    expect(s.location.dialogs, 0);
+    expect(s.state, isA<TripLocationIdle>());
+
+    s.foreground = true;
+    s.container.read(tripLocationReporterProvider.notifier).resumed();
+    await s.settle();
+    expect(s.gps.started, 1);
+    expect(s.state, isA<TripLocationSending>());
+  });
+
+  test('"Turn on" while the permission dialog brings the app back opens one '
+      'stream, not two', () async {
+    final dialog = _OpenDialog();
+    final s = _Setup(location: dialog);
+    addTearDown(s.container.dispose);
+    await s.start();
+    expect(s.state, isA<TripLocationBlocked>());
+
+    // The driver taps "Turn on"; the dialog is up.
+    dialog.showing = Completer<void>();
+    final reporter = s.container.read(tripLocationReporterProvider.notifier);
+    final retried = reporter.retry();
+    await s.settle();
+    expect(dialog.dialogs, 2);
+
+    // They allow it: the phone grants, the app is resumed, and only then
+    // does the dialog's answer reach the first check.
+    dialog
+      ..dialogAnswer = LocationPermissionStatus.granted
+      ..permission = LocationPermissionStatus.granted;
+    reporter.resumed();
+    await s.settle();
+    dialog.showing!.complete();
+    await retried;
+    await s.settle();
+    expect(s.gps.started, 1);
+    expect(s.gps.fixes.hasListener, isTrue);
+    expect(s.state, isA<TripLocationSending>());
+
+    s.trips.trips = [_trip(status: TripStatus.completed)];
+    s.container.invalidate(driverTodayTripsProvider);
+    await s.settle();
+    expect(s.gps.fixes.hasListener, isFalse, reason: 'no stream left behind');
+  });
+
+  test('a stream with no fix for 30 s starts again when the driver comes '
+      'back', () async {
+    final s = _Setup();
+    addTearDown(s.container.dispose);
+    await s.start();
+    final reporter = s.container.read(tripLocationReporterProvider.notifier);
+
+    s.now = _now.add(const Duration(seconds: 10));
+    s.gps.fix();
+    await s.settle();
+    s.now = _now.add(const Duration(seconds: 20));
+    reporter.resumed();
+    await s.settle();
+    expect(s.gps.started, 1, reason: 'fixes are coming');
+
+    s.now = _now.add(const Duration(minutes: 1));
+    reporter.resumed();
+    await s.settle();
+    expect(s.gps.started, 2);
     expect(s.state, isA<TripLocationSending>());
   });
 }
