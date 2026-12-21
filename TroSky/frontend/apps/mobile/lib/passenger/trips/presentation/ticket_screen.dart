@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:trosky_api/trosky_api.dart';
+import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 import '../../../app/app_providers.dart';
@@ -412,6 +413,10 @@ class _TicketPageState extends ConsumerState<_TicketPage> {
     final passenger = widget.booking.passengers.length > widget.seatIndex
         ? widget.booking.passengers[widget.seatIndex]
         : null;
+    final user = switch (ref.watch(sessionControllerProvider).value) {
+      SessionAuthenticated(:final user) => user,
+      _ => null,
+    };
     final seatNumber = passenger?.seatId ?? '';
     final fromName =
         widget.booking.boardingStopName ?? trip?.originStopName ?? '';
@@ -449,6 +454,10 @@ class _TicketPageState extends ConsumerState<_TicketPage> {
                 const SizedBox(height: TroskySpacing.s14),
                 _PassengerCard(
                   name: passenger?.fullName ?? '',
+                  ghanaCardVerified: ticketShowsGhanaCardVerified(
+                    passenger,
+                    user,
+                  ),
                   paid:
                       widget.booking.status == BookingStatus.confirmed ||
                       widget.booking.status == BookingStatus.completed,
@@ -640,9 +649,14 @@ class _StripItem extends StatelessWidget {
 }
 
 class _PassengerCard extends StatelessWidget {
-  const _PassengerCard({required this.name, required this.paid});
+  const _PassengerCard({
+    required this.name,
+    required this.ghanaCardVerified,
+    required this.paid,
+  });
 
   final String name;
+  final bool ghanaCardVerified;
   final bool paid;
 
   @override
@@ -682,16 +696,15 @@ class _PassengerCard extends StatelessWidget {
                   style: TroskyTypography.body16Regular,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: TroskySpacing.s2),
-                // TODO(step20): render the verification line from the
-                // passenger's Ghana-Card KYC field once the backend
-                // ships it; for now the design's placeholder.
-                Text(
-                  l10n.ticketVerifiedGhanaCard,
-                  style: TroskyTypography.body13Regular.copyWith(
-                    color: TroskyColors.textSecondary,
+                if (ghanaCardVerified) ...[
+                  const SizedBox(height: TroskySpacing.s2),
+                  Text(
+                    l10n.ticketVerifiedGhanaCard,
+                    style: TroskyTypography.body13Regular.copyWith(
+                      color: TroskyColors.textSecondary,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -702,6 +715,36 @@ class _PassengerCard extends StatelessWidget {
     );
   }
 }
+
+/// Whether the ticket's passenger line says "Verified · Ghana Card".
+///
+/// The Ghana Card check belongs to the signed-in account, so it only
+/// covers the seat booked for the account holder: matched by phone
+/// number, or by name when the seat has no phone. Other passengers on the
+/// same booking never get the badge.
+@visibleForTesting
+bool ticketShowsGhanaCardVerified(
+  BookingPassengerResponse? passenger,
+  UserResponse? user,
+) {
+  if (passenger == null || user == null) return false;
+  final profile = user.profile;
+  if (profile == null || !profile.ghanaCardVerified) return false;
+  final phone = passenger.phoneNumber;
+  if (phone != null && phone.isNotEmpty) return phone == user.phoneNumber;
+  String norm(String s) => s.trim().toLowerCase();
+  return norm(passenger.fullName) == norm(profile.fullName);
+}
+
+@visibleForTesting
+Widget passengerCardForTest({
+  required String name,
+  required bool ghanaCardVerified,
+}) => _PassengerCard(
+  name: name,
+  ghanaCardVerified: ghanaCardVerified,
+  paid: true,
+);
 
 @visibleForTesting
 Widget cantScanExpanderForTest(String reference) =>
