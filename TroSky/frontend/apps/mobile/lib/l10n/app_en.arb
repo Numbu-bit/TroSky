@@ -672,7 +672,7 @@
   "@homeFavouritesLoading": {
     "description": "Screen reader label for the favourites skeleton."
   },
-  "homePromoEyebrow": "NEW FEATURE",
+  "homePromoEyebrow": "TROSKY COMMUTE",
   "@homePromoEyebrow": {
     "description": "Small label on the Home subscribe banner."
   },
@@ -684,7 +684,7 @@
   "@homePromoBody": {
     "description": "Home subscribe banner line."
   },
-  "homePromoAction": "Try it",
+  "homePromoAction": "See plans",
   "@homePromoAction": {
     "description": "Home subscribe banner button."
   },

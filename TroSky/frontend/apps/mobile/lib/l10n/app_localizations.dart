@@ -985,7 +985,7 @@ abstract class AppLocalizations {
   /// Small label on the Home subscribe banner.
   ///
   /// In en, this message translates to:
-  /// **'NEW FEATURE'**
+  /// **'TROSKY COMMUTE'**
   String get homePromoEyebrow;
 
   /// Home subscribe banner title (decision 16).
@@ -1003,7 +1003,7 @@ abstract class AppLocalizations {
   /// Home subscribe banner button.
   ///
   /// In en, this message translates to:
-  /// **'Try it'**
+  /// **'See plans'**
   String get homePromoAction;
 
   /// Title of the sheet asking for location, shown once on Home.

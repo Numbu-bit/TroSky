@@ -1040,7 +1040,7 @@ never be retried, and a slow MoMo approval was shown as "failed", inviting a sec
 7. **Analytics:** `wallet_topup_tapped {from}`, `wallet_topup_submitted {amount, new_attempt}`,
    `wallet_topup_pending`, `wallet_topup_done`, `wallet_view_trip_tapped`. No phone numbers.
 
-## 51. Saved places are one-tap destinations; Search can swap; no fake Subscribe banner (audit 02/04, 21 Dec 2026)
+## 51. Saved places are one-tap destinations; Search can swap; Subscribe banner reads as a TroSky feature (audit 02/04, 21 Dec 2026)
 
 1. **Favourites (P-26).** Tapping a saved place on a stop opens Search (P-02) to that stop from the
    current location (`SearchPrefill.to`), and searches at once when location is on; with location
@@ -1053,9 +1053,11 @@ never be retried, and a slow MoMo approval was shown as "failed", inviting a sec
 3. **Swap (P-02).** A round header button (the back button's style) swaps From and To. "Current
    location" can't be a destination, so swapping it leaves From empty and focused. The icon is
    lucide `arrow-down-up` (`TroskyIcons.swapVertical`): **new, not in Figma**, flagged for approval.
-4. **Subscribe banner.** Home's "Subscribe your commute" banner opened a "coming soon" screen
-   (subscriptions are out of the MVP, E3/G14), so it is off unless `SUBSCRIBE_PROMO_ENABLED=true`
-   (kill switch; decision 38's banner comes back by setting it).
+4. **Subscribe banner.** The audit flagged Home's "Subscribe your commute" banner because it opens
+   a screen whose live button still says subscriptions are coming (E3/G14). The owner wants it on
+   Home anyway (21 Dec 2026), so it stays in every build, under the favourite routes. Its label
+   reads "TROSKY COMMUTE" instead of "NEW FEATURE", and its button "See plans" instead of "Try it",
+   so it reads as a TroSky feature rather than something new.
 5. **Notification settings (P-23).** The deprecated "Promotional messages" channel toggle is gone:
    the backend treats it as the same switch as "Promotions" (`schemas/user.py`), so two toggles
    controlled one value.
