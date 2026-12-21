@@ -18,8 +18,12 @@ class _Safety implements SafetyRepository {
   final sent = <String>[];
   AppFailure? failure;
 
-  Result<T> _answer<T>(String what, T value) {
+  /// Runs during each send, before it answers (e.g. a sign-out).
+  Future<void> Function()? whileSending;
+
+  Future<Result<T>> _answer<T>(String what, T value) async {
     sent.add(what);
+    await whileSending?.call();
     final f = failure;
     return f == null ? Ok(value) : Err(f);
   }
@@ -99,6 +103,12 @@ void main() {
     }
   });
 
+  /// Queued by an earlier run (killed mid-send): nothing is sending it now.
+  Future<void> queued(SafetyOutboxEntry entry) async {
+    await outbox.enqueue(entry);
+    outbox.release(entry.id);
+  }
+
   SafetyOutboxEntry sos(String id, {Duration age = Duration.zero}) =>
       SafetyOutboxEntry(
         id: id,
@@ -113,7 +123,7 @@ void main() {
   );
 
   test('a queued SOS is sent with its key, then leaves the outbox', () async {
-    await outbox.enqueue(sos('key-1', age: const Duration(minutes: 2)));
+    await queued(sos('key-1', age: const Duration(minutes: 2)));
     final safety = _Safety();
     await outbox.replay(safety, now: _now);
     expect(safety.sent, ['sos:key-1']);
@@ -121,7 +131,7 @@ void main() {
   });
 
   test('an SOS older than 10 minutes is dropped, not sent', () async {
-    await outbox.enqueue(sos('old', age: const Duration(minutes: 11)));
+    await queued(sos('old', age: const Duration(minutes: 11)));
     final safety = _Safety();
     await outbox.replay(safety, now: _now);
     expect(safety.sent, isEmpty);
@@ -129,7 +139,7 @@ void main() {
   });
 
   test('no connection: it stays for next time', () async {
-    await outbox.enqueue(sos('key-1'));
+    await queued(sos('key-1'));
     final safety = _Safety()..failure = const NetworkFailure();
     await outbox.replay(safety, now: _now);
     expect(safety.sent, hasLength(1));
@@ -137,7 +147,7 @@ void main() {
   });
 
   test('refused for good (trip over): dropped, not retried forever', () async {
-    await outbox.enqueue(
+    await queued(
       SafetyOutboxEntry(
         id: 'r1',
         kind: SafetyOutboxKind.incident,
@@ -159,7 +169,7 @@ void main() {
   test(
     "an old Profile report queued without a trip goes to complaints",
     () async {
-      await outbox.enqueue(
+      await queued(
         SafetyOutboxEntry(
           id: 'r2',
           kind: SafetyOutboxKind.incident,
@@ -175,7 +185,7 @@ void main() {
   );
 
   test('two replays at once send each entry once', () async {
-    await outbox.enqueue(sos('key-1'));
+    await queued(sos('key-1'));
     final safety = _Safety();
     await Future.wait([
       outbox.replay(safety, now: _now),
@@ -185,8 +195,32 @@ void main() {
   });
 
   test('sign-out empties it', () async {
-    await outbox.enqueue(sos('key-1'));
+    await queued(sos('key-1'));
     await outbox.clear();
+    expect(await outbox.pending(), isEmpty);
+  });
+
+  test('a replay skips what a screen is still sending', () async {
+    await outbox.enqueue(sos('key-1'));
+    final safety = _Safety();
+    await outbox.replay(safety, now: _now);
+    expect(safety.sent, isEmpty);
+    // The screen's send failed: from now on the replay sends it.
+    outbox.release('key-1');
+    await outbox.replay(safety, now: _now);
+    expect(safety.sent, ['sos:key-1']);
+  });
+
+  test('a sign-out during a replay stops it before the next send', () async {
+    await queued(sos('key-1', age: const Duration(minutes: 2)));
+    await queued(sos('key-2', age: const Duration(minutes: 1)));
+    final safety = _Safety();
+    safety.whileSending = () async {
+      safety.whileSending = null;
+      await outbox.clear();
+    };
+    await outbox.replay(safety, now: _now);
+    expect(safety.sent, ['sos:key-1']);
     expect(await outbox.pending(), isEmpty);
   });
 }

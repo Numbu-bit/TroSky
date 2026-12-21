@@ -2840,7 +2840,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateRequiredNoLink =>
-      'This version of TroSky is no longer supported. Get the new version from the Play Store or the App Store.';
+      'This version of TroSky is no longer supported. Get the new version from your app store.';
 
   @override
   String get updateRequiredAction => 'Update';

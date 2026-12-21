@@ -227,6 +227,9 @@ The driver app now uploads documents (D-02, decision 45) with the existing `POST
 - **G46** accept `Idempotency-Key` on `POST /drivers/me/documents` (and the vehicle one), so a retry after a lost answer doesn't store a side twice.
 - **G45** a notification to the driver when a document is approved or rejected (with the reason), deep link `/driver/documents`.
 
+### G48 — Staleness and trip status in live tracking frames (21 Dec 2026)
+The driver app now sends trip GPS (decision 47), and the WebSocket's frames carry no `is_stale`, so the app now treats every pushed frame as fresh. Asked of the backend (in the audit's backend message): add `is_stale` and `trip_status` to the tracking frames, so the passenger app can tell a bus that has stopped reporting, or a trip that has ended. Nothing blocks the app meanwhile.
+
 ---
 
 ## CI

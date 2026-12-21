@@ -147,10 +147,16 @@ class _SosScreenState extends ConsumerState<SosScreen>
             idempotencyKey: key,
           )
         : await repo.triggerSos(request, idempotencyKey: key);
+    // Settle the outbox before the mounted check: a passenger who leaves
+    // mid-send must not have a delivered alert replayed later.
+    if (result is Ok) {
+      await outbox.ack(key);
+    } else {
+      outbox.release(key);
+    }
     if (!mounted) return;
     switch (result) {
       case Ok(:final value):
-        await outbox.ack(key);
         ref
             .read(telemetryProvider)
             .emit(

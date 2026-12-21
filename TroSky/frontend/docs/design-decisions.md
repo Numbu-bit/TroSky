@@ -935,7 +935,7 @@ the trip autopilot and the boarding position check had no data from a real drive
    passengers can see your bus" with "Turn on", which opens the right setting or asks again.
 6. **Tracking frames.** The WebSocket's frames have no `is_stale`; `LiveLocationResponse.isStale` now
    defaults to false (a pushed frame is fresh), and an unreadable frame is logged by error type only.
-   Backend follow-up (in the audit's backend message): add `is_stale` and `trip_status` to the frames.
+   Backend follow-up (gap G48 in `backend-requests.md`): add `is_stale` and `trip_status` to the frames.
 7. **Analytics:** `driver_gps_started`, `driver_gps_refused {code}`. No coordinates leave through
    telemetry.
 
@@ -944,7 +944,8 @@ the trip autopilot and the boarding position check had no data from a real drive
 1. **Forced update.** `app-config.json` on the website (`website/public/app-config.json`) says, per
    platform, the lowest supported build (`min_build`) and the store page. The app reads it at start and
    on resume (at most hourly), keeps the last answer for offline starts, and below `min_build` shows only
-   "Update TroSky" (derived from the crash screen: same layout, tokens and button) with "Update" to the
+   "Update TroSky" (S-12, derived from the crash screen: same layout, tokens and button; goldens in
+   `design/S-12/derived/`) with "Update" to the
    store. A missing or unreadable file never blocks the app. Dev builds don't read it unless
    `APP_CONFIG_URL` is set; staging and prod read `app-config.json` at the help centre's origin. To force
    an update: raise `min_build` in that file and redeploy the website. Backend follow-up (optional):
@@ -957,7 +958,9 @@ the trip autopilot and the boarding position check had no data from a real drive
    Firebase on iOS still needs the owner's `GoogleService-Info.plist` / APNs key.
 4. **Build numbers.** `tool/build_store.sh` passes `--build-number` (flag, `BUILD_NUMBER` env, or the
    commit count; a shallow clone must pass it) and `--build-name` from the pubspec, so each upload is
-   higher than the last. The pubspec's `+1` is no longer what ships.
+   higher than the last. The pubspec's `+1` is no longer what ships. Once `min_build` is above 1, any
+   APK built another way (still `+1`) shows the update screen, so release and tester builds come only
+   from main through `build_store.sh` (commit counts differ between branches).
 ## 49. Report a problem reaches the server; the safety outbox replays (audit P0, 21 Dec 2026)
 
 1. **Profile's "Report a problem"** (no trip) now goes to `POST /complaints`, which the backend already

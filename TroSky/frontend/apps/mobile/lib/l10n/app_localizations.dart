@@ -5001,7 +5001,7 @@ abstract class AppLocalizations {
   /// Forced update screen text when there is no store link.
   ///
   /// In en, this message translates to:
-  /// **'This version of TroSky is no longer supported. Get the new version from the Play Store or the App Store.'**
+  /// **'This version of TroSky is no longer supported. Get the new version from your app store.'**
   String get updateRequiredNoLink;
 
   /// Forced update screen button: opens the store page.

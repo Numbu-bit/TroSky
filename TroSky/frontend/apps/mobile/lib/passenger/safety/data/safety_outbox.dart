@@ -92,6 +92,15 @@ class SafetyOutbox {
   final Duration sosMaxAge;
   Future<void>? _replaying;
 
+  /// Bumped by [clear]: a replay that began before a sign-out stops
+  /// before its next send instead of finishing the old list.
+  int _generation = 0;
+
+  /// Entries a screen is sending right now: [enqueue] adds, [ack] and
+  /// [release] remove. A replay skips them, so a resume mid-send can't
+  /// send the same SOS or complaint a second time.
+  final Set<String> _inFlight = {};
+
   /// The most [enqueue] waits on storage before the SOS is sent anyway.
   final Duration storageTimeout;
   Box<String>? _box;
@@ -141,6 +150,7 @@ class SafetyOutbox {
   /// failure, or storage slower than [storageTimeout], never blocks the
   /// send: the live repository call still fires and the UI sees its result.
   Future<void> enqueue(SafetyOutboxEntry entry) async {
+    _inFlight.add(entry.id);
     try {
       await () async {
         final box = await _open();
@@ -154,6 +164,7 @@ class SafetyOutbox {
   /// Drops a sent entry. Like [enqueue], it waits on storage at most
   /// [storageTimeout]: the SOS screen confirms the alert only after this.
   Future<void> ack(String id) async {
+    _inFlight.remove(id);
     try {
       await () async {
         final box = await _open();
@@ -163,6 +174,10 @@ class SafetyOutbox {
       // Nothing to do — the entry is lost forever but the alert was sent.
     }
   }
+
+  /// A screen's send failed but the entry stays queued: the replay may
+  /// send it from now on.
+  void release(String id) => _inFlight.remove(id);
 
   Future<List<SafetyOutboxEntry>> pending() async {
     final box = await _open();
@@ -196,6 +211,7 @@ class SafetyOutbox {
       ).whenComplete(() => _replaying = null);
 
   Future<void> _replay(SafetyRepository repository, DateTime now) async {
+    final generation = _generation;
     final List<SafetyOutboxEntry> entries;
     try {
       entries = await pending();
@@ -203,6 +219,8 @@ class SafetyOutbox {
       return; // Storage unavailable: try again next time.
     }
     for (final entry in entries) {
+      if (_generation != generation) return; // Signed out meanwhile.
+      if (_inFlight.contains(entry.id)) continue; // A screen is sending it.
       final isSos =
           entry.kind == SafetyOutboxKind.sosTrip ||
           entry.kind == SafetyOutboxKind.sosOffTrip;
@@ -240,6 +258,8 @@ class SafetyOutbox {
   /// Empties the outbox: on sign-out, so one person's queued report or
   /// SOS is never sent from the next person's account.
   Future<void> clear() async {
+    _generation++;
+    _inFlight.clear();
     try {
       await () async {
         final box = await _open();

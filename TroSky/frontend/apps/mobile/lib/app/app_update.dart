@@ -69,7 +69,12 @@ final appConfigUriProvider = Provider<Uri?>((ref) {
   if (env.deployEnv == DeployEnv.dev) return null;
   final help = Uri.tryParse(env.helpCentreUrl);
   if (help == null || help.scheme != 'https') return null;
-  return help.replace(path: '/app-config.json', query: '', fragment: '');
+  return Uri(
+    scheme: help.scheme,
+    host: help.host,
+    port: help.hasPort ? help.port : null,
+    path: '/app-config.json',
+  );
 });
 
 final appConfigClientProvider = Provider<AppConfigClient>(
@@ -84,7 +89,7 @@ final currentBuildProvider = FutureProvider<int?>((ref) async {
   } on Object {
     return null;
   }
-});
+}, retry: noRetry);
 
 /// Keeps the last policy read, for starts without a connection.
 abstract interface class UpdatePolicyStore {
@@ -192,4 +197,5 @@ class AppUpdateController extends AsyncNotifier<RequiredUpdate?> {
 final appUpdateProvider =
     AsyncNotifierProvider<AppUpdateController, RequiredUpdate?>(
       AppUpdateController.new,
+      retry: noRetry,
     );

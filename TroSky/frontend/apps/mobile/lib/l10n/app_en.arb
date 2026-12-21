@@ -3179,7 +3179,7 @@
   "@updateRequiredTitle": { "description": "Forced update screen title: this app version is no longer supported." },
   "updateRequiredBody": "This version of TroSky is no longer supported. Update to keep booking and riding.",
   "@updateRequiredBody": { "description": "Forced update screen text, with an Update button below." },
-  "updateRequiredNoLink": "This version of TroSky is no longer supported. Get the new version from the Play Store or the App Store.",
+  "updateRequiredNoLink": "This version of TroSky is no longer supported. Get the new version from your app store.",
   "@updateRequiredNoLink": { "description": "Forced update screen text when there is no store link." },
   "updateRequiredAction": "Update",
   "@updateRequiredAction": { "description": "Forced update screen button: opens the store page." },

@@ -52,6 +52,11 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
   Future<void> _submit() async {
     if (!_valid) return;
     final l10n = AppLocalizations.of(context);
+    if (_submitting) return; // A second tap while the first is queued.
+    setState(() {
+      _submitting = true;
+      _failure = null;
+    });
     final key = _idempotencyKey ??= uuidV4();
     final request = ReportIncidentRequest(
       incidentType: _category!,
@@ -77,11 +82,10 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         enqueuedAt: DateTime.now().toUtc(),
       ),
     );
-    if (!mounted) return;
-    setState(() {
-      _submitting = true;
-      _failure = null;
-    });
+    if (!mounted) {
+      outbox.release(key); // Left before sending: the replay sends it.
+      return;
+    }
     final Result<Object> result = complaint == null
         ? await safety.reportIncident(tripId!, request, idempotencyKey: key)
         : await safety.fileComplaint(complaint);
