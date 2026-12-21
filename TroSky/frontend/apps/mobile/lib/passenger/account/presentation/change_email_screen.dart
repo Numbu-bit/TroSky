@@ -459,7 +459,14 @@ class _ChangeEmailVerifyScreenState
           ..showSnackBar(
             SnackBar(content: Text(l10n.changeEmailVerifySuccess)),
           );
-        context.goNamed(AppRoute.personalInfo.name);
+        // A driver reached this from the driver Profile's Privacy &
+        // security, so goes back there: Personal information on its own
+        // would have no way back to the driver tabs.
+        final driver =
+            ref.read(appModeControllerProvider).value == AppMode.driver;
+        context.goNamed(
+          driver ? AppRoute.driverProfile.name : AppRoute.personalInfo.name,
+        );
       case Err(:final failure):
         _emitFailed(reasonForChangeEmailConfirmFailure(failure));
         setState(() {

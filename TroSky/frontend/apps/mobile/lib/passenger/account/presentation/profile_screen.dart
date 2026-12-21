@@ -194,6 +194,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   ProfileMenuRow(
                                     icon: Icons.notifications_outlined,
                                     title: l10n.profileRowNotifications,
+                                    badgeSemantics: l10n.homeBellSemantics,
                                     badge: switch (ref.watch(
                                       unreadCountProvider,
                                     )) {

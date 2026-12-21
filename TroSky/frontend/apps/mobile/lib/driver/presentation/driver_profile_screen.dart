@@ -15,7 +15,7 @@ import '../../l10n/app_localizations.dart';
 import '../../passenger/account/domain/account_args.dart';
 import '../../passenger/account/presentation/widgets/profile_menu.dart';
 import '../../passenger/notifications/application/notifications_providers.dart';
-import '../../passenger/safety/domain/safety_args.dart';
+import '../../app/feature_flag_providers.dart';
 import '../application/driver_providers.dart';
 import 'widgets/driver_widgets.dart';
 
@@ -94,7 +94,10 @@ class _DriverProfileScreenState extends ConsumerState<DriverProfileScreen> {
       SessionAuthenticated(:final user) => user.profile?.avatarUrl,
       _ => null,
     };
-    final unread = notificationsEnabled
+    final accountOn = ref.watch(accountEnabledProvider);
+    final notificationsOn = ref.watch(notificationsEnabledProvider);
+    final reportOn = ref.watch(reportEnabledProvider);
+    final unread = notificationsOn
         ? switch (ref.watch(unreadCountProvider)) {
             AsyncData(value: Ok(:final value)) => value.unreadCount,
             _ => 0,
@@ -130,7 +133,7 @@ class _DriverProfileScreenState extends ConsumerState<DriverProfileScreen> {
                     const _DocumentsCard(),
                     const SizedBox(height: TroskySpacing.s12),
                     const _VehicleCard(),
-                    if (accountEnabled) ...[
+                    if (accountOn) ...[
                       const SizedBox(height: TroskySpacing.s12),
                       ProfileMenuSection(
                         key: const Key('driverProfileAccount'),
@@ -155,24 +158,25 @@ class _DriverProfileScreenState extends ConsumerState<DriverProfileScreen> {
                         ],
                       ),
                     ],
-                    if (notificationsEnabled || accountEnabled) ...[
+                    if (notificationsOn || accountOn) ...[
                       const SizedBox(height: TroskySpacing.s12),
                       ProfileMenuSection(
                         key: const Key('driverProfilePreferences'),
                         title: l10n.profileSectionPreferences,
                         rows: [
-                          if (notificationsEnabled)
+                          if (notificationsOn)
                             ProfileMenuRow(
                               key: const Key('driverProfileNotifications'),
                               icon: Icons.notifications_outlined,
                               title: l10n.profileRowNotifications,
+                              badgeSemantics: l10n.homeBellSemantics,
                               badge: unread,
                               onTap: () => _open(
                                 ProfileSection.notifications,
                                 AppRoute.notifications,
                               ),
                             ),
-                          if (accountEnabled) ...[
+                          if (accountOn) ...[
                             ProfileMenuRow(
                               icon: Icons.shield_outlined,
                               title: l10n.profileRowPrivacySecurity,
@@ -205,7 +209,7 @@ class _DriverProfileScreenState extends ConsumerState<DriverProfileScreen> {
                             );
                           },
                         ),
-                        if (reportEnabled)
+                        if (reportOn)
                           ProfileMenuRow(
                             icon: Icons.flag_outlined,
                             title: l10n.profileRowReportProblem,
@@ -214,7 +218,7 @@ class _DriverProfileScreenState extends ConsumerState<DriverProfileScreen> {
                               AppRoute.reportGeneral,
                             ),
                           ),
-                        if (accountEnabled)
+                        if (accountOn)
                           ProfileMenuRow(
                             icon: Icons.info_outline,
                             title: l10n.profileRowAbout,

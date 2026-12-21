@@ -16,7 +16,9 @@ import 'package:mobile/driver/presentation/driver_profile_screen.dart';
 import 'package:mobile/driver/presentation/ride_request_screen.dart';
 import 'package:mobile/driver/presentation/driver_onboarding_screen.dart';
 import 'package:mobile/driver/presentation/earnings_screen.dart';
+import 'package:mobile/app/feature_flag_providers.dart';
 import 'package:mobile/app/offline_banner.dart';
+import 'package:mobile/passenger/home/presentation/widgets/home_header.dart';
 import 'package:mobile/driver/presentation/widgets/driver_widgets.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 import 'package:mobile/entry/splash/presentation/launch_destination_provider.dart';
@@ -350,6 +352,89 @@ void main() {
       await tester.tap(find.text('Profile'));
       await settle(tester);
       expect(find.byType(DriverCardLoading), findsNWidgets(2));
+    });
+  });
+
+  group('Profile with Account, Notifications and Report on (decision 54)', () {
+    final flagsOn = <Object>[
+      accountEnabledProvider.overrideWithValue(true),
+      notificationsEnabledProvider.overrideWithValue(true),
+      reportEnabledProvider.overrideWithValue(true),
+    ];
+    const rows = [
+      'Personal information',
+      'Trusted contacts',
+      'Notifications',
+      'Privacy & security',
+      'Language',
+      'Report a problem',
+      'About TroSky',
+    ];
+
+    testWidgets('flags off: no bell and none of the passenger rows', (
+      tester,
+    ) async {
+      await openDriverHome(tester);
+      expect(find.byType(NotificationBell), findsNothing);
+      await tester.tap(find.text('Profile'));
+      await settle(tester);
+      await tester.scrollUntilVisible(find.text('Sign out'), 200);
+      for (final row in rows) {
+        expect(find.text(row), findsNothing, reason: row);
+      }
+    });
+
+    testWidgets('the bell on Home; Account, Preferences and Support rows', (
+      tester,
+    ) async {
+      await openDriverHome(tester, overrides: flagsOn);
+      expect(find.byType(NotificationBell), findsOneWidget);
+      await tester.tap(find.text('Profile'));
+      await settle(tester);
+      for (final row in rows) {
+        await tester.scrollUntilVisible(find.text(row), 200);
+        expect(find.text(row), findsOneWidget, reason: row);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the bell opens the inbox; Preferences warns about requests', (
+      tester,
+    ) async {
+      await openDriverHome(tester, overrides: flagsOn);
+      await tester.tap(find.byType(NotificationBell));
+      await settle(tester);
+      await tester.tap(find.text('Preferences'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining("you won't be told about new requests"),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Delete account asks a driver to withdraw earnings first', (
+      tester,
+    ) async {
+      await openDriverHome(
+        tester,
+        size: const Size(360, 1400),
+        overrides: flagsOn,
+      );
+      await tester.tap(find.text('Profile'));
+      await settle(tester);
+      await tester.scrollUntilVisible(find.text('Privacy & security'), 200);
+      await tester.tap(find.text('Privacy & security'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete account'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Withdraw your earnings before you delete your account.'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Your driver profile, so this account'),
+        findsOneWidget,
+      );
     });
   });
 

@@ -343,7 +343,7 @@ class _BellState extends ConsumerState<NotificationBell>
                     Positioned(
                       top: -2,
                       right: -4,
-                      child: _UnreadBadge(count: unread),
+                      child: UnreadCountBadge(count: unread),
                     ),
                 ],
               ),
@@ -355,8 +355,10 @@ class _BellState extends ConsumerState<NotificationBell>
   }
 }
 
-class _UnreadBadge extends StatelessWidget {
-  const _UnreadBadge({required this.count});
+/// The red unread count on the bell and the Notifications row: hidden
+/// by its caller at 0, capped at 99+.
+class UnreadCountBadge extends StatelessWidget {
+  const UnreadCountBadge({super.key, required this.count});
   final int count;
 
   @override

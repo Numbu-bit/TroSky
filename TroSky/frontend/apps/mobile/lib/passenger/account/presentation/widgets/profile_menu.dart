@@ -11,6 +11,7 @@ import '../../../../app/app_lock.dart';
 import '../../../../app/app_lock_gate.dart';
 import '../../../../app/routes.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../home/presentation/widgets/home_header.dart';
 
 /// P11's section: a white card, radius 18, the title inside it.
 class ProfileMenuSection extends StatelessWidget {
@@ -70,6 +71,7 @@ class ProfileMenuRow extends StatelessWidget {
     required this.title,
     required this.onTap,
     this.badge,
+    this.badgeSemantics,
     this.divided = false,
     this.danger = false,
   });
@@ -80,6 +82,10 @@ class ProfileMenuRow extends StatelessWidget {
 
   /// A red count at the row's end (unread notifications); hidden at 0.
   final int? badge;
+
+  /// What a screen reader says for the row while [badge] shows, e.g.
+  /// "Notifications, 3 unread"; otherwise it reads the title alone.
+  final String Function(int count)? badgeSemantics;
   final bool divided;
   final bool danger;
 
@@ -89,6 +95,7 @@ class ProfileMenuRow extends StatelessWidget {
     title: title,
     onTap: onTap,
     badge: badge,
+    badgeSemantics: badgeSemantics,
     divided: true,
     danger: danger,
   );
@@ -97,79 +104,64 @@ class ProfileMenuRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = danger ? TroskyColors.red : TroskyColors.textPrimary;
     final count = badge ?? 0;
+    final label = count > 0 ? badgeSemantics?.call(count) : null;
     return DecoratedBox(
       decoration: BoxDecoration(
         border: divided
             ? const Border(top: BorderSide(color: TroskyColors.border))
             : null,
       ),
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: TroskySpacing.s14,
-              vertical: TroskySpacing.s11,
-            ),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 22,
-                  child: Icon(
-                    icon,
-                    size: 20,
-                    color: danger ? TroskyColors.red : TroskyColors.navySlate,
-                  ),
-                ),
-                const SizedBox(width: TroskySpacing.s10),
-                Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TroskyTypography.body13Regular.copyWith(
-                      color: color,
-                    ),
-                  ),
-                ),
-                if (count > 0) ...[
-                  const SizedBox(width: TroskySpacing.s8),
-                  ProfileCountBadge(count: count),
-                ],
-                const Icon(
-                  Icons.chevron_right,
-                  size: 18,
-                  color: TroskyColors.chevron,
-                ),
-              ],
-            ),
-          ),
-        ),
+      child: Semantics(
+        label: label,
+        excludeSemantics: label != null,
+        button: label != null ? true : null,
+        onTap: label != null ? onTap : null,
+        child: _inkWell(color, count),
       ),
     );
   }
-}
 
-/// The red unread count, as on the Home bell: "99+" past 99.
-class ProfileCountBadge extends StatelessWidget {
-  const ProfileCountBadge({super.key, required this.count});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
-      padding: const EdgeInsets.symmetric(horizontal: 5),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: TroskyColors.red,
-        borderRadius: BorderRadius.circular(9),
-      ),
-      child: Text(
-        count > 99 ? '99+' : '$count',
-        style: TroskyTypography.body10Bold.copyWith(color: TroskyColors.white),
+  Widget _inkWell(Color color, int count) {
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: TroskySpacing.s14,
+            vertical: TroskySpacing.s11,
+          ),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 22,
+                child: Icon(
+                  icon,
+                  size: 20,
+                  color: danger ? TroskyColors.red : TroskyColors.navySlate,
+                ),
+              ),
+              const SizedBox(width: TroskySpacing.s10),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TroskyTypography.body13Regular.copyWith(color: color),
+                ),
+              ),
+              if (count > 0) ...[
+                const SizedBox(width: TroskySpacing.s8),
+                UnreadCountBadge(count: count),
+              ],
+              const Icon(
+                Icons.chevron_right,
+                size: 18,
+                color: TroskyColors.chevron,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

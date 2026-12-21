@@ -1105,6 +1105,9 @@ report a problem, About or delete account (Play requires in-app account deletion
    (`/driver/trips/{id}`) opens Home, a booking request opens Requests, `/driver/documents` and
    `/driver/insurance` open Documents, `/profile` opens the driver Profile. Passenger links stay
    in the inbox. A tapped push in driver mode now does the same (it used to do nothing).
+   A tapped push never pulls a driver out of a trip, its boarding QR, receipts or incident report,
+   Requests, a document upload or a withdrawal: links that would switch tab (`go`) wait, and
+   screens that open on top (Documents, the inbox) still open over them (`pushDestination`).
 6. **Delete account for a driver** says "Withdraw your earnings before you delete your account."
    (amberTextDeep, body14SemiBold) and lists what goes for a driver.
 7. **Header photo.** The avatar shows the photo set in Personal information, else the initial.
@@ -1114,3 +1117,12 @@ report a problem, About or delete account (Play requires in-app account deletion
    request alerts (the backend still lets it switch them off; asked to make them always on).
 10. **Analytics:** `driver_profile_opened`, `driver_profile_section_tapped {section}` (passenger
    section names), `driver_profile_signout_tapped`, `driver_bell_tapped`.
+11. **Flags in tests.** `ACCOUNT_ENABLED`, `NOTIFICATIONS_ENABLED` and `REPORT_ENABLED` are read
+   through `accountEnabledProvider`, `notificationsEnabledProvider` and `reportEnabledProvider`
+   (`app/feature_flag_providers.dart`) by the router and the driver screens, so widget tests turn
+   them on. Kill switch unchanged: build without the define.
+12. **After an email change** a driver goes back to the driver Profile (Personal information on
+   its own had no way back to the driver tabs); a passenger still lands on Personal information.
+13. **Screen readers** hear the Notifications row as "Notifications, 3 unread" (the bell's label).
+14. **Design: derived.** Goldens for the owner to approve: `design/D-10/derived/
+   driver_profile_settings_390.png` and `design/D-04/derived/driver_home_bell_390.png`.
