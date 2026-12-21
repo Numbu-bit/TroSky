@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { IPhone } from "@/components/page/IPhone";
 import type { Picture } from "@/content/pictures";
 import { cn } from "@/lib/cn";
 
@@ -42,7 +43,7 @@ export function HeroPhoto({
 }
 
 /**
- * A screen of the real TroSky app in a phone, rising from the bottom of the
+ * A screen of the real TroSky app in an iPhone, rising from the bottom of the
  * hero's picture box: the top of the screen shows, the rest is cut off.
  */
 export function AppScreen({
@@ -61,16 +62,16 @@ export function AppScreen({
   return (
     <figure className={cn("w-full", className)}>
       <div className="relative aspect-6/5 w-full overflow-hidden rounded-4xl border border-(--border) bg-(--surface)">
-        <div className="absolute top-[7%] left-1/2 w-[56%] max-w-[320px] -translate-x-1/2 rounded-[2.6rem] bg-navy p-[3%] shadow-(--shadow-card) dark:bg-night">
+        <IPhone className="absolute top-[7%] left-1/2 w-[56%] max-w-[320px] -translate-x-1/2">
           <Image
             src={picture.src}
             alt={picture.alt}
             preload={preload}
             sizes="(min-width: 1024px) 320px, 56vw"
             placeholder="blur"
-            className="block h-auto w-full rounded-[2.1rem]"
+            className="block h-auto w-full"
           />
-        </div>
+        </IPhone>
       </div>
       {caption && <figcaption className="mt-3 text-[14px] text-(--muted)">{caption}</figcaption>}
     </figure>

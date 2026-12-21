@@ -906,6 +906,32 @@ the app; a driver can't be approved without them.
 7. **Analytics:** `driver_documents_opened`, `driver_document_photo_added {kind, side, source}`,
    `driver_document_submitted|succeeded|failed {kind, reason}`.
 
+## 46. New booking requests alert the driver; passengers see when each vehicle reaches them (20 Dec 2026)
+
+The owner asked for drivers to accept or decline bookings and for passengers to pick from the
+vehicles near them by when each one arrives. Both flows already existed (D2 and P6, decisions 21
+and 41); two gaps against Bolt, Uber and Yango were closed. No new components, colours or icons.
+
+1. **Driver alert.** A request expires in 120 s but showed only as a banner on Home. Now, while the
+   driver is online, a new request on any tab gives a haptic buzz, rings, and opens the request
+   screen (`DriverShell`), unless it is already open. The ring is a local notification on a
+   high-importance "Booking requests" channel (`request_alert.dart`, flutter_local_notifications):
+   Android plays the phone's notification sound and shows it on the lock screen; it expires with
+   the request. The channel and Android 13's permission prompt are set up when the driver shell
+   opens, not over the first request. Each booking alerts once; closed
+   without an answer it stays on the Home banner. `BOOKING_REQUESTS_ENABLED=false` turns it off
+   with the rest of D2. A request that arrives while the app is closed still comes by push.
+2. **When it reaches you.** Each result card for a vehicle that hasn't set off says "Reaches
+   {stop} ~07:32 · 350 m from you": its arrival at the end of the route less `ride_minutes`.
+   `ride_minutes` runs from the pickup to the passenger's own stop, so the time shows only when
+   they ride to the route's last stop, and not for a pickup mid-route when the backend fell back
+   to the whole route's minutes (no stop offsets). Otherwise the card keeps "Board at …" until the
+   backend sends the time (G47). Vehicles on the road keep
+   "~4 min away" from the live ETA. Unknown times keep the old "Board at …" text.
+3. **Soonest.** A new first sort pill orders the vehicles still to come by when they reach the
+   stop, the soonest first, and makes it the best match. The backend has no such sort, so the
+   app orders what has loaded (backend gap G47); Cheapest and Fastest turn it off.
+
 ## 47. The driver app sends the trip's GPS, also from the background (audit P0, 21 Dec 2026)
 
 The Dec 20 audit found that nothing called `reportLocation`: passengers' live tracking, auto drop-off,

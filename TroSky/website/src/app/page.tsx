@@ -2,12 +2,16 @@ import {
   ArrowRight,
   Armchair,
   ClipboardCheck,
+  Coins,
   MapPinned,
   QrCode,
   Search,
+  Share2,
   Siren,
+  Smartphone,
   UserCheck,
   UserPlus,
+  UsersRound,
   Wallet,
 } from "lucide-react";
 import type { Metadata } from "next";
@@ -25,7 +29,7 @@ import { SectionHeading } from "@/components/sections/SectionHeading";
 import { ButtonLink } from "@/components/ui/Button";
 import { about, drive, home, partners, safety } from "@/content/copy";
 import { faqs } from "@/content/faqs";
-import { appDetails, appScreens, photos, streetVideo } from "@/content/pictures";
+import { appDetails, appScreens, photos, stepPhotos, streetVideo } from "@/content/pictures";
 import { facts } from "@/lib/facts";
 import { pageMeta } from "@/lib/meta";
 import { site } from "@/lib/site";
@@ -35,21 +39,21 @@ export const metadata: Metadata = pageMeta({ description: site.description, path
 const { explore, steps, city, earn } = home;
 
 const tiles = [
-  { ...explore.items.book, href: "/how-it-works", picture: photos.whiteCoach },
-  { ...explore.items.share, href: "/fares", picture: photos.blueCoach },
-  { ...explore.items.pay, href: "/fares#how-to-pay", picture: appDetails.payMethods, position: "left" },
-  { ...explore.items.follow, href: "/safety#trip-safety", picture: appDetails.arriving, position: "left" },
-  { ...explore.items.others, href: "/how-it-works#choose-your-seat", picture: appDetails.twoSeats },
-  { ...explore.items.family, href: "/safety#trip-safety", picture: { ...photos.interchange, src: streetVideo.poster } },
+  { ...explore.items.book, href: "/how-it-works", icon: Armchair },
+  { ...explore.items.share, href: "/fares", icon: Coins },
+  { ...explore.items.pay, href: "/fares#how-to-pay", icon: Smartphone },
+  { ...explore.items.follow, href: "/safety#trip-safety", icon: MapPinned },
+  { ...explore.items.others, href: "/how-it-works#choose-your-seat", icon: UsersRound },
+  { ...explore.items.family, href: "/safety#trip-safety", icon: Share2 },
 ];
 
 const stepCards = [
-  { ...steps.items.signUp, icon: <UserPlus strokeWidth={1.75} />, picture: appDetails.signUp },
-  { ...steps.items.search, icon: <Search strokeWidth={1.75} />, picture: appDetails.search },
-  { ...steps.items.seat, icon: <Armchair strokeWidth={1.75} />, picture: appDetails.seatMap },
-  { ...steps.items.pay, icon: <Wallet strokeWidth={1.75} />, picture: appDetails.payWith },
-  { ...steps.items.board, icon: <QrCode strokeWidth={1.75} />, picture: photos.whiteMinibus },
-  { ...steps.items.travel, icon: <MapPinned strokeWidth={1.75} />, picture: appDetails.liveMap },
+  { ...steps.items.signUp, icon: <UserPlus strokeWidth={2.25} />, picture: stepPhotos.signUp },
+  { ...steps.items.search, icon: <Search strokeWidth={2.25} />, picture: stepPhotos.search },
+  { ...steps.items.seat, icon: <Armchair strokeWidth={2.25} />, picture: stepPhotos.seats },
+  { ...steps.items.pay, icon: <Wallet strokeWidth={2.25} />, picture: stepPhotos.pay },
+  { ...steps.items.board, icon: <QrCode strokeWidth={2.25} />, picture: stepPhotos.board },
+  { ...steps.items.travel, icon: <MapPinned strokeWidth={2.25} />, picture: stepPhotos.travel },
 ].map(({ id, ...s }) => ({ ...s, href: `/how-it-works#${id}` }));
 
 const earnCards = [

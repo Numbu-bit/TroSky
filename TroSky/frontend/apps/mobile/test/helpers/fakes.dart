@@ -6,6 +6,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:mobile/driver/application/request_alert.dart';
 import 'package:mobile/app/app_providers.dart';
 import 'package:mobile/app/trosky_mobile_app.dart';
 import 'package:mobile/driver/application/trip_location_reporter.dart';
@@ -219,6 +220,9 @@ class TestWorld {
   final FakeLocationService location = FakeLocationService();
   final FakeDriverPositionSource driverGps = FakeDriverPositionSource();
 
+  /// The booking-request ringtone (decision 46): what rang, as titles.
+  final FakeRequestAlert requestAlert = FakeRequestAlert();
+
   /// Location was asked about already, so Home doesn't explain it again.
   final InMemoryHomeStore home = InMemoryHomeStore(asked: true);
   final InMemorySearchHistoryStore searches = InMemorySearchHistoryStore();
@@ -275,6 +279,7 @@ Widget testApp({
         ),
       firstFrameShownProvider.overrideWith((ref) async {}),
       clockProvider.overrideWithValue(() => w.now),
+      requestAlertProvider.overrideWithValue(w.requestAlert),
       locationServiceProvider.overrideWithValue(w.location),
       driverPositionSourceProvider.overrideWithValue(w.driverGps),
       homeStoreProvider.overrideWithValue(w.home),
@@ -306,4 +311,21 @@ Future<void> pumpOnboarding(
   // Past the route transition. Not pumpAndSettle: the illustrations float
   // forever.
   await tester.pump(const Duration(seconds: 1));
+}
+
+/// Records the booking-request ringtone instead of showing a notification.
+class FakeRequestAlert implements RequestAlert {
+  final List<String> rings = [];
+  int prepared = 0;
+  int cancelled = 0;
+
+  @override
+  Future<void> prepare() async => prepared++;
+
+  @override
+  Future<void> ring({required String title, required String body}) async =>
+      rings.add(title);
+
+  @override
+  Future<void> cancel() async => cancelled++;
 }

@@ -137,11 +137,22 @@ written consent):
 | Home (video band) | Ten silent seconds of Accra from the air, looping: a flyover and the stations beside it (`public/media/accra-from-the-air.mp4`, 1.9 MB) | LG Sekyere, Pexels: https://www.pexels.com/video/29742817/ |
 | Home (top and Earn), Fleet owners | Three new coaches parked side by side (plates blurred) | Safi Erneste, Pexels: https://www.pexels.com/photo/18029643/ |
 | Home (top), Drive with TroSky | A bus driver's hand on the wheel of a modern bus | Nimit N, Pexels: https://www.pexels.com/photo/40350223/ |
-| Home (top and steps), About TroSky | A white minibus at a drop-off point (cropped) | Yazid N, Pexels: https://www.pexels.com/photo/39075475/ |
+| Home (top), About TroSky | A white minibus at a drop-off point (cropped) | Yazid N, Pexels: https://www.pexels.com/photo/39075475/ |
 | Home (Earn), Driver sign-up | A bus driver at the wheel, seen from behind | Gonzalo 8a, Pexels: https://www.pexels.com/photo/34107472/ |
-| Home (top and tiles), Fleet-owner sign-up | A new blue coach (plate blurred) | Safi Erneste, Pexels: https://www.pexels.com/photo/18029611/ |
-| Home (tiles), Help centre | A new white coach (plate blurred) | Safi Erneste, Pexels: https://www.pexels.com/photo/18029614/ |
+| Home (top), Fleet-owner sign-up | A new blue coach (plate blurred) | Safi Erneste, Pexels: https://www.pexels.com/photo/18029611/ |
+| Help centre | A new white coach (plate blurred) | Safi Erneste, Pexels: https://www.pexels.com/photo/18029614/ |
 | Home (top and "Is TroSky in your city?"), Where we operate | A road interchange at Kwabenya, Accra, from the air | Knobstudios Ghana, Pexels: https://www.pexels.com/photo/11601941/ |
+| Home (step 1, Sign up) | Two hands holding an iPhone, with the app's welcome screen on it | Pexels: https://www.pexels.com/photo/8217486/ |
+| Home (step 2, Search) | A hand holding an iPhone outdoors, with the app's search screen on it | Pexels: https://www.pexels.com/photo/27487608/ |
+| Home (step 3, Choose your seat) | Rows of empty seats in a modern bus (brightened) | Pexels: https://www.pexels.com/photo/40244778/ |
+| Home (step 4, Pay) | A hand holding an iPhone, with the app's payment screen on it | Pexels: https://www.pexels.com/photo/6373210/ |
+| Home (step 5, Board) | A passenger boarding a white minibus in Jos, Nigeria, seen from behind | Pexels: https://www.pexels.com/photo/37562259/ |
+| Home (step 6, Travel) | A hand holding an iPhone, with the app's map on it | Pexels: https://www.pexels.com/photo/14629408/ |
+
+In the four step photos with an iPhone, the phone's own (blank or map) screen
+is replaced by a real screen of the TroSky app; the hands and everything else
+are as photographed. Replace them with photos taken in Ghana when there are
+some, above all steps 3 and 5: neither shows a TroSky vehicle.
 
 The video plays only when the reader's settings allow motion and data, only
 while it is on screen, and has a Pause button; otherwise its first frame
@@ -150,12 +161,21 @@ shows as a still picture and the file is never downloaded.
 Home, How it works and Safety show screens of the real app instead
 (`design/*/built-*-live.png` in `TroSky/frontend`): the seat map, search
 results, and the home screen with the SOS button. On the home page the three
-also stand side by side in phones in the "Get the app" box, and close-ups of
-the sign-up, search, seat, payment, results and map screens illustrate the tiles
-and the steps ("The app screens show example trips and fares. Map data © OpenStreetMap contributors."). They were captured on
+also stand side by side in phones in the "Get the app" box, a close-up of the
+seat map stands at the top, and the iPhones in the step photos show the
+sign-up, search, payment and home screens ("The app screens show example trips
+and fares. Map data © OpenStreetMap contributors."). They were captured on
 staging with demo data ("Kwame Asante" is a test account); the fares in the
 search results say so under the picture. Capture them again from the live
 app before launch.
+
+At the owner's request (21 Dec 2026) the site shows the app on iPhones. The
+captures come from an Android test phone, so its status bar is replaced by an
+iOS one with the same time, a strip of empty space is cut to fit an iPhone's
+proportions, and the home indicator is added; the app itself is untouched
+(`src/components/page/IPhone.tsx` draws the phone). **Before launch:** an iPhone
+version of the app must be in the App Store, or these pictures must go back to Android:
+visitors with an iPhone will look for it there.
 
 ## 7. Single-rider price on route pages — Decision
 

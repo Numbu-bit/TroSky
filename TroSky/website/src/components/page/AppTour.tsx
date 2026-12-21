@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
 import { useRef, useState, type KeyboardEvent } from "react";
+import { IPhone } from "@/components/page/IPhone";
 import type { Picture } from "@/content/pictures";
 import { cn } from "@/lib/cn";
 
@@ -10,7 +11,7 @@ const arrow =
   "grid size-11 place-items-center rounded-full border border-(--border) text-(--heading) transition-colors duration-150 hover:border-emerald hover:text-route dark:hover:text-emerald";
 
 /**
- * Screens of the real TroSky app in one phone, shown one at a time. It never
+ * Screens of the real TroSky app in one iPhone, shown one at a time. It never
  * moves by itself: only the buttons, the dots and the left and right arrow
  * keys change the screen, and each change is read out ("Screen 2 of 3: Choose a
  * trip"). Without JavaScript the first screen shows and the controls are
@@ -52,8 +53,8 @@ export function AppTour({
       onKeyDown={onKeyDown}
       className={cn("mx-auto w-full max-w-68", className)}
     >
-      <div className="rounded-[2.4rem] bg-navy p-2.5 shadow-(--shadow-card) dark:bg-night">
-        <div className="isolate grid overflow-hidden rounded-[1.9rem]">
+      <IPhone>
+        <div className="isolate grid">
           {screens.map((s, i) => (
             <Image
               key={s.title}
@@ -67,7 +68,7 @@ export function AppTour({
             />
           ))}
         </div>
-      </div>
+      </IPhone>
       <p aria-live="polite" aria-atomic className="mt-5 text-center font-semibold text-(--heading)">
         <span className="sr-only">
           Screen {current + 1} of {screens.length}:{" "}
