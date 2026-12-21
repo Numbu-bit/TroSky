@@ -1,5 +1,6 @@
 "use client";
 
+import { MapPin, MessageCircle, UserRound } from "lucide-react";
 import {
   Consent,
   Field,
@@ -53,10 +54,25 @@ export function CityRequestForm({ title }: { title: string }) {
           {title}
         </h2>
         <div className="mt-6 grid gap-5 sm:grid-cols-2">
-          <Field name="full_name" label="Full name" autoComplete="name" maxLength={150} error={errors.full_name} />
-          <Field name="city" label="City or town" autoComplete="address-level2" maxLength={80} error={errors.city} />
+          <Field
+            name="full_name"
+            icon={UserRound}
+            label="Full name"
+            autoComplete="name"
+            maxLength={150}
+            error={errors.full_name}
+          />
+          <Field
+            name="city"
+            icon={MapPin}
+            label="City or town"
+            autoComplete="address-level2"
+            maxLength={80}
+            error={errors.city}
+          />
           <Field
             name="contact"
+            icon={MessageCircle}
             label="Phone number or email address"
             autoComplete="email"
             maxLength={254}

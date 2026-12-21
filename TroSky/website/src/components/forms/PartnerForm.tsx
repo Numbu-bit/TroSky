@@ -1,5 +1,6 @@
 "use client";
 
+import { Bus, Mail, MapPin, Phone, UserRound } from "lucide-react";
 import type { PartnerEnquiry } from "@/lib/api/client";
 import {
   Consent,
@@ -65,6 +66,7 @@ export function PartnerForm() {
         <div className="mt-6 grid gap-5 sm:grid-cols-2">
           <Field
             name="full_name"
+            icon={UserRound}
             label="Full name"
             autoComplete="name"
             maxLength={150}
@@ -73,6 +75,7 @@ export function PartnerForm() {
           />
           <Field
             name="phone_number"
+            icon={Phone}
             label="Phone number"
             type="tel"
             inputMode="tel"
@@ -83,6 +86,7 @@ export function PartnerForm() {
           />
           <Field
             name="email"
+            icon={Mail}
             label="Email address"
             type="email"
             autoComplete="email"
@@ -91,6 +95,7 @@ export function PartnerForm() {
           />
           <Field
             name="vehicle_count"
+            icon={Bus}
             label="Number of vehicles"
             type="number"
             inputMode="numeric"
@@ -100,6 +105,7 @@ export function PartnerForm() {
           />
           <Field
             name="area"
+            icon={MapPin}
             label="Area"
             hint="Enter the area where your vehicles operate."
             maxLength={120}
