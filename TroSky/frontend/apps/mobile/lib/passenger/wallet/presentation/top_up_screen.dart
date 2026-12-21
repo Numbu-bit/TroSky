@@ -94,6 +94,11 @@ class _TopUpScreenState extends ConsumerState<TopUpScreen> {
     _attemptPesewas = null;
   }
 
+  /// An attempt is in flight or may have reached the server: the amount
+  /// stays fixed so a retry resends the same key for the same amount and
+  /// can't start a second MoMo prompt.
+  bool get _amountLocked => _idempotencyKey != null;
+
   /// A failure after which the request may still have reached the server,
   /// so a retry must resend the same key.
   static bool _mayHaveArrived(AppFailure failure) => switch (failure) {
@@ -269,26 +274,30 @@ class _TopUpScreenState extends ConsumerState<TopUpScreen> {
                       selectedColor: TroskyColors.greenLight,
                       checkmarkColor: TroskyColors.greenDark,
                       side: const BorderSide(color: TroskyColors.border),
-                      onSelected: (_) {
-                        _amount.text = preset.toString();
-                        setState(() {
-                          _amountError = null;
-                          _failure = null;
-                        });
-                        ref
-                            .read(telemetryProvider)
-                            .emit(
-                              TelemetryEvent('wallet_topup_preset_picked', {
-                                'amount': preset,
-                              }),
-                            );
-                      },
+                      onSelected: _amountLocked
+                          ? null
+                          : (_) {
+                              _amount.text = preset.toString();
+                              setState(() {
+                                _amountError = null;
+                                _failure = null;
+                              });
+                              ref
+                                  .read(telemetryProvider)
+                                  .emit(
+                                    TelemetryEvent(
+                                      'wallet_topup_preset_picked',
+                                      {'amount': preset},
+                                    ),
+                                  );
+                            },
                     ),
                 ],
               ),
               const SizedBox(height: TroskySpacing.s12),
               TextField(
                 controller: _amount,
+                readOnly: _amountLocked,
                 style: TroskyTypography.body16Regular.copyWith(
                   color: TroskyColors.ink,
                 ),

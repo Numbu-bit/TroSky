@@ -272,9 +272,40 @@ void main() {
       expect(repo.topupCalls[1].$2, isNot(repo.topupCalls[0].$2));
     });
 
-    testWidgets('changing the amount starts a new attempt', (tester) async {
+    testWidgets('after a network failure the amount stays fixed', (
+      tester,
+    ) async {
       big(tester);
       final repo = _FakeRepo();
+      await tester.pumpWidget(_host(repo: repo));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Top up ₵100.00'));
+      await tester.pumpAndSettle();
+      // The request may have reached the server: a new amount would mean a
+      // new key and a second MoMo prompt, so the amount can't change.
+      await tester.tap(find.text('₵50.00'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '60');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(repo.topupCalls[1].$1.amount, '100.00');
+      expect(repo.topupCalls[1].$2, repo.topupCalls[0].$2);
+    });
+
+    testWidgets('after a refusal, a new amount starts a new attempt', (
+      tester,
+    ) async {
+      big(tester);
+      final repo = _FakeRepo()
+        ..topupResults.add(
+          const Err(
+            ValidationFailure(
+              code: 'VALIDATION_ERROR',
+              message: 'Amount too high.',
+            ),
+          ),
+        );
       await tester.pumpWidget(_host(repo: repo));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Top up ₵100.00'));

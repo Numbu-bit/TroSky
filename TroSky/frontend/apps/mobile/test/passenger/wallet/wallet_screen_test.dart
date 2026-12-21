@@ -614,6 +614,23 @@ void main() {
         contains('wallet_topup_tapped'),
       );
     });
+
+    testWidgets('Top up when numbers fail to load says why, not "add one"', (
+      tester,
+    ) async {
+      big(tester);
+      final repo = _FakeRepo()
+        ..walletResult = const Ok(
+          WalletResponse(balance: '0.00', currency: 'GHS'),
+        )
+        ..methodsResult = const Err(NetworkFailure());
+      await tester.pumpWidget(_host(repo: repo));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('walletTopUpButton')));
+      await tester.pumpAndSettle();
+      expect(find.text('Add a payment method'), findsNothing);
+      expect(find.byType(SnackBar), findsOneWidget);
+    });
   });
 
   group('payment method removal asks first (audit 04, P1 #15)', () {

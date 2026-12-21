@@ -256,6 +256,15 @@ class _BalanceCard extends ConsumerWidget {
         .emit(TelemetryEvent('wallet_topup_tapped', const {'from': 'balance'}));
     final result = await ref.read(paymentMethodsProvider.future);
     if (!context.mounted) return;
+    // A failed load isn't "no numbers saved": say so and let the next tap
+    // try again, rather than asking someone with a number to add one.
+    if (result case Err(:final failure)) {
+      ref.invalidate(paymentMethodsProvider);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(failureMessage(context, failure))));
+      return;
+    }
     final methods = result.valueOrNull ?? const <PaymentMethodResponse>[];
     final momo = methods.where(_canTopUpFrom).toList();
     final method =
