@@ -18,6 +18,9 @@ abstract interface class RequestAlert {
 
   /// Rings once, with [title] and [body] on the notification.
   Future<void> ring({required String title, required String body});
+
+  /// Takes the notification away once no request is waiting.
+  Future<void> cancel();
 }
 
 /// No sound: web, desktop and tests.
@@ -29,6 +32,9 @@ class SilentRequestAlert implements RequestAlert {
 
   @override
   Future<void> ring({required String title, required String body}) async {}
+
+  @override
+  Future<void> cancel() async {}
 }
 
 /// Android: a notification on the `booking_requests` channel.
@@ -90,6 +96,8 @@ class NotificationRequestAlert implements RequestAlert {
             importance: Importance.max,
             priority: Priority.high,
             category: AndroidNotificationCategory.call,
+            // Public: the whole text shows on a locked phone. Keep passenger
+            // details (name, stop, fare) out of the title and body.
             visibility: NotificationVisibility.public,
             // Gone once the request has expired.
             timeoutAfter: 120000,
@@ -99,6 +107,16 @@ class NotificationRequestAlert implements RequestAlert {
       );
     } on Object catch (error) {
       debugPrint('Request alert failed: $error');
+    }
+  }
+
+  @override
+  Future<void> cancel() async {
+    if (_ready == null) return;
+    try {
+      await _plugin.cancel(id: notificationId);
+    } on Object catch (error) {
+      debugPrint('Request alert cancel failed: $error');
     }
   }
 }

@@ -274,6 +274,7 @@ Future<void> pumpOnboarding(
 class FakeRequestAlert implements RequestAlert {
   final List<String> rings = [];
   int prepared = 0;
+  int cancelled = 0;
 
   @override
   Future<void> prepare() async => prepared++;
@@ -281,4 +282,7 @@ class FakeRequestAlert implements RequestAlert {
   @override
   Future<void> ring({required String title, required String body}) async =>
       rings.add(title);
+
+  @override
+  Future<void> cancel() async => cancelled++;
 }

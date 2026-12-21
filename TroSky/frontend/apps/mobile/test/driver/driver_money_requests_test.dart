@@ -119,6 +119,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('No requests waiting'), findsOneWidget);
+    // Answered: the ringing notification goes too.
+    expect(w.requestAlert.cancelled, 1);
 
     await tester.tap(find.text('Back to Home'));
     await settle(tester);
