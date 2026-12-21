@@ -270,7 +270,8 @@ class TripLocationReporter extends Notifier<TripLocationState> {
       return;
     }
     _tripId = tripId;
-    bool current() => ref.mounted && run == _run;
+    // A refusal from a send in flight (_stop) also ends this run.
+    bool current() => ref.mounted && run == _run && _tripId == tripId;
     final location = ref.read(locationServiceProvider);
     if (!await location.serviceEnabled()) {
       if (current()) state = TripLocationBlocked(tripId, gpsOff: true);
