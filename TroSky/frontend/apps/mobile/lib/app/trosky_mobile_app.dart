@@ -10,6 +10,7 @@ import '../driver/presentation/widgets/trip_location_host.dart';
 import '../l10n/app_localizations.dart';
 import '../passenger/safety/application/safety_providers.dart';
 import '../passenger/trips/application/ticket_providers.dart';
+import 'app_lock_gate.dart';
 import 'crash_reporting.dart';
 import 'push/push_service.dart';
 import 'routes.dart';
@@ -132,9 +133,14 @@ class _TroskyMobileAppState extends ConsumerState<TroskyMobileApp> {
       // its bar is on top, under dark icons.
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: TroskySystemUi.darkIcons,
-        child: TroskyPrivacyCover(
-          child: UpdateGate(
-            child: ServerWakeBar(child: TripLocationHost(child: child!)),
+        // The app lock (decision 53) covers everything, the server's bar
+        // and a forced update (decision 48) included; SOS stays reachable
+        // from it.
+        child: AppLockGate(
+          child: TroskyPrivacyCover(
+            child: UpdateGate(
+              child: ServerWakeBar(child: TripLocationHost(child: child!)),
+            ),
           ),
         ),
       ),

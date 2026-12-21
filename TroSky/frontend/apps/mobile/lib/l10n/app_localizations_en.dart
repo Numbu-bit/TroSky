@@ -4412,4 +4412,49 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get devicesUnknown => 'Unknown device';
+
+  @override
+  String get appLockTitle => 'TroSky is locked';
+
+  @override
+  String get appLockSubline =>
+      'Use your fingerprint, face or phone PIN to open TroSky.';
+
+  @override
+  String get appLockUnlock => 'Unlock';
+
+  @override
+  String get appLockSignOut => 'Sign out';
+
+  @override
+  String get appLockSos => 'SOS: get help now';
+
+  @override
+  String get appLockPromptUnlock => 'Unlock TroSky';
+
+  @override
+  String get appLockPromptEnable => 'Confirm it\'s you to turn on app lock';
+
+  @override
+  String get appLockPromptDisable => 'Confirm it\'s you to turn off app lock';
+
+  @override
+  String get appLockSetting => 'App lock';
+
+  @override
+  String get appLockDescription =>
+      'Ask for your fingerprint, face or phone PIN when TroSky opens';
+
+  @override
+  String get appLockUnsupported => 'Set a screen lock on your phone first';
+
+  @override
+  String get appLockTurnedOn => 'App lock is on';
+
+  @override
+  String get appLockTurnedOff => 'App lock is off';
+
+  @override
+  String get appLockUnavailable =>
+      'Couldn\'t ask for your fingerprint, face or PIN. Try again.';
 }

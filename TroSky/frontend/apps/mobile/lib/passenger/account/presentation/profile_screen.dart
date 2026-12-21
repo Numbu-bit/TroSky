@@ -15,6 +15,8 @@ import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../app/app_lock.dart';
+import '../../../app/app_lock_gate.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
@@ -138,6 +140,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               divided: true,
               onTap: () => Navigator.of(sheetCtx).pop(AppRoute.changeEmail),
             ),
+            if (ref.read(appLockEnabledProvider))
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(top: BorderSide(color: TroskyColors.border)),
+                ),
+                child: AppLockSwitchTile(),
+              ),
             _Row(
               icon: Icons.devices_outlined,
               title: l10n.devicesTitle,

@@ -99,7 +99,7 @@ Legend: ✅ pass · ❌ fail (deferred) · 🛠 fixed inline · n/a not applicab
 - **D-12 Favourites — add/edit sheet** — deferred to its own PR
   (draggable Home sheet thread).
 - **D-13 Wallet sheet wrap** — H1 follow-up, tracked separately.
-- **D-14 App-lock UI** — H3 follow-up, tracked separately.
+- **D-14 App-lock UI** — done 21 Dec 2026 (decision 53, S-13).
 - **D-15 Rate banner on Trips** — Step 21 deferral.
 - **D-16 Search favourite chips** — Step 21 deferral.
 - **D-17 Avatar upload** — Step 21 deferral.
