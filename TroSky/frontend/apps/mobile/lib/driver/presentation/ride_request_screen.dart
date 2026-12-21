@@ -40,6 +40,7 @@ class _RideRequestScreenState extends ConsumerState<RideRequestScreen> {
   @override
   void initState() {
     super.initState();
+    RequestScreenTracker.opened();
     ref.read(telemetryProvider).emit(TelemetryEvent('driver_request_opened'));
     // The countdown redraws once a second; the list itself is polled by
     // the provider.
@@ -50,6 +51,7 @@ class _RideRequestScreenState extends ConsumerState<RideRequestScreen> {
 
   @override
   void dispose() {
+    RequestScreenTracker.closed();
     _tick?.cancel();
     super.dispose();
   }

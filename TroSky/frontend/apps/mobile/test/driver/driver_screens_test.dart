@@ -12,6 +12,7 @@ import 'package:mobile/driver/presentation/active_trip_screen.dart';
 import 'package:mobile/driver/presentation/awaiting_approval_screen.dart';
 import 'package:mobile/driver/presentation/boarding_qr_screen.dart';
 import 'package:mobile/driver/presentation/driver_home_screen.dart';
+import 'package:mobile/driver/presentation/ride_request_screen.dart';
 import 'package:mobile/driver/presentation/driver_onboarding_screen.dart';
 import 'package:mobile/driver/presentation/earnings_screen.dart';
 import 'package:mobile/app/offline_banner.dart';
@@ -63,6 +64,26 @@ Future<void> settle(WidgetTester tester) async {
   }
 }
 
+/// Goes online. The mock backend has a booking request waiting, which
+/// opens the request screen by itself; unless [keepRequest], it is closed
+/// again, back to Home.
+Future<void> goOnline(WidgetTester tester, {bool keepRequest = false}) async {
+  await tester.tap(find.text('Go Online'));
+  await settle(tester);
+  await closeRequestScreen(tester, keep: keepRequest);
+}
+
+/// Closes the request screen if a new request opened it.
+Future<void> closeRequestScreen(
+  WidgetTester tester, {
+  bool keep = false,
+}) async {
+  final screen = find.byType(RideRequestScreen);
+  if (keep || screen.evaluate().isEmpty) return;
+  Navigator.of(tester.element(screen)).pop();
+  await settle(tester);
+}
+
 void main() {
   testWidgets('Home: offline at first; Go Online turns the switch on and '
       'shows the boarding card', (tester) async {
@@ -72,8 +93,7 @@ void main() {
     expect(find.text('Offline'), findsOneWidget);
     expect(find.text("Today's Trips"), findsOneWidget);
 
-    await tester.tap(find.text('Go Online'));
-    await settle(tester);
+    await goOnline(tester);
     expect(find.text('Online'), findsOneWidget);
     expect(find.text('Go Offline'), findsOneWidget);
     expect(find.text('QR Boarding Active'), findsOneWidget);
@@ -83,8 +103,7 @@ void main() {
     tester,
   ) async {
     await openDriverHome(tester);
-    await tester.tap(find.text('Go Online'));
-    await settle(tester);
+    await goOnline(tester);
     await tester.ensureVisible(find.text('QR Boarding Active'));
     await tester.pump();
     await tester.tap(find.text('QR Boarding Active'));
@@ -104,8 +123,7 @@ void main() {
   testWidgets('once the trip starts, Go Offline is locked: drop off '
       'passengers first', (tester) async {
     await openDriverHome(tester);
-    await tester.tap(find.text('Go Online'));
-    await settle(tester);
+    await goOnline(tester);
     await tester.ensureVisible(find.text('QR Boarding Active'));
     await tester.pump();
     await tester.tap(find.text('QR Boarding Active'));
@@ -125,8 +143,7 @@ void main() {
     tester,
   ) async {
     await openDriverHome(tester);
-    await tester.tap(find.text('Go Online'));
-    await settle(tester);
+    await goOnline(tester);
     await tester.tap(find.text('Open'));
     await settle(tester);
 
@@ -209,8 +226,7 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await openDriverHome(tester);
-    await tester.tap(find.text('Go Online'));
-    await settle(tester);
+    await goOnline(tester);
     expect(tester.takeException(), isNull);
   });
 
@@ -392,8 +408,7 @@ void main() {
           ),
         ],
       );
-      await tester.tap(find.text('Go Online'));
-      await settle(tester);
+      await goOnline(tester);
       await tester.ensureVisible(find.text('QR Boarding Active'));
       await tester.pump();
       await tester.tap(find.text('QR Boarding Active'));

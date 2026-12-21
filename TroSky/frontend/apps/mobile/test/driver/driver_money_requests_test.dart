@@ -3,12 +3,14 @@
 // incident report (D8) and withdrawals (D9).
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/driver/application/booking_requests.dart';
 import 'package:mobile/driver/application/driver_money_providers.dart';
 import 'package:mobile/driver/presentation/active_trip_screen.dart';
 import 'package:mobile/driver/presentation/driver_home_screen.dart';
+import 'package:mobile/driver/presentation/earnings_screen.dart';
 import 'package:mobile/driver/presentation/incident_report_screen.dart';
 import 'package:mobile/driver/presentation/ride_request_screen.dart';
 import 'package:mobile/driver/presentation/trip_receipts_screen.dart';
@@ -17,7 +19,7 @@ import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 
-import 'driver_screens_test.dart' show openDriverHome, settle;
+import 'driver_screens_test.dart' show goOnline, openDriverHome, settle;
 
 /// Scrolls [screen]'s list until [finder] is built and visible.
 Future<void> reveal(WidgetTester tester, Finder finder, Type screen) =>
@@ -31,11 +33,6 @@ Future<void> reveal(WidgetTester tester, Finder finder, Type screen) =>
           )
           .first,
     );
-
-Future<void> goOnline(WidgetTester tester) async {
-  await tester.tap(find.text('Go Online'));
-  await settle(tester);
-}
 
 Future<void> push(
   WidgetTester tester,
@@ -80,15 +77,31 @@ void main() {
     });
   });
 
-  testWidgets('a booking request shows on Home once online; Accept answers '
-      'it and the banner goes', (tester) async {
-    await openDriverHome(tester);
+  testWidgets('a new booking request alerts the driver and opens by '
+      'itself; Accept answers it and the banner goes', (tester) async {
+    final alerts = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') {
+          alerts.add(call.method);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final w = await openDriverHome(tester);
     expect(find.text('New booking request'), findsNothing);
-    await goOnline(tester);
-    expect(find.text('New booking request'), findsOneWidget);
-
-    await tester.tap(find.text('New booking request'));
-    await settle(tester);
+    expect(alerts, isEmpty);
+    expect(w.requestAlert.prepared, 1);
+    await goOnline(tester, keepRequest: true);
+    expect(alerts, ['HapticFeedback.vibrate']);
+    expect(w.requestAlert.rings, ['New booking request']);
     expect(find.byType(RideRequestScreen), findsOneWidget);
     expect(find.text('Incoming Request'), findsOneWidget);
     expect(
@@ -106,10 +119,54 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('No requests waiting'), findsOneWidget);
+    // Answered: the ringing notification goes too.
+    expect(w.requestAlert.cancelled, 1);
 
     await tester.tap(find.text('Back to Home'));
     await settle(tester);
     expect(find.text('New booking request'), findsNothing);
+  });
+
+  testWidgets('a request that arrives on another tab opens over it and '
+      'rings', (tester) async {
+    final w = await openDriverHome(tester);
+    // Online, with the waiting request answered, then over to Earnings.
+    await goOnline(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DriverHomeScreen)),
+    );
+    final first = container.read(bookingRequestsProvider).value!.single;
+    await container
+        .read(driverTripRepositoryProvider)
+        .acceptBooking(first.request.tripId, first.request.bookingId);
+    await tester.pump(BookingRequestsController.pollEvery);
+    await settle(tester);
+    await tester.tap(find.text('Earnings').last);
+    await settle(tester);
+    expect(find.byType(EarningsScreen), findsOneWidget);
+    await settle(tester);
+    expect(w.requestAlert.rings, hasLength(1));
+
+    // A passenger books: the next poll brings it.
+    w.backend.addDriverBookingRequest();
+    await tester.pump(BookingRequestsController.pollEvery);
+    await settle(tester);
+    expect(find.byType(RideRequestScreen), findsOneWidget);
+    expect(w.requestAlert.rings, hasLength(2));
+  });
+
+  testWidgets('closed without an answer, the request stays on Home and '
+      "doesn't open again for the same booking", (tester) async {
+    await openDriverHome(tester);
+    await goOnline(tester);
+    expect(find.byType(RideRequestScreen), findsNothing);
+    expect(find.text('New booking request'), findsOneWidget);
+
+    // The next poll brings the same request: no second alert.
+    await tester.pump(BookingRequestsController.pollEvery);
+    await settle(tester);
+    expect(find.byType(RideRequestScreen), findsNothing);
+    expect(find.text('New booking request'), findsOneWidget);
   });
 
   testWidgets('Decline asks why, then passes the booking on', (tester) async {

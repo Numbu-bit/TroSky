@@ -404,6 +404,18 @@ Response: `HTTP/1.1 500 INTERNAL_SERVER_ERROR`, body `{"error":{"code":"INTERNAL
 
 **Expected:** accept `Idempotency-Key` on `POST /wallet/withdrawals` the way `/wallet/topups` does (same key and body returns the first answer). The app will then send one per confirmed request.
 
+### G47 — Search sorted by when the vehicle reaches the passenger
+
+**Needed by:** the Soonest pill on Search Results (decision 46, `trip_view.dart`). The app works out
+when a vehicle that hasn't set off reaches the pickup from `estimated_duration_minutes −
+ride_minutes`, and orders only the pages it has loaded.
+
+**Expected:** on `GET /trips/search`, add `reaches_pickup_at` to each result (live ETA for a
+vehicle on the road; departure plus the scheduled minutes to the pickup stop otherwise; null when
+passed), a `sort=soonest` that ranks by it across all pages, and an optional
+`max_wait_minutes` that leaves out vehicles reaching the pickup later than that. The app will then
+use the server's time and sort.
+
 ### B5 — WebSocket auth via header or ticket, not `?token=`
 
 **Needed by:** the passenger live-tracking screen (`trip_tracking_service.dart`), which opens `wss://…/ws/trips/{id}/track?token=<access_token>` to receive vehicle position updates during a trip. H4 of the 21 Nov 2026 pre-launch audit.

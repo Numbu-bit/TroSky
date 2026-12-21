@@ -739,6 +739,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String resultsReachesStop(String stop, String time, String distance) {
+    return 'Reaches $stop ~$time · $distance from you';
+  }
+
+  @override
+  String resultsReachesStopNoDistance(String stop, String time) {
+    return 'Reaches $stop ~$time';
+  }
+
+  @override
+  String get filterSoonest => 'Soonest';
+
+  @override
   String resultsBoardAtStop(String stop) {
     return 'Board at $stop';
   }
@@ -3921,6 +3934,10 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get driverRequestAlertBody =>
+      'Accept or decline before it goes to another vehicle.';
 
   @override
   String get driverRespond => 'Respond';

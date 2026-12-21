@@ -992,6 +992,27 @@
       }
     }
   },
+  "resultsReachesStop": "Reaches {stop} ~{time} · {distance} from you",
+  "@resultsReachesStop": {
+    "description": "Badge on a trip card for a vehicle that hasn't set off: when it should reach the passenger's stop (departure plus the scheduled minutes to the stop) and how far the stop is from them.",
+    "placeholders": {
+      "stop": {"type": "String", "example": "Madina"},
+      "time": {"type": "String", "example": "07:32"},
+      "distance": {"type": "String", "example": "350 m"}
+    }
+  },
+  "resultsReachesStopNoDistance": "Reaches {stop} ~{time}",
+  "@resultsReachesStopNoDistance": {
+    "description": "As resultsReachesStop, without a walking distance.",
+    "placeholders": {
+      "stop": {"type": "String", "example": "Madina"},
+      "time": {"type": "String", "example": "07:32"}
+    }
+  },
+  "filterSoonest": "Soonest",
+  "@filterSoonest": {
+    "description": "Filter pill: the vehicle that reaches the passenger's stop first at the top."
+  },
   "resultsBoardAtStop": "Board at {stop}",
   "@resultsBoardAtStop": {
     "description": "Badge on a trip card without a walking distance.",
@@ -3815,6 +3836,8 @@
   "@driverRequestGone": {"description": "Driver screens (D2, D7, D8, D9)."},
   "driverRequestsWaiting": "{count, plural, =1{New booking request} other{{count} booking requests}}",
   "@driverRequestsWaiting": {"description": "Driver screens (D2, D7, D8, D9).", "placeholders": {"count": {"type": "int", "example": "2"}}},
+  "driverRequestAlertBody": "Accept or decline before it goes to another vehicle.",
+  "@driverRequestAlertBody": {"description": "Body of the ringing notification for a new booking request (decision 46)."},
   "driverRespond": "Respond",
   "@driverRespond": {"description": "Driver screens (D2, D7, D8, D9)."},
   "driverRoute": "Route",
