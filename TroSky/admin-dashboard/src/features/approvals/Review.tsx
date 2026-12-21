@@ -227,6 +227,12 @@ function Decisions({
       {!ready ? (
         <p className="text-xs text-muted-foreground">Tick every check to approve.</p>
       ) : null}
+      {kind === 'drivers' ? (
+        <p className="text-xs text-muted-foreground">
+          Accept the licence, the Ghana Card and the profile photo first: a driver can’t be approved
+          without them.
+        </p>
+      ) : null}
     </div>
   )
 }

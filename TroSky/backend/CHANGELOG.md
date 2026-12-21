@@ -5,8 +5,41 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Trip search no longer says a long-late trip reaches the pickup "now".** A trip still to leave more
+  than `TRIP_NOT_STARTED_ALERT_MINUTES` (15) after its departure time, with no live position, now has
+  `reaches_pickup_at: null`: nobody knows when it will go, or whether it will. It comes after the trips
+  with a known time in `sort=soonest`, and `max_wait_minutes` leaves it out. Until then it is still
+  counted from now, and a boarding vehicle that sends its position keeps its live ETA. Seen on staging
+  on 20 Dec, where demo trips nobody starts stayed "scheduled" until they were cancelled 2 hours late.
+
 ### Added
 
+- **Drivers can't be approved without their papers.** `POST /admin/drivers/{id}/approve` answers 409
+  `DRIVER_DOCUMENTS_INCOMPLETE` unless the driver has an approved licence, Ghana Card and profile
+  photo, each still in date. `details.documents` lists every one that isn't, as `{document_type, side,
+  state}` with `state` one of `missing`, `in_review`, `rejected` or `expired`, and the message says the
+  same in words. A paper counts through the day it expires; a licence approved without a date goes by
+  the driver's `license_expiry`. Sending in a replacement doesn't undo an approved paper. Drivers
+  approved before this stay approved, and the demo and load-test accounts are still seeded without
+  papers.
+- **Front and back of a document: `side` (`front` or `back`)**, optional on `POST /drivers/me/documents`
+  and returned with every driver document, admin answers included. Once a paper is sent by side, both
+  sides must be approved; an upload without a side counts as the whole paper, as before. Migration
+  `20261220_0031` adds the nullable column.
+- **Drivers hear about each document an admin checks.** Approved: "Document approved" (`type:
+  "document_approved"`), once per document. Rejected: "TroSky needs new documents" with the reason, as
+  before, now with `document_id` and `side` too. A document approved with a date already past asks for
+  a new one instead. Both open `/driver/documents` (`docs/notifications.md`).
+- **Uploads of driver documents are limited to 10 an hour per driver** (429 past that).
+- **Trip search: when each vehicle reaches the pickup (G42).** `GET /trips/search` results carry
+  `reaches_pickup_at`: the live ETA for a vehicle on the road, otherwise its departure (or now, if it is
+  late leaving) plus the scheduled minutes from the route's start to the pickup. Null once it has passed
+  the pickup, or when it can't be told (a stop the route was never timed to, or a vehicle on the road
+  with no recent position that should already have been there). `sort=soonest` ranks by it across every
+  page: known times first, then unknown ones, then vehicles that have passed. `max_wait_minutes` (1 to
+  1440) keeps only vehicles that reach the pickup within that long. The other sorts are unchanged.
 - **Optional Ghana Card verification (G17).** For the app's new passenger profile:
   - `GET /users/me/ghana-card` says where the check stands (`unverified`, `pending`, `verified`,
     `rejected`), with the card number masked (`GHA-•••••6789-0`), the rejection reason and the

@@ -52,6 +52,7 @@ from app.providers.payments.base import PaymentChannel
 from app.providers.storage.malware_scan import NoOpMalwareScanner
 from app.providers.storage.sandbox import SandboxStorageProvider
 from app.repositories.booking_repository import BookingRepository
+from app.repositories.driver_repository import DriverRepository
 from app.repositories.notification_repository import NotificationRepository
 from app.repositories.route_geometry import RouteGeometryRepository
 from app.repositories.route_repository import StopRepository
@@ -306,7 +307,14 @@ async def ensure_fleet(
                     ),
                 )
             if driver.status != ApprovalStatus.APPROVED:
-                await drivers.approve(driver.id, reviewer_id=admin_reviewer.id, notes="Demo data")
+                # Straight to approved: DriverService.approve wants their papers,
+                # and demo drivers have none.
+                await DriverRepository(session).set_status(
+                    driver,
+                    new_status=ApprovalStatus.APPROVED,
+                    changed_by=admin_reviewer.id,
+                    reason="Demo data",
+                )
 
             registration = f"GD-{route_index + 1}{slot + 1}-26"
             found_vehicle = await session.execute(

@@ -178,12 +178,22 @@ async def search_trips(
     sort: SearchSort = Query(
         default="departure",
         description=(
-            "departure: soonest first. cheapest: lowest current fare. fastest: shortest "
-            "scheduled ride. Vehicles that have already passed the pickup always come last."
+            "departure: earliest to leave first. cheapest: lowest current fare. fastest: "
+            "shortest scheduled ride. soonest: first to reach the pickup (reaches_pickup_at). "
+            "Vehicles that have already passed the pickup always come last."
         ),
     ),
     vehicle_type: VehicleType | None = Query(default=None),
     seats: int = Query(default=1, ge=1, le=10, description="Seats to price each result for."),
+    max_wait_minutes: int | None = Query(
+        default=None,
+        ge=1,
+        le=1440,
+        description=(
+            "Only vehicles that reach the pickup within this many minutes. Leaves out those "
+            "that have passed it and those whose arrival can't be told."
+        ),
+    ),
 ) -> PaginatedResponse[TripSearchResultResponse]:
     """Trips a passenger can take, where they would board each one, and what
     it costs from there.
@@ -197,6 +207,8 @@ async def search_trips(
     Trips already on the road are included: a trotro picks people up along
     its route. ``has_passed_pickup`` says when it is too late to catch one,
     and ``vehicle_eta_to_pickup_minutes`` how far away it is otherwise.
+    ``reaches_pickup_at`` gives a time for every vehicle still to come, those
+    yet to leave included.
     """
     _require_both(pickup_latitude, pickup_longitude)
     offers, total = await service.search(
@@ -212,6 +224,7 @@ async def search_trips(
         seats=seats,
         limit=pagination.limit,
         offset=pagination.offset,
+        max_wait_minutes=max_wait_minutes,
     )
     return PaginatedResponse(
         items=[search_result_response(offer) for offer in offers],
@@ -259,6 +272,7 @@ def search_result_response(offer: TripOffer) -> TripSearchResultResponse:
         ride_minutes=offer.ride_minutes,
         vehicle_eta_to_pickup_minutes=offer.vehicle_eta_to_pickup_minutes,
         has_passed_pickup=offer.has_passed_pickup,
+        reaches_pickup_at=offer.reaches_pickup_at,
     )
 
 

@@ -8,6 +8,7 @@ import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import type { QueueKind } from './api'
+import { documentName } from './document-name'
 import { DocumentReview } from './DocumentReview'
 import { DocumentViewer } from './DocumentViewer'
 import { DOCUMENT_LABELS, DOCUMENT_STATUS, EXPECTED } from './documents'
@@ -75,7 +76,7 @@ export function Documents({
                   active && 'border-brand ring-2 ring-brand/30',
                 )}
               >
-                <span className="font-medium">{DOCUMENT_LABELS[document.document_type]}</span>
+                <span className="font-medium">{documentName(document)}</span>
                 <StatusBadge tone={status.tone} label={status.label} />
               </button>
             </li>
