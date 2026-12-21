@@ -19,6 +19,8 @@ import 'package:mobile/passenger/home/data/home_store.dart';
 import 'package:mobile/passenger/home/data/location_service.dart';
 import 'package:mobile/passenger/search/application/search_providers.dart';
 import 'package:mobile/passenger/search/data/search_history_store.dart';
+import 'package:mobile/passenger/safety/application/safety_providers.dart';
+import 'package:mobile/passenger/safety/data/safety_outbox.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
@@ -139,6 +141,29 @@ class FakeLocationService implements LocationService {
   Future<void> openLocationSettings() async => locationSettingsOpened++;
 }
 
+/// The safety outbox in memory: tests stay off Hive and secure storage.
+class MemorySafetyOutbox extends SafetyOutbox {
+  final Map<String, SafetyOutboxEntry> entries = {};
+  int replays = 0;
+
+  @override
+  Future<void> enqueue(SafetyOutboxEntry entry) async =>
+      entries[entry.id] = entry;
+
+  @override
+  Future<void> ack(String id) async => entries.remove(id);
+
+  @override
+  Future<List<SafetyOutboxEntry>> pending() async => [...entries.values];
+
+  @override
+  Future<void> clear() async => entries.clear();
+
+  @override
+  Future<void> replay(SafetyRepository repository, {DateTime? now}) async =>
+      replays++;
+}
+
 /// Map tiles in one flat colour (OpenStreetMap's land), from memory: tests
 /// never reach the tile server.
 class FlatTileProvider extends TileProvider {
@@ -232,6 +257,7 @@ Widget testApp({
   final w = world ?? TestWorld();
   return ProviderScope(
     overrides: [
+      safetyOutboxProvider.overrideWithValue(MemorySafetyOutbox()),
       envProvider.overrideWithValue(
         env ??
             Env.parse(

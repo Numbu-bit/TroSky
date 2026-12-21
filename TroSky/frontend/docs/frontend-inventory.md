@@ -109,6 +109,7 @@ Use the **Screen ID** as the screenshot filename (e.g. `S-04.png`). "Figma" is t
 | S-09 | Reset password | `POST /auth/password/forgot`, `POST /auth/password/reset` with the 6-digit code | ✅ (G1 done) |
 | S-10 | Wrong-role sheet with "Become a driver", which leads to D-01 | `POST /drivers/me` | ✅ |
 | S-11 | **Something went wrong** (crash screen): a widget that fails to build, or a failed start; Try again rebuilds the app. **Design: derived** (decision 40). Built 15 Dec 2026 | none | ✅ |
+| S-12 | **Update TroSky** (forced update): shown alone when this build is below `min_build` in the website's `app-config.json`; Update opens the store page, or without a link the text says to update from the app store. **Design: derived** (decision 48). Built 21 Dec 2026 | `GET {help centre origin}/app-config.json` (static file) | ✅ |
 
 ### 4b. Passenger
 | ID | Screen | Endpoints | API |

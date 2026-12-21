@@ -52,54 +52,50 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
   Future<void> _submit() async {
     if (!_valid) return;
     final l10n = AppLocalizations.of(context);
+    if (_submitting) return; // A second tap while the first is queued.
+    setState(() {
+      _submitting = true;
+      _failure = null;
+    });
     final key = _idempotencyKey ??= uuidV4();
     final request = ReportIncidentRequest(
       incidentType: _category!,
       description: _description.text.trim(),
     );
     final outbox = ref.read(safetyOutboxProvider);
-    // General "Report a problem" from Profile has no trip id. The
-    // backend's /incidents endpoint requires one, so for the
-    // off-trip path we enqueue to the outbox for later routing and
-    // confirm success locally — no API call that would 400. A
-    // trip-scoped report keeps the original submit path.
+    final safety = ref.read(safetyRepositoryProvider);
+    // A report on a trip goes to /trips/{id}/incidents. Profile's "Report
+    // a problem" has no trip, so it goes to /complaints. Either way it is
+    // queued first, so an app kill mid-send doesn't lose it (the outbox
+    // replays on the next start), and it is confirmed only once the server
+    // has it.
     final tripId = widget.args.tripId;
+    final complaint = tripId == null ? complaintFromIncident(request) : null;
     await outbox.enqueue(
       SafetyOutboxEntry(
         id: key,
-        kind: SafetyOutboxKind.incident,
-        tripId: tripId ?? '',
-        payload: request.toJson(),
+        kind: complaint == null
+            ? SafetyOutboxKind.incident
+            : SafetyOutboxKind.complaint,
+        tripId: tripId,
+        payload: complaint?.toJson() ?? request.toJson(),
         enqueuedAt: DateTime.now().toUtc(),
       ),
     );
-    setState(() {
-      _submitting = true;
-      _failure = null;
-    });
-    if (tripId == null) {
-      ref
-          .read(telemetryProvider)
-          .emit(
-            TelemetryEvent('report_submitted', {
-              'category': _category!.name,
-              'has_photos': false,
-            }),
-          );
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.reportSuccess)));
-      Navigator.of(context).maybePop();
+    if (!mounted) {
+      outbox.release(key); // Left before sending: the replay sends it.
       return;
     }
-    final result = await ref
-        .read(safetyRepositoryProvider)
-        .reportIncident(tripId, request, idempotencyKey: key);
+    final Result<Object> result = complaint == null
+        ? await safety.reportIncident(tripId!, request, idempotencyKey: key)
+        : await safety.fileComplaint(complaint);
+    // Answered either way, it leaves the outbox: the passenger sees the
+    // result and can tap Submit again (same key). The outbox only covers
+    // an app killed mid-send.
+    await outbox.ack(key);
     if (!mounted) return;
     switch (result) {
       case Ok():
-        await outbox.ack(key);
         ref
             .read(telemetryProvider)
             .emit(
@@ -108,7 +104,6 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                 'has_photos': false,
               }),
             );
-        if (!mounted) return;
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(l10n.reportSuccess)));
