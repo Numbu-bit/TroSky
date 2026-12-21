@@ -2054,6 +2054,24 @@ class AppLocalizationsEn extends AppLocalizations {
       'We couldn\'t find the trip for this payment.';
 
   @override
+  String get searchSwap => 'Swap From and To';
+
+  @override
+  String get searchSavedPlacesHeading => 'Saved places';
+
+  @override
+  String get favouritesLoadFailed =>
+      'Couldn\'t load these. Check your connection.';
+
+  @override
+  String favouritePlaceSemantics(String label, String stop) {
+    return 'Place, $label, $stop';
+  }
+
+  @override
+  String get favouritePlaceSearchHint => 'Find trips there';
+
+  @override
   String get sosTitle => 'Emergency';
 
   @override
@@ -2672,9 +2690,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifPrefsEmailEnabledDesc => 'Messages to your email address.';
 
   @override
-  String get notifPrefsPromotionalOptInDesc => 'Marketing and newsletters.';
-
-  @override
   String get notifPrefsBookingUpdates => 'Bookings & trips';
 
   @override
@@ -2715,9 +2730,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notifPrefsEmailEnabled => 'Email notifications';
-
-  @override
-  String get notifPrefsPromotionalOptIn => 'Promotional messages';
 
   @override
   String get notifPrefsSaveFailed => 'Couldn\'t save. Reverted.';

@@ -114,7 +114,7 @@ Use the **Screen ID** as the screenshot filename (e.g. `S-04.png`). "Figma" is t
 | ID | Screen | Endpoints | API |
 |---|---|---|---|
 | P-01 | **Home** (P5: map, favourite routes, subscribe banner, SOS) in the passenger tab bar (decision 12). Built 1 Oct 2026. P5 has no upcoming-trip card, so `GET /bookings` isn't used yet | `GET /stops/nearby`, `GET /users/me/favourite-routes` (G4), `GET /vehicles/nearby` (G16) | ✅ banner behind `subscriptions` (G14, out of the MVP); SOS can use `POST /sos` (G19 done) once P-12 is built |
-| P-02 | **Search** (from, to, when; not in Figma, decision 19). Built 2 Oct 2026: Current location or a chosen stop, stop search, nearby stops, favourites, last 5 searches | `GET /stops?q=`, `GET /stops/nearby`, `GET /users/me/favourite-routes` | ✅ |
+| P-02 | **Search** (from, to, when; not in Figma, decision 19). Built 2 Oct 2026: Current location or a chosen stop, stop search, nearby stops, saved places and swap (decision 51), favourites, last 5 searches | `GET /stops?q=`, `GET /stops/nearby`, `GET /users/me/favourite-routes` | ✅ |
 | P-03 | **Search results** (P6). Built 2 Oct 2026: filter pills (decision 22, sorted and filtered by the backend since 10 Oct), pages, save route. Since 10 Oct 2026 live shows the full design: the passenger's fare with the saving (G20), vehicles approaching or passed (G21) | `GET /trips/search` (+ `pickup_latitude` / `pickup_longitude`, `sort`, `vehicle_type`), `POST /users/me/favourite-routes` | ✅ |
 | P-04 | Trip details | `GET /trips/{id}`, `GET /routes/{id}` | ✅ |
 | P-05 | **Seat selection** (P7). Built 2 Oct 2026: the map drawn from the seat rows and columns (decision 25), refreshed every 10 s, up to 10 seats; the fare from the backend's quote for the stops and seats (since 10 Oct 2026); Reserve holds the seats (passengers per decision 23) | `GET /trips/{id}/seats`, `GET /trips/{id}/fare-quote`, `POST /bookings` (`Idempotency-Key`) | ✅ |
@@ -137,10 +137,10 @@ Use the **Screen ID** as the screenshot filename (e.g. `S-04.png`). "Figma" is t
 | P-21b | **Verify Ghana Card** (decision 42). **Design: derived**. Optional: card number, photo of the card front (camera or gallery), selfie (camera), then pending / verified / rejected with the reason. Behind `GHANA_CARD_ENABLED` | `GET/POST /users/me/ghana-card` (G17, waiting on backend) | ✅ screen; ❌ G17 (until it ships, status shows Unverified and Send says "not available yet") |
 | P-21c | **Trusted contacts** (decision 42). **Design: derived**. List, add (name, phone, relation), remove with confirm | `/users/me/emergency-contacts` | ✅ |
 | P-22 | Emergency contacts | `/users/me/emergency-contacts` (CRUD) | ✅ |
-| P-23 | Notification settings | `GET/PATCH /users/me/notification-preferences` | ✅ |
+| P-23 | Notification settings (one Promotions switch, decision 51) | `GET/PATCH /users/me/notification-preferences` | ✅ |
 | P-24 | Complaints (file + list) | `POST/GET /complaints` | ✅ |
 | P-25 | Settings (sessions, sign out, delete account, switch mode) | `/auth/sessions`, `/auth/logout`, `DELETE /users/me` | ✅ |
-| P-26 | Favourite routes | `GET/POST/DELETE /users/me/favourite-routes` | ✅ (G4 done in backend 0.12.0) |
+| P-26 | Favourite places and routes. A saved place opens Search to it (decision 51) | `GET/POST/DELETE /users/me/favourite-routes`, `/users/me/favourite-places` | ✅ (G4 done in backend 0.12.0) |
 | P-27 | Subscribe (recurring commute), Figma P10. Built 17 Dec 2026 (decision 38): Home banner → route (Home/Work places), days, times, plans | `GET /users/me/favourite-places`; no subscription endpoints (G14) | ✅ screen; ❌ G14 subscribing (live builds say "coming soon") |
 | P-28 | **Scan to board** (decision 34). **Design: derived** from the driver's D6 boarding screen. From Booking details ("Scan to board" on a paid trip ahead or under way): the camera reads the driver's QR, the app checks it is for this trip, then sends it with the phone's position; boarded, refused (another trip, expired, too far, already boarded), location or camera refused. Behind `BOARD_BY_SCAN_ENABLED` | `POST /bookings/{id}/board` | ✅ |
 

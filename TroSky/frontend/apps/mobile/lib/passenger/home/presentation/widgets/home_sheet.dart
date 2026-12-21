@@ -11,6 +11,12 @@ import '../../../search/search_prefill.dart';
 import '../../application/home_providers.dart';
 import 'held_booking_card.dart';
 
+/// Kill switch for Home's "Subscribe your commute" banner: off unless
+/// `SUBSCRIBE_PROMO_ENABLED=true`, until subscriptions ship (decision 51).
+const bool subscribePromoEnabled = bool.fromEnvironment(
+  'SUBSCRIBE_PROMO_ENABLED',
+);
+
 /// The draggable white sheet under the Home map (P5): the handle, a
 /// booking with seats held (decision 31), "Favourite Routes" with
 /// "See all", the route chips (decision 15) and the Subscribe banner
@@ -99,20 +105,24 @@ class HomeSheet extends ConsumerWidget {
                     ),
                     const SizedBox(height: TroskySpacing.s10),
                     const _FavouriteRoutes(),
-                    // Subscribe your commute (P5 promo, decision 38).
-                    const SizedBox(height: TroskySpacing.s14),
-                    TroskyPromoBanner(
-                      eyebrow: l10n.homePromoEyebrow,
-                      title: l10n.homePromoTitle,
-                      body: l10n.homePromoBody,
-                      action: l10n.homePromoAction,
-                      onPressed: () {
-                        ref
-                            .read(telemetryProvider)
-                            .emit(TelemetryEvent('home_subscribe_tapped'));
-                        context.pushNamed(AppRoute.subscribe.name);
-                      },
-                    ),
+                    // Subscribe your commute (P5 promo, decision 38). Hidden
+                    // until subscriptions are real: it opened a "coming
+                    // soon" screen (audit 04, P0 #5; decision 51).
+                    if (subscribePromoEnabled) ...[
+                      const SizedBox(height: TroskySpacing.s14),
+                      TroskyPromoBanner(
+                        eyebrow: l10n.homePromoEyebrow,
+                        title: l10n.homePromoTitle,
+                        body: l10n.homePromoBody,
+                        action: l10n.homePromoAction,
+                        onPressed: () {
+                          ref
+                              .read(telemetryProvider)
+                              .emit(TelemetryEvent('home_subscribe_tapped'));
+                          context.pushNamed(AppRoute.subscribe.name);
+                        },
+                      ),
+                    ],
                   ],
                 ),
               ),

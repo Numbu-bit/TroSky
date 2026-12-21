@@ -3558,6 +3558,36 @@ abstract class AppLocalizations {
   /// **'We couldn\'t find the trip for this payment.'**
   String get walletViewTripMissing;
 
+  /// P-02 header button that swaps the two stops (screen reader label).
+  ///
+  /// In en, this message translates to:
+  /// **'Swap From and To'**
+  String get searchSwap;
+
+  /// P-02 heading over Home, Work and other saved places.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved places'**
+  String get searchSavedPlacesHeading;
+
+  /// P-26 section that failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load these. Check your connection.'**
+  String get favouritesLoadFailed;
+
+  /// P-26 screen reader label for a saved place.
+  ///
+  /// In en, this message translates to:
+  /// **'Place, {label}, {stop}'**
+  String favouritePlaceSemantics(String label, String stop);
+
+  /// P-26 screen reader hint: tapping a saved place searches for trips to it.
+  ///
+  /// In en, this message translates to:
+  /// **'Find trips there'**
+  String get favouritePlaceSearchHint;
+
   /// P-12 header.
   ///
   /// In en, this message translates to:
@@ -4692,12 +4722,6 @@ abstract class AppLocalizations {
   /// **'Messages to your email address.'**
   String get notifPrefsEmailEnabledDesc;
 
-  /// Prefs channel description for the deprecated promotional_opt_in — kept so older servers still render nicely.
-  ///
-  /// In en, this message translates to:
-  /// **'Marketing and newsletters.'**
-  String get notifPrefsPromotionalOptInDesc;
-
   /// Category toggle label.
   ///
   /// In en, this message translates to:
@@ -4775,12 +4799,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Email notifications'**
   String get notifPrefsEmailEnabled;
-
-  /// Preference toggle.
-  ///
-  /// In en, this message translates to:
-  /// **'Promotional messages'**
-  String get notifPrefsPromotionalOptIn;
 
   /// Toast when the toggle revert fires.
   ///

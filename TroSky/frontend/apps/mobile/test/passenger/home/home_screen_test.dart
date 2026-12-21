@@ -324,24 +324,10 @@ void main() {
     });
   });
 
-  group('subscribe banner (decision 38: back, opens Subscribe)', () {
-    testWidgets('shows under the favourite routes', (tester) async {
+  group('subscribe banner (decision 51: hidden until subscriptions ship)', () {
+    testWidgets('is not on Home by default', (tester) async {
       await openHome(tester);
-      expect(find.text('Subscribe your commute'), findsOneWidget);
-    });
-
-    testWidgets('shows whatever FEATURES says', (tester) async {
-      await openHome(
-        tester,
-        env: Env.parse(
-          apiBaseUrl: 'http://localhost:8000/api/v1',
-          wsBaseUrl: 'ws://localhost:8000/api/v1',
-          apiMode: 'mock',
-          deployEnv: 'dev',
-          features: '',
-        ),
-      );
-      expect(find.text('Subscribe your commute'), findsOneWidget);
+      expect(find.text('Subscribe your commute'), findsNothing);
       expect(find.text('Madina → Circle'), findsOneWidget);
     });
   });
@@ -374,8 +360,6 @@ void main() {
       );
       expect(tracking.calls, 1);
       expect(find.byType(TroskyBusPin), findsNothing);
-      // The Subscribe banner shows in live builds too (decision 38).
-      expect(find.text('Subscribe your commute'), findsOneWidget);
       // Favourites still come from the backend.
       expect(find.text('Madina → Circle'), findsOneWidget);
     });

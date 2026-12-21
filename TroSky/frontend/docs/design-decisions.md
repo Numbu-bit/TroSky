@@ -994,3 +994,25 @@ never be retried, and a slow MoMo approval was shown as "failed", inviting a sec
    Remove / Keep it), as Favourites does.
 7. **Analytics:** `wallet_topup_tapped {from}`, `wallet_topup_submitted {amount, new_attempt}`,
    `wallet_topup_pending`, `wallet_topup_done`, `wallet_view_trip_tapped`. No phone numbers.
+
+## 51. Saved places are one-tap destinations; Search can swap; no fake Subscribe banner (audit 02/04, 21 Dec 2026)
+
+1. **Favourites (P-26).** Tapping a saved place on a stop opens Search (P-02) to that stop from the
+   current location (`SearchPrefill.to`), and searches at once when location is on; with location
+   off, From is focused to choose. A section that fails to load says "Couldn't load these. Check
+   your connection." with Retry (it used to say "Couldn't remove."). Screen-reader labels are
+   localised.
+2. **Saved places in Search (P-02).** Under the fields, "Saved places" lists Home, Work, then other
+   places on a stop (same icons as P-26); a tap fills the field being edited. Places without a stop
+   are left out until addresses/pins can be searched (backend gap: search by coordinates).
+3. **Swap (P-02).** A round header button (the back button's style) swaps From and To. "Current
+   location" can't be a destination, so swapping it leaves From empty and focused. The icon is
+   lucide `arrow-down-up` (`TroskyIcons.swapVertical`): **new, not in Figma**, flagged for approval.
+4. **Subscribe banner.** Home's "Subscribe your commute" banner opened a "coming soon" screen
+   (subscriptions are out of the MVP, E3/G14), so it is off unless `SUBSCRIBE_PROMO_ENABLED=true`
+   (kill switch; decision 38's banner comes back by setting it).
+5. **Notification settings (P-23).** The deprecated "Promotional messages" channel toggle is gone:
+   the backend treats it as the same switch as "Promotions" (`schemas/user.py`), so two toggles
+   controlled one value.
+6. **Analytics:** `search_swapped`, `search_saved_place_tapped {kind, field}`,
+   `favourite_place_search {kind}`.
