@@ -15,6 +15,7 @@ import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../app/feature_flag_providers.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
@@ -190,7 +191,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             ProfileMenuSection(
                               title: l10n.profileSectionPreferences,
                               rows: [
-                                if (notificationsEnabled)
+                                if (ref.watch(notificationsEnabledProvider))
                                   ProfileMenuRow(
                                     icon: Icons.notifications_outlined,
                                     title: l10n.profileRowNotifications,

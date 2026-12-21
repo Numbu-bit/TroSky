@@ -1106,8 +1106,10 @@ report a problem, About or delete account (Play requires in-app account deletion
    `/driver/insurance` open Documents, `/profile` opens the driver Profile. Passenger links stay
    in the inbox. A tapped push in driver mode now does the same (it used to do nothing).
    A tapped push never pulls a driver out of a trip, its boarding QR, receipts or incident report,
-   Requests, a document upload or a withdrawal: links that would switch tab (`go`) wait, and
-   screens that open on top (Documents, the inbox) still open over them (`pushDestination`).
+   Requests, a document upload or a withdrawal, wherever it sits in the stack: links that would
+   switch tab (`go`) wait, and screens that open on top (Documents, the inbox) still open over
+   them (`pushDestination`, `app/open_routes.dart`). Tapping such a link in an inbox opened over
+   one of those screens goes back to it.
 6. **Delete account for a driver** says "Withdraw your earnings before you delete your account."
    (amberTextDeep, body14SemiBold) and lists what goes for a driver.
 7. **Header photo.** The avatar shows the photo set in Personal information, else the initial.

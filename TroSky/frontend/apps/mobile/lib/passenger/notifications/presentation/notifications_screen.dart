@@ -16,6 +16,7 @@ import 'package:trosky_ui/trosky_ui.dart';
 
 import 'package:go_router/go_router.dart';
 
+import '../../../app/open_routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../tracking/domain/track_trip_args.dart' show tripTrackingEnabled;
@@ -214,6 +215,17 @@ class _NotificationRow extends ConsumerWidget {
             return;
           }
           if (!context.mounted) return;
+          if (route.useGo &&
+              driverBusy(
+                openRouteNames(
+                  GoRouter.of(context).routerDelegate.currentConfiguration,
+                ),
+              )) {
+            // A driver opened the inbox over a trip or the requests: going
+            // to a tab would close them, so back to that screen instead.
+            context.pop();
+            return;
+          }
           if (route.useGo) {
             context.goNamed(
               route.routeName,

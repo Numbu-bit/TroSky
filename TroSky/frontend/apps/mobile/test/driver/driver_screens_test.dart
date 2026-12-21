@@ -18,6 +18,8 @@ import 'package:mobile/driver/presentation/driver_onboarding_screen.dart';
 import 'package:mobile/driver/presentation/earnings_screen.dart';
 import 'package:mobile/app/feature_flag_providers.dart';
 import 'package:mobile/app/offline_banner.dart';
+import 'package:mobile/app/open_routes.dart';
+import 'package:mobile/app/routes.dart';
 import 'package:mobile/passenger/home/presentation/widgets/home_header.dart';
 import 'package:mobile/driver/presentation/widgets/driver_widgets.dart';
 import 'package:mobile/l10n/app_localizations.dart';
@@ -410,6 +412,22 @@ void main() {
         find.textContaining("you won't be told about new requests"),
         findsOneWidget,
       );
+    });
+
+    testWidgets('the trip stays in the stack under the inbox', (tester) async {
+      await openDriverHome(tester, overrides: flagsOn);
+      await goOnline(tester);
+      await tester.tap(find.text('Open'));
+      await settle(tester);
+      final router =
+          tester.widget<MaterialApp>(find.byType(MaterialApp)).routerConfig!
+              as GoRouter;
+      unawaited(router.pushNamed(AppRoute.notifications.name));
+      await settle(tester);
+      final open = openRouteNames(router.routerDelegate.currentConfiguration);
+      expect(open, contains(AppRoute.driverTrip.name));
+      expect(open, contains(AppRoute.notifications.name));
+      expect(driverBusy(open), isTrue);
     });
 
     testWidgets('Delete account asks a driver to withdraw earnings first', (

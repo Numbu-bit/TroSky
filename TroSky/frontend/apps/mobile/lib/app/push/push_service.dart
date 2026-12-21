@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
@@ -11,6 +10,7 @@ import '../../passenger/notifications/application/notification_router.dart';
 import '../../passenger/notifications/application/notifications_providers.dart';
 import '../../passenger/tracking/domain/track_trip_args.dart';
 import '../feature_flag_providers.dart';
+import '../open_routes.dart';
 import '../routes.dart';
 import 'push_messaging.dart';
 
@@ -151,29 +151,15 @@ final pushServiceProvider = Provider<PushService?>((ref) {
   return service;
 });
 
-/// Driver screens a tapped push never pulls the driver out of: a trip
-/// under way (and its boarding QR, receipts or incident report), the
-/// booking requests, a paper being uploaded or a withdrawal. A push there
-/// leaves them where they are; Home lists what it was about afterwards.
-const Set<String> driverBusyRoutes = {
-  'driverTrip',
-  'driverBoardingQr',
-  'driverReceipts',
-  'driverIncident',
-  'driverRequests',
-  'driverDocumentUpload',
-  'driverWithdraw',
-};
-
 /// Where a tapped push goes, or null to stay put: where the inbox would
 /// take them, else the inbox (when this build has it). A driver only ever
-/// lands on their own screens, and never leaves a [driverBusyRoutes] one.
-/// [currentRoute] is the name of the screen on top.
+/// lands on their own screens, and a tab switch never closes a
+/// [driverBusyRoutes] screen anywhere in [openRoutes].
 NotificationRoute? pushDestination(
   String? link, {
   required bool driver,
   required bool notificationsOn,
-  String? currentRoute,
+  Set<String> openRoutes = const {},
 }) {
   final route =
       NotificationRouter.resolveLink(
@@ -195,9 +181,10 @@ NotificationRoute? pushDestination(
             )
           : null);
   if (route == null || !driver) return route;
-  // `go` would close the trip or the requests under the driver; a pushed
-  // screen (Documents, the inbox) opens over them, and back returns.
-  if (route.useGo && driverBusyRoutes.contains(currentRoute)) return null;
+  // `go` would close the trip or the requests under the driver, even with
+  // Documents or the inbox open over them; a pushed screen still opens,
+  // and back returns.
+  if (route.useGo && driverBusy(openRoutes)) return null;
   return route;
 }
 
@@ -209,13 +196,11 @@ void openPushLink(Ref ref, String? link) {
     return;
   }
   final router = ref.read(routerProvider);
-  final config = router.routerDelegate.currentConfiguration;
-  final top = config.isEmpty ? null : config.last.route;
   final route = pushDestination(
     link,
     driver: mode == AppMode.driver,
     notificationsOn: ref.read(notificationsEnabledProvider),
-    currentRoute: top is GoRoute ? top.name : null,
+    openRoutes: openRouteNames(router.routerDelegate.currentConfiguration),
   );
   if (route == null) return;
   if (route.useGo) {

@@ -144,7 +144,7 @@ void main() {
       link,
       driver: true,
       notificationsOn: notificationsOn,
-      currentRoute: current,
+      openRoutes: {?current},
     );
 
     test('a trip opens driver Home from the tabs', () {
@@ -175,6 +175,25 @@ void main() {
       expect(inbox.routeName, AppRoute.notifications.name);
     });
 
+    test('a trip still holds under Documents or the inbox', () {
+      for (final top in [AppRoute.driverDocuments, AppRoute.notifications]) {
+        expect(
+          pushDestination(
+            trip,
+            driver: true,
+            notificationsOn: true,
+            openRoutes: {
+              AppRoute.driverHome.name,
+              AppRoute.driverTrip.name,
+              top.name,
+            },
+          ),
+          isNull,
+          reason: top.name,
+        );
+      }
+    });
+
     test('without the inbox: Home, unless the driver is busy', () {
       expect(
         driverAt(
@@ -196,7 +215,7 @@ void main() {
           null,
           driver: false,
           notificationsOn: true,
-          currentRoute: AppRoute.driverTrip.name,
+          openRoutes: {AppRoute.driverTrip.name},
         )!.routeName,
         AppRoute.notifications.name,
       );
