@@ -139,8 +139,8 @@ written consent):
 | Home (top), Drive with TroSky | A bus driver's hand on the wheel of a modern bus | Nimit N, Pexels: https://www.pexels.com/photo/40350223/ |
 | Home (top and steps), About TroSky | A white minibus at a drop-off point (cropped) | Yazid N, Pexels: https://www.pexels.com/photo/39075475/ |
 | Home (Earn), Driver sign-up | A bus driver at the wheel, seen from behind | Gonzalo 8a, Pexels: https://www.pexels.com/photo/34107472/ |
-| Home (top and tiles), Fleet-owner sign-up | A new blue coach (plate blurred) | Safi Erneste, Pexels: https://www.pexels.com/photo/18029611/ |
-| Home (tiles), Help centre | A new white coach (plate blurred) | Safi Erneste, Pexels: https://www.pexels.com/photo/18029614/ |
+| Home (top), Fleet-owner sign-up | A new blue coach (plate blurred) | Safi Erneste, Pexels: https://www.pexels.com/photo/18029611/ |
+| Help centre | A new white coach (plate blurred) | Safi Erneste, Pexels: https://www.pexels.com/photo/18029614/ |
 | Home (top and "Is TroSky in your city?"), Where we operate | A road interchange at Kwabenya, Accra, from the air | Knobstudios Ghana, Pexels: https://www.pexels.com/photo/11601941/ |
 
 The video plays only when the reader's settings allow motion and data, only
@@ -151,8 +151,7 @@ Home, How it works and Safety show screens of the real app instead
 (`design/*/built-*-live.png` in `TroSky/frontend`): the seat map, search
 results, and the home screen with the SOS button. On the home page the three
 also stand side by side in phones in the "Get the app" box, and close-ups of
-the sign-up, search, seat, payment, results and map screens illustrate the tiles
-and the steps ("The app screens show example trips and fares. Map data © OpenStreetMap contributors."). They were captured on
+the sign-up, search, seat, payment and map screens illustrate the steps ("The app screens show example trips and fares. Map data © OpenStreetMap contributors."). They were captured on
 staging with demo data ("Kwame Asante" is a test account); the fares in the
 search results say so under the picture. Capture them again from the live
 app before launch.
