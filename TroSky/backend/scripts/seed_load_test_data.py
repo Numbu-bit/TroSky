@@ -25,10 +25,12 @@ from app.core.database import dispose_engine, transactional_session
 from app.core.logging import configure_logging, get_logger
 from app.core.permissions import SystemRole
 from app.core.security import hash_password
+from app.models.drivers import ApprovalStatus
 from app.models.identity import NotificationPreference, User, UserProfile, UserRole
 from app.models.vehicles import VehicleType
 from app.providers.storage.malware_scan import NoOpMalwareScanner
 from app.providers.storage.sandbox import SandboxStorageProvider
+from app.repositories.driver_repository import DriverRepository
 from app.repositories.route_repository import RouteRepository, StopRepository
 from app.repositories.user_repository import UserRepository
 from app.schemas.driver import DriverRegisterRequest
@@ -127,7 +129,10 @@ async def ensure_bookable_trip(session) -> uuid.UUID:  # type: ignore[no-untyped
             license_expiry=date.today() + timedelta(days=365),
         ),
     )
-    await driver_service.approve(driver.id, reviewer_id=uuid.uuid4(), notes="Load test seed")
+    # Straight to approved: DriverService.approve wants their papers.
+    await DriverRepository(session).set_status(
+        driver, new_status=ApprovalStatus.APPROVED, changed_by=None, reason="Load test seed"
+    )
 
     fleet_service = FleetService(session, SandboxStorageProvider(), NoOpMalwareScanner())
     owner_user_id = uuid.uuid4()

@@ -212,6 +212,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get codeSentToAccountEmail =>
+      'Code sent to the email address on your account';
+
+  @override
   String get codeFieldLabel => '6-digit code';
 
   @override
@@ -266,7 +270,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInCodeTitle => 'Sign in with a code';
 
   @override
-  String get signInCodeSubtitle => 'We\'ll text a code to your phone.';
+  String get signInCodeSubtitle => 'We\'ll send you a code.';
 
   @override
   String get signInSendCode => 'Send code';
@@ -324,6 +328,28 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorRateLimitedNoTime =>
       'Too many tries. Wait a moment and try again.';
+
+  @override
+  String errorRateLimitedMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Too many tries. Wait $minutes minutes and try again.',
+      one: 'Too many tries. Wait a minute and try again.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String errorRateLimitedHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: 'Too many tries. Wait $hours hours and try again.',
+      one: 'Too many tries. Wait an hour and try again.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get errorNetwork =>

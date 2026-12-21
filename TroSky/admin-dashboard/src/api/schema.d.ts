@@ -810,7 +810,11 @@ export interface paths {
         /** List My Documents */
         get: operations["list_my_documents_api_v1_drivers_me_documents_get"];
         put?: never;
-        /** Upload My Document */
+        /**
+         * Upload My Document
+         * @description Send one document for an admin to check. Ten an hour per driver; more
+         *     is a 429.
+         */
         post: operations["upload_my_document_api_v1_drivers_me_documents_post"];
         delete?: never;
         options?: never;
@@ -1346,6 +1350,8 @@ export interface paths {
          *     Trips already on the road are included: a trotro picks people up along
          *     its route. ``has_passed_pickup`` says when it is too late to catch one,
          *     and ``vehicle_eta_to_pickup_minutes`` how far away it is otherwise.
+         *     ``reaches_pickup_at`` gives a time for every vehicle still to come, those
+         *     yet to leave included.
          */
         get: operations["search_trips_api_v1_trips_search_get"];
         put?: never;
@@ -2518,7 +2524,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Approve Driver */
+        /**
+         * Approve Driver
+         * @description Let a driver take trips. 409 ``DRIVER_DOCUMENTS_INCOMPLETE`` until
+         *     their licence, Ghana Card and profile photo are each approved and in
+         *     date; ``details.documents`` lists what is missing, waiting, sent back or
+         *     expired. Approve each with ``POST /admin/documents/{id}/review``.
+         */
         post: operations["approve_driver_api_v1_admin_drivers__driver_id__approve_post"];
         delete?: never;
         options?: never;
@@ -5957,6 +5969,8 @@ export interface components {
              * @description When it expires, if it does. An admin confirms this date.
              */
             expiry_date?: string | null;
+            /** @description Which side of a licence or card this photo shows. With a side, the front and the back must both be approved; without one, the upload counts as the whole paper. */
+            side?: components["schemas"]["DocumentSide"] | null;
         };
         /** Body_upload_vehicle_document_api_v1_vehicles__vehicle_id__documents_post */
         Body_upload_vehicle_document_api_v1_vehicles__vehicle_id__documents_post: {
@@ -6954,6 +6968,12 @@ export interface components {
             drivers_unblocked: string[];
         };
         /**
+         * DocumentSide
+         * @description Which side of a two-sided paper a photo shows.
+         * @enum {string}
+         */
+        DocumentSide: "front" | "back";
+        /**
          * DocumentStatus
          * @enum {string}
          */
@@ -6966,6 +6986,8 @@ export interface components {
              */
             id: string;
             document_type: components["schemas"]["DocumentType"];
+            /** @description Front or back of a driver's paper; null if it wasn't said. */
+            side?: components["schemas"]["DocumentSide"] | null;
             status: components["schemas"]["DocumentStatus"];
             /** Expiry Date */
             expiry_date: string | null;
@@ -7077,6 +7099,8 @@ export interface components {
              */
             id: string;
             document_type: components["schemas"]["DocumentType"];
+            /** @description Which side the photo shows; null if the upload didn't say. */
+            side?: components["schemas"]["DocumentSide"] | null;
             status: components["schemas"]["DocumentStatus"];
             /** Original Filename */
             original_filename: string;
@@ -11506,6 +11530,11 @@ export interface components {
              * @default false
              */
             has_passed_pickup: boolean;
+            /**
+             * Reaches Pickup At
+             * @description When the vehicle should be at the pickup: from its live position once it is on the road, else its departure (or now, if it is a little late leaving) plus the scheduled minutes to that stop. Null once it has passed, or when it can't be told: among others, for a vehicle more than TRIP_NOT_STARTED_ALERT_MINUTES (15) late leaving that isn't sending its position.
+             */
+            reaches_pickup_at?: string | null;
         };
         /** TripSeatResponse */
         TripSeatResponse: {
@@ -14564,11 +14593,13 @@ export interface operations {
                 /** @description Device GPS latitude: the default pickup. */
                 pickup_latitude?: number | null;
                 pickup_longitude?: number | null;
-                /** @description departure: soonest first. cheapest: lowest current fare. fastest: shortest scheduled ride. Vehicles that have already passed the pickup always come last. */
-                sort?: "departure" | "cheapest" | "fastest";
+                /** @description departure: earliest to leave first. cheapest: lowest current fare. fastest: shortest scheduled ride. soonest: first to reach the pickup (reaches_pickup_at). Vehicles that have already passed the pickup always come last. */
+                sort?: "departure" | "cheapest" | "fastest" | "soonest";
                 vehicle_type?: components["schemas"]["VehicleType"] | null;
                 /** @description Seats to price each result for. */
                 seats?: number;
+                /** @description Only vehicles that reach the pickup within this many minutes. Leaves out those that have passed it and those whose arrival can't be told. */
+                max_wait_minutes?: number | null;
                 limit?: number;
                 offset?: number;
             };

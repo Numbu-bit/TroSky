@@ -194,3 +194,15 @@ Notable changes to the TroSky admin dashboard, newest last. The dashboard as fir
   filter.
 - **Demo mode** has five cards waiting, one of them already used by another account, and "A passenger
   sends their Ghana Card" in the demo menu.
+
+## 2026-12-20 - Approvals: front and back, and papers first
+
+- **The front and the back of a licence or Ghana Card are named** ("Ghana Card (front)") in a driver's
+  documents, the review panel and its messages, once the app says which side a photo shows. Uploads
+  without a side look as they did.
+- **A driver can only be approved once the licence, Ghana Card and profile photo are each accepted.**
+  The server now refuses otherwise (409 `DRIVER_DOCUMENTS_INCOMPLETE`) and says what is missing, which
+  the approval window shows. A line under the checks says so beforehand. Demo mode still accepts
+  everything in one go.
+- Types regenerated from the backend (`side`, `reaches_pickup_at`, `max_wait_minutes`). In demo mode,
+  "A driver applies" sends a Ghana Card in two photos.

@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 
 import { useReviewDocument, type DocumentType, type QueueKind } from './api'
-import { DOCUMENT_LABELS } from './documents'
+import { documentName } from './document-name'
 
 /** Documents with a date printed on them. */
 const DATED = new Set<DocumentType>([
@@ -43,7 +43,7 @@ export function DocumentReview({
 
   if (!can(kind === 'drivers' ? 'drivers:approve' : 'vehicles:approve')) return null
 
-  const label = DOCUMENT_LABELS[document.document_type]
+  const label = documentName(document)
   const dated = DATED.has(document.document_type)
   const needsDate = document.document_type === 'vehicle_insurance'
   const accepted = document.status === 'approved'

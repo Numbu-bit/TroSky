@@ -42,12 +42,16 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
   String? _error;
   String? _notice;
   bool _noAccount = false;
+  // How the server says it sends codes: from the screen that asked for the
+  // code, then from each code this screen asks for itself.
+  OtpChannel? _channel;
 
   CodeRequest get _request => widget.request;
 
   @override
   void initState() {
     super.initState();
+    _channel = _request.channel;
     if (_request.alreadySent) {
       _startCooldown(resendCooldown);
     } else {
@@ -85,9 +89,12 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
     if (!mounted) return;
     setState(() => _sending = false);
     switch (result) {
-      case Ok():
+      case Ok(:final value):
         _code.clear();
-        setState(() => _notice = AppLocalizations.of(context).codeResent);
+        setState(() {
+          _channel = value.channel ?? _channel;
+          _notice = AppLocalizations.of(context).codeResent;
+        });
         _startCooldown(resendCooldown);
       case Err(:final failure):
         final wait = waitFor(failure);
@@ -158,12 +165,17 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
     final l10n = AppLocalizations.of(context);
     final masked = maskTarget(_request.target);
     final byEmail = _request.target.contains('@');
+    // The server sends codes by email (until SMS is paid for): a phone
+    // number's code is in the account's inbox, not a text.
+    final toAccountEmail = !byEmail && _channel == OtpChannel.email;
     return TroskySecureScreen(
       child: AuthLayout(
         actionKey: _actionKey,
         header: TroskyAuthHeader(
           title: l10n.codeTitle,
-          subtitle: byEmail
+          subtitle: toAccountEmail
+              ? l10n.codeSentToAccountEmail
+              : byEmail
               ? l10n.codeSentByEmail(masked)
               : l10n.codeSentByText(masked),
           onBack: () => context.pop(),

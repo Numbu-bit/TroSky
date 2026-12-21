@@ -250,8 +250,8 @@ part of the route", never as the fare.
   (`about` in `copy.ts`); change it only with the owner's approval.
   - One word differs from the approved text: "You often do not know when the next
     vehicle leaves", not "don't" (the writing style allows no contractions).
-  - "You pay only for the distance you ride" keeps the approved word; the other
-    pages say "the distance you travel".
+  - "You pay only for the distance you travel" (it said "ride"): changed at the
+    owner's request, 2026-12-20, to match the other pages.
   - Written for the site, please approve: the search description ("Learn why we
     started TroSky, what our name means, and our mission, vision, values and plan
     for shared transport in Ghana.") and the menu line ("Learn about our mission,

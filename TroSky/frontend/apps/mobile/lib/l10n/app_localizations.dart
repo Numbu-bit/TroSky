@@ -466,6 +466,12 @@ abstract class AppLocalizations {
   /// **'Code sent by email to {target}'**
   String codeSentByEmail(String target);
 
+  /// Code screen subtitle when a phone number's code went by email (the server sends codes by email)
+  ///
+  /// In en, this message translates to:
+  /// **'Code sent to the email address on your account'**
+  String get codeSentToAccountEmail;
+
   /// Screen reader label for the code boxes.
   ///
   /// In en, this message translates to:
@@ -571,7 +577,7 @@ abstract class AppLocalizations {
   /// Sign in screen (S-05, not in Figma) subtitle in code mode.
   ///
   /// In en, this message translates to:
-  /// **'We\'ll text a code to your phone.'**
+  /// **'We\'ll send you a code.'**
   String get signInCodeSubtitle;
 
   /// Sign in screen (S-05, not in Figma) button in code mode.
@@ -669,6 +675,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Too many tries. Wait a moment and try again.'**
   String get errorRateLimitedNoTime;
+
+  /// Error message when the wait is a minute or more (rounded up to whole minutes)
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{Too many tries. Wait a minute and try again.} other{Too many tries. Wait {minutes} minutes and try again.}}'**
+  String errorRateLimitedMinutes(int minutes);
+
+  /// Error message when the wait is an hour or more (rounded up to whole hours)
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =1{Too many tries. Wait an hour and try again.} other{Too many tries. Wait {hours} hours and try again.}}'**
+  String errorRateLimitedHours(int hours);
 
   /// Error message
   ///

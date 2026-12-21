@@ -31,6 +31,7 @@ from app.services.driver_service import DriverService
 from app.services.fleet_service import FleetService
 from app.services.rating_service import RatingService
 from app.services.trip_service import TripService
+from tests.integration.scenarios import add_approved_papers
 from tests.integration.test_trip_service import _make_route
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
@@ -55,6 +56,7 @@ async def _make_fleet_with_completed_trip(
             license_expiry=date.today() + timedelta(days=365),
         ),
     )
+    await add_approved_papers(session, driver.id)
     await driver_service.approve(driver.id, reviewer_id=(await make_user()).id, notes=None)
 
     vehicle = await fleet_service.create_vehicle(

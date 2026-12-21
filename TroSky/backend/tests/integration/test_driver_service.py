@@ -7,6 +7,8 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 import pytest
+from scripts.seed_demo_data import ensure_fleet
+from scripts.seed_reference_data import ensure_roles
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ConflictError, ForbiddenError, InvalidStateTransitionError
@@ -15,6 +17,7 @@ from app.providers.storage.malware_scan import NoOpMalwareScanner
 from app.providers.storage.sandbox import SandboxStorageProvider
 from app.schemas.driver import DriverRegisterRequest, DriverUpdateRequest
 from app.services.driver_service import DriverService
+from tests.integration.scenarios import add_approved_papers
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -130,6 +133,7 @@ class TestDriverApproval:
         user_id = (await make_user()).id
         driver = await service.register(user_id, _register_request())
         reviewer_id = (await make_user()).id
+        await add_approved_papers(db_session, driver.id)
 
         approved = await service.approve(driver.id, reviewer_id=reviewer_id, notes="Looks good")
         assert approved.status == ApprovalStatus.APPROVED
@@ -142,10 +146,32 @@ class TestDriverApproval:
         service = _service(db_session)
         driver = await service.register((await make_user()).id, _register_request())
         reviewer_id = (await make_user()).id
+        await add_approved_papers(db_session, driver.id)
         await service.approve(driver.id, reviewer_id=reviewer_id, notes=None)
 
         with pytest.raises(InvalidStateTransitionError):
             await service.approve(driver.id, reviewer_id=reviewer_id, notes=None)
+
+    async def test_approve_without_papers_is_refused(
+        self, db_session: AsyncSession, make_user
+    ) -> None:
+        service = _service(db_session)
+        driver = await service.register((await make_user()).id, _register_request())
+
+        with pytest.raises(ConflictError) as refused:
+            await service.approve(driver.id, reviewer_id=(await make_user()).id, notes=None)
+
+        assert refused.value.code == "DRIVER_DOCUMENTS_INCOMPLETE"
+        assert driver.status == ApprovalStatus.PENDING
+
+    async def test_the_demo_drivers_are_approved_without_any(
+        self, db_session: AsyncSession, make_user
+    ) -> None:
+        """Staging seeds them on every start, so they must not need papers."""
+        roles = await ensure_roles(db_session)
+        crews = await ensure_fleet(db_session, await make_user(), await make_user(), roles)
+        statuses = {driver.status for pairs in crews.values() for _, driver in pairs}
+        assert statuses == {ApprovalStatus.APPROVED}
 
     async def test_reject_transitions_status(self, db_session: AsyncSession, make_user) -> None:
         service = _service(db_session)
@@ -177,6 +203,7 @@ class TestDriverApproval:
         approved_driver = await service.register(
             (await make_user()).id, _register_request("GHA-333333")
         )
+        await add_approved_papers(db_session, approved_driver.id)
         await service.approve(approved_driver.id, reviewer_id=(await make_user()).id, notes=None)
 
         results, total = await service.list_pending(limit=50, offset=0)
