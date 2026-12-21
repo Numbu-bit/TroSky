@@ -272,6 +272,28 @@ void main() {
       expect(c.read(appLockProvider), AppLockState.disabled);
     });
 
+    test(
+      'a switch prompt that ends while hidden: the resume decides',
+      () async {
+        final c = await restored(on: true);
+        final lock = c.read(appLockProvider.notifier);
+        auth.answers.add(true);
+        await lock.unlock('u');
+
+        auth.hold = Completer<bool>();
+        final turningOff = lock.disable('off');
+        lock.noteBackgrounded();
+        now = now.add(const Duration(seconds: 5));
+        // The prompt fails without the app coming back (a lockout, say).
+        auth.hold!.complete(false);
+        expect(await turningOff, _cancelled);
+        expect(c.read(appLockProvider), AppLockState.unlocked);
+        now = now.add(const Duration(minutes: 2));
+        expect(lock.noteResumed(), isTrue);
+        expect(c.read(appLockProvider), AppLockState.locked);
+      },
+    );
+
     test('the kill switch keeps it off whatever was saved', () async {
       SharedPreferences.setMockInitialValues({appLockPrefKey(_userId): true});
       final c = ProviderContainer(
@@ -435,6 +457,30 @@ void main() {
       expect(find.text('SOS screen'), findsNothing);
       expect(find.byKey(const Key('appLockScreen')), findsOneWidget);
       expect(find.text('Your ticket'), findsNothing);
+    });
+
+    testWidgets('Android back closes SOS over the lock, never the app', (
+      tester,
+    ) async {
+      await pumpGate(tester, on: true);
+      router.push('/');
+      await tester.pumpAndSettle();
+      final depth = router.routerDelegate.currentConfiguration.matches.length;
+
+      // Only the lock: back changes nothing underneath.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(router.routerDelegate.currentConfiguration.matches.length, depth);
+      expect(find.byKey(const Key('appLockScreen')), findsOneWidget);
+
+      // SOS open: back closes it and shows the lock again.
+      await tester.tap(find.byKey(const Key('appLockSos')));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('SOS screen'), findsNothing);
+      expect(find.byKey(const Key('appLockScreen')), findsOneWidget);
+      expect(router.routerDelegate.currentConfiguration.matches.length, depth);
     });
 
     testWidgets('a second Unlock tap while asking is not a failure', (

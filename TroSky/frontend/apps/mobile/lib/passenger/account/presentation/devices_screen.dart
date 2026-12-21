@@ -332,9 +332,12 @@ class _SessionRow extends StatelessWidget {
                       ],
                     ],
                   ),
+                  // Two lines: the date and time must stay readable on a
+                  // narrow phone and at large text (it was cut off at 1 line).
                   Text(
                     detail,
-                    maxLines: 1,
+                    key: ValueKey('devicesDetail-${session.id}'),
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TroskyTypography.body12Regular.copyWith(
                       color: TroskyColors.textSecondary,

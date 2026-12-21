@@ -1,6 +1,7 @@
 // P-21d Devices & sessions (audit 04, P1 #18).
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -198,6 +199,27 @@ void main() {
     await tester.pumpWidget(_host(_Repo(_three())));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('360 wide at text scale 1.3: "Last active" is not cut off', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(_host(_Repo(_three())));
+    await tester.pumpAndSettle();
+    for (final id in ['ios', 'old']) {
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.byKey(ValueKey('devicesDetail-$id')),
+          matching: find.byType(RichText),
+        ),
+      );
+      expect(paragraph.didExceedMaxLines, isFalse, reason: id);
+    }
   });
 
   // Derived P-21d (decision 52): saved to design/P-21d/derived/.

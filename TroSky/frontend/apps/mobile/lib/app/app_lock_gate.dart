@@ -54,7 +54,9 @@ class AppLockGate extends ConsumerStatefulWidget {
   ConsumerState<AppLockGate> createState() => _AppLockGateState();
 }
 
-class _AppLockGateState extends ConsumerState<AppLockGate> {
+class _AppLockGateState extends ConsumerState<AppLockGate>
+    with WidgetsBindingObserver {
+  final _lockNavigator = GlobalKey<NavigatorState>();
   late final AppLifecycleListener _lifecycle;
   GoRouter? _router;
 
@@ -72,6 +74,9 @@ class _AppLockGateState extends ConsumerState<AppLockGate> {
   @override
   void initState() {
     super.initState();
+    // Added before the router's back button dispatcher (the router is built
+    // under this widget), so Android back reaches the lock first.
+    WidgetsBinding.instance.addObserver(this);
     _lifecycle = AppLifecycleListener(
       onHide: () => ref.read(appLockProvider.notifier).noteBackgrounded(),
       onResume: () {
@@ -84,6 +89,7 @@ class _AppLockGateState extends ConsumerState<AppLockGate> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _lifecycle.dispose();
     _router?.routerDelegate.removeListener(_onRoute);
     super.dispose();
@@ -110,6 +116,16 @@ class _AppLockGateState extends ConsumerState<AppLockGate> {
     if (splash != _splashOnTop && mounted) {
       setState(() => _splashOnTop = splash);
     }
+  }
+
+  /// Android back while the lock covers the app: closes SOS if it's open
+  /// over the lock, and otherwise does nothing. It never reaches the hidden
+  /// app's routes.
+  @override
+  Future<bool> didPopRoute() async {
+    if (ref.read(appLockProvider) != AppLockState.locked) return false;
+    if (_sosOverLock) await _lockNavigator.currentState?.maybePop();
+    return true;
   }
 
   static bool _topIs(GoRouter router, AppRoute route) {
@@ -181,6 +197,7 @@ class _AppLockGateState extends ConsumerState<AppLockGate> {
                 // screen, never over the app).
                 : ScaffoldMessenger(
                     child: Navigator(
+                      key: _lockNavigator,
                       pages: [
                         MaterialPage<void>(
                           key: _lockPageKey,

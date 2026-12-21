@@ -1063,7 +1063,8 @@ timer locked the app 30 s after unlocking even while it was in use.
    screen (off-trip SOS, with location) in the lock's own Navigator, over the lock screen: the app
    underneath is never painted, not during the transition and not during a back swipe. Closing it
    shows the lock screen again. The lock has its own ScaffoldMessenger, so the app's snackbars don't
-   land on it. Hidden in builds without `SOS_ENABLED`.
+   land on it. Android back while locked closes SOS if it's open and otherwise does nothing; it
+   never pops the hidden app's screens. Hidden in builds without `SOS_ENABLED`.
 5. **New visuals flagged:** the setting row uses Material `Icons.fingerprint` (the other rows in
    that sheet are Material icons too). Nothing else new.
 6. **Kill switch:** `APP_LOCK_ENABLED` hides the setting and never locks when false. **It defaults to

@@ -154,6 +154,9 @@ class AppLockController extends Notifier<AppLockState> {
   /// not count as leaving.
   bool _prompting = false;
 
+  /// The app is in the background now (between hide and resume).
+  bool _hidden = false;
+
   /// Bumped on every session change, so a slow read of the setting for an
   /// earlier session can't overwrite the state for the current one.
   int _epoch = 0;
@@ -242,11 +245,14 @@ class AppLockController extends Notifier<AppLockState> {
     final result = await _prompt(reason);
     if (result != AppLockAuthResult.matched) {
       // A sticky prompt can stay up while the phone sits unattended: time
-      // away during it still counts once it didn't match.
-      _lockIfAwayTooLong();
+      // away during it still counts once it didn't match. Still hidden:
+      // the resume decides.
+      if (!_hidden) _lockIfAwayTooLong();
       return result;
     }
-    _backgroundedAt = null;
+    // Matched: the person just proved who they are. If the app is still
+    // hidden, the 30 s start again from now.
+    _backgroundedAt = _hidden ? ref.read(appLockClockProvider)() : null;
     if (userId != _userId) return AppLockAuthResult.cancelled;
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -273,6 +279,7 @@ class AppLockController extends Notifier<AppLockState> {
   /// The app went to the background. Recorded even while a prompt is up;
   /// whether it counts is decided once the prompt ends.
   void noteBackgrounded() {
+    _hidden = true;
     if (state != AppLockState.unlocked) return;
     _backgroundedAt ??= ref.read(appLockClockProvider)();
   }
@@ -281,6 +288,7 @@ class AppLockController extends Notifier<AppLockState> {
   /// True when that locked it. While a prompt is up, the prompt itself may
   /// have sent the app away: nothing locks until it ends.
   bool noteResumed() {
+    _hidden = false;
     if (_prompting) return false;
     return _lockIfAwayTooLong();
   }
