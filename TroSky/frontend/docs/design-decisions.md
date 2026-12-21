@@ -973,10 +973,13 @@ the trip autopilot and the boarding position check had no data from a real drive
    it comes back online, and on resume. Dropped connection, timeout, rate limit, 5xx or 401: kept for
    next time. Any other refusal: dropped, so nothing retries forever. An SOS older than 10 minutes is
    dropped unsent (a late alert alarms contacts after the moment has passed). Concurrent replays share
-   one run. Reports leave the outbox once the server has answered; the outbox covers an app killed
-   mid-send. "I'm safe" after a failed SOS removes the queued alert.
+   one run, and a replay skips what a screen is still sending (no second SOS or complaint when the app
+   resumes mid-send). Reports leave the outbox once the server has answered; a delivered SOS leaves it
+   even if the passenger already left the screen. The outbox covers an app killed mid-send. "I'm safe"
+   after a failed SOS removes the queued alert. A second tap on Submit while the first is queued does
+   nothing.
 4. **Sign-out empties the outbox,** so one person's queued SOS or report never goes out under the next
-   account (audit 10-mobile-security #10).
+   account (audit 10-mobile-security #10); a replay already running stops before its next send.
 5. Old entries queued with an empty trip id (the earlier bug) are sent as complaints.
 6. Backend follow-ups already in the audit's backend message (item 11): honour `Idempotency-Key` on SOS
    and incidents. `/complaints` takes no key either.
