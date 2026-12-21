@@ -150,23 +150,29 @@ final pushServiceProvider = Provider<PushService?>((ref) {
   return service;
 });
 
-/// Opens what a tapped push points at. A passenger goes where the inbox
-/// would take them (or to the inbox); a driver lands on their own home,
-/// which shows the request or trip.
+/// Opens what a tapped push points at: where the inbox would take them,
+/// or the inbox. A driver only ever lands on their own screens (a trip
+/// opens their Home, which shows the request or trip).
 void openPushLink(Ref ref, String? link) {
   final mode = ref.read(appModeControllerProvider).value;
-  if (mode != AppMode.passenger) return;
+  if (mode == null) return;
   if (ref.read(sessionControllerProvider).value is! SessionAuthenticated) {
     return;
   }
   final router = ref.read(routerProvider);
+  final driver = mode == AppMode.driver;
   final route = NotificationRouter.resolveLink(
     link,
     category: null,
     trackingEnabled: tripTrackingEnabled,
+    driver: driver,
   );
   if (route == null) {
-    if (notificationsEnabled) router.pushNamed(AppRoute.notifications.name);
+    if (notificationsEnabled) {
+      router.pushNamed(AppRoute.notifications.name);
+    } else if (driver) {
+      router.goNamed(AppRoute.driverHome.name);
+    }
     return;
   }
   if (route.useGo) {

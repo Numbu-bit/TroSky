@@ -171,6 +171,7 @@ class _NotificationRow extends ConsumerWidget {
           final route = NotificationRouter.resolve(
             notif,
             trackingEnabled: tripTrackingEnabled,
+            driver: ref.read(appModeControllerProvider).value == AppMode.driver,
           );
           ref
               .read(telemetryProvider)
@@ -383,6 +384,7 @@ class _PreferencesTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final async = ref.watch(notificationPreferencesProvider);
+    final driver = ref.watch(appModeControllerProvider).value == AppMode.driver;
     return async.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (_, _) => _CenteredRetry(
@@ -425,7 +427,11 @@ class _PreferencesTab extends ConsumerWidget {
             _SectionHeader(label: l10n.notifPrefsCategoriesHeader),
             _PrefToggle(
               label: l10n.notifPrefsBookingUpdates,
-              description: l10n.notifPrefsBookingUpdatesDesc,
+              // A driver who turns this off stops hearing about new
+              // booking requests, so say so.
+              description: driver
+                  ? l10n.notifPrefsBookingUpdatesDescDriver
+                  : l10n.notifPrefsBookingUpdatesDesc,
               value: value.bookingUpdatesEnabled,
               category: 'booking_updates',
               apply: (v) => NotificationPreferencesUpdateRequest(

@@ -12,6 +12,7 @@ import 'package:mobile/driver/presentation/active_trip_screen.dart';
 import 'package:mobile/driver/presentation/awaiting_approval_screen.dart';
 import 'package:mobile/driver/presentation/boarding_qr_screen.dart';
 import 'package:mobile/driver/presentation/driver_home_screen.dart';
+import 'package:mobile/driver/presentation/driver_profile_screen.dart';
 import 'package:mobile/driver/presentation/ride_request_screen.dart';
 import 'package:mobile/driver/presentation/driver_onboarding_screen.dart';
 import 'package:mobile/driver/presentation/earnings_screen.dart';
@@ -313,18 +314,41 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('help and sign out as on the passenger Profile; sign out '
+        'asks first', (tester) async {
+      final w = await openDriverHome(tester);
+      await tester.tap(find.text('Profile'));
+      await settle(tester);
+      await tester.scrollUntilVisible(find.text('Help centre'), 200);
+      expect(find.text('SUPPORT'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Sign out'), 200);
+      await tester.tap(find.text('Sign out'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining("You won't get booking requests"),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DriverProfileScreen), findsOneWidget);
+      expect(w.tokens.token, isNotNull);
+    });
+
     testWidgets('cards still loading show a progress line each', (
       tester,
     ) async {
       final never = Completer<Never>();
-      await openProfile(
+      // Tall enough that both cards are built at once.
+      await openDriverHome(
         tester,
+        size: const Size(360, 1400),
         overrides: [
           driverDocumentsProvider.overrideWith((ref) => never.future),
           driverAssignmentsProvider.overrideWith((ref) => never.future),
         ],
       );
-      await tester.scrollUntilVisible(find.text('Sign out'), 200);
+      await tester.tap(find.text('Profile'));
+      await settle(tester);
       expect(find.byType(DriverCardLoading), findsNWidgets(2));
     });
   });

@@ -10,6 +10,8 @@ import 'package:trosky_ui/trosky_ui.dart';
 import '../../app/routes.dart';
 import '../../app/telemetry.dart';
 import '../../l10n/app_localizations.dart';
+import '../../passenger/account/domain/account_args.dart';
+import '../../passenger/home/presentation/widgets/home_header.dart';
 import '../application/booking_requests.dart';
 import '../application/driver_providers.dart';
 import 'widgets/decline_sheet.dart';
@@ -196,6 +198,14 @@ class _Header extends StatelessWidget {
           ),
           const SizedBox(width: TroskySpacing.s8),
           _StatusPill(online: online),
+          if (notificationsEnabled) ...[
+            const SizedBox(width: TroskySpacing.s4),
+            NotificationBell(
+              label: l10n.homeNotifications,
+              tappedEvent: 'driver_bell_tapped',
+              onPressed: () => context.pushNamed(AppRoute.notifications.name),
+            ),
+          ],
         ],
       ),
     );

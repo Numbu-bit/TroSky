@@ -1044,8 +1044,8 @@ them, so a lost or shared phone could not be signed out (audit 04, P1 #18).
 The lock's controller shipped in Nov (H3) but nothing used it: no setting, no lock screen, and its
 timer locked the app 30 s after unlocking even while it was in use.
 
-1. **Setting.** Off by default. Passenger: Profile → Privacy & security → "App lock" switch.
-   Driver: a card with the same switch above Sign out on the driver Profile. Turning it on or off
+1. **Setting.** Off by default. Passenger and driver: Profile → Privacy & security → "App lock"
+   switch (the driver's moved there from its own card in decision 54). Turning it on or off
    asks for the fingerprint, face or phone PIN first, so someone holding an unlocked phone can't
    switch it off. The phone's PIN/pattern counts (not biometrics only), so phones without a
    fingerprint reader can use it. A phone with no screen lock greys the switch out with "Set a
@@ -1082,3 +1082,35 @@ timer locked the app 30 s after unlocking even while it was in use.
    `app_lock_unlock_failed {auto}`, `app_lock_sos_tapped`, `app_lock_sign_out_tapped`,
    `app_lock_toggled {enabled, from}`, `app_lock_toggle_cancelled {enabled, from}`,
    `app_lock_toggle_unavailable {enabled, from}`.
+
+## 54. The driver Profile gets the passenger Profile's settings (21 Dec 2026)
+The owner: notifications "and all those stuffs in the passenger app" were missing from the driver
+app. The driver Profile (D5) had ratings, licence, documents, vehicle and a grey Sign out link only;
+there was no way to reach notifications, password, email, devices, app lock, language, help,
+report a problem, About or delete account (Play requires in-app account deletion for every user).
+
+1. **Layout.** D5's four cards stay first. Under them, the P11 cards from the passenger Profile,
+   same components (moved to `passenger/account/presentation/widgets/profile_menu.dart` and shared):
+   ACCOUNT (Personal information, Trusted contacts), PREFERENCES (Notifications with the unread
+   count, Privacy & security, Language), SUPPORT (Help centre, Report a problem, About TroSky),
+   then P11's red Sign out button. Not carried over: Saved addresses, Ghana Card (drivers upload it
+   under Documents) and Payments (drivers have the Earnings tab).
+2. **Privacy & security sheet** is one function for both Profiles: change password, change email,
+   app lock, Devices & sessions, delete account.
+3. **Sign out asks first** on the driver Profile too, with a driver line: "You won't get booking
+   requests until you sign back in with your phone or email."
+4. **Bell on driver Home (D1).** The passenger Home's bell with the unread badge, right of the
+   Online pill. Hidden without `NOTIFICATIONS_ENABLED`.
+5. **Notification taps in the driver app** open driver screens only: a trip link
+   (`/driver/trips/{id}`) opens Home, a booking request opens Requests, `/driver/documents` and
+   `/driver/insurance` open Documents, `/profile` opens the driver Profile. Passenger links stay
+   in the inbox. A tapped push in driver mode now does the same (it used to do nothing).
+6. **Delete account for a driver** says "Withdraw your earnings before you delete your account."
+   (amberTextDeep, body14SemiBold) and lists what goes for a driver.
+7. **Header photo.** The avatar shows the photo set in Personal information, else the initial.
+8. **No new visuals:** P11 components, Material icons as on P11, existing bell. The red count on
+   the Notifications row is the Home bell's badge.
+9. **Notification preferences for a driver:** "Bookings & trips" says turning it off stops new
+   request alerts (the backend still lets it switch them off; asked to make them always on).
+10. **Analytics:** `driver_profile_opened`, `driver_profile_section_tapped {section}` (passenger
+   section names), `driver_profile_signout_tapped`, `driver_bell_tapped`.

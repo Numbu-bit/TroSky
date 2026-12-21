@@ -7649,6 +7649,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t ask for your fingerprint, face or PIN. Try again.'**
   String get appLockUnavailable;
+
+  /// Driver Profile: the line in the Sign out confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'You won\'t get booking requests until you sign back in with your phone or email.'**
+  String get driverProfileSignOutBody;
+
+  /// P-25 for a driver: bullet list of deleted data.
+  ///
+  /// In en, this message translates to:
+  /// **'• Your profile, name and contact details.\n• Your driver profile, so this account can\'t take trips any more.\n• Preferences and cached data on this phone.'**
+  String get deleteAccountScopeBulletsDriver;
+
+  /// P-25 for a driver: amber note above the scope list.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw your earnings before you delete your account.'**
+  String get deleteAccountDriverEarningsNote;
+
+  /// P-20 Preferences in the driver app: what the Bookings & trips switch does for a driver.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking requests and trip changes. Turn this off and you won\'t be told about new requests.'**
+  String get notifPrefsBookingUpdatesDescDriver;
 }
 
 class _AppLocalizationsDelegate
