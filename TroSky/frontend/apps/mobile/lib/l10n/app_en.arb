@@ -2608,6 +2608,8 @@
   "@walletTopUpCustomAmount": { "description": "P-18 custom amount field label." },
   "walletTopUpAmountError": "Enter an amount between ₵1 and ₵1,000.",
   "@walletTopUpAmountError": { "description": "Invalid amount error." },
+  "walletTopUpAmountLocked": "Retry sends the same amount, so you can't be charged twice.",
+  "@walletTopUpAmountLocked": { "description": "Helper under the top-up amount after a failure the server may have received: the amount and presets are locked until the user leaves the screen." },
   "walletTopUpAmountFallback": "₵0.00",
   "@walletTopUpAmountFallback": { "description": "Fallback amount text on the CTA label while the input is empty." },
   "walletTopUpCta": "Top up {amount}",

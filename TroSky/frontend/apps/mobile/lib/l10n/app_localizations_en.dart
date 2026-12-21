@@ -1996,6 +1996,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletTopUpAmountError => 'Enter an amount between ₵1 and ₵1,000.';
 
   @override
+  String get walletTopUpAmountLocked =>
+      'Retry sends the same amount, so you can\'t be charged twice.';
+
+  @override
   String get walletTopUpAmountFallback => '₵0.00';
 
   @override

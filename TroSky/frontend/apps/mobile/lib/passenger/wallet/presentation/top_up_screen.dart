@@ -317,6 +317,13 @@ class _TopUpScreenState extends ConsumerState<TopUpScreen> {
                     color: TroskyColors.textSecondary,
                   ),
                   errorText: _amountError,
+                  helperText: _amountLocked && _failure != null
+                      ? l10n.walletTopUpAmountLocked
+                      : null,
+                  helperMaxLines: 2,
+                  helperStyle: TroskyTypography.body12Regular.copyWith(
+                    color: TroskyColors.textSecondary,
+                  ),
                   errorStyle: TroskyTypography.body12Regular.copyWith(
                     color: TroskyColors.red,
                   ),

@@ -3462,6 +3462,12 @@ abstract class AppLocalizations {
   /// **'Enter an amount between ₵1 and ₵1,000.'**
   String get walletTopUpAmountError;
 
+  /// Helper under the top-up amount after a failure the server may have received: the amount and presets are locked until the user leaves the screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry sends the same amount, so you can\'t be charged twice.'**
+  String get walletTopUpAmountLocked;
+
   /// Fallback amount text on the CTA label while the input is empty.
   ///
   /// In en, this message translates to:

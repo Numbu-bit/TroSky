@@ -283,6 +283,7 @@ void main() {
       await tester.pumpAndSettle();
       // The request may have reached the server: a new amount would mean a
       // new key and a second MoMo prompt, so the amount can't change.
+      expect(find.textContaining('same amount'), findsOneWidget);
       await tester.tap(find.text('₵50.00'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), '60');
