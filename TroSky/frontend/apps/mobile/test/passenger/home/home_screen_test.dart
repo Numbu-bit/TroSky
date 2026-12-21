@@ -327,9 +327,15 @@ void main() {
   });
 
   group('subscribe banner (decision 38: back, opens Subscribe)', () {
-    testWidgets('shows under the favourite routes', (tester) async {
+    testWidgets('shows under the favourite routes, as a TroSky feature', (
+      tester,
+    ) async {
       await openHome(tester);
       expect(find.text('Subscribe your commute'), findsOneWidget);
+      // Decision 51: branded, not "new".
+      expect(find.text('TROSKY COMMUTE'), findsOneWidget);
+      expect(find.text('See plans'), findsOneWidget);
+      expect(find.text('NEW FEATURE'), findsNothing);
     });
 
     testWidgets('shows whatever FEATURES says', (tester) async {
@@ -670,8 +676,6 @@ void main() {
         ..permission = LocationPermissionStatus.granted
         ..position = nearMadina;
       await check(tester, world);
-      // Subscribe banner was removed in step 21/B2; this used to also
-      // tap "Try it". The text-scale check above is the point.
     });
 
     testWidgets('with the location explanation open', (tester) async {

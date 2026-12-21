@@ -419,14 +419,8 @@ class _PreferencesTab extends ConsumerWidget {
               apply: (v) =>
                   NotificationPreferencesUpdateRequest(emailEnabled: v),
             ),
-            _PrefToggle(
-              label: l10n.notifPrefsPromotionalOptIn,
-              description: l10n.notifPrefsPromotionalOptInDesc,
-              value: value.promotionalOptIn,
-              category: 'promotional',
-              apply: (v) =>
-                  NotificationPreferencesUpdateRequest(promotionalOptIn: v),
-            ),
+            // No "Promotional messages" here: the backend treats it as the
+            // same switch as Promotions below (audit 04, P1 #19).
             const SizedBox(height: TroskySpacing.s16),
             _SectionHeader(label: l10n.notifPrefsCategoriesHeader),
             _PrefToggle(

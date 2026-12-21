@@ -139,6 +139,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               onTap: () => Navigator.of(sheetCtx).pop(AppRoute.changeEmail),
             ),
             _Row(
+              icon: Icons.devices_outlined,
+              title: l10n.devicesTitle,
+              divided: true,
+              onTap: () => Navigator.of(sheetCtx).pop(AppRoute.devices),
+            ),
+            _Row(
               icon: Icons.delete_outline,
               title: l10n.profileDeleteAccount,
               danger: true,
@@ -158,6 +164,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       case AppRoute.changeEmail:
         _trackSection(ProfileSection.changeEmail);
         context.pushNamed(AppRoute.changeEmail.name);
+      case AppRoute.devices:
+        _trackSection(ProfileSection.devices);
+        context.pushNamed(AppRoute.devices.name);
       default:
         context.pushNamed(AppRoute.deleteAccount.name);
     }

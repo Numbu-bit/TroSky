@@ -1009,3 +1009,79 @@ the trip autopilot and the boarding position check had no data from a real drive
 5. Old entries queued with an empty trip id (the earlier bug) are sent as complaints.
 6. Backend follow-ups already in the audit's backend message (item 11): honour `Idempotency-Key` on SOS
    and incidents. `/complaints` takes no key either.
+
+## 50. Wallet shows its balance; top-ups can be retried and never look failed while MoMo is still pending (audit 04, 21 Dec 2026)
+
+The Dec 20 audit (`audit-dec20/details/04`) found the wallet hid its balance, a failed top-up could
+never be retried, and a slow MoMo approval was shown as "failed", inviting a second charge.
+
+1. **Balance card (P-17, Design: derived).** Under the navy header, a card styled exactly as the
+   driver's D4 earnings card (`TroskyGradients.walletCard`, `TroskyShadows.walletCard`, r24, amber
+   `heading38ExtraBoldH100` amount, green 48 dp "Top up" pill). "Top up" uses the default MoMo number,
+   or opens Add payment method first when none is saved. Failed load: "Couldn't load your balance." +
+   Retry. Pull down refreshes balance, methods and transactions. Screen readers hear "Wallet
+   balance, ₵42.50" once. Golden: `design/P-17/derived/wallet_balance_390.png`.
+2. **Idempotency key per attempt (P-18).** The key is kept only to resend a request whose answer
+   never arrived (network, timeout, 5xx, 429, unknown), so the server can't charge twice. After a
+   refused request (4xx), a failed or cancelled payment, or a change of amount, the next tap is a new
+   attempt with a new key. Amounts are parsed as integer pesewas (`toPesewas`), never `double`.
+3. **Still waiting (P-18, Design: derived).** When MoMo hasn't answered after ~90 s of polling, the
+   screen says "Still waiting for MoMo approval… No need to pay again." with a single "Done" (no
+   Retry, which could charge twice); Done refreshes the wallet. Golden:
+   `design/P-18/derived/top_up_still_waiting_390.png`.
+4. **Right network.** P-18's method card shows the saved method's own logo and name
+   (`PaymentMethodLogo`, shared with P-17), not always MTN. Preset chips use brand green
+   (`greenLight` / `greenDark`) instead of Material purple, and the screen's text uses TroSky type.
+5. **View trip.** A trip payment's `reference_id` is the payment, so "View trip" calls
+   `GET /payments/{id}` (owner-scoped on the server) and opens Booking details with its `booking_id`;
+   without one it says "We couldn't find the trip for this payment."
+6. **Remove asks first.** Removing a saved number opens a confirm sheet ("Remove this number?",
+   Remove / Keep it), as Favourites does.
+7. **Analytics:** `wallet_topup_tapped {from}`, `wallet_topup_submitted {amount, new_attempt}`,
+   `wallet_topup_pending`, `wallet_topup_done`, `wallet_view_trip_tapped`. No phone numbers.
+
+## 51. Saved places are one-tap destinations; Search can swap; Subscribe banner reads as a TroSky feature (audit 02/04, 21 Dec 2026)
+
+1. **Favourites (P-26).** Tapping a saved place on a stop opens Search (P-02) to that stop from the
+   current location (`SearchPrefill.to`), and searches at once when location is on; with location
+   off, From is focused to choose. A section that fails to load says "Couldn't load these. Check
+   your connection." with Retry (it used to say "Couldn't remove."). Screen-reader labels are
+   localised.
+2. **Saved places in Search (P-02).** Under the fields, "Saved places" lists Home, Work, then other
+   places on a stop (same icons as P-26); a tap fills the field being edited. Places without a stop
+   are left out until addresses/pins can be searched (backend gap: search by coordinates).
+3. **Swap (P-02).** A round header button (the back button's style) swaps From and To. "Current
+   location" can't be a destination, so swapping it leaves From empty and focused. The icon is
+   lucide `arrow-down-up` (`TroskyIcons.swapVertical`): **new, not in Figma**, flagged for approval.
+4. **Subscribe banner.** The audit flagged Home's "Subscribe your commute" banner because it opens
+   a screen whose live button still says subscriptions are coming (E3/G14). The owner wants it on
+   Home anyway (21 Dec 2026), so it stays in every build, under the favourite routes. Its label
+   reads "TROSKY COMMUTE" instead of "NEW FEATURE", and its button "See plans" instead of "Try it",
+   so it reads as a TroSky feature rather than something new.
+5. **Notification settings (P-23).** The deprecated "Promotional messages" channel toggle is gone:
+   the backend treats it as the same switch as "Promotions" (`schemas/user.py`), so two toggles
+   controlled one value.
+6. **Analytics:** `search_swapped`, `search_saved_place_tapped {kind, field}`,
+   `favourite_place_search {kind}`.
+
+## 52. Devices & sessions: see signed-in phones and sign them out (audit 04, 21 Dec 2026)
+
+The backend already had `GET /auth/sessions` and `DELETE /auth/sessions/{id}` but the app never used
+them, so a lost or shared phone could not be signed out (audit 04, P1 #18).
+
+1. **Screen (P-21d, Design: derived from P-21c Trusted contacts).** Privacy & security → "Devices &
+   sessions". One card lists this phone first ("This phone" green chip, "Active now"), then other
+   devices by last activity ("Last active 19 Dec 2026, 18:30"), each with a red 48 dp "Sign out".
+   With two or more other devices, an outline button "Sign out of all other devices". Both ask
+   first in a bottom sheet (as P-21c's remove). This phone never shows Sign out here: Profile's own
+   Sign out does that. Loading, error + Retry, offline banner and pull to refresh as on P-21c.
+   Golden: `design/P-21d/derived/devices_390.png`.
+2. **Signing out others** calls `DELETE /auth/sessions/{id}` for each other session (never
+   `/auth/logout-all`, which would also sign out this phone). A 404 (already gone) counts as signed
+   out. The server only revokes this account's own sessions.
+3. **Device names.** Sign-in now sends `device: {device_name}` with only the kind of device
+   ("Android phone", "iPhone", "Web browser"), from `thisDevice()` in `trosky_auth`. No model,
+   device ID or push token, so the backend doesn't register push from it. Sessions from before this
+   build have no name; the app falls back to the user agent, then "Unknown device". The IP address
+   the API returns is neither shown nor kept.
+4. **Analytics:** `devices_opened`, `devices_signed_out {count, all, failed}`. No device names.

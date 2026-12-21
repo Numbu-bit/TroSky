@@ -519,7 +519,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeFavouritesLoading => 'Loading favourite routes';
 
   @override
-  String get homePromoEyebrow => 'NEW FEATURE';
+  String get homePromoEyebrow => 'TROSKY COMMUTE';
 
   @override
   String get homePromoTitle => 'Subscribe your commute';
@@ -528,7 +528,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homePromoBody => 'A guaranteed seat on your daily route';
 
   @override
-  String get homePromoAction => 'Try it';
+  String get homePromoAction => 'See plans';
 
   @override
   String get homeLocationPromptTitle => 'See rides near you';
@@ -1996,6 +1996,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletTopUpAmountError => 'Enter an amount between ₵1 and ₵1,000.';
 
   @override
+  String get walletTopUpAmountLocked =>
+      'Retry sends the same amount, so you can\'t be charged twice.';
+
+  @override
   String get walletTopUpAmountFallback => '₵0.00';
 
   @override
@@ -2016,6 +2020,60 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get walletTopUpRetry => 'Retry';
+
+  @override
+  String get walletTopUpStillWaiting =>
+      'Still waiting for MoMo approval. Approve the prompt on your phone; your balance updates once it goes through. No need to pay again.';
+
+  @override
+  String get walletTopUpDone => 'Done';
+
+  @override
+  String get walletBalanceLabel => 'Wallet balance';
+
+  @override
+  String get walletBalanceError => 'Couldn\'t load your balance.';
+
+  @override
+  String get walletBalanceLoading => 'Loading your balance';
+
+  @override
+  String walletBalanceSemantics(String amount) {
+    return 'Wallet balance, $amount';
+  }
+
+  @override
+  String get walletRemoveConfirmTitle => 'Remove this number?';
+
+  @override
+  String walletRemoveConfirmBody(String number) {
+    return '$number will be removed from your wallet. You can add it again later.';
+  }
+
+  @override
+  String get walletRemoveKeep => 'Keep it';
+
+  @override
+  String get walletViewTripMissing =>
+      'We couldn\'t find the trip for this payment.';
+
+  @override
+  String get searchSwap => 'Swap From and To';
+
+  @override
+  String get searchSavedPlacesHeading => 'Saved places';
+
+  @override
+  String get favouritesLoadFailed =>
+      'Couldn\'t load these. Check your connection.';
+
+  @override
+  String favouritePlaceSemantics(String label, String stop) {
+    return 'Place, $label, $stop';
+  }
+
+  @override
+  String get favouritePlaceSearchHint => 'Find trips there';
 
   @override
   String get sosTitle => 'Emergency';
@@ -2636,9 +2694,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifPrefsEmailEnabledDesc => 'Messages to your email address.';
 
   @override
-  String get notifPrefsPromotionalOptInDesc => 'Marketing and newsletters.';
-
-  @override
   String get notifPrefsBookingUpdates => 'Bookings & trips';
 
   @override
@@ -2679,9 +2734,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notifPrefsEmailEnabled => 'Email notifications';
-
-  @override
-  String get notifPrefsPromotionalOptIn => 'Promotional messages';
 
   @override
   String get notifPrefsSaveFailed => 'Couldn\'t save. Reverted.';
@@ -4288,4 +4340,76 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get trustedContactsLoadFailed =>
       'Couldn’t load your trusted contacts.';
+
+  @override
+  String get devicesTitle => 'Devices & sessions';
+
+  @override
+  String get devicesIntro =>
+      'Phones and browsers signed in to your account. If you don\'t recognise one, or lost a phone, sign it out.';
+
+  @override
+  String get devicesThisPhone => 'This phone';
+
+  @override
+  String get devicesActiveNow => 'Active now';
+
+  @override
+  String devicesLastActive(String when) {
+    return 'Last active $when';
+  }
+
+  @override
+  String get devicesSignOut => 'Sign out';
+
+  @override
+  String devicesSignOutSemantics(String device) {
+    return 'Sign out $device';
+  }
+
+  @override
+  String get devicesSignOutOthers => 'Sign out of all other devices';
+
+  @override
+  String devicesSignOutOneTitle(String device) {
+    return 'Sign out $device?';
+  }
+
+  @override
+  String get devicesSignOutOneBody =>
+      'It will need your password or a code to sign in again.';
+
+  @override
+  String get devicesSignOutOthersTitle => 'Sign out of all other devices?';
+
+  @override
+  String get devicesSignOutOthersBody =>
+      'Every device except this phone will need your password or a code to sign in again.';
+
+  @override
+  String devicesSignedOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Signed out of $count devices.',
+      one: 'Signed out of 1 device.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get devicesLoadFailed =>
+      'Couldn\'t load your devices. Check your connection.';
+
+  @override
+  String get devicesAndroid => 'Android phone';
+
+  @override
+  String get devicesIphone => 'iPhone';
+
+  @override
+  String get devicesBrowser => 'Web browser';
+
+  @override
+  String get devicesUnknown => 'Unknown device';
 }

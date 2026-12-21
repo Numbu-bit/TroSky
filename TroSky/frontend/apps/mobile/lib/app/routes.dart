@@ -44,6 +44,7 @@ import '../passenger/trips/presentation/ticket_screen.dart';
 import '../passenger/trips/presentation/trip_details_screen.dart';
 import '../passenger/trips/presentation/trips_screen.dart';
 import '../passenger/account/domain/account_args.dart';
+import '../passenger/account/presentation/devices_screen.dart';
 import '../passenger/account/presentation/about_screen.dart';
 import '../passenger/account/presentation/change_email_screen.dart';
 import '../passenger/account/presentation/change_password_screen.dart';
@@ -166,6 +167,10 @@ enum AppRoute {
   /// Delete account (P-25) — type-to-confirm + password. Gated by
   /// `ACCOUNT_ENABLED`.
   deleteAccount('/profile/delete'),
+
+  /// Devices & sessions (P-21d): signed-in phones, sign out others.
+  /// Gated by `ACCOUNT_ENABLED`.
+  devices('/profile/devices'),
 
   /// Ghana Card verification (P-21b, derived): optional. Gated by
   /// `ACCOUNT_ENABLED` and `GHANA_CARD_ENABLED`.
@@ -446,6 +451,13 @@ GoRouter router(Ref ref) {
         redirect: (context, state) =>
             accountEnabled ? null : AppRoute.profile.path,
         builder: (context, state) => const PersonalInfoScreen(),
+      ),
+      GoRoute(
+        path: AppRoute.devices.path,
+        name: AppRoute.devices.name,
+        redirect: (context, state) =>
+            accountEnabled ? null : AppRoute.profile.path,
+        builder: (context, state) => const DevicesScreen(),
       ),
       GoRoute(
         path: AppRoute.changePassword.path,

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_core/trosky_core.dart';
@@ -135,7 +136,11 @@ class SessionController extends _$SessionController {
     DeviceContext? device,
   }) async => _start(
     await _auth.login(
-      LoginRequest(identifier: identifier, password: password, device: device),
+      LoginRequest(
+        identifier: identifier,
+        password: password,
+        device: device ?? thisDevice(),
+      ),
     ),
   );
 
@@ -157,7 +162,11 @@ class SessionController extends _$SessionController {
     DeviceContext? device,
   }) async => _start(
     await _auth.otpLogin(
-      OtpLoginRequest(target: target, code: code, device: device),
+      OtpLoginRequest(
+        target: target,
+        code: code,
+        device: device ?? thisDevice(),
+      ),
     ),
   );
 
@@ -258,3 +267,19 @@ class SessionController extends _$SessionController {
     return me;
   }
 }
+
+/// A plain name for this kind of device, sent at sign-in so Devices &
+/// sessions can tell the account's phones apart ("Android phone",
+/// "iPhone"). Only the platform: no model, ID or other identifier, and no
+/// push token, so the backend doesn't register the device for push here.
+DeviceContext thisDevice() => DeviceContext(
+  deviceName: kIsWeb
+      ? 'Web browser'
+      : switch (defaultTargetPlatform) {
+          TargetPlatform.android => 'Android phone',
+          TargetPlatform.iOS => 'iPhone',
+          TargetPlatform.macOS => 'Mac',
+          TargetPlatform.windows => 'Windows PC',
+          TargetPlatform.linux || TargetPlatform.fuchsia => 'Computer',
+        },
+);

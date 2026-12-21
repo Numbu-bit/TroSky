@@ -49,3 +49,32 @@ final trustedContactsProvider =
       ref.watch(_signedInUserId);
       return ref.watch(trustedContactsRepositoryProvider).list();
     }, retry: noRetry);
+
+/// The phones and browsers signed in to this account (audit 04, P1 #18).
+final deviceSessionRepositoryProvider = Provider<DeviceSessionRepository>(
+  (ref) => switch (ref.watch(envProvider).apiMode) {
+    ApiMode.live => LiveDeviceSessionRepository(ref.watch(apiClientProvider)),
+    ApiMode.mock => MockDeviceSessionRepository(
+      latency: ref.watch(mockLatencyProvider),
+    ),
+  },
+);
+
+/// This account's signed-in devices: this one first, then most recently
+/// active.
+final deviceSessionsProvider =
+    FutureProvider.autoDispose<Result<List<DeviceSessionResponse>>>((
+      ref,
+    ) async {
+      ref.watch(_signedInUserId);
+      final result = await ref.watch(deviceSessionRepositoryProvider).list();
+      return switch (result) {
+        Ok(:final value) => Ok(
+          [...value]..sort((a, b) {
+            if (a.isCurrent != b.isCurrent) return a.isCurrent ? -1 : 1;
+            return b.lastSeenAt.compareTo(a.lastSeenAt);
+          }),
+        ),
+        Err(:final failure) => Err(failure),
+      };
+    }, retry: noRetry);
