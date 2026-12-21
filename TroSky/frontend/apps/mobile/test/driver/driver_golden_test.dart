@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mobile/app/feature_flag_providers.dart';
 import 'package:mobile/app/trosky_mobile_app.dart';
 import 'package:mobile/driver/presentation/active_trip_screen.dart';
 import 'package:mobile/driver/presentation/incident_report_screen.dart';
@@ -129,6 +130,34 @@ void main() {
     await tester.tap(find.text('Profile'));
     await settle(tester);
   });
+
+  // Decision 54: the passenger settings on the driver side, with the
+  // Account, Notifications and Report flags on (staging and demo builds).
+  final flagsOn = <Object>[
+    accountEnabledProvider.overrideWithValue(true),
+    notificationsEnabledProvider.overrideWithValue(true),
+    reportEnabledProvider.overrideWithValue(true),
+  ];
+
+  _goldenTest(
+    'Derived: Home with the notifications bell',
+    'driver_home_bell_390',
+    (tester) async {
+      await openDriverHome(tester, size: _frame, now: _now, overrides: flagsOn);
+    },
+  );
+
+  _goldenTest(
+    'Derived: Profile, Account, Preferences and Support',
+    'driver_profile_settings_390',
+    (tester) async {
+      await openDriverHome(tester, size: _frame, now: _now, overrides: flagsOn);
+      await tester.tap(find.text('Profile'));
+      await settle(tester);
+      await tester.scrollUntilVisible(find.text('Sign out'), 300);
+      await settle(tester);
+    },
+  );
 
   _goldenTest('D-01: sign-up, empty', 'driver_onboarding_390', (tester) async {
     await _home(tester);

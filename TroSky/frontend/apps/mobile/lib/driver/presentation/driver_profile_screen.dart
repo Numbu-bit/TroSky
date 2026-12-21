@@ -4,27 +4,105 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:trosky_api/trosky_api.dart';
+import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-import '../../app/app_lock.dart';
-import '../../app/app_lock_gate.dart';
 import '../../app/routes.dart';
+import '../../app/telemetry.dart';
 import '../../l10n/app_localizations.dart';
+import '../../passenger/account/domain/account_args.dart';
+import '../../passenger/account/presentation/widgets/profile_menu.dart';
+import '../../passenger/notifications/application/notifications_providers.dart';
+import '../../app/feature_flag_providers.dart';
 import '../application/driver_providers.dart';
-import 'driver_onboarding_screen.dart';
 import 'widgets/driver_widgets.dart';
 
 /// Profile tab (Figma D5, "Driver Profile / Verification"): who the driver
-/// is, their ratings, licence, documents and vehicle; sign out. Each card
-/// loads on its own, so one failing call doesn't blank the screen.
-class DriverProfileScreen extends ConsumerWidget {
+/// is, their ratings, licence, documents and vehicle; then the same
+/// Account, Preferences and Support cards as the passenger Profile (P11):
+/// personal info, trusted contacts, notifications, privacy & security
+/// (password, email, app lock, devices, delete account), language, help,
+/// report a problem and About; sign out. Each D5 card loads on its own,
+/// so one failing call doesn't blank the screen.
+class DriverProfileScreen extends ConsumerStatefulWidget {
   const DriverProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DriverProfileScreen> createState() =>
+      _DriverProfileScreenState();
+}
+
+class _DriverProfileScreenState extends ConsumerState<DriverProfileScreen> {
+  @override
+  void initState() {
+    super.initState();
+    ref.read(telemetryProvider).emit(TelemetryEvent('driver_profile_opened'));
+  }
+
+  void _track(ProfileSection section) => ref
+      .read(telemetryProvider)
+      .emit(
+        TelemetryEvent('driver_profile_section_tapped', {
+          'section': profileSectionName(section),
+        }),
+      );
+
+  void _open(ProfileSection section, AppRoute route) {
+    _track(section);
+    context.pushNamed(route.name);
+  }
+
+  Future<void> _openPrivacySecurity() async {
+    _track(ProfileSection.privacySecurity);
+    final route = await showPrivacySecuritySheet(
+      context,
+      appLockFrom: 'driver_profile',
+    );
+    if (route == null || !mounted) return;
+    final section = switch (route) {
+      AppRoute.changePassword => ProfileSection.changePassword,
+      AppRoute.changeEmail => ProfileSection.changeEmail,
+      AppRoute.devices => ProfileSection.devices,
+      _ => null,
+    };
+    if (section != null) _track(section);
+    context.pushNamed(route.name);
+  }
+
+  Future<void> _confirmSignOut() async {
+    final l10n = AppLocalizations.of(context);
+    ref
+        .read(telemetryProvider)
+        .emit(TelemetryEvent('driver_profile_signout_tapped'));
+    final confirmed = await confirmSignOutSheet(
+      context,
+      body: l10n.driverProfileSignOutBody,
+    );
+    if (!confirmed || !mounted) return;
+    await ref.read(sessionControllerProvider.notifier).signOut();
+    if (mounted) context.goNamed(AppRoute.signIn.name);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final profile = ref.watch(driverProfileProvider);
     final me = profile.value?.valueOrNull;
+    final photoUrl = switch (ref.watch(sessionControllerProvider).value) {
+      SessionAuthenticated(:final user) => user.profile?.avatarUrl,
+      _ => null,
+    };
+    final accountOn = ref.watch(accountEnabledProvider);
+    final notificationsOn = ref.watch(notificationsEnabledProvider);
+    final reportOn = ref.watch(reportEnabledProvider);
+    final unread = notificationsOn
+        ? switch (ref.watch(unreadCountProvider)) {
+            AsyncData(value: Ok(:final value)) => value.unreadCount,
+            _ => 0,
+          }
+        : 0;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: TroskySystemUi.lightIcons,
       child: Scaffold(
@@ -32,7 +110,7 @@ class DriverProfileScreen extends ConsumerWidget {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _Header(me: me),
+            _Header(me: me, photoUrl: photoUrl),
             Expanded(
               child: RefreshIndicator(
                 color: TroskyColors.green,
@@ -41,7 +119,8 @@ class DriverProfileScreen extends ConsumerWidget {
                     ..invalidate(driverProfileProvider)
                     ..invalidate(driverRatingProvider)
                     ..invalidate(driverDocumentsProvider)
-                    ..invalidate(driverAssignmentsProvider);
+                    ..invalidate(driverAssignmentsProvider)
+                    ..invalidate(unreadCountProvider);
                   await ref.read(driverProfileProvider.future);
                 },
                 child: ListView(
@@ -54,19 +133,103 @@ class DriverProfileScreen extends ConsumerWidget {
                     const _DocumentsCard(),
                     const SizedBox(height: TroskySpacing.s12),
                     const _VehicleCard(),
-                    if (ref.watch(appLockEnabledProvider)) ...[
+                    if (accountOn) ...[
                       const SizedBox(height: TroskySpacing.s12),
-                      const DriverCard(
-                        padding: EdgeInsets.symmetric(
-                          vertical: TroskySpacing.s4,
-                        ),
-                        child: AppLockSwitchTile(from: 'driver_profile'),
+                      ProfileMenuSection(
+                        key: const Key('driverProfileAccount'),
+                        title: l10n.profileSectionAccount,
+                        rows: [
+                          ProfileMenuRow(
+                            icon: Icons.person_outline,
+                            title: l10n.profileRowPersonalInfo,
+                            onTap: () => _open(
+                              ProfileSection.personalInfo,
+                              AppRoute.personalInfo,
+                            ),
+                          ),
+                          ProfileMenuRow(
+                            icon: Icons.people_outline,
+                            title: l10n.profileRowTrustedContacts,
+                            onTap: () => _open(
+                              ProfileSection.trustedContacts,
+                              AppRoute.trustedContacts,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
-                    const SizedBox(height: TroskySpacing.s16),
-                    DriverSignOutLink(
-                      onSignedOut: () => context.goNamed(AppRoute.signIn.name),
+                    if (notificationsOn || accountOn) ...[
+                      const SizedBox(height: TroskySpacing.s12),
+                      ProfileMenuSection(
+                        key: const Key('driverProfilePreferences'),
+                        title: l10n.profileSectionPreferences,
+                        rows: [
+                          if (notificationsOn)
+                            ProfileMenuRow(
+                              key: const Key('driverProfileNotifications'),
+                              icon: Icons.notifications_outlined,
+                              title: l10n.profileRowNotifications,
+                              badgeSemantics: l10n.homeBellSemantics,
+                              badge: unread,
+                              onTap: () => _open(
+                                ProfileSection.notifications,
+                                AppRoute.notifications,
+                              ),
+                            ),
+                          if (accountOn) ...[
+                            ProfileMenuRow(
+                              icon: Icons.shield_outlined,
+                              title: l10n.profileRowPrivacySecurity,
+                              onTap: _openPrivacySecurity,
+                            ),
+                            ProfileMenuRow(
+                              icon: Icons.language_outlined,
+                              title: l10n.profileRowLanguage,
+                              onTap: () => _open(
+                                ProfileSection.language,
+                                AppRoute.language,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: TroskySpacing.s12),
+                    ProfileMenuSection(
+                      key: const Key('driverProfileSupport'),
+                      title: l10n.profileSectionSupport,
+                      rows: [
+                        ProfileMenuRow(
+                          icon: Icons.help_outline,
+                          title: l10n.profileRowHelpCentre,
+                          onTap: () async {
+                            _track(ProfileSection.helpCentre);
+                            await launchUrl(
+                              Uri.parse(ref.read(envProvider).helpCentreUrl),
+                            );
+                          },
+                        ),
+                        if (reportOn)
+                          ProfileMenuRow(
+                            icon: Icons.flag_outlined,
+                            title: l10n.profileRowReportProblem,
+                            onTap: () => _open(
+                              ProfileSection.reportProblem,
+                              AppRoute.reportGeneral,
+                            ),
+                          ),
+                        if (accountOn)
+                          ProfileMenuRow(
+                            icon: Icons.info_outline,
+                            title: l10n.profileRowAbout,
+                            onTap: () =>
+                                _open(ProfileSection.about, AppRoute.about),
+                          ),
+                      ],
                     ),
+                    const SizedBox(height: TroskySpacing.s16),
+                    ProfileSignOutButton(onPressed: _confirmSignOut),
+                    const SizedBox(height: TroskySpacing.s24),
                   ],
                 ),
               ),
@@ -81,16 +244,25 @@ class DriverProfileScreen extends ConsumerWidget {
 /// D5's header: avatar with a green tick once approved, name, phone and
 /// the "Verified driver" chip.
 class _Header extends StatelessWidget {
-  const _Header({required this.me});
+  const _Header({required this.me, required this.photoUrl});
 
   final DriverResponse? me;
+
+  /// The photo set in Personal information, if any; else the initial.
+  final String? photoUrl;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final name = me?.fullName?.trim();
     final shown = name == null || name.isEmpty ? l10n.driverFallbackName : name;
-    final initial = shown.characters.first.toUpperCase();
+    final initial = Text(
+      shown.characters.first.toUpperCase(),
+      style: TroskyTypography.heading26ExtraBold.copyWith(
+        color: TroskyColors.white,
+      ),
+    );
+    final url = photoUrl;
     final approved = me?.status == ApprovalStatus.approved;
     return DecoratedBox(
       decoration: BoxDecoration(gradient: TroskyGradients.navyHeader),
@@ -113,6 +285,7 @@ class _Header extends StatelessWidget {
                       width: 64,
                       height: 64,
                       alignment: Alignment.center,
+                      clipBehavior: Clip.antiAlias,
                       decoration: BoxDecoration(
                         color: TroskyColors.whiteA12,
                         shape: BoxShape.circle,
@@ -121,12 +294,17 @@ class _Header extends StatelessWidget {
                           width: TroskyBorders.w2,
                         ),
                       ),
-                      child: Text(
-                        initial,
-                        style: TroskyTypography.heading26ExtraBold.copyWith(
-                          color: TroskyColors.white,
-                        ),
-                      ),
+                      child: url == null || url.isEmpty
+                          ? initial
+                          : Image.network(
+                              url,
+                              width: 64,
+                              height: 64,
+                              fit: BoxFit.cover,
+                              // An expired link or no connection: the
+                              // initial instead.
+                              errorBuilder: (_, _, _) => initial,
+                            ),
                     ),
                     if (approved)
                       Positioned(

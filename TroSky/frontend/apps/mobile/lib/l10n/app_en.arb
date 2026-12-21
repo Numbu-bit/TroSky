@@ -4291,5 +4291,13 @@
   "appLockTurnedOff": "App lock is off",
   "@appLockTurnedOff": { "description": "Snackbar after turning the lock off." },
   "appLockUnavailable": "Couldn't ask for your fingerprint, face or PIN. Try again.",
-  "@appLockUnavailable": { "description": "Snackbar when the phone couldn't show the app lock check (not a cancel)." }
+  "@appLockUnavailable": { "description": "Snackbar when the phone couldn't show the app lock check (not a cancel)." },
+  "driverProfileSignOutBody": "You won't get booking requests until you sign back in with your phone or email.",
+  "@driverProfileSignOutBody": { "description": "Driver Profile: the line in the Sign out confirmation." },
+  "deleteAccountScopeBulletsDriver": "• Your profile, name and contact details.\n• Your driver profile, so this account can't take trips any more.\n• Preferences and cached data on this phone.",
+  "@deleteAccountScopeBulletsDriver": { "description": "P-25 for a driver: bullet list of deleted data." },
+  "deleteAccountDriverEarningsNote": "Withdraw your earnings before you delete your account.",
+  "@deleteAccountDriverEarningsNote": { "description": "P-25 for a driver: amber note above the scope list." },
+  "notifPrefsBookingUpdatesDescDriver": "Booking requests and trip changes. Turn this off and you won't be told about new requests.",
+  "@notifPrefsBookingUpdatesDescDriver": { "description": "P-20 Preferences in the driver app: what the Bookings & trips switch does for a driver." }
 }

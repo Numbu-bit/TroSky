@@ -216,6 +216,12 @@ const Map<String, Set<String>> _telemetrySchema = {
   'driver_document_submitted': {'kind'},
   'driver_document_failed': {'kind', 'reason'},
   'driver_document_succeeded': {'kind'},
+  // Driver Profile's P11 cards (personal info, notifications, privacy &
+  // security, language, support). `section` as on the passenger Profile.
+  'driver_profile_opened': {},
+  'driver_profile_section_tapped': {'section'},
+  'driver_profile_signout_tapped': {},
+  'driver_bell_tapped': {},
   'pii_edit_opened': {'field'},
   'pii_edit_submitted': {'field'},
   'pii_edit_failed': {'field', 'reason'},
@@ -285,6 +291,7 @@ const Map<String, Set<String>> _telemetrySchema = {
   'notification_mark_all_read': {},
   'notification_tapped': {'type', 'has_deep_link', 'routed'},
   'notification_unroutable': {'type', 'path_pattern'},
+  'notification_held': {'path_pattern', 'from'},
   'notification_pref_toggled': {'category', 'enabled'},
   'safety_pref_warning_shown': {},
   'safety_pref_warning_confirmed': {},

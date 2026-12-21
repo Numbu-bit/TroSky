@@ -4457,4 +4457,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get appLockUnavailable =>
       'Couldn\'t ask for your fingerprint, face or PIN. Try again.';
+
+  @override
+  String get driverProfileSignOutBody =>
+      'You won\'t get booking requests until you sign back in with your phone or email.';
+
+  @override
+  String get deleteAccountScopeBulletsDriver =>
+      '• Your profile, name and contact details.\n• Your driver profile, so this account can\'t take trips any more.\n• Preferences and cached data on this phone.';
+
+  @override
+  String get deleteAccountDriverEarningsNote =>
+      'Withdraw your earnings before you delete your account.';
+
+  @override
+  String get notifPrefsBookingUpdatesDescDriver =>
+      'Booking requests and trip changes. Turn this off and you won\'t be told about new requests.';
 }

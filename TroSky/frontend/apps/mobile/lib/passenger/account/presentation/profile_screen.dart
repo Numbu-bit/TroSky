@@ -15,13 +15,14 @@ import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../app/app_lock.dart';
-import '../../../app/app_lock_gate.dart';
+import '../../../app/feature_flag_providers.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/identity_providers.dart';
 import '../domain/account_args.dart';
+import '../../notifications/application/notifications_providers.dart';
+import 'widgets/profile_menu.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -57,113 +58,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   Future<void> _confirmSignOut() async {
-    final l10n = AppLocalizations.of(context);
     ref.read(telemetryProvider).emit(TelemetryEvent('profile_signout_tapped'));
-    final confirmed = await showModalBottomSheet<bool>(
-      context: context,
-      backgroundColor: TroskyColors.surface,
-      showDragHandle: true,
-      builder: (sheetCtx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            TroskySpacing.s20,
-            TroskySpacing.s8,
-            TroskySpacing.s20,
-            TroskySpacing.s20,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                l10n.profileSignOutConfirmTitle,
-                style: TroskyTypography.heading22ExtraBold,
-              ),
-              const SizedBox(height: TroskySpacing.s8),
-              Text(
-                l10n.profileSignOutConfirmBody,
-                style: TroskyTypography.body14Regular,
-              ),
-              const SizedBox(height: TroskySpacing.s16),
-              TroskyButton(
-                label: l10n.profileSignOut,
-                variant: TroskyButtonVariant.danger,
-                onPressed: () => Navigator.of(sheetCtx).pop(true),
-              ),
-              const SizedBox(height: TroskySpacing.s8),
-              TextButton(
-                onPressed: () => Navigator.of(sheetCtx).pop(false),
-                child: Text(l10n.profileSignOutCancel),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (confirmed != true || !mounted) return;
+    final confirmed = await confirmSignOutSheet(context);
+    if (!confirmed || !mounted) return;
     await ref.read(sessionControllerProvider.notifier).signOut();
   }
 
-  /// Change password, change email and delete account, in one sheet.
+  /// Change password, change email, app lock, devices and delete
+  /// account, in one sheet.
   Future<void> _openPrivacySecurity() async {
     _trackSection(ProfileSection.privacySecurity);
-    final l10n = AppLocalizations.of(context);
-    final route = await showModalBottomSheet<AppRoute>(
-      context: context,
-      backgroundColor: TroskyColors.surface,
-      showDragHandle: true,
-      builder: (sheetCtx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                TroskySpacing.s20,
-                0,
-                TroskySpacing.s20,
-                TroskySpacing.s8,
-              ),
-              child: Text(
-                l10n.profileRowPrivacySecurity,
-                style: TroskyTypography.heading18ExtraBold,
-              ),
-            ),
-            _Row(
-              icon: Icons.lock_outline,
-              title: l10n.profileRowChangePassword,
-              onTap: () => Navigator.of(sheetCtx).pop(AppRoute.changePassword),
-            ),
-            _Row(
-              icon: Icons.email_outlined,
-              title: l10n.profileRowChangeEmail,
-              divided: true,
-              onTap: () => Navigator.of(sheetCtx).pop(AppRoute.changeEmail),
-            ),
-            if (ref.read(appLockEnabledProvider))
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border(top: BorderSide(color: TroskyColors.border)),
-                ),
-                child: AppLockSwitchTile(),
-              ),
-            _Row(
-              icon: Icons.devices_outlined,
-              title: l10n.devicesTitle,
-              divided: true,
-              onTap: () => Navigator.of(sheetCtx).pop(AppRoute.devices),
-            ),
-            _Row(
-              icon: Icons.delete_outline,
-              title: l10n.profileDeleteAccount,
-              danger: true,
-              divided: true,
-              onTap: () => Navigator.of(sheetCtx).pop(AppRoute.deleteAccount),
-            ),
-            const SizedBox(height: TroskySpacing.s8),
-          ],
-        ),
-      ),
+    final route = await showPrivacySecuritySheet(
+      context,
+      appLockFrom: 'profile',
     );
     if (route == null || !mounted) return;
     switch (route) {
@@ -240,10 +147,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               ),
                               const SizedBox(height: TroskySpacing.s12),
                             ],
-                            _Section(
+                            ProfileMenuSection(
                               title: l10n.profileSectionAccount,
                               rows: [
-                                _Row(
+                                ProfileMenuRow(
                                   icon: Icons.person_outline,
                                   title: l10n.profileRowPersonalInfo,
                                   onTap: () {
@@ -254,7 +161,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   },
                                 ),
                                 if (favouritesEnabled)
-                                  _Row(
+                                  ProfileMenuRow(
                                     icon: Icons.place_outlined,
                                     title: l10n.profileRowSavedAddresses,
                                     onTap: () {
@@ -266,7 +173,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                       );
                                     },
                                   ),
-                                _Row(
+                                ProfileMenuRow(
                                   icon: Icons.people_outline,
                                   title: l10n.profileRowTrustedContacts,
                                   onTap: () {
@@ -281,13 +188,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               ],
                             ),
                             const SizedBox(height: TroskySpacing.s12),
-                            _Section(
+                            ProfileMenuSection(
                               title: l10n.profileSectionPreferences,
                               rows: [
-                                if (notificationsEnabled)
-                                  _Row(
+                                if (ref.watch(notificationsEnabledProvider))
+                                  ProfileMenuRow(
                                     icon: Icons.notifications_outlined,
                                     title: l10n.profileRowNotifications,
+                                    badgeSemantics: l10n.homeBellSemantics,
+                                    badge: switch (ref.watch(
+                                      unreadCountProvider,
+                                    )) {
+                                      AsyncData(value: Ok(:final value)) =>
+                                        value.unreadCount,
+                                      _ => 0,
+                                    },
                                     onTap: () {
                                       _trackSection(
                                         ProfileSection.notifications,
@@ -297,12 +212,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                       );
                                     },
                                   ),
-                                _Row(
+                                ProfileMenuRow(
                                   icon: Icons.shield_outlined,
                                   title: l10n.profileRowPrivacySecurity,
                                   onTap: _openPrivacySecurity,
                                 ),
-                                _Row(
+                                ProfileMenuRow(
                                   icon: Icons.language_outlined,
                                   title: l10n.profileRowLanguage,
                                   onTap: () {
@@ -313,10 +228,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               ],
                             ),
                             const SizedBox(height: TroskySpacing.s12),
-                            _Section(
+                            ProfileMenuSection(
                               title: l10n.profileSectionPayments,
                               rows: [
-                                _Row(
+                                ProfileMenuRow(
                                   icon: Icons.account_balance_wallet_outlined,
                                   title: l10n.profileRowPaymentMethods,
                                   onTap: () {
@@ -326,7 +241,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                     context.goNamed(AppRoute.wallet.name);
                                   },
                                 ),
-                                _Row(
+                                ProfileMenuRow(
                                   icon: Icons.receipt_long_outlined,
                                   title: l10n.profileRowTransactions,
                                   onTap: () {
@@ -337,10 +252,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               ],
                             ),
                             const SizedBox(height: TroskySpacing.s12),
-                            _Section(
+                            ProfileMenuSection(
                               title: l10n.profileSectionSupport,
                               rows: [
-                                _Row(
+                                ProfileMenuRow(
                                   icon: Icons.help_outline,
                                   title: l10n.profileRowHelpCentre,
                                   onTap: () async {
@@ -352,7 +267,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                     );
                                   },
                                 ),
-                                _Row(
+                                ProfileMenuRow(
                                   icon: Icons.flag_outlined,
                                   title: l10n.profileRowReportProblem,
                                   onTap: () {
@@ -369,7 +284,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                     );
                                   },
                                 ),
-                                _Row(
+                                ProfileMenuRow(
                                   icon: Icons.info_outline,
                                   title: l10n.profileRowAbout,
                                   onTap: () {
@@ -380,7 +295,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               ],
                             ),
                             const SizedBox(height: TroskySpacing.s12),
-                            _SignOutButton(onPressed: _confirmSignOut),
+                            ProfileSignOutButton(onPressed: _confirmSignOut),
                             const SizedBox(height: TroskySpacing.s24),
                           ],
                         ),
@@ -762,151 +677,4 @@ class _DashedAmberBorder extends CustomPainter {
 
   @override
   bool shouldRepaint(_DashedAmberBorder oldDelegate) => false;
-}
-
-/// P11's section: a white card, radius 18, the title inside it.
-class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.rows});
-  final String title;
-  final List<_Row> rows;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: TroskyColors.surface,
-        borderRadius: BorderRadius.circular(TroskyRadii.r18),
-        boxShadow: TroskyShadows.card,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              TroskySpacing.s14,
-              TroskySpacing.s10,
-              TroskySpacing.s14,
-              TroskySpacing.s6,
-            ),
-            child: Semantics(
-              header: true,
-              child: Text(
-                title,
-                style: TroskyTypography.body10Bold.copyWith(
-                  color: TroskyColors.textSecondary,
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ),
-          ),
-          for (final (index, row) in rows.indexed)
-            index == 0 ? row : row.withDivider(),
-        ],
-      ),
-    );
-  }
-}
-
-class _Row extends StatelessWidget {
-  const _Row({
-    required this.icon,
-    required this.title,
-    required this.onTap,
-    this.divided = false,
-    this.danger = false,
-  });
-
-  final IconData icon;
-  final String title;
-  final VoidCallback onTap;
-  final bool divided;
-  final bool danger;
-
-  _Row withDivider() => _Row(
-    icon: icon,
-    title: title,
-    onTap: onTap,
-    divided: true,
-    danger: danger,
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final color = danger ? TroskyColors.red : TroskyColors.textPrimary;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: divided
-            ? const Border(top: BorderSide(color: TroskyColors.border))
-            : null,
-      ),
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: TroskySpacing.s14,
-              vertical: TroskySpacing.s11,
-            ),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 22,
-                  child: Icon(
-                    icon,
-                    size: 20,
-                    color: danger ? TroskyColors.red : TroskyColors.navySlate,
-                  ),
-                ),
-                const SizedBox(width: TroskySpacing.s10),
-                Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TroskyTypography.body13Regular.copyWith(
-                      color: color,
-                    ),
-                  ),
-                ),
-                const Icon(
-                  Icons.chevron_right,
-                  size: 18,
-                  color: TroskyColors.chevron,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// P11's Sign Out: 50 px, radius 16, red at 6 % with a 15 % red border.
-class _SignOutButton extends StatelessWidget {
-  const _SignOutButton({required this.onPressed});
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return SizedBox(
-      height: 50,
-      child: TextButton(
-        onPressed: onPressed,
-        style: TextButton.styleFrom(
-          foregroundColor: TroskyColors.red,
-          backgroundColor: TroskyColors.redA06,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(TroskyRadii.r16),
-            side: const BorderSide(color: TroskyColors.redA15),
-          ),
-          textStyle: TroskyTypography.body14SemiBold,
-        ),
-        child: Text(l10n.profileSignOut),
-      ),
-    );
-  }
 }

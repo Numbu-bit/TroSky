@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app/push/push_messaging.dart';
 import 'package:mobile/app/push/push_service.dart';
+import 'package:mobile/app/routes.dart';
+import 'package:mobile/passenger/notifications/application/notification_router.dart';
 import 'package:trosky_api/trosky_api.dart';
 
 class _FakeMessaging implements PushMessaging {
@@ -130,5 +132,97 @@ void main() {
 
   test('builds without settings have no push', () {
     expect(PushConfig.fromDefines().enabled, isFalse);
+  });
+
+  group('where a tapped push goes (pushDestination)', () {
+    const trip = '/driver/trips/3f2b8c1e-6d4a-4e8f-9a7b-2c1d0e9f8a7b';
+    NotificationRoute? driverAt(
+      String? current,
+      String? link, {
+      bool notificationsOn = true,
+    }) => pushDestination(
+      link,
+      driver: true,
+      notificationsOn: notificationsOn,
+      openRoutes: {?current},
+    );
+
+    test('a trip opens driver Home from the tabs', () {
+      final route = driverAt(AppRoute.driverEarnings.name, trip)!;
+      expect(route.routeName, AppRoute.driverHome.name);
+      expect(route.useGo, isTrue);
+    });
+
+    test('a trip or /profile never closes a trip, its QR or the requests', () {
+      for (final busy in [
+        AppRoute.driverTrip,
+        AppRoute.driverBoardingQr,
+        AppRoute.driverIncident,
+        AppRoute.driverRequests,
+        AppRoute.driverDocumentUpload,
+        AppRoute.driverWithdraw,
+      ]) {
+        expect(driverAt(busy.name, trip), isNull, reason: busy.name);
+        expect(driverAt(busy.name, '/profile'), isNull, reason: busy.name);
+      }
+    });
+
+    test('a pushed screen (Documents, the inbox) opens over a busy one', () {
+      final docs = driverAt(AppRoute.driverTrip.name, '/driver/documents')!;
+      expect(docs.routeName, AppRoute.driverDocuments.name);
+      expect(docs.useGo, isFalse);
+      final inbox = driverAt(AppRoute.driverTrip.name, '/bookings/x')!;
+      expect(inbox.routeName, AppRoute.notifications.name);
+    });
+
+    test('a trip still holds under Documents or the inbox', () {
+      for (final top in [AppRoute.driverDocuments, AppRoute.notifications]) {
+        expect(
+          pushDestination(
+            trip,
+            driver: true,
+            notificationsOn: true,
+            openRoutes: {
+              AppRoute.driverHome.name,
+              AppRoute.driverTrip.name,
+              top.name,
+            },
+          ),
+          isNull,
+          reason: top.name,
+        );
+      }
+    });
+
+    test('without the inbox: Home, unless the driver is busy', () {
+      expect(
+        driverAt(
+          AppRoute.driverHome.name,
+          null,
+          notificationsOn: false,
+        )!.routeName,
+        AppRoute.driverHome.name,
+      );
+      expect(
+        driverAt(AppRoute.driverTrip.name, null, notificationsOn: false),
+        isNull,
+      );
+    });
+
+    test('a passenger is never held back by a driver screen', () {
+      expect(
+        pushDestination(
+          null,
+          driver: false,
+          notificationsOn: true,
+          openRoutes: {AppRoute.driverTrip.name},
+        )!.routeName,
+        AppRoute.notifications.name,
+      );
+      expect(
+        pushDestination(null, driver: false, notificationsOn: false),
+        isNull,
+      );
+    });
   });
 }

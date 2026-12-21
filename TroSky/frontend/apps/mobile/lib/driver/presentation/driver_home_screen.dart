@@ -10,6 +10,8 @@ import 'package:trosky_ui/trosky_ui.dart';
 import '../../app/routes.dart';
 import '../../app/telemetry.dart';
 import '../../l10n/app_localizations.dart';
+import '../../passenger/home/presentation/widgets/home_header.dart';
+import '../../app/feature_flag_providers.dart';
 import '../application/booking_requests.dart';
 import '../application/driver_providers.dart';
 import 'widgets/decline_sheet.dart';
@@ -150,14 +152,14 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
 
 // ──────────────────────────────────────────────────────────────── Header
 
-class _Header extends StatelessWidget {
+class _Header extends ConsumerWidget {
   const _Header({required this.name, required this.online});
 
   final String? name;
   final bool online;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return Container(
       decoration: BoxDecoration(gradient: TroskyGradients.navyHeader),
@@ -196,6 +198,14 @@ class _Header extends StatelessWidget {
           ),
           const SizedBox(width: TroskySpacing.s8),
           _StatusPill(online: online),
+          if (ref.watch(notificationsEnabledProvider)) ...[
+            const SizedBox(width: TroskySpacing.s4),
+            NotificationBell(
+              label: l10n.homeNotifications,
+              tappedEvent: 'driver_bell_tapped',
+              onPressed: () => context.pushNamed(AppRoute.notifications.name),
+            ),
+          ],
         ],
       ),
     );
