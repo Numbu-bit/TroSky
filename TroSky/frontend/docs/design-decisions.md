@@ -964,3 +964,33 @@ the trip autopilot and the boarding position check had no data from a real drive
    Backend follow-up (in the audit's backend message): add `is_stale` and `trip_status` to the frames.
 7. **Analytics:** `driver_gps_started`, `driver_gps_refused {code}`. No coordinates leave through
    telemetry.
+
+## 50. Wallet shows its balance; top-ups can be retried and never look failed while MoMo is still pending (audit 04, 21 Dec 2026)
+
+The Dec 20 audit (`audit-dec20/details/04`) found the wallet hid its balance, a failed top-up could
+never be retried, and a slow MoMo approval was shown as "failed", inviting a second charge.
+
+1. **Balance card (P-17, Design: derived).** Under the navy header, a card styled exactly as the
+   driver's D4 earnings card (`TroskyGradients.walletCard`, `TroskyShadows.walletCard`, r24, amber
+   `heading38ExtraBoldH100` amount, green 48 dp "Top up" pill). "Top up" uses the default MoMo number,
+   or opens Add payment method first when none is saved. Failed load: "Couldn't load your balance." +
+   Retry. Pull down refreshes balance, methods and transactions. Screen readers hear "Wallet
+   balance, ₵42.50" once. Golden: `design/P-17/derived/wallet_balance_390.png`.
+2. **Idempotency key per attempt (P-18).** The key is kept only to resend a request whose answer
+   never arrived (network, timeout, 5xx, 429, unknown), so the server can't charge twice. After a
+   refused request (4xx), a failed or cancelled payment, or a change of amount, the next tap is a new
+   attempt with a new key. Amounts are parsed as integer pesewas (`toPesewas`), never `double`.
+3. **Still waiting (P-18, Design: derived).** When MoMo hasn't answered after ~90 s of polling, the
+   screen says "Still waiting for MoMo approval… No need to pay again." with a single "Done" (no
+   Retry, which could charge twice); Done refreshes the wallet. Golden:
+   `design/P-18/derived/top_up_still_waiting_390.png`.
+4. **Right network.** P-18's method card shows the saved method's own logo and name
+   (`PaymentMethodLogo`, shared with P-17), not always MTN. Preset chips use brand green
+   (`greenLight` / `greenDark`) instead of Material purple, and the screen's text uses TroSky type.
+5. **View trip.** A trip payment's `reference_id` is the payment, so "View trip" calls
+   `GET /payments/{id}` (owner-scoped on the server) and opens Booking details with its `booking_id`;
+   without one it says "We couldn't find the trip for this payment."
+6. **Remove asks first.** Removing a saved number opens a confirm sheet ("Remove this number?",
+   Remove / Keep it), as Favourites does.
+7. **Analytics:** `wallet_topup_tapped {from}`, `wallet_topup_submitted {amount, new_attempt}`,
+   `wallet_topup_pending`, `wallet_topup_done`, `wallet_view_trip_tapped`. No phone numbers.

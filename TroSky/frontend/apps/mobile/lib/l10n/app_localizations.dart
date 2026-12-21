@@ -3498,6 +3498,66 @@ abstract class AppLocalizations {
   /// **'Retry'**
   String get walletTopUpRetry;
 
+  /// P-18: the MoMo prompt wasn't approved before the app stopped checking. Not a failure: the payment may still succeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Still waiting for MoMo approval. Approve the prompt on your phone; your balance updates once it goes through. No need to pay again.'**
+  String get walletTopUpStillWaiting;
+
+  /// P-18 button after 'still waiting': back to the wallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get walletTopUpDone;
+
+  /// P-17 balance card label.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet balance'**
+  String get walletBalanceLabel;
+
+  /// P-17 balance card when GET /wallet failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your balance.'**
+  String get walletBalanceError;
+
+  /// Screen reader label while the balance loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your balance'**
+  String get walletBalanceLoading;
+
+  /// Screen reader label for the balance.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet balance, {amount}'**
+  String walletBalanceSemantics(String amount);
+
+  /// P-17 confirm sheet before removing a payment method.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this number?'**
+  String get walletRemoveConfirmTitle;
+
+  /// P-17 confirm sheet body.
+  ///
+  /// In en, this message translates to:
+  /// **'{number} will be removed from your wallet. You can add it again later.'**
+  String walletRemoveConfirmBody(String number);
+
+  /// P-17 confirm sheet: cancel the removal.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get walletRemoveKeep;
+
+  /// P-17 transaction sheet: the payment has no booking.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t find the trip for this payment.'**
+  String get walletViewTripMissing;
+
   /// P-12 header.
   ///
   /// In en, this message translates to:

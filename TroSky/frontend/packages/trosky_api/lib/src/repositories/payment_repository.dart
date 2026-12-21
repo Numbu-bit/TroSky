@@ -27,6 +27,10 @@ abstract interface class PaymentRepository {
   /// puts its booking back to `pending`, to be paid again.
   Future<Result<PaymentResponse>> sync(String paymentId);
 
+  /// `GET /payments/{id}`: one of the user's own payments (404 for
+  /// anyone else's). Wallet uses it to find a trip payment's booking.
+  Future<Result<PaymentResponse>> get(String paymentId);
+
   /// `GET /payments`: the signed-in user's payments, newest first.
   Future<Result<Paginated<PaymentResponse>>> list({
     int limit = 20,
@@ -116,6 +120,12 @@ class LivePaymentRepository implements PaymentRepository {
   @override
   Future<Result<PaymentResponse>> sync(String paymentId) => apiCall(
     () => _dio.post<Object?>('/payments/$paymentId/sync'),
+    (data) => PaymentResponse.fromJson(jsonObject(data)),
+  );
+
+  @override
+  Future<Result<PaymentResponse>> get(String paymentId) => apiCall(
+    () => _dio.get<Object?>('/payments/${Uri.encodeComponent(paymentId)}'),
     (data) => PaymentResponse.fromJson(jsonObject(data)),
   );
 

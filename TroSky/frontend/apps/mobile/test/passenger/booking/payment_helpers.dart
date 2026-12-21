@@ -233,6 +233,10 @@ class RecordedPayments implements PaymentRepository {
   }
 
   @override
+  Future<Result<PaymentResponse>> get(String paymentId) =>
+      _inner.get(paymentId);
+
+  @override
   Future<Result<Paginated<PaymentResponse>>> list({
     int limit = 20,
     int offset = 0,

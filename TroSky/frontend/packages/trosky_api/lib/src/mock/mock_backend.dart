@@ -1908,6 +1908,17 @@ class MockBackend {
     return Ok(payment.toResponse());
   }
 
+  /// `GET /payments/{id}`: one of the user's own payments.
+  Result<PaymentResponse> getPayment(String? accessToken, String paymentId) {
+    final auth = _authenticate(accessToken);
+    if (auth case Err(:final failure)) return Err(failure);
+    final payment = _payments[paymentId];
+    if (payment == null || payment.userId != auth.valueOrNull!.userId) {
+      return _error(404, 'NOT_FOUND', 'Payment not found.');
+    }
+    return Ok(payment.toResponse());
+  }
+
   /// `GET /payments`: the user's payments, newest first.
   Result<Paginated<PaymentResponse>> listPayments(
     String? accessToken, {

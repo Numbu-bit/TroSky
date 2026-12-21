@@ -2018,6 +2018,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletTopUpRetry => 'Retry';
 
   @override
+  String get walletTopUpStillWaiting =>
+      'Still waiting for MoMo approval. Approve the prompt on your phone; your balance updates once it goes through. No need to pay again.';
+
+  @override
+  String get walletTopUpDone => 'Done';
+
+  @override
+  String get walletBalanceLabel => 'Wallet balance';
+
+  @override
+  String get walletBalanceError => 'Couldn\'t load your balance.';
+
+  @override
+  String get walletBalanceLoading => 'Loading your balance';
+
+  @override
+  String walletBalanceSemantics(String amount) {
+    return 'Wallet balance, $amount';
+  }
+
+  @override
+  String get walletRemoveConfirmTitle => 'Remove this number?';
+
+  @override
+  String walletRemoveConfirmBody(String number) {
+    return '$number will be removed from your wallet. You can add it again later.';
+  }
+
+  @override
+  String get walletRemoveKeep => 'Keep it';
+
+  @override
+  String get walletViewTripMissing =>
+      'We couldn\'t find the trip for this payment.';
+
+  @override
   String get sosTitle => 'Emergency';
 
   @override

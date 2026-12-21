@@ -2626,6 +2626,32 @@
   "@walletTopUpFailure": { "description": "P-18 inline failure message." },
   "walletTopUpRetry": "Retry",
   "@walletTopUpRetry": { "description": "P-18 retry CTA." },
+  "walletTopUpStillWaiting": "Still waiting for MoMo approval. Approve the prompt on your phone; your balance updates once it goes through. No need to pay again.",
+  "@walletTopUpStillWaiting": { "description": "P-18: the MoMo prompt wasn't approved before the app stopped checking. Not a failure: the payment may still succeed." },
+  "walletTopUpDone": "Done",
+  "@walletTopUpDone": { "description": "P-18 button after 'still waiting': back to the wallet." },
+  "walletBalanceLabel": "Wallet balance",
+  "@walletBalanceLabel": { "description": "P-17 balance card label." },
+  "walletBalanceError": "Couldn't load your balance.",
+  "@walletBalanceError": { "description": "P-17 balance card when GET /wallet failed." },
+  "walletBalanceLoading": "Loading your balance",
+  "@walletBalanceLoading": { "description": "Screen reader label while the balance loads." },
+  "walletBalanceSemantics": "Wallet balance, {amount}",
+  "@walletBalanceSemantics": {
+    "description": "Screen reader label for the balance.",
+    "placeholders": { "amount": { "type": "String", "example": "₵42.50" } }
+  },
+  "walletRemoveConfirmTitle": "Remove this number?",
+  "@walletRemoveConfirmTitle": { "description": "P-17 confirm sheet before removing a payment method." },
+  "walletRemoveConfirmBody": "{number} will be removed from your wallet. You can add it again later.",
+  "@walletRemoveConfirmBody": {
+    "description": "P-17 confirm sheet body.",
+    "placeholders": { "number": { "type": "String", "example": "024 *** 8821" } }
+  },
+  "walletRemoveKeep": "Keep it",
+  "@walletRemoveKeep": { "description": "P-17 confirm sheet: cancel the removal." },
+  "walletViewTripMissing": "We couldn't find the trip for this payment.",
+  "@walletViewTripMissing": { "description": "P-17 transaction sheet: the payment has no booking." },
 
   "sosTitle": "Emergency",
   "@sosTitle": { "description": "P-12 header." },
