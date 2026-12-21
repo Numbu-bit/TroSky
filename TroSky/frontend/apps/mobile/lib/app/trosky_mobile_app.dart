@@ -8,6 +8,7 @@ import 'package:trosky_ui/trosky_ui.dart';
 
 import '../driver/presentation/widgets/trip_location_host.dart';
 import '../l10n/app_localizations.dart';
+import '../passenger/safety/application/safety_providers.dart';
 import '../passenger/trips/application/ticket_providers.dart';
 import 'crash_reporting.dart';
 import 'push/push_service.dart';
@@ -32,13 +33,40 @@ class _TroskyMobileAppState extends ConsumerState<TroskyMobileApp> {
     // Wake the server as soon as the app opens, and when it comes back
     // after a while (decision 33): it answers quicker when it's needed.
     _wake();
-    _lifecycle = AppLifecycleListener(onResume: _wake);
-    ref.listenManual<AsyncValue<SessionState>>(
-      sessionControllerProvider,
-      (_, next) => unawaited(_syncPush(next.value)),
-      fireImmediately: true,
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        _wake();
+        if (ref.read(sessionControllerProvider).value case SessionAuthenticated(
+          offline: false,
+        )) {
+          _replaySafety();
+        }
+      },
     );
+    ref.listenManual<AsyncValue<SessionState>>(sessionControllerProvider, (
+      _,
+      next,
+    ) {
+      unawaited(_syncPush(next.value));
+      // Signed in and online (at start, or back online after starting
+      // offline): send any SOS or report an app kill or a lost
+      // connection left behind.
+      if (next.value case SessionAuthenticated(offline: false)) {
+        _replaySafety();
+      }
+    }, fireImmediately: true);
   }
+
+  /// Sends what the safety outbox still holds. It never throws: the next
+  /// start or resume tries again.
+  void _replaySafety() => unawaited(
+    ref
+        .read(safetyOutboxProvider)
+        .replay(ref.read(safetyRepositoryProvider))
+        .catchError(
+          (Object error, StackTrace stack) => reportError(error, stack),
+        ),
+  );
 
   /// Registers this phone for push notifications while someone is signed
   /// in (when the build has push settings).
@@ -86,6 +114,9 @@ class _TroskyMobileAppState extends ConsumerState<TroskyMobileApp> {
           next.value is SessionUnauthenticated || next.value is SessionExpired;
       if (wasSignedIn && nowSignedOut) {
         unawaited(ref.read(ticketCacheProvider).wipeAndRotate());
+        // One person's queued SOS or report never goes out under the
+        // next person's account.
+        unawaited(ref.read(safetyOutboxProvider).clear());
         ref.read(routerProvider).goNamed(AppRoute.signIn.name);
       }
     });

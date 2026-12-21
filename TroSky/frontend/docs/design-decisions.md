@@ -958,3 +958,22 @@ the trip autopilot and the boarding position check had no data from a real drive
 4. **Build numbers.** `tool/build_store.sh` passes `--build-number` (flag, `BUILD_NUMBER` env, or the
    commit count; a shallow clone must pass it) and `--build-name` from the pubspec, so each upload is
    higher than the last. The pubspec's `+1` is no longer what ships.
+## 49. Report a problem reaches the server; the safety outbox replays (audit P0, 21 Dec 2026)
+
+1. **Profile's "Report a problem"** (no trip) now goes to `POST /complaints`, which the backend already
+   had. The category maps to the backend's complaint categories (accident, safety concern and road
+   hazard → safety; breakdown → vehicle condition; the rest → other), and the subject is the category's
+   English name for the support team. A report on a trip still goes to `/trips/{id}/incidents`.
+2. **Success only from the server.** "Report submitted" shows only after the server answers. Before,
+   an off-trip report was saved on the phone and shown as sent, but nothing ever sent it.
+3. **Outbox replay.** The SOS/report outbox is replayed when the app starts signed in and online, when
+   it comes back online, and on resume. Dropped connection, timeout, rate limit, 5xx or 401: kept for
+   next time. Any other refusal: dropped, so nothing retries forever. An SOS older than 10 minutes is
+   dropped unsent (a late alert alarms contacts after the moment has passed). Concurrent replays share
+   one run. Reports leave the outbox once the server has answered; the outbox covers an app killed
+   mid-send. "I'm safe" after a failed SOS removes the queued alert.
+4. **Sign-out empties the outbox,** so one person's queued SOS or report never goes out under the next
+   account (audit 10-mobile-security #10).
+5. Old entries queued with an empty trip id (the earlier bug) are sent as complaints.
+6. Backend follow-ups already in the audit's backend message (item 11): honour `Idempotency-Key` on SOS
+   and incidents. `/complaints` takes no key either.

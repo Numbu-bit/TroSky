@@ -28,8 +28,9 @@ import 'package:trosky_core/trosky_core.dart';
 import '../../../app/encrypted_box.dart';
 
 /// Which kind of safety action is queued. `incident` also carries
-/// `tripId` for the URL.
-enum SafetyOutboxKind { sosTrip, sosOffTrip, incident }
+/// `tripId` for the URL; `complaint` is a report away from a trip
+/// (`POST /complaints`).
+enum SafetyOutboxKind { sosTrip, sosOffTrip, incident, complaint }
 
 /// One queued request. Opaque to the outbox; the sender rebuilds the
 /// right DTO from [payload].
@@ -75,6 +76,7 @@ class SafetyOutbox {
     Random? random,
     this.maxAge = const Duration(days: 7),
     this.storageTimeout = const Duration(seconds: 2),
+    this.sosMaxAge = const Duration(minutes: 10),
   }) : _secure = secureStorage,
        _random = random ?? Random.secure();
 
@@ -84,6 +86,11 @@ class SafetyOutbox {
   final FlutterSecureStorage _secure;
   final Random _random;
   final Duration maxAge;
+
+  /// An SOS older than this is dropped, not sent: a late alert text to
+  /// someone's contacts causes alarm when the moment has passed.
+  final Duration sosMaxAge;
+  Future<void>? _replaying;
 
   /// The most [enqueue] waits on storage before the SOS is sent anyway.
   final Duration storageTimeout;
@@ -175,12 +182,71 @@ class SafetyOutbox {
     return out;
   }
 
-  /// Replays every pending entry via [repository]. Entries that succeed
-  /// are acknowledged; failures stay queued for the next replay.
-  Future<void> replay(SafetyRepository repository) async {
-    for (final entry in await pending()) {
-      final result = await _send(entry, repository);
-      if (result is Ok) await ack(entry.id);
+  /// Replays every pending entry via [repository], oldest first: on app
+  /// start and when the connection comes back. Entries that succeed are
+  /// acknowledged. A dropped connection, a timeout, a busy or failing
+  /// server leave the entry for the next replay; any other refusal (the
+  /// trip is over, the request is invalid) drops it, so it can't retry
+  /// forever. An SOS older than [sosMaxAge] is dropped unsent. Calls that
+  /// arrive during a replay share it, so nothing is sent twice.
+  Future<void> replay(SafetyRepository repository, {DateTime? now}) =>
+      _replaying ??= _replay(
+        repository,
+        now ?? DateTime.now().toUtc(),
+      ).whenComplete(() => _replaying = null);
+
+  Future<void> _replay(SafetyRepository repository, DateTime now) async {
+    final List<SafetyOutboxEntry> entries;
+    try {
+      entries = await pending();
+    } on Object {
+      return; // Storage unavailable: try again next time.
+    }
+    for (final entry in entries) {
+      final isSos =
+          entry.kind == SafetyOutboxKind.sosTrip ||
+          entry.kind == SafetyOutboxKind.sosOffTrip;
+      if (isSos && now.difference(entry.enqueuedAt) > sosMaxAge) {
+        await ack(entry.id);
+        continue;
+      }
+      final Result<Object> result;
+      try {
+        result = await _send(entry, repository);
+      } on Object {
+        await ack(entry.id); // An entry that can't be rebuilt.
+        continue;
+      }
+      switch (result) {
+        case Ok():
+          await ack(entry.id);
+        case Err(:final failure) when !_worthRetrying(failure):
+          await ack(entry.id);
+        case Err():
+          break;
+      }
+    }
+  }
+
+  static bool _worthRetrying(AppFailure failure) => switch (failure) {
+    NetworkFailure() ||
+    TimeoutFailure() ||
+    RateLimitedFailure() ||
+    ServerFailure() ||
+    UnauthorizedFailure() => true,
+    _ => false,
+  };
+
+  /// Empties the outbox: on sign-out, so one person's queued report or
+  /// SOS is never sent from the next person's account.
+  Future<void> clear() async {
+    try {
+      await () async {
+        final box = await _open();
+        await box.clear();
+      }().timeout(storageTimeout);
+    } on Object {
+      // Nothing more to do.
     }
   }
 
@@ -200,6 +266,15 @@ class SafetyOutbox {
           TriggerSosRequest.fromJson(entry.payload),
           idempotencyKey: entry.id,
         );
+      case SafetyOutboxKind.complaint:
+        return repo.fileComplaint(FileComplaintRequest.fromJson(entry.payload));
+      // Before 21 Dec 2026, Profile's "Report a problem" queued an
+      // incident with no trip: send it where it belongs.
+      case SafetyOutboxKind.incident
+          when entry.tripId == null || entry.tripId!.isEmpty:
+        return repo.fileComplaint(
+          complaintFromIncident(ReportIncidentRequest.fromJson(entry.payload)),
+        );
       case SafetyOutboxKind.incident:
         return repo.reportIncident(
           entry.tripId!,
@@ -209,3 +284,28 @@ class SafetyOutbox {
     }
   }
 }
+
+/// A report made away from a trip, as the complaint the backend files it
+/// as. The subject is for TroSky's support team, so it stays English.
+FileComplaintRequest complaintFromIncident(ReportIncidentRequest report) =>
+    FileComplaintRequest(
+      category: switch (report.incidentType) {
+        IncidentType.accident ||
+        IncidentType.safetyConcern ||
+        IncidentType.roadHazard => ComplaintCategory.safety,
+        IncidentType.breakdown => ComplaintCategory.vehicleCondition,
+        IncidentType.delay ||
+        IncidentType.passengerIssue ||
+        IncidentType.other => ComplaintCategory.other,
+      },
+      subject: switch (report.incidentType) {
+        IncidentType.accident => 'Accident',
+        IncidentType.breakdown => 'Breakdown',
+        IncidentType.delay => 'Delay',
+        IncidentType.safetyConcern => 'Safety concern',
+        IncidentType.passengerIssue => 'Passenger issue',
+        IncidentType.roadHazard => 'Road hazard',
+        IncidentType.other => 'Other problem',
+      },
+      description: report.description,
+    );
