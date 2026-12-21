@@ -190,3 +190,22 @@ the driver sign-up page `/drive/sign-up` with the vehicle question, and `/partne
   The app's own content in them is unchanged.
 - The photos are placeholders under the Pexels licence, listed in `docs/content-needed.md`. That file also
   notes that the site now implies an iPhone version of the app, to settle before launch.
+
+## 2026-12-21 - Split-screen sign-up pages and a footer with a site map
+
+From four designs the owner chose; two of them suit this site.
+
+- **"Sign up to drive" and "Sign up as a fleet owner" are split screens**: a photo with the heading on the
+  left and the form on the right, in one card. On phones and tablets the photo is on top. What fleet
+  owners will be able to do now has its own section under the form.
+- **Every form has an icon in each one-line box** and a full-width Send button with an arrow.
+- **The footer is a rounded dark card**: TroSky, one sentence about it and buttons for email and phone on
+  the left, a line, and the four columns of pages on the right. The separate help centre link is gone (it
+  is in the columns). Social accounts, the privacy policy and the terms still appear only once they exist.
+- **Fixed: the forms' messages could be out of sight.** After Send, the "Thank you" message was above the
+  top of the screen on every size, and so was a mistake in one of the first fields. The page now moves to
+  the message, or to the first field to correct, and puts the focus there.
+- **Not used:** "Continue with Google or Apple" (the website has no accounts; people sign in in the app) and
+  the lighter footer with three columns (the same idea with less room for the site's pages).
+- **New end-to-end tests** for the messages, the sign-up pages on a short laptop screen, and the footer's
+  links beside the back-to-top button.

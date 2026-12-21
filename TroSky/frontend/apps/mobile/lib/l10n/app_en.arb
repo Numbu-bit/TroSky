@@ -672,7 +672,7 @@
   "@homeFavouritesLoading": {
     "description": "Screen reader label for the favourites skeleton."
   },
-  "homePromoEyebrow": "NEW FEATURE",
+  "homePromoEyebrow": "TROSKY COMMUTE",
   "@homePromoEyebrow": {
     "description": "Small label on the Home subscribe banner."
   },
@@ -684,7 +684,7 @@
   "@homePromoBody": {
     "description": "Home subscribe banner line."
   },
-  "homePromoAction": "Try it",
+  "homePromoAction": "See plans",
   "@homePromoAction": {
     "description": "Home subscribe banner button."
   },
@@ -3233,6 +3233,14 @@
     "description": "Semantics for a favourite chip on Search.",
     "placeholders": { "label": { "type": "String", "example": "Madina to Circle" } }
   },
+  "updateRequiredTitle": "Update TroSky",
+  "@updateRequiredTitle": { "description": "Forced update screen title: this app version is no longer supported." },
+  "updateRequiredBody": "This version of TroSky is no longer supported. Update to keep booking and riding.",
+  "@updateRequiredBody": { "description": "Forced update screen text, with an Update button below." },
+  "updateRequiredNoLink": "This version of TroSky is no longer supported. Get the new version from your app store.",
+  "@updateRequiredNoLink": { "description": "Forced update screen text when there is no store link." },
+  "updateRequiredAction": "Update",
+  "@updateRequiredAction": { "description": "Forced update screen button: opens the store page." },
   "crashTitle": "Something went wrong",
   "@crashTitle": {
     "description": "Crash screen title, shown when a screen fails to build or the app fails to start."

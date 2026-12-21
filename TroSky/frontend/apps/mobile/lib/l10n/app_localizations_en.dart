@@ -519,7 +519,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeFavouritesLoading => 'Loading favourite routes';
 
   @override
-  String get homePromoEyebrow => 'NEW FEATURE';
+  String get homePromoEyebrow => 'TROSKY COMMUTE';
 
   @override
   String get homePromoTitle => 'Subscribe your commute';
@@ -528,7 +528,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homePromoBody => 'A guaranteed seat on your daily route';
 
   @override
-  String get homePromoAction => 'Try it';
+  String get homePromoAction => 'See plans';
 
   @override
   String get homeLocationPromptTitle => 'See rides near you';
@@ -2895,6 +2895,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String searchFavouriteChipSemantics(String label) {
     return 'Favourite, $label';
   }
+
+  @override
+  String get updateRequiredTitle => 'Update TroSky';
+
+  @override
+  String get updateRequiredBody =>
+      'This version of TroSky is no longer supported. Update to keep booking and riding.';
+
+  @override
+  String get updateRequiredNoLink =>
+      'This version of TroSky is no longer supported. Get the new version from your app store.';
+
+  @override
+  String get updateRequiredAction => 'Update';
 
   @override
   String get crashTitle => 'Something went wrong';

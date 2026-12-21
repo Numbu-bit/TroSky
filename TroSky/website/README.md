@@ -214,6 +214,10 @@ tiles for what you can do, steps as picture cards, pictures beside short text,
 and a footer that is dark in both themes, with four columns. Only the layout:
 the words, pictures, colours and facts are TroSky's own. The footer's columns
 are `footerMenu` in `site.ts`; a page added to the menu must go there too.
+On desktop the footer is a rounded card, with TroSky and its contacts on the left
+of a line and the columns on the right. The two sign-up pages are split screens
+(`FormHero.tsx`): a photo with the heading on the left, the form on the right;
+on smaller screens the photo is on top.
 Pictures of the app are parts of real screens (`appDetails` in `pictures.ts`);
 where one shows the map, the page says "Map data © OpenStreetMap contributors".
 

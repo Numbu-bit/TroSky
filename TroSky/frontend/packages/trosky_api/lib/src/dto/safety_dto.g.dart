@@ -200,3 +200,51 @@ Map<String, dynamic> _$RatingResponseToJson(_RatingResponse instance) =>
       'timeliness': ?instance.timeliness,
       'created_at': instance.createdAt.toIso8601String(),
     };
+
+_FileComplaintRequest _$FileComplaintRequestFromJson(
+  Map<String, dynamic> json,
+) => _FileComplaintRequest(
+  bookingId: json['booking_id'] as String?,
+  tripId: json['trip_id'] as String?,
+  category: $enumDecode(_$ComplaintCategoryEnumMap, json['category']),
+  subject: json['subject'] as String,
+  description: json['description'] as String,
+);
+
+Map<String, dynamic> _$FileComplaintRequestToJson(
+  _FileComplaintRequest instance,
+) => <String, dynamic>{
+  'booking_id': ?instance.bookingId,
+  'trip_id': ?instance.tripId,
+  'category': _$ComplaintCategoryEnumMap[instance.category]!,
+  'subject': instance.subject,
+  'description': instance.description,
+};
+
+const _$ComplaintCategoryEnumMap = {
+  ComplaintCategory.driverConduct: 'driver_conduct',
+  ComplaintCategory.vehicleCondition: 'vehicle_condition',
+  ComplaintCategory.safety: 'safety',
+  ComplaintCategory.payment: 'payment',
+  ComplaintCategory.other: 'other',
+};
+
+_ComplaintResponse _$ComplaintResponseFromJson(Map<String, dynamic> json) =>
+    _ComplaintResponse(
+      id: json['id'] as String,
+      category: $enumDecode(
+        _$ComplaintCategoryEnumMap,
+        json['category'],
+        unknownValue: ComplaintCategory.other,
+      ),
+      status: json['status'] as String,
+      createdAt: DateTime.parse(json['created_at'] as String),
+    );
+
+Map<String, dynamic> _$ComplaintResponseToJson(_ComplaintResponse instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'category': _$ComplaintCategoryEnumMap[instance.category]!,
+      'status': instance.status,
+      'created_at': instance.createdAt.toIso8601String(),
+    };

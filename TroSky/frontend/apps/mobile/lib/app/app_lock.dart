@@ -14,8 +14,8 @@
 //     passenger in trouble must not have to unlock first.
 //
 // On Android local_auth needs a FlutterFragmentActivity, and iOS needs
-// NSFaceIDUsageDescription (both in PR 203). Until that lands the lock
-// ships off: APP_LOCK_ENABLED defaults to false.
+// NSFaceIDUsageDescription: both came with PR 203, so APP_LOCK_ENABLED
+// defaults to true.
 //
 // What it is not: a server-side control. The setting is a per-user boolean
 // on the phone and fails open when it can't be read; the server still
@@ -37,13 +37,11 @@ import 'package:trosky_auth/trosky_auth.dart';
 const Duration appLockGrace = Duration(seconds: 30);
 
 /// Kill switch: `--dart-define=APP_LOCK_ENABLED=false` hides the setting
-/// and never locks, whatever people turned on. Off by default until PR 203
-/// (FlutterFragmentActivity, NSFaceIDUsageDescription) is on main: without
-/// it Android can't show the prompt and iOS ends the app on Face ID.
-/// Build with `--dart-define=APP_LOCK_ENABLED=true` to try it before then.
+/// and never locks, whatever people turned on. On by default since PR 203
+/// (FlutterFragmentActivity, NSFaceIDUsageDescription) is on main.
 const bool appLockEnabled = bool.fromEnvironment(
   'APP_LOCK_ENABLED',
-  defaultValue: false,
+  defaultValue: true,
 );
 
 /// [appLockEnabled], as a provider so tests can turn the lock on.

@@ -4,6 +4,7 @@ import { Breadcrumbs } from "@/components/page/Breadcrumbs";
 import { FaqSection } from "@/components/page/FaqSection";
 import { CheckList } from "@/components/page/FeatureGrid";
 import { FormHero } from "@/components/page/FormHero";
+import { SectionHeading } from "@/components/sections/SectionHeading";
 import { partners } from "@/content/copy";
 import { faqs } from "@/content/faqs";
 import { photos } from "@/content/pictures";
@@ -34,10 +35,14 @@ export default function FleetOwnerSignUpPage() {
         title="Sign up as a fleet owner"
         lead={partners.body}
         form={<PartnerForm />}
-      >
-        <h2 className="mt-10 text-lg font-semibold text-(--heading)">What fleet owners will be able to do</h2>
-        <CheckList items={partners.willBeAble} className="mt-4" />
-      </FormHero>
+      />
+
+      <section aria-labelledby="able-title" className="bg-(--surface) py-20 lg:py-24">
+        <div className="mx-auto max-w-300 px-5 sm:px-8">
+          <SectionHeading id="able-title" title="What fleet owners will be able to do" />
+          <CheckList items={partners.willBeAble} className="mt-10 md:grid-cols-2 md:gap-x-10" />
+        </div>
+      </section>
 
       <FaqSection
         title="Questions from fleet owners"

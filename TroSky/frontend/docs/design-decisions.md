@@ -961,9 +961,54 @@ the trip autopilot and the boarding position check had no data from a real drive
    passengers can see your bus" with "Turn on", which opens the right setting or asks again.
 6. **Tracking frames.** The WebSocket's frames have no `is_stale`; `LiveLocationResponse.isStale` now
    defaults to false (a pushed frame is fresh), and an unreadable frame is logged by error type only.
-   Backend follow-up (in the audit's backend message): add `is_stale` and `trip_status` to the frames.
+   Backend follow-up (gap G48 in `backend-requests.md`): add `is_stale` and `trip_status` to the frames.
 7. **Analytics:** `driver_gps_started`, `driver_gps_refused {code}`. No coordinates leave through
    telemetry.
+
+## 48. Release blockers: forced update, app lock activity, iOS settings, build numbers (audit P0, 21 Dec 2026)
+
+1. **Forced update.** `app-config.json` on the website (`website/public/app-config.json`) says, per
+   platform, the lowest supported build (`min_build`) and the store page. The app reads it at start and
+   on resume (at most hourly), keeps the last answer for offline starts, and below `min_build` shows only
+   "Update TroSky" (S-12, derived from the crash screen: same layout, tokens and button; goldens in
+   `design/S-12/derived/`) with "Update" to the
+   store. A missing or unreadable file never blocks the app. Dev builds don't read it unless
+   `APP_CONFIG_URL` is set; staging and prod read `app-config.json` at the help centre's origin. To force
+   an update: raise `min_build` in that file and redeploy the website. Backend follow-up (optional):
+   `426 Upgrade Required` from an `X-App-Build` header.
+2. **Android app lock.** `MainActivity` extends `FlutterFragmentActivity`: `local_auth` needs it for
+   the biometric prompt. The secure-window channel is unchanged. The lock's gate and the Profile toggle
+   are still not wired (the H3 follow-up); this makes them possible.
+3. **iOS.** `NSFaceIDUsageDescription` (iOS ends the app on the first Face ID prompt without it),
+   `UIBackgroundModes: remote-notification`, and `Runner.entitlements` with `aps-environment` for push.
+   Firebase on iOS still needs the owner's `GoogleService-Info.plist` / APNs key.
+4. **Build numbers.** `tool/build_store.sh` passes `--build-number` (flag, `BUILD_NUMBER` env, or the
+   commit count; a shallow clone must pass it) and `--build-name` from the pubspec, so each upload is
+   higher than the last. The pubspec's `+1` is no longer what ships. Once `min_build` is above 1, any
+   APK built another way (still `+1`) shows the update screen, so release and tester builds come only
+   from main through `build_store.sh` (commit counts differ between branches).
+## 49. Report a problem reaches the server; the safety outbox replays (audit P0, 21 Dec 2026)
+
+1. **Profile's "Report a problem"** (no trip) now goes to `POST /complaints`, which the backend already
+   had. The category maps to the backend's complaint categories (accident, safety concern and road
+   hazard → safety; breakdown → vehicle condition; the rest → other), and the subject is the category's
+   English name for the support team. A report on a trip still goes to `/trips/{id}/incidents`.
+2. **Success only from the server.** "Report submitted" shows only after the server answers. Before,
+   an off-trip report was saved on the phone and shown as sent, but nothing ever sent it.
+3. **Outbox replay.** The SOS/report outbox is replayed when the app starts signed in and online, when
+   it comes back online, and on resume. Dropped connection, timeout, rate limit, 5xx or 401: kept for
+   next time. Any other refusal: dropped, so nothing retries forever. An SOS older than 10 minutes is
+   dropped unsent (a late alert alarms contacts after the moment has passed). Concurrent replays share
+   one run, and a replay skips what a screen is still sending (no second SOS or complaint when the app
+   resumes mid-send). Reports leave the outbox once the server has answered; a delivered SOS leaves it
+   even if the passenger already left the screen. The outbox covers an app killed mid-send. "I'm safe"
+   after a failed SOS removes the queued alert. A second tap on Submit while the first is queued does
+   nothing.
+4. **Sign-out empties the outbox,** so one person's queued SOS or report never goes out under the next
+   account (audit 10-mobile-security #10); a replay already running stops before its next send.
+5. Old entries queued with an empty trip id (the earlier bug) are sent as complaints.
+6. Backend follow-ups already in the audit's backend message (item 11): honour `Idempotency-Key` on SOS
+   and incidents. `/complaints` takes no key either.
 
 ## 50. Wallet shows its balance; top-ups can be retried and never look failed while MoMo is still pending (audit 04, 21 Dec 2026)
 
@@ -995,7 +1040,7 @@ never be retried, and a slow MoMo approval was shown as "failed", inviting a sec
 7. **Analytics:** `wallet_topup_tapped {from}`, `wallet_topup_submitted {amount, new_attempt}`,
    `wallet_topup_pending`, `wallet_topup_done`, `wallet_view_trip_tapped`. No phone numbers.
 
-## 51. Saved places are one-tap destinations; Search can swap; no fake Subscribe banner (audit 02/04, 21 Dec 2026)
+## 51. Saved places are one-tap destinations; Search can swap; Subscribe banner reads as a TroSky feature (audit 02/04, 21 Dec 2026)
 
 1. **Favourites (P-26).** Tapping a saved place on a stop opens Search (P-02) to that stop from the
    current location (`SearchPrefill.to`), and searches at once when location is on; with location
@@ -1008,9 +1053,11 @@ never be retried, and a slow MoMo approval was shown as "failed", inviting a sec
 3. **Swap (P-02).** A round header button (the back button's style) swaps From and To. "Current
    location" can't be a destination, so swapping it leaves From empty and focused. The icon is
    lucide `arrow-down-up` (`TroskyIcons.swapVertical`): **new, not in Figma**, flagged for approval.
-4. **Subscribe banner.** Home's "Subscribe your commute" banner opened a "coming soon" screen
-   (subscriptions are out of the MVP, E3/G14), so it is off unless `SUBSCRIBE_PROMO_ENABLED=true`
-   (kill switch; decision 38's banner comes back by setting it).
+4. **Subscribe banner.** The audit flagged Home's "Subscribe your commute" banner because it opens
+   a screen whose live button still says subscriptions are coming (E3/G14). The owner wants it on
+   Home anyway (21 Dec 2026), so it stays in every build, under the favourite routes. Its label
+   reads "TROSKY COMMUTE" instead of "NEW FEATURE", and its button "See plans" instead of "Try it",
+   so it reads as a TroSky feature rather than something new.
 5. **Notification settings (P-23).** The deprecated "Promotional messages" channel toggle is gone:
    the backend treats it as the same switch as "Promotions" (`schemas/user.py`), so two toggles
    controlled one value.
@@ -1067,10 +1114,9 @@ timer locked the app 30 s after unlocking even while it was in use.
    never pops the hidden app's screens. Hidden in builds without `SOS_ENABLED`.
 5. **New visuals flagged:** the setting row uses Material `Icons.fingerprint` (the other rows in
    that sheet are Material icons too). Nothing else new.
-6. **Kill switch:** `APP_LOCK_ENABLED` hides the setting and never locks when false. **It defaults to
-   false until PR 203 is on main**, then flips to true: without 203 Android can't show the prompt
-   (no FlutterFragmentActivity) and iOS ends the app on Face ID (no NSFaceIDUsageDescription). Build
-   with `--dart-define=APP_LOCK_ENABLED=true` to try it before then.
+6. **Kill switch:** `APP_LOCK_ENABLED` hides the setting and never locks when false. It defaults to
+   true: PR 203 (on main since 21 Dec 2026) added the FlutterFragmentActivity Android needs for the
+   prompt and the NSFaceIDUsageDescription iOS needs for Face ID.
    If the setting can't be read, the app opens (the server still guards every action) rather than
    locking people out of their tickets.
 7. **What it is not:** a server-side control (the setting is a per-user boolean on the phone, so

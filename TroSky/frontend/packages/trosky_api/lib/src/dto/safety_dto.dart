@@ -134,3 +134,49 @@ abstract class RatingResponse with _$RatingResponse {
   factory RatingResponse.fromJson(Map<String, dynamic> json) =>
       _$RatingResponseFromJson(json);
 }
+
+/// `ComplaintCategory` (backend/app/models/feedback.py).
+@JsonEnum(fieldRename: FieldRename.snake)
+enum ComplaintCategory {
+  driverConduct,
+  vehicleCondition,
+  safety,
+  payment,
+  other,
+}
+
+/// `FileComplaintRequest` for `POST /complaints`
+/// (backend/app/schemas/feedback.py): a problem not tied to a trip the
+/// caller is on, such as Profile's "Report a problem".
+@freezed
+abstract class FileComplaintRequest with _$FileComplaintRequest {
+  const factory FileComplaintRequest({
+    String? bookingId,
+    String? tripId,
+    required ComplaintCategory category,
+
+    /// 1 to 200 characters.
+    required String subject,
+
+    /// 1 to 2000 characters.
+    required String description,
+  }) = _FileComplaintRequest;
+
+  factory FileComplaintRequest.fromJson(Map<String, dynamic> json) =>
+      _$FileComplaintRequestFromJson(json);
+}
+
+/// `ComplaintResponse`: the fields the app reads.
+@freezed
+abstract class ComplaintResponse with _$ComplaintResponse {
+  const factory ComplaintResponse({
+    required String id,
+    @JsonKey(unknownEnumValue: ComplaintCategory.other)
+    required ComplaintCategory category,
+    required String status,
+    required DateTime createdAt,
+  }) = _ComplaintResponse;
+
+  factory ComplaintResponse.fromJson(Map<String, dynamic> json) =>
+      _$ComplaintResponseFromJson(json);
+}

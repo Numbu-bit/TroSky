@@ -1,5 +1,6 @@
 "use client";
 
+import { Mail, Phone, UserRound } from "lucide-react";
 import {
   Consent,
   Field,
@@ -51,6 +52,7 @@ export function ContactForm() {
         <div className="grid gap-5 sm:grid-cols-2">
           <Field
             name="full_name"
+            icon={UserRound}
             label="Full name"
             autoComplete="name"
             maxLength={150}
@@ -59,6 +61,7 @@ export function ContactForm() {
           />
           <Field
             name="phone_number"
+            icon={Phone}
             label="Phone number"
             type="tel"
             inputMode="tel"
@@ -70,6 +73,7 @@ export function ContactForm() {
           />
           <Field
             name="email"
+            icon={Mail}
             label="Email address"
             type="email"
             autoComplete="email"
