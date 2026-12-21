@@ -2,11 +2,7 @@ import type { StaticImageData } from "next/image";
 import seatScreen from "@/assets/app/choose-your-seat.webp";
 import homeScreen from "@/assets/app/home-with-sos.webp";
 import resultsScreen from "@/assets/app/search-results.webp";
-import stepPay from "@/assets/app/step-pay.webp";
-import stepSearch from "@/assets/app/step-search.webp";
 import stepSeat from "@/assets/app/step-seat.webp";
-import stepSignUp from "@/assets/app/step-sign-up.webp";
-import stepTravel from "@/assets/app/step-travel.webp";
 import tileArriving from "@/assets/app/tile-arriving.webp";
 import tileGroup from "@/assets/app/tile-group.webp";
 import tilePay from "@/assets/app/tile-pay.webp";
@@ -16,6 +12,12 @@ import blueCoach from "@/assets/photos/blue-coach.webp";
 import driverFromBehind from "@/assets/photos/bus-driver-from-behind.webp";
 import driverHand from "@/assets/photos/driver-hand-on-a-bus-wheel.webp";
 import coaches from "@/assets/photos/three-new-coaches.webp";
+import stepBoard from "@/assets/photos/step-board.webp";
+import stepPay from "@/assets/photos/step-pay.webp";
+import stepSearch from "@/assets/photos/step-search.webp";
+import stepSeats from "@/assets/photos/step-seats.webp";
+import stepSignUp from "@/assets/photos/step-sign-up.webp";
+import stepTravel from "@/assets/photos/step-travel.webp";
 import whiteCoach from "@/assets/photos/white-coach.webp";
 import whiteMinibus from "@/assets/photos/white-minibus.webp";
 
@@ -30,6 +32,11 @@ export type Picture = {
  * Screens of the real TroSky app, captured on the test phone against the
  * staging server (TroSky/frontend/design/*\/built-*-live.png). Demo data only:
  * "Kwame Asante" is a seeded test account.
+ *
+ * Shown as on an iPhone, at the owner's request (21 Dec 2026): the test phone's
+ * own status bar is replaced by an iOS one with the same time, a strip of empty
+ * space is cut to fit an iPhone's 19.5:9, and the home indicator is added. The
+ * app itself is untouched. IPhone.tsx draws the phone around them.
  */
 export const appScreens = {
   chooseSeat: {
@@ -51,34 +58,13 @@ export const appScreens = {
 
 /**
  * Close-ups for the home page: parts of the same kind of screens, cut out and
- * otherwise untouched. Where one shows the map, the page must credit
- * OpenStreetMap in text (home.steps.note): the credit in the picture is covered.
+ * otherwise untouched.
  */
 export const appDetails = {
-  signUp: {
-    src: stepSignUp,
-    alt: "The TroSky app’s welcome screen, with a box for a Ghanaian phone number.",
-    source: "TroSky app, staging (design/S-04/built-welcome.png)",
-  },
-  search: {
-    src: stepSearch,
-    alt: "The TroSky app’s search screen, from Accra Madina to Accra Circle, with the choices Now and Schedule.",
-    source: "TroSky app, staging (design/P-02/built-search-live.png)",
-  },
   seatMap: {
     src: stepSeat,
     alt: "The seat map in the TroSky app, with one seat selected.",
     source: "TroSky app, staging (design/P-05/built-seats-live.png)",
-  },
-  payWith: {
-    src: stepPay,
-    alt: "The TroSky app’s payment choices: TroSky Wallet and MTN Mobile Money.",
-    source: "TroSky app, staging (design/P-07/built-method-sheet-live.png)",
-  },
-  liveMap: {
-    src: stepTravel,
-    alt: "The map in the TroSky app, showing a vehicle in Accra and the red SOS button.",
-    source: "TroSky app, staging (design/P-01/built-home-live.png); map © OpenStreetMap contributors",
   },
   arriving: { src: tileArriving, alt: "", source: "TroSky app, staging (design/P-03/built-results-live.png)" },
   twoSeats: { src: tileGroup, alt: "", source: "TroSky app, staging (design/P-05/built-seats-group-live.png)" },
@@ -136,6 +122,50 @@ export const photos = {
     src: interchange,
     alt: "An aerial view of the flyovers at a road interchange in Kwabenya, Accra, with houses on the hills behind.",
     source: "Knobstudios Ghana, Pexels licence: https://www.pexels.com/photo/11601941/",
+  },
+} satisfies Record<string, Picture>;
+
+/**
+ * PLACEHOLDER photos for the six steps on the home page, under the same rules
+ * and licence as the photos above. Where someone holds an iPhone, the picture on
+ * its screen is a real screen of the TroSky app, prepared like the ones
+ * in appScreens; the hands and the rest of the photo are unchanged. One screen
+ * shows the map, so the page must credit OpenStreetMap in text
+ * (home.steps.note). The passenger in "board" is seen from behind.
+ */
+export const stepPhotos = {
+  signUp: {
+    src: stepSignUp,
+    alt: "Two hands holding an iPhone that shows the TroSky welcome screen, with a box for a Ghanaian phone number.",
+    source: "Pexels licence: https://www.pexels.com/photo/8217486/ (cropped); screen: design/S-04/built-welcome.png",
+  },
+  search: {
+    src: stepSearch,
+    alt: "A hand holding an iPhone outdoors. The TroSky app shows a search from Accra Madina to Accra Circle.",
+    source:
+      "Pexels licence: https://www.pexels.com/photo/27487608/ (cropped); screen: design/P-02/built-search-live.png",
+  },
+  seats: {
+    src: stepSeats,
+    alt: "Rows of empty seats on both sides of the aisle in a modern bus.",
+    source: "Pexels licence: https://www.pexels.com/photo/40244778/ (cropped and brightened)",
+  },
+  pay: {
+    src: stepPay,
+    alt: "A hand holding an iPhone. The TroSky app says that the driver accepted the booking and shows MTN Mobile Money as the way to pay.",
+    source:
+      "Pexels licence: https://www.pexels.com/photo/6373210/ (cropped); screen: design/P-07/built-pay-momo-live.png",
+  },
+  board: {
+    src: stepBoard,
+    alt: "A passenger in a white blouse and a patterned headscarf boarding a white minibus, seen from behind.",
+    source: "Pexels licence: https://www.pexels.com/photo/37562259/ (Jos, Nigeria; cropped)",
+  },
+  travel: {
+    src: stepTravel,
+    alt: "A hand holding an iPhone in the evening. The TroSky app shows a map of Accra with a vehicle on it and the red SOS button.",
+    source:
+      "Pexels licence: https://www.pexels.com/photo/14629408/ (cropped, its own screen replaced); screen: design/P-01/built-home-live.png, map © OpenStreetMap contributors",
   },
 } satisfies Record<string, Picture>;
 

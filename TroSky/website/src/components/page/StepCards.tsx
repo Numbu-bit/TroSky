@@ -20,7 +20,8 @@ const arrow =
   "grid size-12 place-items-center rounded-full bg-route text-white transition-colors duration-150 hover:bg-route-dark aria-disabled:cursor-default aria-disabled:bg-(--surface) aria-disabled:text-(--muted)";
 
 /**
- * Steps as a row of picture cards that scrolls sideways: three in view on wide
+ * Steps as a row of photo cards, each with a square icon tile over the photo's
+ * lower left corner, that scrolls sideways: three in view on wide
  * screens, two on tablets, one on phones. It moves only when the reader swipes,
  * scrolls, tabs to a card or presses Previous or Next. Without JavaScript the
  * cards wrap onto several rows and the buttons are hidden.
@@ -81,7 +82,10 @@ export function StepCards({ label, steps }: { label: string; steps: StepCard[] }
             className="group relative w-[86%] shrink-0 snap-start sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-4rem)/3)]"
           >
             <div className="relative pb-9">
-              <div className="relative ml-12 aspect-5/3 overflow-hidden rounded-2xl border border-(--border) bg-(--surface)">
+              <div
+                className="relative ml-12 aspect-5/3 overflow-hidden rounded-2xl border border-(--border) bg-(--surface)"
+                data-placeholder="photo"
+              >
                 <Image
                   src={s.picture.src}
                   alt={s.picture.alt}
@@ -93,7 +97,7 @@ export function StepCards({ label, steps }: { label: string; steps: StepCard[] }
               </div>
               <span
                 aria-hidden
-                className="absolute bottom-0 left-0 grid size-20 place-items-center rounded-2xl bg-route text-white shadow-(--shadow-card) [&>svg]:size-9"
+                className="absolute bottom-0 left-0 grid size-17 place-items-center rounded-lg bg-navy text-white shadow-(--shadow-card) dark:bg-white dark:text-navy sm:size-22 [&>svg]:size-8 sm:[&>svg]:size-10"
               >
                 {s.icon}
               </span>
