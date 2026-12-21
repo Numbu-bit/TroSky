@@ -16,6 +16,8 @@ import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 
 class _FakeSafety implements SafetyRepository {
+  final complaints = <FileComplaintRequest>[];
+  Result<ComplaintResponse>? complaintAnswer;
   final List<(String?, TriggerSosRequest)> sosCalls = [];
 
   @override
@@ -66,6 +68,22 @@ class _FakeSafety implements SafetyRepository {
     required String filename,
     required String contentType,
   }) async => const Err(NetworkFailure());
+
+  @override
+  Future<Result<ComplaintResponse>> fileComplaint(
+    FileComplaintRequest request,
+  ) async {
+    complaints.add(request);
+    return complaintAnswer ??
+        Ok(
+          ComplaintResponse(
+            id: 'c1',
+            category: request.category,
+            status: 'open',
+            createdAt: DateTime.utc(2026, 12, 21),
+          ),
+        );
+  }
 }
 
 class _Tel implements TelemetryService {
@@ -83,7 +101,7 @@ class _NoopOutbox extends SafetyOutbox {
   @override
   Future<List<SafetyOutboxEntry>> pending() async => [];
   @override
-  Future<void> replay(SafetyRepository repository) async {}
+  Future<void> replay(SafetyRepository repository, {DateTime? now}) async {}
 }
 
 Widget _host({

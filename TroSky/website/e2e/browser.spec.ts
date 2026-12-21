@@ -178,6 +178,38 @@ test("nothing covers a link or button: each is hit at its centre and near every 
   expect(covered).toEqual([]);
 });
 
+test("the sign-up pages show their heading and the start of the form on a short laptop screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 650 });
+  for (const url of ["/drive/sign-up", "/fleet-owners/sign-up"]) {
+    await page.goto(url);
+    await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByLabel("Phone number")).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test("at the end of a page, the back-to-top button covers no footer link", async ({ page }) => {
+  for (const width of [320, 390, 768, 1024, 1280, 1366, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/about", { waitUntil: "networkidle" });
+    const button = page.getByRole("button", { name: "Back to top" });
+    // The button listens for scrolling once the page is interactive; scroll again until it shows.
+    await expect(async () => {
+      await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+      await expect(button).toBeVisible({ timeout: 1_000 });
+    }).toPass();
+    const top = (await button.boundingBox())!;
+    for (const link of await page.locator("footer a").all()) {
+      const box = (await link.boundingBox())!;
+      const apart =
+        box.x + box.width <= top.x ||
+        box.x >= top.x + top.width ||
+        box.y + box.height <= top.y ||
+        box.y >= top.y + top.height;
+      expect(apart, `${width} px: "${await link.textContent()}" is under the button`).toBe(true);
+    }
+  }
+});
+
 test.describe("header", () => {
   test("desktop menu opens on click, switches tabs and closes with Escape", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -390,6 +422,9 @@ test.describe("forms", () => {
     await expect(form.getByText("Please enter your phone number so that the TroSky team can call you.")).toBeVisible();
     await expect(form.getByText("Please enter the town or area where you drive.")).toBeVisible();
     await expect(form.getByText("Please select whether you have a vehicle.")).toBeVisible();
+    // Send is at the bottom of a tall form: the first field to correct comes to the visitor.
+    await expect(form.getByLabel("Phone number")).toBeFocused();
+    await expect(form.getByLabel("Phone number")).toBeInViewport({ ratio: 1 });
     expect(sent).toHaveLength(0);
 
     await form.getByLabel("Phone number").fill("024 123 4567");
@@ -400,6 +435,9 @@ test.describe("forms", () => {
     await form.getByRole("button", { name: "Send" }).click();
 
     await expect(page.getByRole("status")).toContainText("call you when you can sign up");
+    // The message is shorter than the form it replaces, so it must bring itself into view.
+    await expect(page.getByRole("status")).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("status")).toBeFocused();
     await expect(page.getByRole("status")).toContainText("ENQ-TEST01");
     expect(sent).toEqual([
       expect.objectContaining({

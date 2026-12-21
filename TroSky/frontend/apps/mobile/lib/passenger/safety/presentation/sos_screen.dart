@@ -147,10 +147,16 @@ class _SosScreenState extends ConsumerState<SosScreen>
             idempotencyKey: key,
           )
         : await repo.triggerSos(request, idempotencyKey: key);
+    // Settle the outbox before the mounted check: a passenger who leaves
+    // mid-send must not have a delivered alert replayed later.
+    if (result is Ok) {
+      await outbox.ack(key);
+    } else {
+      outbox.release(key);
+    }
     if (!mounted) return;
     switch (result) {
       case Ok(:final value):
-        await outbox.ack(key);
         ref
             .read(telemetryProvider)
             .emit(
@@ -180,6 +186,12 @@ class _SosScreenState extends ConsumerState<SosScreen>
 
   void _markSafe() {
     ref.read(telemetryProvider).emit(TelemetryEvent('sos_marked_safe'));
+    // Safe after a send that failed: the queued alert must not go out
+    // later when the connection comes back.
+    final key = _idempotencyKey;
+    if (_sent == null && key != null) {
+      unawaited(ref.read(safetyOutboxProvider).ack(key));
+    }
     if (mounted) Navigator.of(context).maybePop();
   }
 

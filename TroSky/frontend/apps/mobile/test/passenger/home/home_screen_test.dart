@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart' show MaterialApp, Text;
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/passenger/safety/application/safety_providers.dart';
+import 'package:mobile/passenger/safety/data/safety_outbox.dart';
 import 'package:mobile/entry/auth/presentation/sign_in_screen.dart';
 import 'package:mobile/passenger/home/data/home_store.dart';
 import 'package:mobile/passenger/home/data/location_service.dart';
@@ -324,10 +326,30 @@ void main() {
     });
   });
 
-  group('subscribe banner (decision 51: hidden until subscriptions ship)', () {
-    testWidgets('is not on Home by default', (tester) async {
+  group('subscribe banner (decision 38: back, opens Subscribe)', () {
+    testWidgets('shows under the favourite routes, as a TroSky feature', (
+      tester,
+    ) async {
       await openHome(tester);
-      expect(find.text('Subscribe your commute'), findsNothing);
+      expect(find.text('Subscribe your commute'), findsOneWidget);
+      // Decision 51: branded, not "new".
+      expect(find.text('TROSKY COMMUTE'), findsOneWidget);
+      expect(find.text('See plans'), findsOneWidget);
+      expect(find.text('NEW FEATURE'), findsNothing);
+    });
+
+    testWidgets('shows whatever FEATURES says', (tester) async {
+      await openHome(
+        tester,
+        env: Env.parse(
+          apiBaseUrl: 'http://localhost:8000/api/v1',
+          wsBaseUrl: 'ws://localhost:8000/api/v1',
+          apiMode: 'mock',
+          deployEnv: 'dev',
+          features: '',
+        ),
+      );
+      expect(find.text('Subscribe your commute'), findsOneWidget);
       expect(find.text('Madina → Circle'), findsOneWidget);
     });
   });
@@ -360,6 +382,8 @@ void main() {
       );
       expect(tracking.calls, 1);
       expect(find.byType(TroskyBusPin), findsNothing);
+      // The Subscribe banner shows in live builds too (decision 38).
+      expect(find.text('Subscribe your commute'), findsOneWidget);
       // Favourites still come from the backend.
       expect(find.text('Madina → Circle'), findsOneWidget);
     });
@@ -518,8 +542,22 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(MaterialApp)),
       );
+      // Signed in and online: the safety outbox was replayed. A queued
+      // report must not go out under the next account.
+      final outbox = container.read(safetyOutboxProvider) as MemorySafetyOutbox;
+      expect(outbox.replays, greaterThan(0));
+      await outbox.enqueue(
+        SafetyOutboxEntry(
+          id: 'queued',
+          kind: SafetyOutboxKind.sosOffTrip,
+          payload: const {},
+          enqueuedAt: DateTime.utc(2026, 12, 21),
+        ),
+      );
+
       await container.read(sessionControllerProvider.notifier).signOut();
       await tester.pumpAndSettle();
+      expect(outbox.entries, isEmpty);
 
       expect(find.byType(SignInScreen), findsOneWidget);
       expect(world.tokens.token, isNull);
@@ -638,8 +676,6 @@ void main() {
         ..permission = LocationPermissionStatus.granted
         ..position = nearMadina;
       await check(tester, world);
-      // Subscribe banner was removed in step 21/B2; this used to also
-      // tap "Try it". The text-scale check above is the point.
     });
 
     testWidgets('with the location explanation open', (tester) async {

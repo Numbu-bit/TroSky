@@ -917,6 +917,21 @@ class MockSafetyRepository implements SafetyRepository {
   }
 
   @override
+  Future<Result<ComplaintResponse>> fileComplaint(
+    FileComplaintRequest request,
+  ) async {
+    if (latency > Duration.zero) await Future<void>.delayed(latency);
+    return Ok(
+      ComplaintResponse(
+        id: 'mock-complaint-${DateTime.now().microsecondsSinceEpoch}',
+        category: request.category,
+        status: 'open',
+        createdAt: DateTime.now().toUtc(),
+      ),
+    );
+  }
+
+  @override
   Future<Result<IncidentResponse>> uploadIncidentPhoto(
     String incidentId, {
     required List<int> bytes,
