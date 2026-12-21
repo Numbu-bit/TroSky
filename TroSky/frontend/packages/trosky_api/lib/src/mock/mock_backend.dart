@@ -800,7 +800,8 @@ class MockBackend {
   /// waiting for review; a new driver has none.
   Result<List<VehicleDocumentResponse>> driverDocuments(String? accessToken) =>
       asDriver(accessToken, (_, driverId) {
-        if (driverId != _seedDriverId) return const Ok([]);
+        final uploads = _driverUploads[driverId] ?? const [];
+        if (driverId != _seedDriverId) return Ok([...uploads]);
         final uploaded = DateTime.utc(2026, 9, 2, 10);
         VehicleDocumentResponse doc(
           String id,
@@ -838,8 +839,59 @@ class MockBackend {
             DocumentStatus.underReview,
             'police-report.pdf',
           ),
+          ...uploads,
         ]);
       });
+
+  /// Documents uploaded in this run, by driver id.
+  final Map<String, List<VehicleDocumentResponse>> _driverUploads = {};
+
+  /// `POST /drivers/me/documents`: the same checks as the server's (size,
+  /// type, not already expired); the upload waits for review.
+  Result<VehicleDocumentResponse> uploadDriverDocument(
+    String? accessToken, {
+    required DocumentType documentType,
+    required int size,
+    required String filename,
+    required String contentType,
+    DateTime? expiryDate,
+  }) => asDriver(accessToken, (_, driverId) {
+    // The server takes at most 5 MB a request (MAX_REQUEST_BODY_BYTES).
+    if (size > 5 * 1024 * 1024) {
+      return _error(413, 'PAYLOAD_TOO_LARGE', 'The request is too large.');
+    }
+    if (size == 0) {
+      return _error(422, 'FILE_VALIDATION_ERROR', 'The file is empty.');
+    }
+    if (!const {
+      'application/pdf',
+      'image/jpeg',
+      'image/png',
+    }.contains(contentType)) {
+      return _error(422, 'FILE_VALIDATION_ERROR', 'Upload a PDF, JPEG or PNG.');
+    }
+    final today = _now().toUtc();
+    if (expiryDate != null &&
+        expiryDate.isBefore(DateTime.utc(today.year, today.month, today.day))) {
+      return _error(
+        422,
+        'VALIDATION_ERROR',
+        "This document's expiry date has already passed.",
+      );
+    }
+    final document = VehicleDocumentResponse(
+      id: _uuid(),
+      documentType: documentType,
+      status: DocumentStatus.pending,
+      originalFilename: filename,
+      mimeType: contentType,
+      fileSizeBytes: size,
+      expiryDate: expiryDate,
+      createdAt: today,
+    );
+    (_driverUploads[driverId] ??= []).add(document);
+    return Ok(document);
+  });
 
   /// `GET /drivers/me/assignments`: the seeded driver drives the
   /// minibus their trips run on; a new driver has none.

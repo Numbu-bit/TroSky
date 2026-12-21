@@ -472,6 +472,23 @@ class _DocumentsCard extends ConsumerWidget {
                     ],
                   ),
           ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: TroskySpacing.s6),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const Key('driverProfileManageDocuments'),
+                onPressed: () =>
+                    context.pushNamed(AppRoute.driverDocuments.name),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                  foregroundColor: TroskyColors.green,
+                ),
+                icon: const Icon(Icons.upload_outlined, size: 18),
+                label: Text(l10n.driverProfileManageDocuments),
+              ),
+            ),
+          ),
         ],
       ),
     );

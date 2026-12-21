@@ -5,9 +5,11 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:trosky_api/trosky_api.dart';
 
 import '../debug/design_gallery.dart';
+import '../driver/application/driver_documents.dart';
 import '../driver/presentation/active_trip_screen.dart';
 import '../driver/presentation/awaiting_approval_screen.dart';
 import '../driver/presentation/boarding_qr_screen.dart';
+import '../driver/presentation/driver_documents_screen.dart';
 import '../driver/presentation/driver_home_screen.dart';
 import '../driver/presentation/driver_onboarding_screen.dart';
 import '../driver/presentation/driver_profile_screen.dart';
@@ -223,6 +225,11 @@ enum AppRoute {
 
   /// D2 (D-13), booking requests to accept or decline.
   driverRequests('/driver/requests'),
+
+  /// D-02, the papers an admin checks (decision 45), and one paper's
+  /// upload page (`:kind` is a [DriverDocumentKind] slug).
+  driverDocuments('/driver/documents'),
+  driverDocumentUpload('/driver/documents/:kind'),
 
   /// D9, pay earnings out to mobile money. Gated by `WALLET_ENABLED`.
   driverWithdraw('/driver/withdraw'),
@@ -611,6 +618,22 @@ GoRouter router(Ref ref) {
               : AppRoute.driverHome.path,
           builder: (context, state) => screen(state.pathParameters['tripId']!),
         ),
+      route(
+        AppRoute.driverDocuments,
+        (context, state) => const DriverDocumentsScreen(),
+      ),
+      GoRoute(
+        path: AppRoute.driverDocumentUpload.path,
+        name: AppRoute.driverDocumentUpload.name,
+        // Only a paper the app knows; anything else goes to the list.
+        redirect: (context, state) =>
+            DriverDocumentKind.fromSlug(state.pathParameters['kind']) == null
+            ? AppRoute.driverDocuments.path
+            : null,
+        builder: (context, state) => DriverDocumentUploadScreen(
+          kind: DriverDocumentKind.fromSlug(state.pathParameters['kind'])!,
+        ),
+      ),
       route(
         AppRoute.driverRequests,
         (context, state) => const RideRequestScreen(),
