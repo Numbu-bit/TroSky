@@ -29,7 +29,7 @@ import { SectionHeading } from "@/components/sections/SectionHeading";
 import { ButtonLink } from "@/components/ui/Button";
 import { about, drive, home, partners, safety } from "@/content/copy";
 import { faqs } from "@/content/faqs";
-import { appDetails, appScreens, photos, streetVideo } from "@/content/pictures";
+import { appDetails, appScreens, photos, stepPhotos, streetVideo } from "@/content/pictures";
 import { facts } from "@/lib/facts";
 import { pageMeta } from "@/lib/meta";
 import { site } from "@/lib/site";
@@ -48,12 +48,12 @@ const tiles = [
 ];
 
 const stepCards = [
-  { ...steps.items.signUp, icon: <UserPlus strokeWidth={1.75} />, picture: appDetails.signUp },
-  { ...steps.items.search, icon: <Search strokeWidth={1.75} />, picture: appDetails.search },
-  { ...steps.items.seat, icon: <Armchair strokeWidth={1.75} />, picture: appDetails.seatMap },
-  { ...steps.items.pay, icon: <Wallet strokeWidth={1.75} />, picture: appDetails.payWith },
-  { ...steps.items.board, icon: <QrCode strokeWidth={1.75} />, picture: photos.whiteMinibus },
-  { ...steps.items.travel, icon: <MapPinned strokeWidth={1.75} />, picture: appDetails.liveMap },
+  { ...steps.items.signUp, icon: <UserPlus strokeWidth={2.25} />, picture: stepPhotos.signUp },
+  { ...steps.items.search, icon: <Search strokeWidth={2.25} />, picture: stepPhotos.search },
+  { ...steps.items.seat, icon: <Armchair strokeWidth={2.25} />, picture: stepPhotos.seats },
+  { ...steps.items.pay, icon: <Wallet strokeWidth={2.25} />, picture: stepPhotos.pay },
+  { ...steps.items.board, icon: <QrCode strokeWidth={2.25} />, picture: stepPhotos.board },
+  { ...steps.items.travel, icon: <MapPinned strokeWidth={2.25} />, picture: stepPhotos.travel },
 ].map(({ id, ...s }) => ({ ...s, href: `/how-it-works#${id}` }));
 
 const earnCards = [
