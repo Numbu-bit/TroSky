@@ -7,7 +7,11 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>TroSky lets you pick a photo of your Ghana Card if you choose to verify it.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>TroSky uses your location to show the nearest stop and the vehicles around you.</string>
+	<string>TroSky uses your location to show the nearest stop and the vehicles around you. For drivers, it shares the bus's position with passengers during a trip.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

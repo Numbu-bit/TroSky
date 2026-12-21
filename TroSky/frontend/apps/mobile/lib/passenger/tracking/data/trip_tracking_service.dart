@@ -182,8 +182,15 @@ class LiveTripTrackingService implements TripTrackingService {
     try {
       final map = jsonDecode(data) as Map<String, dynamic>;
       _emit(LiveLocationResponse.fromJson(map), TripTrackingSource.webSocket);
-    } on Object {
-      // Malformed frame: ignore (don't drop the socket).
+    } on Object catch (error) {
+      // Malformed frame: ignore (don't drop the socket), but say so: a
+      // frame the app can't read leaves the bus standing still on the map.
+      // Only the error's type: the frame carries the trip's position.
+      developer.log(
+        'ws_frame_unreadable',
+        name: 'trosky.tracking',
+        error: error.runtimeType.toString(),
+      );
     }
   }
 

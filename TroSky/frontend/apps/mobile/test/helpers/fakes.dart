@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:mobile/app/app_providers.dart';
 import 'package:mobile/app/trosky_mobile_app.dart';
+import 'package:mobile/driver/application/trip_location_reporter.dart';
 import 'package:mobile/entry/onboarding/data/onboarding_store.dart';
 import 'package:mobile/passenger/booking/application/pay_controller.dart';
 import 'package:mobile/passenger/booking/data/pay_method_store.dart';
@@ -152,6 +153,20 @@ class FlatTileProvider extends TileProvider {
       _tile;
 }
 
+/// The driver's GPS in tests: no platform channel, and fixes only when a
+/// test [add]s one.
+class FakeDriverPositionSource implements DriverPositionSource {
+  final StreamController<DriverFix> _fixes = StreamController.broadcast();
+
+  void add(DriverFix fix) => _fixes.add(fix);
+
+  @override
+  Stream<DriverFix> watch({
+    required String notificationTitle,
+    required String notificationText,
+  }) => _fixes.stream;
+}
+
 /// Everything a test app keeps between screens, in memory.
 class TestWorld {
   TestWorld({
@@ -177,6 +192,7 @@ class TestWorld {
   final InMemoryAppModeStore modes;
   final FakeOnboardingStore onboarding;
   final FakeLocationService location = FakeLocationService();
+  final FakeDriverPositionSource driverGps = FakeDriverPositionSource();
 
   /// Location was asked about already, so Home doesn't explain it again.
   final InMemoryHomeStore home = InMemoryHomeStore(asked: true);
@@ -234,6 +250,7 @@ Widget testApp({
       firstFrameShownProvider.overrideWith((ref) async {}),
       clockProvider.overrideWithValue(() => w.now),
       locationServiceProvider.overrideWithValue(w.location),
+      driverPositionSourceProvider.overrideWithValue(w.driverGps),
       homeStoreProvider.overrideWithValue(w.home),
       mapTileProviderFactoryProvider.overrideWithValue(FlatTileProvider.new),
       searchHistoryStoreProvider.overrideWithValue(w.searches),

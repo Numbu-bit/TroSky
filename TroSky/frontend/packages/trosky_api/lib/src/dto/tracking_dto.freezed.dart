@@ -16,7 +16,9 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$LiveLocationResponse {
 
- String get tripId; double get latitude; double get longitude;@JsonKey(fromJson: decimalOrNull) double? get speedKmh;@JsonKey(fromJson: decimalOrNull) double? get headingDegrees; DateTime get recordedAt; bool get isStale;@JsonKey(unknownEnumValue: null) TripStatus? get tripStatus;/// Current per-seat fare, split across confirmed riders (PR #89).
+ String get tripId; double get latitude; double get longitude;@JsonKey(fromJson: decimalOrNull) double? get speedKmh;@JsonKey(fromJson: decimalOrNull) double? get headingDegrees; DateTime get recordedAt;/// The WebSocket's frames leave it out (a pushed position is fresh by
+/// definition), so it defaults to false; polling answers carry it.
+ bool get isStale;@JsonKey(unknownEnumValue: null) TripStatus? get tripStatus;/// Current per-seat fare, split across confirmed riders (PR #89).
 /// Null only from a legacy cache before the backend was deployed.
 @JsonKey(fromJson: decimalOrNull) double? get liveFarePerSeat;/// Count of confirmed/completed bookings on this trip. Null from a
 /// legacy cache.
@@ -219,7 +221,7 @@ return $default(_that.tripId,_that.latitude,_that.longitude,_that.speedKmh,_that
 @JsonSerializable()
 
 class _LiveLocationResponse implements LiveLocationResponse {
-  const _LiveLocationResponse({required this.tripId, required this.latitude, required this.longitude, @JsonKey(fromJson: decimalOrNull) this.speedKmh, @JsonKey(fromJson: decimalOrNull) this.headingDegrees, required this.recordedAt, required this.isStale, @JsonKey(unknownEnumValue: null) this.tripStatus, @JsonKey(fromJson: decimalOrNull) this.liveFarePerSeat, this.ridersCount});
+  const _LiveLocationResponse({required this.tripId, required this.latitude, required this.longitude, @JsonKey(fromJson: decimalOrNull) this.speedKmh, @JsonKey(fromJson: decimalOrNull) this.headingDegrees, required this.recordedAt, this.isStale = false, @JsonKey(unknownEnumValue: null) this.tripStatus, @JsonKey(fromJson: decimalOrNull) this.liveFarePerSeat, this.ridersCount});
   factory _LiveLocationResponse.fromJson(Map<String, dynamic> json) => _$LiveLocationResponseFromJson(json);
 
 @override final  String tripId;
@@ -228,7 +230,9 @@ class _LiveLocationResponse implements LiveLocationResponse {
 @override@JsonKey(fromJson: decimalOrNull) final  double? speedKmh;
 @override@JsonKey(fromJson: decimalOrNull) final  double? headingDegrees;
 @override final  DateTime recordedAt;
-@override final  bool isStale;
+/// The WebSocket's frames leave it out (a pushed position is fresh by
+/// definition), so it defaults to false; polling answers carry it.
+@override@JsonKey() final  bool isStale;
 @override@JsonKey(unknownEnumValue: null) final  TripStatus? tripStatus;
 /// Current per-seat fare, split across confirmed riders (PR #89).
 /// Null only from a legacy cache before the backend was deployed.
