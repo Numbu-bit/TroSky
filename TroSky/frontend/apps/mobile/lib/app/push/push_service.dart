@@ -12,6 +12,7 @@ import '../../passenger/tracking/domain/track_trip_args.dart';
 import '../feature_flag_providers.dart';
 import '../open_routes.dart';
 import '../routes.dart';
+import '../telemetry.dart';
 import 'push_messaging.dart';
 
 /// A random id for this install, kept between app starts, so the backend
@@ -196,13 +197,28 @@ void openPushLink(Ref ref, String? link) {
     return;
   }
   final router = ref.read(routerProvider);
+  final driver = mode == AppMode.driver;
+  final open = openRouteNames(router.routerDelegate.currentConfiguration);
   final route = pushDestination(
     link,
-    driver: mode == AppMode.driver,
+    driver: driver,
     notificationsOn: ref.read(notificationsEnabledProvider),
-    openRoutes: openRouteNames(router.routerDelegate.currentConfiguration),
+    openRoutes: open,
   );
-  if (route == null) return;
+  if (route == null) {
+    // Held so the trip or the requests stay open (decision 54).
+    if (driver && driverBusy(open)) {
+      ref
+          .read(telemetryProvider)
+          .emit(
+            TelemetryEvent('notification_held', {
+              'path_pattern': NotificationRouter.patternOf(link),
+              'from': 'push',
+            }),
+          );
+    }
+    return;
+  }
   if (route.useGo) {
     router.goNamed(
       route.routeName,

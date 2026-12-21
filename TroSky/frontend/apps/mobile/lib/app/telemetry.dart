@@ -291,6 +291,7 @@ const Map<String, Set<String>> _telemetrySchema = {
   'notification_mark_all_read': {},
   'notification_tapped': {'type', 'has_deep_link', 'routed'},
   'notification_unroutable': {'type', 'path_pattern'},
+  'notification_held': {'path_pattern', 'from'},
   'notification_pref_toggled': {'category', 'enabled'},
   'safety_pref_warning_shown': {},
   'safety_pref_warning_confirmed': {},

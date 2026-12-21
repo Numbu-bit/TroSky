@@ -223,6 +223,16 @@ class _NotificationRow extends ConsumerWidget {
               )) {
             // A driver opened the inbox over a trip or the requests: going
             // to a tab would close them, so back to that screen instead.
+            ref
+                .read(telemetryProvider)
+                .emit(
+                  TelemetryEvent('notification_held', {
+                    'path_pattern': NotificationRouter.patternOf(
+                      notif.deepLink,
+                    ),
+                    'from': 'inbox',
+                  }),
+                );
             context.pop();
             return;
           }

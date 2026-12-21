@@ -1118,7 +1118,8 @@ report a problem, About or delete account (Play requires in-app account deletion
 9. **Notification preferences for a driver:** "Bookings & trips" says turning it off stops new
    request alerts (the backend still lets it switch them off; asked to make them always on).
 10. **Analytics:** `driver_profile_opened`, `driver_profile_section_tapped {section}` (passenger
-   section names), `driver_profile_signout_tapped`, `driver_bell_tapped`.
+   section names), `driver_profile_signout_tapped`, `driver_bell_tapped`, `notification_held
+   {path_pattern, from}` (a push or inbox tap held so a trip or the requests stay open).
 11. **Flags in tests.** `ACCOUNT_ENABLED`, `NOTIFICATIONS_ENABLED` and `REPORT_ENABLED` are read
    through `accountEnabledProvider`, `notificationsEnabledProvider` and `reportEnabledProvider`
    (`app/feature_flag_providers.dart`) by the router and the driver screens, so widget tests turn
