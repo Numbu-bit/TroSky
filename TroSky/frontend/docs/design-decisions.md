@@ -1114,10 +1114,9 @@ timer locked the app 30 s after unlocking even while it was in use.
    never pops the hidden app's screens. Hidden in builds without `SOS_ENABLED`.
 5. **New visuals flagged:** the setting row uses Material `Icons.fingerprint` (the other rows in
    that sheet are Material icons too). Nothing else new.
-6. **Kill switch:** `APP_LOCK_ENABLED` hides the setting and never locks when false. **It defaults to
-   false until PR 203 is on main**, then flips to true: without 203 Android can't show the prompt
-   (no FlutterFragmentActivity) and iOS ends the app on Face ID (no NSFaceIDUsageDescription). Build
-   with `--dart-define=APP_LOCK_ENABLED=true` to try it before then.
+6. **Kill switch:** `APP_LOCK_ENABLED` hides the setting and never locks when false. It defaults to
+   true: PR 203 (on main since 21 Dec 2026) added the FlutterFragmentActivity Android needs for the
+   prompt and the NSFaceIDUsageDescription iOS needs for Face ID.
    If the setting can't be read, the app opens (the server still guards every action) rather than
    locking people out of their tickets.
 7. **What it is not:** a server-side control (the setting is a per-user boolean on the phone, so
