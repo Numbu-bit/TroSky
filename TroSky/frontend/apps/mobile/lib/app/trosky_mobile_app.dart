@@ -14,6 +14,7 @@ import 'push/push_service.dart';
 import 'routes.dart';
 import 'secure_window.dart';
 import 'server_wake_bar.dart';
+import 'update_gate.dart';
 
 class TroskyMobileApp extends ConsumerStatefulWidget {
   const TroskyMobileApp({super.key});
@@ -101,7 +102,9 @@ class _TroskyMobileAppState extends ConsumerState<TroskyMobileApp> {
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: TroskySystemUi.darkIcons,
         child: TroskyPrivacyCover(
-          child: ServerWakeBar(child: TripLocationHost(child: child!)),
+          child: UpdateGate(
+            child: ServerWakeBar(child: TripLocationHost(child: child!)),
+          ),
         ),
       ),
     );

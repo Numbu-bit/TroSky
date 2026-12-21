@@ -938,3 +938,23 @@ the trip autopilot and the boarding position check had no data from a real drive
    Backend follow-up (in the audit's backend message): add `is_stale` and `trip_status` to the frames.
 7. **Analytics:** `driver_gps_started`, `driver_gps_refused {code}`. No coordinates leave through
    telemetry.
+
+## 48. Release blockers: forced update, app lock activity, iOS settings, build numbers (audit P0, 21 Dec 2026)
+
+1. **Forced update.** `app-config.json` on the website (`website/public/app-config.json`) says, per
+   platform, the lowest supported build (`min_build`) and the store page. The app reads it at start and
+   on resume (at most hourly), keeps the last answer for offline starts, and below `min_build` shows only
+   "Update TroSky" (derived from the crash screen: same layout, tokens and button) with "Update" to the
+   store. A missing or unreadable file never blocks the app. Dev builds don't read it unless
+   `APP_CONFIG_URL` is set; staging and prod read `app-config.json` at the help centre's origin. To force
+   an update: raise `min_build` in that file and redeploy the website. Backend follow-up (optional):
+   `426 Upgrade Required` from an `X-App-Build` header.
+2. **Android app lock.** `MainActivity` extends `FlutterFragmentActivity`: `local_auth` needs it for
+   the biometric prompt. The secure-window channel is unchanged. The lock's gate and the Profile toggle
+   are still not wired (the H3 follow-up); this makes them possible.
+3. **iOS.** `NSFaceIDUsageDescription` (iOS ends the app on the first Face ID prompt without it),
+   `UIBackgroundModes: remote-notification`, and `Runner.entitlements` with `aps-environment` for push.
+   Firebase on iOS still needs the owner's `GoogleService-Info.plist` / APNs key.
+4. **Build numbers.** `tool/build_store.sh` passes `--build-number` (flag, `BUILD_NUMBER` env, or the
+   commit count; a shallow clone must pass it) and `--build-name` from the pubspec, so each upload is
+   higher than the last. The pubspec's `+1` is no longer what ships.
