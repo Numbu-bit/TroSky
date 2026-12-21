@@ -1,7 +1,7 @@
 "use client";
 
-import { CheckCircle2 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { ArrowRight, CheckCircle2, type LucideIcon } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { ApiError, api, type EnquiryCreate } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
@@ -12,7 +12,7 @@ export type Errors = Record<string, string>;
 /* Inputs keep the site's focus ring (globals.css :focus-visible, 2 px brand
    green, 2 px from the edge) and their border turns green as well. */
 const control =
-  "mt-1.5 w-full rounded-xl border bg-(--surface-raised) px-4 text-[16px] text-(--heading) transition-colors duration-150 placeholder:text-(--muted) focus:border-emerald";
+  "w-full rounded-xl border bg-(--surface-raised) px-4 text-[16px] text-(--heading) transition-colors duration-150 placeholder:text-(--muted) focus:border-emerald";
 
 /** A labelled input with its error message wired up for screen readers. */
 export function Field({
@@ -20,6 +20,7 @@ export function Field({
   label,
   error,
   hint,
+  icon: Icon,
   className,
   ...input
 }: {
@@ -27,6 +28,8 @@ export function Field({
   label: string;
   error?: string;
   hint?: string;
+  /** Shown inside the box, at its start. The label still names the field. */
+  icon?: LucideIcon;
   className?: string;
 } & React.InputHTMLAttributes<HTMLInputElement>) {
   const describedBy = [error && `${name}-error`, hint && `${name}-hint`].filter(Boolean).join(" ") || undefined;
@@ -35,14 +38,23 @@ export function Field({
       <label htmlFor={name} className="text-sm font-medium text-(--heading)">
         {label}
       </label>
-      <input
-        id={name}
-        name={name}
-        aria-invalid={!!error}
-        aria-describedby={describedBy}
-        className={cn(control, "h-12", error ? "border-danger" : "border-(--border)")}
-        {...input}
-      />
+      <div className="relative mt-1.5">
+        {Icon && (
+          <Icon
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-(--muted)"
+            strokeWidth={1.75}
+          />
+        )}
+        <input
+          id={name}
+          name={name}
+          aria-invalid={!!error}
+          aria-describedby={describedBy}
+          className={cn(control, "h-12", Icon && "pl-12", error ? "border-danger" : "border-(--border)")}
+          {...input}
+        />
+      </div>
       {hint && !error && (
         <p id={`${name}-hint`} className="mt-1.5 text-sm text-(--muted)">
           {hint}
@@ -82,7 +94,7 @@ export function TextArea({
         maxLength={2000}
         aria-invalid={!!error}
         aria-describedby={error ? `${name}-error` : undefined}
-        className={cn(control, "py-3", error ? "border-danger" : "border-(--border)")}
+        className={cn(control, "mt-1.5 py-3", error ? "border-danger" : "border-(--border)")}
       />
       {error && (
         <p id={`${name}-error`} className="mt-1.5 text-sm font-medium text-danger">
@@ -174,6 +186,16 @@ export function useEnquiry() {
   const [slow, setSlow] = useState(false);
   const [reference, setReference] = useState<string | null>(null);
 
+  // The forms are taller than most screens, so a message beside a field near the
+  // top would be out of sight when the visitor presses Send at the bottom.
+  useEffect(() => {
+    const names = Object.keys(errors).filter((name) => name !== "form");
+    if (!names.length) return;
+    const first = document.querySelector<HTMLElement>(names.map((name) => `form [name="${name}"]`).join(","));
+    first?.scrollIntoView({ block: "center" });
+    first?.focus({ preventScroll: true });
+  }, [errors]);
+
   async function send(found: Errors, body: EnquiryCreate | null) {
     setErrors(found);
     if (Object.keys(found).length || !body) return;
@@ -221,8 +243,14 @@ export function FormFooter({ error, busy, slow }: { error?: string; busy: boolea
       <div className="mt-6 grid gap-4">
         <FormError message={error} />
         {/* Full colour while sending: the faded disabled look would put "Sending…" under 4.5:1. */}
-        <Button type="submit" size="lg" disabled={busy} className="w-full disabled:opacity-100 sm:w-auto">
+        <Button type="submit" size="lg" disabled={busy} className="relative w-full disabled:opacity-100">
           {busy ? "Sending…" : "Send"}
+          {!busy && (
+            <ArrowRight
+              aria-hidden
+              className="absolute right-6 size-5 transition-transform duration-150 group-hover:translate-x-1"
+            />
+          )}
         </Button>
       </div>
       <p role="status" className="text-[15px] leading-6 text-(--text) not-empty:mt-4">
@@ -241,10 +269,26 @@ export function FormError({ message }: { message?: string }) {
   );
 }
 
-/** Shown in place of the form once it is sent. */
+/**
+ * Shown in place of the form once it is sent. It is much shorter than the form
+ * and starts where the form started, so it moves itself into view and takes the
+ * focus; otherwise the visitor would be left looking at the next section.
+ */
 export function Sent({ title, body, reference }: { title: string; body: string; reference: string }) {
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    box.current?.scrollIntoView({ block: "nearest" });
+    box.current?.focus({ preventScroll: true });
+  }, []);
+
   return (
-    <div role="status" className="rounded-[28px] border border-(--border) bg-(--surface) p-8 sm:p-10">
+    <div
+      ref={box}
+      role="status"
+      tabIndex={-1}
+      className="scroll-my-28 rounded-[28px] border border-(--border) bg-(--surface) p-8 sm:p-10"
+    >
       <CheckCircle2 className="size-10 text-success dark:text-emerald" aria-hidden />
       <h2 className="mt-5 text-2xl font-bold tracking-[-0.02em] text-(--heading)">{title}</h2>
       <p className="mt-3 text-[16px] leading-7 text-(--muted)">
