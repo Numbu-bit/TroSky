@@ -1,5 +1,6 @@
 "use client";
 
+import { Mail, MapPin, Phone, UserRound } from "lucide-react";
 import type { DriverEnquiry } from "@/lib/api/client";
 import {
   Consent,
@@ -86,6 +87,7 @@ export function DriverForm({ title, lead }: { title: string; lead?: string }) {
         <div className="mt-6 grid gap-5 sm:grid-cols-2">
           <Field
             name="full_name"
+            icon={UserRound}
             label="Full name"
             autoComplete="name"
             maxLength={150}
@@ -94,6 +96,7 @@ export function DriverForm({ title, lead }: { title: string; lead?: string }) {
           />
           <Field
             name="phone_number"
+            icon={Phone}
             label="Phone number"
             type="tel"
             inputMode="tel"
@@ -104,6 +107,7 @@ export function DriverForm({ title, lead }: { title: string; lead?: string }) {
           />
           <Field
             name="email"
+            icon={Mail}
             label="Email address (optional)"
             type="email"
             autoComplete="email"
@@ -112,6 +116,7 @@ export function DriverForm({ title, lead }: { title: string; lead?: string }) {
           />
           <Field
             name="area"
+            icon={MapPin}
             label="Where you drive"
             hint="Enter a town or area, for example Madina."
             autoComplete="address-level2"
