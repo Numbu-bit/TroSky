@@ -324,7 +324,11 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     final watch = ref.watch(_watch);
     final pay = ref.watch(_pay);
     ref
-      ..listen(_watch.select((w) => w.stage), (_, stage) {
+      ..listen(_watch.select((w) => w.stage), (before, stage) {
+        // The driver said yes while the passenger was waiting.
+        if (stage == PaymentStage.accepted && before != null) {
+          unawaited(HapticFeedback.mediumImpact());
+        }
         final pay = ref.read(_pay);
         final unpaid =
             pay.stage == PayStage.idle ||
@@ -335,7 +339,10 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
         // Trips, its card, the booking and Home's card read it again.
         if (stage == PayStage.idle || stage == PayStage.paying) return;
         refreshBookings(ref, widget.args.booking.id);
-        if (stage == PayStage.paid) ref.invalidate(payOptionsProvider);
+        if (stage == PayStage.paid) {
+          unawaited(HapticFeedback.mediumImpact());
+          ref.invalidate(payOptionsProvider);
+        }
       });
     final stage = watch.stage;
     // Kept while the booking is to be paid, so "Change method" after a

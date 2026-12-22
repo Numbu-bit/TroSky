@@ -7,6 +7,7 @@ import '../tokens/trosky_colors.dart';
 import '../tokens/trosky_radii.dart';
 import '../tokens/trosky_spacing.dart';
 import '../tokens/trosky_typography.dart';
+import 'pressable.dart';
 
 /// Builds the glyph for a tab. Called twice per tab: once for the
 /// unselected state (muted) and once for the selected state (green).
@@ -98,8 +99,7 @@ class _Tab extends StatelessWidget {
       label: item.label,
       onTap: onTap,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s4),

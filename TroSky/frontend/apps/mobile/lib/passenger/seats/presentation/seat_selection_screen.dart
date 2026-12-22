@@ -174,6 +174,7 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
     } else {
       setState(() => _selected.add(seat.id));
     }
+    unawaited(HapticFeedback.selectionClick());
     setState(() {
       _idempotencyKey = null;
       _error = null;
@@ -1064,8 +1065,7 @@ class _StripAction extends StatelessWidget {
     label: semanticsLabel ?? label,
     onTap: onTap,
     excludeSemantics: true,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    child: TroskyPressable(
       onTap: onTap,
       child: TroskyTapArea(
         child: Padding(

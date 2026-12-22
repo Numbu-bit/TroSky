@@ -66,3 +66,19 @@ widgets once, so screens don't have to; every value is an existing token.
 3. **Icons are not changed.** About 60 Material icons remain beside our lucide ones, mostly in the
    profile menus. Swapping them means choosing new icons, which needs the owner (G80).
 4. **Kill switch:** none; `TroskyTheme` only.
+
+## 84. The app answers a touch (audit 12, 22 Dec 2026)
+The design draws no pressed or loading motion, so cards and rows felt dead under the finger.
+
+1. **Pressed:** cards, rows, pills and icon buttons dim to 70 % at once and fade back in 0.2 s
+   (`TroskyPressable`, in place of a bare GestureDetector). Rows built on `InkWell` are shaded
+   lightly when pressed, and on hover in the fleet console. Buttons keep their own pressed look.
+2. **Skeletons** fade between full and half strength on the design's 2 s pulse. This replaces
+   "no shimmer"; it is one opacity per block.
+3. **Haptics:** a light tick for choosing a seat; a bump when the driver accepts, a payment goes
+   through or a passenger is boarded; a stronger one when a scan or ticket is refused. New requests
+   already vibrate the driver's phone.
+4. **Reduce motion:** skeletons stay still and nothing fades.
+5. **In tests,** `pumpAndSettle` never returns while a skeleton is showing. Pump a fixed time, or
+   turn on reduce motion as `fleet_web/test/states_test.dart` does.
+6. **Kill switch:** none; revert this change alone.

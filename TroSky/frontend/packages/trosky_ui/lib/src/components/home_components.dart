@@ -4,11 +4,14 @@ import '../icons/trosky_icons.dart';
 import '../tokens/trosky_borders.dart';
 import '../tokens/trosky_colors.dart';
 import '../tokens/trosky_gradients.dart';
+import '../tokens/trosky_motion.dart';
+import '../tokens/trosky_opacity.dart';
 import '../tokens/trosky_radii.dart';
 import '../tokens/trosky_shadows.dart';
 import '../tokens/trosky_spacing.dart';
 import '../tokens/trosky_typography.dart';
 import 'tap_area.dart';
+import 'pressable.dart';
 
 /// The search bar on the Home header (P5): white, 48 px tall, radius 14,
 /// the magnifier, a grey prompt, a 1 × 20 divider and a green [trailing]
@@ -35,8 +38,7 @@ class TroskySearchBar extends StatelessWidget {
       label: '$hint, $trailing',
       onTap: onPressed,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onPressed,
         child: Container(
           height: 48,
@@ -92,8 +94,7 @@ class TroskyRouteChip extends StatelessWidget {
       label: label,
       onTap: onPressed,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onPressed,
         child: TroskyTapArea(
           child: Container(
@@ -151,8 +152,7 @@ class TroskyPromoBanner extends StatelessWidget {
       label: '$title. $body. $action',
       onTap: onPressed,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onPressed,
         child: Container(
           padding: const EdgeInsets.symmetric(
@@ -238,9 +238,9 @@ class TroskySheetHandle extends StatelessWidget {
   }
 }
 
-/// A grey block standing in for content that is loading. It stays still:
-/// no shimmer, so it costs nothing on slow phones.
-class TroskySkeleton extends StatelessWidget {
+/// A grey block standing in for content that is loading. It fades
+/// gently in and out (decision 84); with reduce motion on it stays still.
+class TroskySkeleton extends StatefulWidget {
   const TroskySkeleton({
     super.key,
     required this.width,
@@ -255,14 +255,46 @@ class TroskySkeleton extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(radius),
-      ),
-    );
+  State<TroskySkeleton> createState() => _TroskySkeletonState();
+}
+
+class _TroskySkeletonState extends State<TroskySkeleton>
+    with SingleTickerProviderStateMixin {
+  // One pulse is there and back: half the design's pulse each way.
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: TroskyMotion.pulseDuration ~/ 2,
+  );
+  late final Animation<double> _opacity = _pulse
+      .drive(CurveTween(curve: TroskyMotion.easeInOut))
+      .drive(Tween<double>(begin: 1, end: TroskyOpacity.o50));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pulse.value = 0;
+    } else if (!_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    }
   }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: _opacity,
+    child: Container(
+      width: widget.width,
+      height: widget.height,
+      decoration: BoxDecoration(
+        color: widget.color,
+        borderRadius: BorderRadius.circular(widget.radius),
+      ),
+    ),
+  );
 }

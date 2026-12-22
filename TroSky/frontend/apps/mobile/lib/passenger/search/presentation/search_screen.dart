@@ -666,8 +666,7 @@ class _ChoiceRow extends StatelessWidget {
       label: [title, ?detail].join(', '),
       onTap: onPressed,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onPressed,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),

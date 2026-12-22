@@ -118,8 +118,10 @@ class _BoardingQrScreenState extends ConsumerState<BoardingQrScreen> {
     switch (result) {
       case Ok():
         ref.invalidate(driverManifestProvider(widget.tripId));
+        unawaited(HapticFeedback.mediumImpact());
         _say(l10n.driverTicketBoarded);
       case Err(:final failure):
+        unawaited(HapticFeedback.heavyImpact());
         _say(
           failure.code == 'TICKET_VALIDATION_FAILED'
               ? l10n.driverTicketNotValid

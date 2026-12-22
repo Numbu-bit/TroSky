@@ -10,8 +10,8 @@ import '../tokens/trosky_typography.dart';
 ///
 /// Screens style themselves with the tokens directly; the theme covers what
 /// Material widgets pick up on their own. No colours are derived: every slot
-/// is a token, and Material's ripples and highlights are switched off
-/// because the design has none.
+/// is a token. Material's ripple is off, as the design has none; a pressed
+/// or hovered row is lightly shaded instead (decision 84).
 abstract final class TroskyTheme {
   static ThemeData light() {
     const scheme = ColorScheme(
@@ -42,8 +42,8 @@ abstract final class TroskyTheme {
       dividerColor: TroskyColors.border,
       splashFactory: NoSplash.splashFactory,
       splashColor: TroskyColors.transparent,
-      highlightColor: TroskyColors.transparent,
-      hoverColor: TroskyColors.transparent,
+      highlightColor: TroskyColors.blackA05,
+      hoverColor: TroskyColors.blackA04,
     );
     // Material 3 spaces its text styles out (e.g. 0.5 px for bodyLarge,
     // which a TextField types in). The designs are CSS, where letter

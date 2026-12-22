@@ -11,6 +11,7 @@ import '../tokens/trosky_spacing.dart';
 import '../tokens/trosky_typography.dart';
 import 'tap_area.dart';
 import 'trosky_chip.dart';
+import 'pressable.dart';
 
 /// A filter pill on Search Results (P6): `padding: 6px 14px`, radius 20,
 /// Inter 12/600; navy when [selected], else grey on the page background.
@@ -34,8 +35,7 @@ class TroskyFilterPill extends StatelessWidget {
       label: label,
       onTap: onPressed,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onPressed,
         child: TroskyTapArea(
           child: Container(
@@ -234,8 +234,7 @@ class TroskyTripCard extends StatelessWidget {
       label: semanticsLabel,
       onTap: onPressed,
       excludeSemantics: semanticsLabel != null,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onPressed,
         child: passed ? Opacity(opacity: TroskyOpacity.o45, child: card) : card,
       ),
@@ -444,8 +443,7 @@ class TroskyInfoBanner extends StatelessWidget {
               label: action,
               onTap: onAction,
               excludeSemantics: true,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
+              child: TroskyPressable(
                 onTap: onAction,
                 child: TroskyTapArea(
                   child: Padding(
@@ -491,8 +489,7 @@ class TroskyDashedButton extends StatelessWidget {
       label: label,
       onTap: onPressed,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onPressed,
         child: CustomPaint(
           foregroundPainter: const _DashedBorder(),

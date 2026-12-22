@@ -122,8 +122,7 @@ class _Header extends StatelessWidget {
               Semantics(
                 button: true,
                 label: MaterialLocalizations.of(context).backButtonTooltip,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
+                child: TroskyPressable(
                   onTap: () => Navigator.of(context).maybePop(),
                   child: const TroskyTapArea(
                     child: Icon(
@@ -704,8 +703,7 @@ class _IconAction extends StatelessWidget {
       label: label,
       onTap: onTap,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onTap,
         child: Container(
           width: 48,

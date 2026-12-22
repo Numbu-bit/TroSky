@@ -233,8 +233,7 @@ class _BackButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: MaterialLocalizations.of(context).backButtonTooltip,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: () => Navigator.of(context).maybePop(),
         child: const TroskyTapArea(
           child: Icon(Icons.chevron_left, color: TroskyColors.white, size: 28),
@@ -739,8 +738,7 @@ class _CantScanExpanderState extends State<_CantScanExpander> {
         Semantics(
           button: true,
           toggled: _open,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
+          child: TroskyPressable(
             onTap: () => setState(() => _open = !_open),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s8),

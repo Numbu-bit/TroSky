@@ -77,8 +77,7 @@ class HomeSheet extends ConsumerWidget {
                         ),
                         Semantics(
                           button: true,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
+                          child: TroskyPressable(
                             onTap: () => context.pushNamed(
                               AppRoute.favouriteRoutes.name,
                             ),

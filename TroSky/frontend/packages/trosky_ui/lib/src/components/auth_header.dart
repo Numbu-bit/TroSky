@@ -7,6 +7,7 @@ import '../tokens/trosky_colors.dart';
 import '../tokens/trosky_gradients.dart';
 import '../tokens/trosky_spacing.dart';
 import '../tokens/trosky_typography.dart';
+import 'pressable.dart';
 
 /// The green header of Sign Up (P4): the design's 48 px status bar (or the
 /// phone's, if taller), the title and subtitle on `greenHeader`, then the
@@ -187,8 +188,7 @@ class TroskyHeaderIconButton extends StatelessWidget {
       label: semanticsLabel,
       onTap: onPressed,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onPressed,
         child: SizedBox.square(
           dimension: touchSize,

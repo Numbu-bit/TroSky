@@ -547,8 +547,7 @@ class _ToggleChip extends StatelessWidget {
       label: semanticsLabel ?? text,
       onTap: onTap,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onTap,
         // A 48 px touch target around the drawn chip.
         child: ConstrainedBox(
@@ -733,8 +732,7 @@ class _PlanCard extends StatelessWidget {
         ].join(', '),
         onTap: onTap,
         excludeSemantics: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+        child: TroskyPressable(
           onTap: onTap,
           child: AnimatedContainer(
             duration: MediaQuery.disableAnimationsOf(context)

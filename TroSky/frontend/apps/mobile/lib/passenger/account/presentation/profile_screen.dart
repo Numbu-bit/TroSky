@@ -598,8 +598,7 @@ class _VerifyCard extends StatelessWidget {
       label: '$title. $subtitle',
       excludeSemantics: true,
       onTap: onTap,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onTap,
         child: CustomPaint(
           foregroundPainter: const _DashedAmberBorder(),
