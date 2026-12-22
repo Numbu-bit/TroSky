@@ -55,6 +55,7 @@ class _FakeRoutes implements RouteRepository {
 
   /// `GET /stops/nearby`'s answer.
   List<NearbyStopResponse> near = const [];
+  bool nearFails = false;
 
   @override
   Future<Result<List<NearbyStopResponse>>> nearbyStops({
@@ -62,7 +63,7 @@ class _FakeRoutes implements RouteRepository {
     required double longitude,
     int? radiusM,
     int? limit,
-  }) async => Ok(near);
+  }) async => nearFails ? const Err(NetworkFailure()) : Ok(near);
 
   /// When set, searches wait on these, so a test can finish them out of order.
   Map<String, Completer<Result<List<StopResponse>>>>? held;
@@ -135,12 +136,36 @@ void main() {
     tester,
   ) async {
     await openAddHome(tester);
-    await typeStop(tester, 'Old Barrier');
+    await typeStop(tester, 'Kumasi');
     expect(
-      find.textContaining('No TroSky stop matches "Old Barrier"'),
+      find.textContaining('No TroSky stop matches "Kumasi"'),
       findsOneWidget,
     );
     expect(saveEnabled(tester), isFalse);
+  });
+
+  testWidgets('a known place whose nearest stops fail to load says the search '
+      'failed, not that nothing matches', (tester) async {
+    await openAddHome(tester);
+    routes.nearFails = true;
+    await typeStop(tester, 'Old Barrier');
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(TextField).first),
+    );
+    expect(find.text(l10n.favouritePlaceStopSearchFailed), findsOneWidget);
+    expect(
+      find.text(l10n.favouritePlaceStopNoMatch('Old Barrier')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('a known place with no stop near it says so', (tester) async {
+    await openAddHome(tester);
+    await typeStop(tester, 'Old Barrier');
+    expect(
+      find.text("TroSky doesn't stop at or near Old Barrier yet."),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a known place without a stop: offers the nearest stops', (
@@ -161,6 +186,7 @@ void main() {
       find.text("TroSky doesn't stop at Old Barrier yet. Nearest stops:"),
       findsOneWidget,
     );
+    expect(find.text('10.4 km from Old Barrier'), findsOneWidget);
     expect(saveEnabled(tester), isFalse);
 
     await tester.tap(find.widgetWithText(ListTile, 'Accra Kaneshie'));

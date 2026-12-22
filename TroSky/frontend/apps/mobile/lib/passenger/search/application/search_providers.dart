@@ -50,11 +50,32 @@ class SearchHistory extends _$SearchHistory {
   }
 }
 
-/// Stops whose name contains [query] (`GET /stops?q=`). The screen waits
+/// Stops whose name contains [query] (`GET /stops?q=`). The backend matches
+/// the text letter by letter, so when it finds none and the app knows the
+/// place meant ("Madina, Accra", "Nkrumah Circle"), the place's own names are
+/// tried too: a real stop there always wins over the nearest ones.
+Future<Result<List<StopResponse>>> searchStopsByName(
+  RouteRepository routes,
+  String query, {
+  int limit = 20,
+}) async {
+  final typed = await routes.searchStops(query, limit: limit);
+  if (typed.valueOrNull?.isNotEmpty ?? true) return typed;
+  final place = findKnownPlace(query);
+  for (final name in [?place?.name, ...?place?.otherNames]) {
+    // "La" is also in Lapaz: short names say too little.
+    if (name.length < 4 || name.toLowerCase() == query.toLowerCase()) continue;
+    final found = await routes.searchStops(name, limit: limit);
+    if (found.valueOrNull?.isNotEmpty ?? true) return found;
+  }
+  return typed;
+}
+
+/// The stops [query] finds ([searchStopsByName]). The screen waits
 /// [stopSearchDebounce] before asking.
 @Riverpod(retry: noRetry)
 Future<List<StopResponse>> stopSearch(Ref ref, String query) async =>
-    switch (await ref.read(routeRepositoryProvider).searchStops(query)) {
+    switch (await searchStopsByName(ref.read(routeRepositoryProvider), query)) {
       Ok(:final value) => value,
       Err(:final failure) => throw failure,
     };

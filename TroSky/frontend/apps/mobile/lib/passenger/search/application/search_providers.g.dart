@@ -115,13 +115,13 @@ abstract class _$SearchHistory extends $AsyncNotifier<List<RecentSearch>> {
   }
 }
 
-/// Stops whose name contains [query] (`GET /stops?q=`). The screen waits
+/// The stops [query] finds ([searchStopsByName]). The screen waits
 /// [stopSearchDebounce] before asking.
 
 @ProviderFor(stopSearch)
 final stopSearchProvider = StopSearchFamily._();
 
-/// Stops whose name contains [query] (`GET /stops?q=`). The screen waits
+/// The stops [query] finds ([searchStopsByName]). The screen waits
 /// [stopSearchDebounce] before asking.
 
 final class StopSearchProvider
@@ -134,7 +134,7 @@ final class StopSearchProvider
     with
         $FutureModifier<List<StopResponse>>,
         $FutureProvider<List<StopResponse>> {
-  /// Stops whose name contains [query] (`GET /stops?q=`). The screen waits
+  /// The stops [query] finds ([searchStopsByName]). The screen waits
   /// [stopSearchDebounce] before asking.
   StopSearchProvider._({
     required StopSearchFamily super.from,
@@ -180,9 +180,9 @@ final class StopSearchProvider
   }
 }
 
-String _$stopSearchHash() => r'e6996747a1a2d5f318ea376d5a9cdd2632fdb439';
+String _$stopSearchHash() => r'58d1715fd68aafbe93243c2df9131e6106f2d7db';
 
-/// Stops whose name contains [query] (`GET /stops?q=`). The screen waits
+/// The stops [query] finds ([searchStopsByName]). The screen waits
 /// [stopSearchDebounce] before asking.
 
 final class StopSearchFamily extends $Family
@@ -196,7 +196,7 @@ final class StopSearchFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// Stops whose name contains [query] (`GET /stops?q=`). The screen waits
+  /// The stops [query] finds ([searchStopsByName]). The screen waits
   /// [stopSearchDebounce] before asking.
 
   StopSearchProvider call(String query) =>

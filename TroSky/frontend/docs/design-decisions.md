@@ -1600,7 +1600,8 @@ the test server has about ten.
 1. **190 places** in and around Accra are in the app (`known_places_data.dart`), with other spellings.
    They are not stops and can't be booked. Positions come from the World Bank's 2015 trotro survey
    (CC BY 4.0) and OpenStreetMap (ODbL).
-2. **Only when no stop matches** does Search look there. It then says "TroSky doesn't stop at Bortianor
+2. **Only when no stop matches** does Search look there: neither the text typed nor the place's own
+   names ("Madina, Accra", "Nkrumah Circle"). Ambiguous text ("barrier") names no place. It then says "TroSky doesn't stop at Bortianor
    yet. Nearest stops:" with up to three stops from `GET /stops/nearby` (20 km, its limit), each with
    its straight-line distance from the place. Tapping one chooses it.
 3. **Add a place** (P-26) does the same in its stop list.

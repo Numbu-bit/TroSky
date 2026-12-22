@@ -46,10 +46,23 @@ void main() {
     test('part of a name, other spellings, spaces and "Accra"', () {
       expect(named('Bort'), 'Bortianor');
       expect(named('bortiano'), 'Bortianor');
-      expect(named('barrier'), isNotNull);
       expect(named('La'), 'La');
       expect(named('37'), '37 Station');
       expect(named('  KASOA,  Accra '), 'Kasoa');
+      expect(named('Accra Kasoa'), 'Kasoa');
+      expect(named('mall'), 'Accra Mall');
+      expect(named('aden'), 'Adenta');
+    });
+
+    test('one letter wrong still finds it', () {
+      expect(named('Kassoa'), 'Kasoa');
+      expect(named('Kasoaa'), 'Kasoa');
+      expect(named('Bortianur'), 'Bortianor');
+    });
+
+    test('does not guess between places that fit equally', () {
+      expect(named('barrier'), isNull);
+      expect(named('junction'), isNull);
     });
 
     test('an exact name beats one that starts with it', () {
@@ -121,6 +134,29 @@ void main() {
       tester.widget<TextField>(searchField('to')).controller!.text,
       'Lapaz',
     );
+  });
+
+  testWidgets('a real stop wins, however its place is typed', (tester) async {
+    final world = morning();
+    final routes = _Nearby(world.backend, const []);
+    await openSearch(
+      tester,
+      world: world,
+      overrides: [routeRepositoryProvider.overrideWithValue(routes)],
+    );
+    for (final (typed, stop) in const [
+      ('Madina, Accra', 'Madina'),
+      ('Kwame Nkrumah Circle', 'Circle'),
+      ('Nkrumah Circle', 'Circle'),
+      ('Abeka Lapaz', 'Lapaz'),
+      ('Achimota Station', 'Achimota'),
+    ]) {
+      await typeStop(tester, 'to', typed);
+      expect(find.textContaining("doesn't stop at"), findsNothing);
+      expect(find.text(stop), findsWidgets, reason: typed);
+    }
+    // Home's own request aside, none asked what is near the place.
+    expect(routes.asked.where((a) => a.$3 == 20000), isEmpty);
   });
 
   testWidgets('no stop near it, no connection, then Retry', (tester) async {
