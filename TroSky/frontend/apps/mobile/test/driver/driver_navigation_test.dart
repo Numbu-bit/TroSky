@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/driver/application/driver_navigation.dart';
 import 'package:mobile/driver/presentation/active_trip_screen.dart';
 import 'package:trosky_api/trosky_api.dart';
+import 'package:trosky_core/trosky_core.dart';
 
 import 'driver_screens_test.dart' show goOnline, openDriverHome, settle;
 
@@ -107,6 +108,8 @@ void main() {
           opened.add(url);
           return true;
         }),
+        // The mock driver's trips aren't in the mock's GET /trips/{id}.
+        driverTripStopsProvider.overrideWith((ref, tripId) => Ok(_route)),
         driverLastPositionProvider.overrideWithValue(() async => null),
       ],
     );
@@ -122,7 +125,45 @@ void main() {
     final url = opened.single;
     expect(url.host, 'www.google.com');
     // Before the trip starts, the driver heads to the origin first.
-    expect(url.path == '/maps/dir/' || url.path == '/maps/search/', isTrue);
+    expect(url.path, '/maps/dir/');
+    expect(url.queryParameters['waypoints'], startsWith('5.600000'));
+  });
+
+  testWidgets('stops that failed to load are asked for again on the tap; '
+      'without them it searches the origin', (tester) async {
+    final opened = <Uri>[];
+    var loads = 0;
+    var fail = true;
+    await openDriverHome(
+      tester,
+      overrides: [
+        externalUrlLauncherProvider.overrideWithValue((url) async {
+          opened.add(url);
+          return true;
+        }),
+        driverTripStopsProvider.overrideWith((ref, tripId) async {
+          loads++;
+          return fail ? const Err(NetworkFailure()) : Ok(_route);
+        }),
+      ],
+    );
+    await goOnline(tester);
+    await tester.tap(find.text('Open'));
+    await settle(tester);
+    await tester.ensureVisible(find.byKey(const Key('driverNavigate')));
+    expect(loads, 1);
+
+    await tester.tap(find.text('Navigate in Google Maps'));
+    await settle(tester);
+    expect(loads, 2);
+    expect(opened.single.path, '/maps/search/');
+
+    fail = false;
+    await tester.tap(find.text('Navigate in Google Maps'));
+    await settle(tester);
+    expect(loads, 3);
+    expect(opened.last.path, '/maps/dir/');
+    expect(opened.last.queryParameters['destination'], '5.630000,-0.190000');
   });
 
   testWidgets('says so when nothing can open the link', (tester) async {

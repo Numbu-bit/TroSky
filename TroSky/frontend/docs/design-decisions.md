@@ -1184,8 +1184,9 @@ App-side items from the 20 Dec audit that need nothing from the backend.
    or paused. It opens Google Maps directions to the trip's last stop with the stops still ahead as
    waypoints (at most 9, Google's limit), from `GET /trips/{id}` (its stops). Before the trip starts
    every stop is ahead; once started, the phone's last known position (read on the phone, never
-   sent anywhere) picks the next stop, skipping one within 150 m unless it is the last. Without
-   stops it searches the destination name in Ghana. If nothing opens the link: "Couldn't open
+   sent anywhere) picks the next stop, skipping one within 150 m unless it is the last. A tap
+   waits up to 4 s for the stops, asking again if they failed; without them it searches the origin's
+   name in Ghana before the start, else the destination's. If nothing opens the link: "Couldn't open
    Google Maps. Install it or try again." (Map display stays on flutter_map; turn-by-turn is
    Google's, as chosen on 17 Dec.)
 2. **Screens kept awake.** The boarding QR (driver) and the ticket QR (passenger) keep the screen on
@@ -1214,4 +1215,3 @@ App-side items from the 20 Dec audit that need nothing from the backend.
    switch); a test now checks that screen readers hear only the lock screen, not the app behind it.
    Sessions named "Unknown device" are sign-ins from before PR 206 (which sends the device name);
    "Sign out of all other devices" clears them.
-
