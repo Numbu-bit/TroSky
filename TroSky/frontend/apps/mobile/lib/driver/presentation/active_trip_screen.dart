@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,8 +13,11 @@ import '../../app/routes.dart';
 import '../../app/telemetry.dart';
 import '../../l10n/app_localizations.dart';
 import '../../passenger/home/application/home_providers.dart';
+import '../application/driver_navigation.dart';
 import '../application/driver_providers.dart';
+import '../application/trip_location_reporter.dart';
 import 'widgets/driver_map.dart';
+import '../../passenger/safety/domain/safety_args.dart' show reportEnabled;
 import 'widgets/driver_widgets.dart';
 
 /// One trip (D3): the manifest, who has boarded and who is still aboard,
@@ -148,12 +153,14 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
           children: [
             _Header(trip: trip, aboard: aboard, tripId: widget.tripId),
             const DriverOfflineBanner(),
+            _GpsNotice(tripId: widget.tripId),
             Expanded(
               child: RefreshIndicator(
                 color: TroskyColors.green,
                 onRefresh: () async {
                   ref
                     ..invalidate(driverManifestProvider(widget.tripId))
+                    ..invalidate(driverTripStopsProvider(widget.tripId))
                     ..invalidate(driverTodayTripsProvider);
                   await ref.read(driverManifestProvider(widget.tripId).future);
                 },
@@ -182,6 +189,10 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                             ),
                           ),
                           const SizedBox(height: TroskySpacing.s12),
+                          if (trip != null && _navigable(trip.status)) ...[
+                            _NavigateButton(trip: trip),
+                            const SizedBox(height: TroskySpacing.s12),
+                          ],
                           if (trip == null &&
                               !ref.watch(driverTodayTripsProvider).isLoading)
                             DriverCard(
@@ -209,6 +220,8 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                               running: _running,
                               onStep: _do,
                             ),
+                          const SizedBox(height: TroskySpacing.s12),
+                          _TripLinks(tripId: widget.tripId),
                         ],
                       ),
                     ),
@@ -219,6 +232,134 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+bool _navigable(TripStatus status) =>
+    status == TripStatus.scheduled ||
+    status == TripStatus.boarding ||
+    status == TripStatus.inProgress ||
+    status == TripStatus.paused;
+
+/// "Navigate in Google Maps" (decision 55): opens the trip in Google Maps
+/// with the stops still ahead. A tap waits up to [_stopsWait] for the stops
+/// (asking again if they failed before); without them it opens a search
+/// instead, for the origin before the trip starts, else the destination.
+class _NavigateButton extends ConsumerStatefulWidget {
+  const _NavigateButton({required this.trip});
+
+  final DriverTripSummary trip;
+
+  @override
+  ConsumerState<_NavigateButton> createState() => _NavigateButtonState();
+}
+
+class _NavigateButtonState extends ConsumerState<_NavigateButton> {
+  static const Duration _stopsWait = Duration(seconds: 4);
+
+  bool _opening = false;
+
+  Future<List<StopResponse>?> _stops() async {
+    final provider = driverTripStopsProvider(widget.trip.tripId);
+    if (ref.read(provider).value is Err) ref.invalidate(provider);
+    try {
+      final result = await ref.read(provider.future).timeout(_stopsWait);
+      return result.valueOrNull;
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<void> _open() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _opening = true);
+    final trip = widget.trip;
+    final started =
+        trip.status == TripStatus.inProgress ||
+        trip.status == TripStatus.paused;
+    final stops = await _stops();
+    if (!mounted) return;
+    final position = started && stops != null && stops.length > 1
+        ? await ref.read(driverLastPositionProvider)()
+        : null;
+    if (!mounted) return;
+    final ahead = stops == null
+        ? const <StopResponse>[]
+        : stopsAhead(stops, started: started, position: position);
+    final url = ahead.isNotEmpty
+        ? googleMapsDirections(ahead)
+        : googleMapsSearch(
+            started ? trip.destinationStopName : trip.originStopName,
+          );
+    ref
+        .read(telemetryProvider)
+        .emit(
+          TelemetryEvent('driver_navigate_tapped', {
+            'stops': ahead.length,
+            'from_position': position != null,
+          }),
+        );
+    var opened = false;
+    try {
+      opened = await ref.read(externalUrlLauncherProvider)(url);
+    } on Object {
+      opened = false;
+    }
+    if (!mounted) return;
+    setState(() => _opening = false);
+    if (!opened) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.driverNavigateFailed)),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    // Loads the stops early, so the tap opens the full route.
+    ref.watch(driverTripStopsProvider(widget.trip.tripId));
+    return TroskyButton(
+      key: const Key('driverNavigate'),
+      label: l10n.driverNavigate,
+      variant: TroskyButtonVariant.outline,
+      loading: _opening,
+      leading: TroskyIcons.map(color: TroskyColors.green, size: 18),
+      onPressed: _opening ? null : () => unawaited(_open()),
+    );
+  }
+}
+
+/// Says so when this trip's position can't reach passengers: the phone's
+/// location is off, or the app isn't allowed to read it. "Turn on" opens
+/// the right setting (or asks again), then tries again.
+class _GpsNotice extends ConsumerWidget {
+  const _GpsNotice({required this.tripId});
+
+  final String tripId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(tripLocationReporterProvider);
+    if (state is! TripLocationBlocked || state.tripId != tripId) {
+      return const SizedBox.shrink();
+    }
+    final l10n = AppLocalizations.of(context);
+    return TroskyInfoBanner(
+      text: state.gpsOff ? l10n.driverGpsOff : l10n.driverGpsDenied,
+      action: l10n.driverGpsFix,
+      actionColor: TroskyColors.green,
+      onAction: () async {
+        final location = ref.read(locationServiceProvider);
+        if (state.gpsOff) {
+          await location.openLocationSettings();
+        } else if (state.forever) {
+          await location.openAppSettings();
+        }
+        await ref.read(tripLocationReporterProvider.notifier).retry();
+      },
     );
   }
 }
@@ -581,6 +722,45 @@ class _Steps extends StatelessWidget {
                     ),
                   ),
                 ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Payment receipts (D7) and Report incident (D8) for this trip.
+class _TripLinks extends StatelessWidget {
+  const _TripLinks({required this.tripId});
+
+  final String tripId;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: TroskyButton(
+            label: l10n.driverPaymentReceipts,
+            variant: TroskyButtonVariant.outline,
+            onPressed: () => context.pushNamed(
+              AppRoute.driverReceipts.name,
+              pathParameters: {'tripId': tripId},
+            ),
+          ),
+        ),
+        if (reportEnabled) ...[
+          const SizedBox(width: TroskySpacing.s10),
+          Expanded(
+            child: TroskyButton(
+              label: l10n.driverReportIncident,
+              variant: TroskyButtonVariant.danger,
+              onPressed: () => context.pushNamed(
+                AppRoute.driverIncident.name,
+                pathParameters: {'tripId': tripId},
               ),
             ),
           ),

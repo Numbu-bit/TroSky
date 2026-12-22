@@ -15,5 +15,7 @@
   "ACCOUNT_ENABLED": "true",
   "NOTIFICATIONS_ENABLED": "true",
   "FAVOURITES_ENABLED": "true",
-  "HELP_CENTRE_URL": "https://trosky.africa/help"
+  "GHANA_CARD_ENABLED": "true",
+  "HELP_CENTRE_URL": "https://troskiconnectgh.onrender.com/help",
+  "SENTRY_DSN": ""
 }

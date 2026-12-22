@@ -12,6 +12,7 @@ import '../../../app/app_providers.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../favourites/application/favourites_providers.dart';
 import '../../home/application/home_providers.dart';
 import '../application/search_providers.dart';
 import '../domain/journey.dart';
@@ -67,14 +68,18 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     _toFocus.addListener(() => _focusChanged(_Field.to, _toFocus));
     final prefill = widget.prefill;
     if (prefill != null) {
-      _origin = StopOrigin(
-        SearchStop(id: prefill.originStopId, name: prefill.originStopName),
-      );
+      _origin = switch ((prefill.originStopId, prefill.originStopName)) {
+        (final id?, final name?) => StopOrigin(SearchStop(id: id, name: name)),
+        _ => _locationRefused ? null : const CurrentLocationOrigin(),
+      };
       _destination = SearchStop(
         id: prefill.destinationStopId,
         name: prefill.destinationStopName,
       );
-      WidgetsBinding.instance.addPostFrameCallback((_) => _search());
+      // With no usable origin (location off), ask for one instead.
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _ready ? _search() : _fromFocus.requestFocus(),
+      );
     } else {
       _origin = _locationRefused ? null : const CurrentLocationOrigin();
       WidgetsBinding.instance.addPostFrameCallback(
@@ -181,6 +186,28 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     FocusScope.of(context).unfocus();
   }
 
+  /// From ⇄ To. "Current location" can't be a destination, so swapping
+  /// it leaves From empty to choose (asked for in the audit, 02).
+  void _swap() {
+    final origin = _origin;
+    final destination = _destination;
+    setState(() {
+      _origin = destination == null ? null : StopOrigin(destination);
+      _destination = switch (origin) {
+        StopOrigin(:final stop) => stop,
+        _ => null,
+      };
+      _query = '';
+    });
+    _showChoices();
+    ref.read(telemetryProvider).emit(TelemetryEvent('search_swapped'));
+    if (_origin == null) {
+      _fromFocus.requestFocus();
+    } else if (_destination == null) {
+      _toFocus.requestFocus();
+    }
+  }
+
   bool get _ready {
     final origin = _origin;
     final destination = _destination;
@@ -240,6 +267,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               title: l10n.searchTitle,
               backLabel: l10n.backLabel,
               onBack: () => context.pop(),
+              trailing: TroskyHeaderIconButton(
+                key: const Key('searchSwap'),
+                semanticsLabel: l10n.searchSwap,
+                onPressed: _origin == null && _destination == null
+                    ? null
+                    : _swap,
+                child: TroskyIcons.swapVertical(color: TroskyColors.white),
+              ),
               child: JourneyPanel(
                 vertical: true,
                 children: [
@@ -317,6 +352,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             onChanged: (text) => _typed(field, text),
             textInputAction: TextInputAction.search,
             onSubmitted: (_) => _search(),
+            // A stop name, not an account field: keeps the phone's password
+            // manager from offering logins here (seen on Android).
+            autofillHints: null,
             cursorColor: TroskyColors.white,
             style: journeyText(active: true),
             decoration: InputDecoration.collapsed(
@@ -339,6 +377,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     }
     if (_query.isNotEmpty) return [_Note(l10n.searchTypeMore)];
     final favourites = ref.watch(favouriteRoutesProvider).value ?? const [];
+    // Saved places (Home, Work, others) on a stop: one tap fills the field
+    // being edited (audit 04, P1 #16; 02). Places without a stop can't be
+    // searched yet, so they're left out.
+    final places = _searchablePlaces(
+      ref.watch(favouritePlacesProvider).value?.valueOrNull ?? const [],
+    );
     final recent = ref.watch(searchHistoryProvider).value ?? const [];
     return [
       if (_active == _Field.from) ...[
@@ -348,6 +392,27 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           onPressed: () => _chooseOrigin(const CurrentLocationOrigin()),
         ),
         _NearbyStops(onChosen: _chooseStop),
+      ],
+      if (places.isNotEmpty) ...[
+        _Heading(l10n.searchSavedPlacesHeading),
+        for (final place in places)
+          _ChoiceRow(
+            key: ValueKey('search-place-${place.id}'),
+            icon: _placeIcon(place.kind),
+            title: place.label,
+            detail: place.stopName,
+            onPressed: () {
+              ref
+                  .read(telemetryProvider)
+                  .emit(
+                    TelemetryEvent('search_saved_place_tapped', {
+                      'kind': place.kind.name,
+                      'field': _active.name,
+                    }),
+                  );
+              _chooseStop(SearchStop(id: place.stopId!, name: place.stopName!));
+            },
+          ),
       ],
       if (favourites.isNotEmpty) ...[
         _Heading(l10n.searchFavouritesHeading),
@@ -403,6 +468,43 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     ];
   }
 }
+
+/// Places on a stop, Home then Work then the rest (newest first).
+List<FavouritePlaceResponse> _searchablePlaces(
+  List<FavouritePlaceResponse> all,
+) {
+  int rank(FavouritePlaceKind k) => switch (k) {
+    FavouritePlaceKind.home => 0,
+    FavouritePlaceKind.work => 1,
+    FavouritePlaceKind.custom => 2,
+  };
+  return [
+    for (final p in all)
+      if (p.stopId != null && p.stopName != null) p,
+  ]..sort((a, b) {
+    final byKind = rank(a.kind).compareTo(rank(b.kind));
+    return byKind != 0 ? byKind : b.createdAt.compareTo(a.createdAt);
+  });
+}
+
+/// The same icons as the places on Favourites (P-26).
+Widget _placeIcon(FavouritePlaceKind kind) => switch (kind) {
+  FavouritePlaceKind.home => const Icon(
+    Icons.home_outlined,
+    size: 20,
+    color: TroskyColors.navy,
+  ),
+  FavouritePlaceKind.work => const Icon(
+    Icons.work_outline,
+    size: 20,
+    color: TroskyColors.success,
+  ),
+  FavouritePlaceKind.custom => const Icon(
+    Icons.star_outline,
+    size: 20,
+    color: TroskyColors.amber,
+  ),
+};
 
 /// Picks a date (today to 30 days ahead) and then a time, starting from
 /// [initial] or [now]; null if either is cancelled.
@@ -507,6 +609,7 @@ class _Note extends StatelessWidget {
 /// A row in the choices list: an icon, a title and an optional detail.
 class _ChoiceRow extends StatelessWidget {
   const _ChoiceRow({
+    super.key,
     required this.icon,
     required this.title,
     this.detail,

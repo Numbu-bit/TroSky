@@ -83,7 +83,7 @@ The backend already supports this. `POST /auth/register` takes `role: passenger 
 | Tickets | The API returns an opaque signed token; **the client draws the QR** | Render with `qr_flutter`. Store confirmed tickets locally so they work **offline** |
 | Sign-up then OTP | `/auth/verify-otp` returns only a message, no tokens | After a successful OTP, silently call `/auth/login` with the credentials just entered |
 | **Email at sign-up** | Required. `REGISTRATION_EMAIL_DOMAINS` defaults to `gmail.com,googlemail.com` (`config.py:228`). Errors: `EMAIL_REQUIRED`, `EMAIL_DOMAIN_NOT_ALLOWED` | S-06 needs an email field with an inline message explaining the rule |
-| **Where the code goes** | `OTP_DELIVERY_CHANNEL` can send codes by email instead of SMS. The register response includes `otp_sent_to` | S-07 verifies against `otp_sent_to` and shows it ("Code sent to k•••@gmail.com"). Same for forgot password |
+| **Where the code goes** | `OTP_DELIVERY_CHANNEL` can send codes by email instead of SMS. The register response includes `otp_sent_to` | S-07 verifies against `otp_sent_to` and shows it ("Code sent to k•••@gmail.com"). Code requests for a phone (sign in with a code, forgot password) answer `channel` (`sms` or `email`, the same for every number): with `email`, S-07 says "Code sent to the email address on your account" |
 | **GPS pickup** | `/trips/search` and `POST /bookings` accept `pickup_latitude` and `pickup_longitude`. Results include `pickup_stop_name`, `pickup_distance_m` and `pickup_source` (`gps` or `manual`). Error `NO_PICKUP_NEARBY` | P-02 and P-03 are built around "pick up near me". Show the pickup stop and walking distance on each result |
 | Stops | `GET /stops?q=` searches by name (≥ 2 characters). `GET /stops/nearby?latitude=&longitude=` returns stops nearest first | Use the server search; no client-side filtering |
 | Rating | `RateBookingRequest` = one `score` (1–5) + optional `comment` | P-14 uses a single score (see G13) |
@@ -108,17 +108,20 @@ Use the **Screen ID** as the screenshot filename (e.g. `S-04.png`). "Figma" is t
 | S-08 | Forgot password | `POST /auth/password/forgot` | ✅ |
 | S-09 | Reset password | `POST /auth/password/forgot`, `POST /auth/password/reset` with the 6-digit code | ✅ (G1 done) |
 | S-10 | Wrong-role sheet with "Become a driver", which leads to D-01 | `POST /drivers/me` | ✅ |
+| S-11 | **Something went wrong** (crash screen): a widget that fails to build, or a failed start; Try again rebuilds the app. **Design: derived** (decision 40). Built 15 Dec 2026 | none | ✅ |
+| S-12 | **Update TroSky** (forced update): shown alone when this build is below `min_build` in the website's `app-config.json`; Update opens the store page, or without a link the text says to update from the app store. **Design: derived** (decision 48). Built 21 Dec 2026 | `GET {help centre origin}/app-config.json` (static file) | ✅ |
+| S-13 | **App lock**: covers the app on open and after 30 s away when the person turned it on (Profile → Privacy & security, or the driver Profile); Unlock, SOS over the lock, Sign out. **Design: derived** (decision 53). Built 21 Dec 2026 | none (phone's fingerprint/face/PIN via local_auth) | ✅ |
 
 ### 4b. Passenger
 | ID | Screen | Endpoints | API |
 |---|---|---|---|
 | P-01 | **Home** (P5: map, favourite routes, subscribe banner, SOS) in the passenger tab bar (decision 12). Built 1 Oct 2026. P5 has no upcoming-trip card, so `GET /bookings` isn't used yet | `GET /stops/nearby`, `GET /users/me/favourite-routes` (G4), `GET /vehicles/nearby` (G16) | ✅ banner behind `subscriptions` (G14, out of the MVP); SOS can use `POST /sos` (G19 done) once P-12 is built |
-| P-02 | **Search** (from, to, when; not in Figma, decision 19). Built 2 Oct 2026: Current location or a chosen stop, stop search, nearby stops, favourites, last 5 searches | `GET /stops?q=`, `GET /stops/nearby`, `GET /users/me/favourite-routes` | ✅ |
+| P-02 | **Search** (from, to, when; not in Figma, decision 19). Built 2 Oct 2026: Current location or a chosen stop, stop search, nearby stops, saved places and swap (decision 51), favourites, last 5 searches | `GET /stops?q=`, `GET /stops/nearby`, `GET /users/me/favourite-routes` | ✅ |
 | P-03 | **Search results** (P6). Built 2 Oct 2026: filter pills (decision 22, sorted and filtered by the backend since 10 Oct), pages, save route. Since 10 Oct 2026 live shows the full design: the passenger's fare with the saving (G20), vehicles approaching or passed (G21) | `GET /trips/search` (+ `pickup_latitude` / `pickup_longitude`, `sort`, `vehicle_type`), `POST /users/me/favourite-routes` | ✅ |
 | P-04 | Trip details | `GET /trips/{id}`, `GET /routes/{id}` | ✅ |
 | P-05 | **Seat selection** (P7). Built 2 Oct 2026: the map drawn from the seat rows and columns (decision 25), refreshed every 10 s, up to 10 seats; the fare from the backend's quote for the stops and seats (since 10 Oct 2026); Reserve holds the seats (passengers per decision 23) | `GET /trips/{id}/seats`, `GET /trips/{id}/fare-quote`, `POST /bookings` (`Idempotency-Key`) | ✅ |
 | P-06 | Passenger details + booking review. Not built: decision 23 names the passengers without asking, and Payment shows the review | `POST /bookings` | ✅ |
-| P-07 | **Payment** (Figma P-07: waiting for the driver, accepted, moved to another vehicle, not accepted). Built 21 Oct 2026 (decision 28): the booking's states from the server, polled every 5 s while the driver hasn't answered; Cancel request; leaving keeps the seats, and Home shows a held booking as a card (decision 31). **Paying built 29 Oct 2026** (decision 32): "Pay with" (the TroSky Wallet or a saved MTN MoMo number) and Pay, as in Figma; the method sheet (wallet, saved numbers, add a number) is **Design: derived** | `GET /bookings/{id}`, `POST /bookings/{id}/cancel`, `GET /trips/{id}/seats` (seat labels after a move), `GET /bookings?status=awaiting_acceptance,pending,payment_pending&upcoming=true`, `POST /bookings/{id}/pay` (`Idempotency-Key`), `GET /wallet`, `GET/POST /users/me/payment-methods` | ✅ (G34 open) |
+| P-07 | **Payment** (Figma P-07: waiting for the driver, accepted, moved to another vehicle, not accepted). Built 21 Oct 2026 (decision 28): the booking's states from the server, polled every 5 s while the driver hasn't answered; Cancel request; leaving keeps the seats, and Home shows a held booking as a card (decision 31). **Paying built 29 Oct 2026** (decision 32): "Pay with" (the TroSky Wallet or a saved MTN MoMo number) and Pay, as in Figma; the method sheet (wallet, saved numbers, add a number) is **Design: derived**; the notification primer at a new request is **Design: derived** (decision 55) | `GET /bookings/{id}`, `POST /bookings/{id}/cancel`, `GET /trips/{id}/seats` (seat labels after a move), `GET /bookings?status=awaiting_acceptance,pending,payment_pending&upcoming=true`, `POST /bookings/{id}/pay` (`Idempotency-Key`), `GET /wallet`, `GET/POST /users/me/payment-methods` | ✅ (G34 open) |
 | P-08 | **Approve on your phone** (MoMo pending). **Design: derived** (decision 32). Built 29 Oct 2026: checks every 5 s, backing off after errors; counts down the seat hold; "I didn't get a prompt" (tips, Check again); reopened from Home or Trips it finds the payment and carries on | `POST /payments/{id}/sync` (poll), `GET /payments` (reopened) | ✅ (G36 open) |
 | P-09 | **Payment success / failed**. **Design: derived** (decision 32). Built 29 Oct 2026: paid (booking reference, Go to Trips; "View ticket" waits for Step 16), failed (the reason, Try again, Change method), time ran out (Search again) | `GET /bookings/{id}` | ✅ |
 | P-10 | Ticket (QR) | `GET /bookings/{id}/tickets`, `GET /tickets/{id}` | ✅ |
@@ -128,35 +131,38 @@ Use the **Screen ID** as the screenshot filename (e.g. `S-04.png`). "Figma" is t
 | P-14 | Rate driver (single 1–5 score + comment) | `POST /bookings/{id}/rating` | ✅ (categories: G13 done) |
 | P-15 | **Trip History** (Figma P13). Built 28 Oct 2026 (decision 30): this month's card, Upcoming / Past tabs (in place of the design's All / This Month / Last Month), 20 a page, pull to refresh. "Export" isn't built | `GET /bookings?status=&upcoming=` (departure time included), `GET /bookings/summary` (G25) | ✅ (G12 done; G35 open) |
 | P-16 | **Booking details + cancel** (design/P-16: details, status variants, cancel sheet, cancelled). Built 28 Oct 2026 (decision 30): Pay now and View status open P-07; the cancel sheet sends the reason and, since 29 Oct 2026, says where the refund goes by how it was paid (`GET /payments`; decision 32). "View ticket", "Track trip", "Rate driver" and "Book again" are hidden until built; "Paid with" waits for G35 | `GET /bookings/{id}`, `GET /trips/{id}`, `GET /trips/{id}/seats` (seat labels), `POST /bookings/{id}/cancel` | ✅ (G35 open) |
-| P-17 | Wallet | `GET /wallet`, `GET /wallet/transactions` | ✅ |
-| P-18 | Top up wallet | `POST /wallet/topups` → P-08 | ✅ |
+| P-17 | Wallet. Balance card with Top up (**Design: derived**, decision 50); remove asks first; View trip opens the booking | `GET /wallet`, `GET /wallet/transactions`, `GET /payments/{id}` | ✅ |
+| P-18 | Top up wallet. New key per attempt; "still waiting" state when MoMo is slow (**Design: derived**, decision 50) | `POST /wallet/topups`, `POST /payments/{id}/sync` | ✅ |
 | P-19 | Payment history | `GET /payments` | ✅ |
 | P-20 | Notifications | `GET /notifications`, `POST /notifications/{id}/read` | ✅ |
-| P-21 | Profile | `GET/PATCH /users/me`, `POST /users/me/avatar` | ✅ (G5 done; uploads need object storage, which the Render staging server doesn't have) |
+| P-21 | **Profile** (Figma P11, decision 42): navy header with avatar slot, phone and Ghana Card pill, optional "Verify Ghana Card" card, Account / Preferences / Payments / Support cards, Sign out. Change password, change email and delete account sit in a Privacy & security sheet. Avatar upload not wired yet (coming soon) | `GET/PATCH /users/me`, `POST /users/me/avatar` | ✅ (G5 done; uploads need object storage, which the Render staging server doesn't have) |
+| P-21b | **Verify Ghana Card** (decision 42). **Design: derived**. Optional: card number, photo of the card front (camera or gallery), selfie (camera), then pending / verified / rejected with the reason. Behind `GHANA_CARD_ENABLED` | `GET/POST /users/me/ghana-card` (G17, waiting on backend) | ✅ screen; ❌ G17 (until it ships, status shows Unverified and Send says "not available yet") |
+| P-21c | **Trusted contacts** (decision 42). **Design: derived**. List, add (name, phone, relation), remove with confirm | `/users/me/emergency-contacts` | ✅ |
+| P-21d | **Devices & sessions** (decision 52). **Design: derived**. Signed-in devices, this phone first; sign out one or all others, with confirm | `GET /auth/sessions`, `DELETE /auth/sessions/{id}` | ✅ |
 | P-22 | Emergency contacts | `/users/me/emergency-contacts` (CRUD) | ✅ |
-| P-23 | Notification settings | `GET/PATCH /users/me/notification-preferences` | ✅ |
+| P-23 | Notification settings (one Promotions switch, decision 51) | `GET/PATCH /users/me/notification-preferences` | ✅ |
 | P-24 | Complaints (file + list) | `POST/GET /complaints` | ✅ |
 | P-25 | Settings (sessions, sign out, delete account, switch mode) | `/auth/sessions`, `/auth/logout`, `DELETE /users/me` | ✅ |
-| P-26 | Favourite routes | `GET/POST/DELETE /users/me/favourite-routes` | ✅ (G4 done in backend 0.12.0) |
-| P-27 | Subscribe (recurring commute) | none | ❌ G14 |
+| P-26 | Favourite places and routes. A saved place opens Search to it (decision 51) | `GET/POST/DELETE /users/me/favourite-routes`, `/users/me/favourite-places` | ✅ (G4 done in backend 0.12.0) |
+| P-27 | Subscribe (recurring commute), Figma P10. Built 17 Dec 2026 (decision 38): Home banner → route (Home/Work places), days, times, plans | `GET /users/me/favourite-places`; no subscription endpoints (G14) | ✅ screen; ❌ G14 subscribing (live builds say "coming soon") |
 | P-28 | **Scan to board** (decision 34). **Design: derived** from the driver's D6 boarding screen. From Booking details ("Scan to board" on a paid trip ahead or under way): the camera reads the driver's QR, the app checks it is for this trip, then sends it with the phone's position; boarded, refused (another trip, expired, too far, already boarded), location or camera refused. Behind `BOARD_BY_SCAN_ENABLED` | `POST /bookings/{id}/board` | ✅ |
 
 ### 4c. Driver
 | ID | Screen | Endpoints | API |
 |---|---|---|---|
 | D-01 | Driver onboarding (licence details). **Design: derived** (S-06 form, P-07 header), built Dec 2026 | `POST /drivers/me` | ✅ |
-| D-02 | Upload documents (licence, insurance, photo…) | `POST/GET /drivers/me/documents` | ✅ |
+| D-02 | Upload documents: licence and Ghana Card (front and back, expiry date), profile photo (front camera), police report (optional). **Design: derived** (decision 45); built 20 Dec 2026. Opens from Profile and from Waiting for approval | `POST/GET /drivers/me/documents` | ✅ (G42–G46 open) |
 | D-03 | Awaiting approval / rejected. **Design: derived** (P-07 waiting state), built Dec 2026 | `GET /drivers/me` (approval status) | ✅ |
 | D-04 | Driver dashboard (today's trips). Home built from Figma D1 with the Online/Offline switch; the Trips tab list is **Design: derived** | `GET /drivers/me/trips` | ✅ (G2 done) |
-| D-05 | Active trip (start / pause / resume / end + map). Built from Figma D3 | `/driver-trips/{id}/start, pause, resume, end`, `/location` (GPS every 5–10 s) | ✅ |
+| D-05 | Active trip (start / pause / resume / end + map). Built from Figma D3. "Navigate in Google Maps" opens directions through the stops ahead (decision 55) | `/driver-trips/{id}/start, pause, resume, end`, `/location` (GPS every 5–10 s) | ✅ |
 | D-06 | Passenger list (manifest) | `GET /driver-trips/{trip_id}/passengers` (with drop-off, G33) | ✅ (G3 done) |
 | D-07 | QR scanner + result. **Replaced Dec 2026:** passengers scan the driver's rotating boarding QR (Figma D6, `GET /driver-trips/{id}/boarding-code`, `POST /bookings/{id}/board`); the driver keeps "Type a ticket" as a fallback | `POST /driver-trips/{id}/tickets/validate` | ✅ |
-| D-08 | Earnings (daily / weekly / monthly). Built from Figma D4 (week view; withdraw not yet) | `GET /drivers/me/earnings?period=day\|week\|month` | ✅ (G7 done) |
-| D-09 | Wallet + withdraw | `GET /wallet`, `POST/GET /wallet/withdrawals` | ✅ |
-| D-10 | Driver profile + vehicle. Built from Figma D5 (16 Dec 2026): ratings, licence, documents, vehicle | `GET /drivers/me`, `/drivers/me/rating-summary`, `/drivers/me/documents`, `/drivers/me/assignments` | ✅ |
-| D-11 | Driver SOS / incident | `POST /trips/{id}/sos`, `/incidents` | ✅ |
+| D-08 | Earnings (daily / weekly / monthly). Built from Figma D4 (week view), with "Withdraw to MoMo" (D-09) and each trip opening its receipts (Figma D7, built 19 Dec 2026, `GET /driver-trips/{id}/payments`) | `GET /drivers/me/earnings?period=day\|week\|month` | ✅ (G7 done) |
+| D-09 | Wallet + withdraw. Built from Figma D9 (19 Dec 2026, decision 41), behind `WALLET_ENABLED` | `GET /wallet`, `POST/GET /wallet/withdrawals` | ✅ |
+| D-10 | Driver profile + vehicle. Built from Figma D5 (16 Dec 2026): ratings, licence, documents, vehicle. Under them the passenger Profile's Account, Preferences and Support cards and Sign out, **Design: derived** (decision 54, 21 Dec 2026) | `GET /drivers/me`, `/drivers/me/rating-summary`, `/drivers/me/documents`, `/drivers/me/assignments`, plus the passenger account and notification endpoints | ✅ |
+| D-11 | Driver SOS / incident. Report incident built from Figma D8 (19 Dec 2026, decision 41), behind `REPORT_ENABLED`; photo not yet | `POST /trips/{id}/sos`, `/incidents` | ✅ |
 | D-12 | Driver settings / notifications | same as P-20, P-23, P-25 | ✅ |
-| D-13 | **Booking requests: accept or decline** (Figma D2 "Ride request"). Added 20 Oct 2026: since backend 0.20.0 a new booking waits up to 120 s for its trip's driver (decision E2's "no ride requests" predates it) | `GET /driver-trips/booking-requests`; `POST /driver-trips/{trip_id}/bookings/{booking_id}/accept` or `/decline` | ✅ |
+| D-13 | **Booking requests: accept or decline** (Figma D2 "Ride request"). Built 19 Dec 2026 (decision 41), with Accept/Decline for an assigned trip on Home. Added 20 Oct 2026: since backend 0.20.0 a new booking waits up to 120 s for its trip's driver (decision E2's "no ride requests" predates it) | `GET /driver-trips/booking-requests`; `POST /driver-trips/{trip_id}/bookings/{booking_id}/accept` or `/decline` | ✅ |
 
 ---
 
@@ -179,6 +185,9 @@ and its planned screens A-01 to A-14 were removed (`design-decisions.md`, 26).
 | F-07 | Seat layout editor. **Design: derived** (decision 35); built 15 Dec 2026 | `PUT/GET /vehicles/{id}/seat-layout` | ✅ |
 | F-08 | Assign / unassign driver. **Design: derived** (decision 35); built 15 Dec 2026 | `GET /fleets/driver-lookup?phone=` for the `driver_id`, `GET /fleets/{fleet_id}/drivers`, then `/vehicles/{id}/assign-driver` | ✅ (G10 done) |
 | F-09 | Live fleet status. **Design: derived** (decision 35); built 15 Dec 2026 | `GET /fleets/{fleet_id}/live-trips` | ✅ (G8 done) |
+| F-10 | Fleet earnings. **Design: derived** from Figma V4 (decision 43; `design/F-10/derived/`); built 19 Dec 2026 with all-time totals by fleet | `GET /fleets`, `GET /fleets/{id}/analytics` per fleet | ⚠️ G41 (no daily or per-vehicle earnings) |
+| F-11 | Maintenance and alerts (vehicle papers). **Design: derived** from Figma V6 (decision 43; `design/F-11/derived/`); built 19 Dec 2026 | `GET /fleets/{id}/vehicles`, `GET /vehicles/{id}/documents` per vehicle | ⚠️ G41 (no mileage or service data) |
+| F-12 | Owner account. **Design: derived** from Figma V7 (decision 43; `design/F-12/derived/`); built 19 Dec 2026, read-only | `GET /fleet-owners/me`, `GET /users/me`, analytics per fleet | ✅ (editing the company: no endpoint) |
 
 ---
 
@@ -206,6 +215,8 @@ Ranked by how badly each blocks the frontend. Most are small additions to router
 | G34 | A booking doesn't say how long a driver has to answer, or why it moved | P-07 (the app works them out; decision 28) | `accept_timeout_seconds` and `last_move_reason` on `BookingResponse` (backend-requests.md) |
 | G37 | The fleet creates (`POST /fleet-owners/me`, `/fleets`, `/fleets/{id}/vehicles`, `/vehicles/{id}/documents`) take no `Idempotency-Key`, so a lost answer and a second press can make a second fleet or upload a document twice. Vehicles (409 on the registration number) and the owner profile (409) are safe; the web app looks for the new fleet before showing an error (decision 35.9) | F-03, F-06 | Accept `Idempotency-Key` on these routes, as bookings and payments do |
 | G35 | A passenger can't see a cancel waiting for review or a refund's way back; "Past" takes two filters | P-15, P-16 (decision 30) | `cancellation` and `payment_channel` on `BookingResponse`, `?history=true` (backend-requests.md) |
+| G41 | The owner screens in Figma (V4, V6) need data the backend doesn't keep: earnings by day and by vehicle with the fee and driver shares, and each vehicle's mileage, fuel and service dates. Alerts also cost one documents call per vehicle | F-10, F-11 (decision 43) | `GET /fleets/{id}/earnings?period=&group_by=vehicle`; a vehicle service log; `GET /fleets/{id}/documents` for the whole fleet |
+| G39 | Browsers can't read `Retry-After` after a 429, so the web app waits its default time | The passenger app on the web (WEB.md) | `Retry-After` in the API's CORS `expose_headers` (backend-requests.md) |
 
 ### Gaps the Figma design creates (it shows features the backend doesn't have)
 | ID | Design shows | Backend today | Decision needed |
@@ -213,7 +224,13 @@ Ranked by how badly each blocks the frontend. Most are small additions to router
 | **G14** | **Subscribe your commute**: onboarding 3, the Home banner and a Subscribe screen ("save up to 40% with a monthly plan") | No subscription model or endpoints | Build the backend feature, or hide it for the MVP |
 | **G15** | **Fare splitting**: onboarding 2 says "as more passengers board, the cost splits", with per-seat prices changing | Each trip has one fixed `fare_amount` | Is the fare dynamic? If yes, this is a pricing change in the backend |
 | ✅ G16 | **Done (backend 0.12.0).** Home map with **nearby vehicle clusters** (badges 5, 2) | Only per-trip location (`/trips/{id}/location`) | Add a "vehicles near me" endpoint, or show nearby **stops** (which exist) instead |
-| G17 | Sign-up card: "Optionally verify your Ghana Card" | `ghana_card_number` and `ghana_card_verified` fields exist, but no verification endpoint | Hide the card for the MVP, or add an endpoint |
+| G40 | **No idempotency on `POST /wallet/withdrawals`.** A retried request (a dropped answer, a double tap that gets past the app) can file two payouts; the admin review is the only guard | D-09 | Accept `Idempotency-Key` as `/wallet/topups` does, or refuse a second pending payout of the same amount within a minute |
+| G17 | Optional Ghana Card verification (P11 profile, P-21b) | `ghana_card_number` and `ghana_card_verified` fields exist, but no verification endpoint | Requested 19 Dec 2026: `GET/POST /users/me/ghana-card` + admin review queue (backend-requests.md, G17). The app is built and waits for it |
+| G42 | An admin can approve a driver with no approved licence, Ghana Card or photo; only the dashboard's checklist stops it | D-02, admin Approvals (decision 45) | `POST /admin/drivers/{id}/approve` refuses until those three are approved and in date |
+| G43 | `POST /drivers/me/documents` has no rate limit (the Ghana Card identity upload has one) | D-02 | `rate_limit("drivers:documents")`, about 10 an hour |
+| G44 | A document has one file, so a licence or Ghana Card is sent as two uploads of the same type (`licence-front.jpg`, `licence-back.jpg`) | D-02, admin Approvals | An optional `side` (front/back) on the upload and in `DriverDocumentResponse` |
+| G46 | `POST /drivers/me/documents` takes no `Idempotency-Key`: if a side is stored but the answer is lost, the retry stores it twice | D-02 | Accept `Idempotency-Key` on driver and vehicle document uploads (as G37) |
+| G45 | Approving or rejecting a document doesn't notify the driver | D-02 (the driver sees it only by opening Documents) | A push and inbox notification on review, linking to `/driver/documents` |
 | **G18** | **Sign up is phone → Send OTP only** (passwordless) with a "Continue with Email" option | Register requires phone + **Gmail** email + name + password, *then* the OTP | Decided 1 Oct 2026: keep the backend; see design-decisions.md, decision 6 |
 
 ---

@@ -23,6 +23,15 @@ class _FailingDrivers implements DriverRepository {
       const Err(NetworkFailure());
 
   @override
+  Future<Result<VehicleDocumentResponse>> uploadMyDocument({
+    required DocumentType documentType,
+    required List<int> bytes,
+    required String filename,
+    required String contentType,
+    DateTime? expiryDate,
+  }) async => const Err(NetworkFailure());
+
+  @override
   Future<Result<List<DriverAssignmentResponse>>> myAssignments() async =>
       const Err(NetworkFailure());
 

@@ -5,7 +5,86 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Trip search no longer says a long-late trip reaches the pickup "now".** A trip still to leave more
+  than `TRIP_NOT_STARTED_ALERT_MINUTES` (15) after its departure time, with no live position, now has
+  `reaches_pickup_at: null`: nobody knows when it will go, or whether it will. It comes after the trips
+  with a known time in `sort=soonest`, and `max_wait_minutes` leaves it out. Until then it is still
+  counted from now, and a boarding vehicle that sends its position keeps its live ETA. Seen on staging
+  on 20 Dec, where demo trips nobody starts stayed "scheduled" until they were cancelled 2 hours late.
+
 ### Added
+
+- **Drivers can't be approved without their papers.** `POST /admin/drivers/{id}/approve` answers 409
+  `DRIVER_DOCUMENTS_INCOMPLETE` unless the driver has an approved licence, Ghana Card and profile
+  photo, each still in date. `details.documents` lists every one that isn't, as `{document_type, side,
+  state}` with `state` one of `missing`, `in_review`, `rejected` or `expired`, and the message says the
+  same in words. A paper counts through the day it expires; a licence approved without a date goes by
+  the driver's `license_expiry`. Sending in a replacement doesn't undo an approved paper. Drivers
+  approved before this stay approved, and the demo and load-test accounts are still seeded without
+  papers.
+- **Front and back of a document: `side` (`front` or `back`)**, optional on `POST /drivers/me/documents`
+  and returned with every driver document, admin answers included. Once a paper is sent by side, both
+  sides must be approved; an upload without a side counts as the whole paper, as before. Migration
+  `20261220_0031` adds the nullable column.
+- **Drivers hear about each document an admin checks.** Approved: "Document approved" (`type:
+  "document_approved"`), once per document. Rejected: "TroSky needs new documents" with the reason, as
+  before, now with `document_id` and `side` too. A document approved with a date already past asks for
+  a new one instead. Both open `/driver/documents` (`docs/notifications.md`).
+- **Uploads of driver documents are limited to 10 an hour per driver** (429 past that).
+- **Trip search: when each vehicle reaches the pickup (G42).** `GET /trips/search` results carry
+  `reaches_pickup_at`: the live ETA for a vehicle on the road, otherwise its departure (or now, if it is
+  late leaving) plus the scheduled minutes from the route's start to the pickup. Null once it has passed
+  the pickup, or when it can't be told (a stop the route was never timed to, or a vehicle on the road
+  with no recent position that should already have been there). `sort=soonest` ranks by it across every
+  page: known times first, then unknown ones, then vehicles that have passed. `max_wait_minutes` (1 to
+  1440) keeps only vehicles that reach the pickup within that long. The other sorts are unchanged.
+- **Optional Ghana Card verification (G17).** For the app's new passenger profile:
+  - `GET /users/me/ghana-card` says where the check stands (`unverified`, `pending`, `verified`,
+    `rejected`), with the card number masked (`GHA-•••••6789-0`), the rejection reason and the
+    dates.
+  - `POST /users/me/ghana-card` (multipart `card_number`, `card_front`, `selfie`; JPEG or PNG, up to
+    5 MB each) sends a card. 409 while one waits, once verified, or after three tries in 24 hours;
+    429 past five requests a day, counted per person. An `Idempotency-Key` makes a resend safe.
+  - `GET /admin/ghana-card-verifications?status=pending`, `GET …/{id}` (photo links valid for five
+    minutes) and `POST …/{id}/review` with `{"decision": "approved" | "rejected", "reason": …}`,
+    behind the new `identity:verify` permission, which the next start gives the admin role.
+  - Approving sets `ghana_card_verified_at`. Rejecting deletes both photos at once; an hourly task
+    retries any that storage refused to delete. The person is notified either way
+    (`ghana_card_reviewed`, opening `/profile/ghana-card`).
+  - Photos go through the same checks, scan and private bucket as driver documents, under names the
+    server makes. One card verifies one account: a card already verified elsewhere is taken, the
+    admin is told (`verifies_another_account`) and approving answers 409 `GHANA_CARD_IN_USE`. Nobody
+    reviews their own card (403).
+  - Deciding and opening someone's photos are both in the audit log; card numbers never are.
+  - Deleting an account clears its card number at once and its photos within the hour, and frees
+    the card.
+
+  Migration `20261219_0030` adds `ghana_card_verifications` and a unique index on verified card
+  numbers. `GET /users/me` now masks `ghana_card_number` too (nothing filled it before). This one
+  route may receive 10 MB; every other keeps `MAX_REQUEST_BODY_BYTES`. Uploads need object storage
+  (`docs/deploy-render.md`, "File uploads").
+- **Code requests say how codes are sent: `channel` (`sms` or `email`)** on the answers of
+  `POST /auth/resend-otp` and `POST /auth/password/forgot` (`CodeSentResponse`). It is the server's
+  `OTP_DELIVERY_CHANNEL`, the same for every target, so it reveals nothing about which accounts
+  exist. Until SMS is paid for, codes for a phone number go to the account's email, and the app said
+  "Code sent by text" (found testing sign-in with a code on staging, 19 Dec); with `channel` it can
+  say "check your email". Additive: older clients ignore the field.
+- **Alerts by email when something breaks (Healthchecks.io, free).** Four checks:
+  - the API not answering;
+  - the background worker not checking in;
+  - over 5 % of at least 20 requests (or 50 in all) answered 5xx in 5 minutes;
+  - a payment callback failing with a server error, or the provider being down while it is
+    checked.
+
+  The keep-awake workflows check the API and the new `GET /health/worker` right after waking the
+  server, so staging asleep at night or between visits raises no alarm. The worker now leaves a
+  heartbeat every minute and checks the error rate every minute (`app/core/alerts.py`,
+  `app/middleware/error_rate.py`). Off until `HEALTHCHECKS_PING_KEY` is set in Render and as a
+  GitHub secret; setup in `docs/deploy-render.md`, "Alerts". A payment callback body that can't
+  be read is now answered `400 INVALID_WEBHOOK_PAYLOAD` instead of a 500, and httpx's request
+  log lines (full URLs) are no longer written.
 
 - **Passengers board by scanning the driver's code: `GET /driver-trips/{id}/boarding-code` and
   `POST /bookings/{id}/board`.** The driver's phone shows a code signed with a key derived from
@@ -192,6 +271,34 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **`scripts/smoke_test.py` works against staging again.** Sign-up needs the phone's location in
+  Ghana, so its throwaway passenger now signs up from Accra (it got 422 `LOCATION_REQUIRED`).
+  The admin checks take `--admin IDENTIFIER:PASSWORD`; without it, the local seed's account is
+  used only against localhost, and against any other server the run checks that the seed's
+  password (public in this repository) is refused. On staging, 19 Dec: 8 of 8 checks pass.
+
+- **Keep-awake waits out Render's wake-up 429s.** Waking the free staging API, Render answers 429
+  at once, sometimes for several minutes; the wake step's 20 quick tries (about 5 minutes) all got
+  429 on 18 Dec (3 failed runs, and with the Healthchecks.io key set each would have been a false
+  "API down" email). Both keep-awake workflows now wait by time, up to 25 minutes, pausing a minute
+  after each 429, and log each try's status. CI workflows move to Node 24 actions
+  (`checkout`, `setup-node`, `setup-python`, `upload-artifact` v7); GitHub had been forcing the old
+  Node 20 ones onto Node 24 with a deprecation warning.
+
+- **TroSky's address is `troskiconnectgh@gmail.com`, not trosky.africa** (team decision, 2026-12-17;
+  TroSky has no domain yet). `EMAIL_FROM_ADDRESS` now defaults to it (`config.py`,
+  `.env.example`), SMTP Message-IDs end in the sender's own domain instead of a fixed
+  `trosky.africa`, and the docs and docstrings name the website by its folder. The Kubernetes
+  example (sender and SMTP login) and `scripts/smoke_test.py`'s inbox use the same address
+  instead of `troskynoreply@gmail.com`; the website's Render address is now
+  `https://troskiconnectgh.onrender.com` in `docs/website-api.md`. Unchanged on
+  purpose: `JWT_ISSUER` stays `trosky.africa` (it is only a label inside tokens; changing it
+  would sign everyone out), and so do the seeded administrator's login and the example web
+  addresses (API host, Kubernetes), which wait for TroSky's real addresses.
+- **Booking and ticket references are easier to read out and type.** New `TRK-` and `TKT-`
+  references leave out 0, O, 1 and I, which people mix up on a screen or over the phone
+  (`app/utilities/references.py`: 2-9 and A-Z without I and O). References made before still work:
+  lookups compare the whole reference as stored, and nothing rewrites an old one.
 - **A shared trip link ends when the passenger arrives,** or the trip ends, rather than showing
   "arrived" until it expires. Every 410 from `GET /shared-trips/{token}` now says why in
   `details.reason`: `expired`, `stopped`, `arrived`, `ended` or `cancelled`.
@@ -213,6 +320,24 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Tests: two test accounts can no longer draw the same phone number.** Twenty test files each made
+  up `024` plus seven random digits, and API tests commit, so now and then a number came up twice and
+  an unrelated test failed with 409 `PHONE_ALREADY_REGISTERED` (seen on #187). They now all take
+  theirs from `tests/phones.py`, which never gives the same one twice in a run and uses `054`, which
+  no number written out in tests or demo data uses. Nothing in the app changes.
+- **A rollback on Render couldn't start after a newer migration.** Every start runs `alembic
+  upgrade head`, and an older version doesn't know the newer revision in the database. It stopped
+  with "Can't locate revision", so Render kept the bad deploy running. Reproduced with the code
+  from before `20261213_0028` on a database at `20261213_0028`. The start now goes through
+  `scripts/migrate_on_start.py`: when the database is newer than the code, it logs that this is a
+  rollback and starts without migrating. Fresh and older databases migrate as before.
+- **Docs: how to roll back on Render.** `docs/deploy-render.md`, "Rolling back", covers:
+  - the dashboard steps, and turning auto-deploy back on afterwards;
+  - what to do about migrations: they only add, and when a downgrade is the exception;
+  - why the phone apps can't be rolled back.
+
+  `docs/incident-response.md` pointed only at Kubernetes; it now points there too. A minimum app
+  version check is proposed in `docs/minimum-app-version.md`; it is not built.
 - **Live tracking no longer runs Redis out of connections.** Each `/ws/trips/{id}/track` socket
   held a pooled Redis connection for its whole life, so past `REDIS_MAX_CONNECTIONS` (50) watchers
   on one worker every Redis call there failed (rate limits, OTPs, seat-hold locks). Sockets now
@@ -233,6 +358,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 - **Celery worker was crashing at every startup** (`kombu.exceptions.VersionMismatch: Redis transport requires redis-py versions 6.1.0 or later. You have 5.3.1`), which took the API with it through `render-start.sh`'s supervisor and put staging into a restart loop of about 80 s cycles (~22 s healthy, ~60 s 503). `celery[redis]` left `kombu` unpinned, so a new build pulled kombu 5.6+ next to the `redis<6.0.0` pin and the two didn't talk at runtime. `kombu>=5.4.0,<5.6.0` is now a direct dependency to hold the compatible pair together until redis-py moves to 6.x.
 
 ### Security
+
+- **The public website may call the API from the browser.** `CORS_ALLOWED_ORIGINS` in the root
+  `render.yaml` adds `https://troskiconnectgh.onrender.com`, the website's Render address, so its forms
+  can post to `POST /enquiries`. Nothing else is added and never `*`.
+  `tests/unit/test_render_cors_origins.py` fails on `*`, on an entry with a path or a trailing
+  "/", and on duplicates.
 
 Gaps found by a pre-launch security review (2026-12-04).
 

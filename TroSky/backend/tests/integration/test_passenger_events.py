@@ -5,7 +5,6 @@ the transaction commits; ``test_admin_events.py`` covers who receives what.
 
 from __future__ import annotations
 
-import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -21,6 +20,7 @@ from app.schemas.auth import RegisterRequest
 from app.services.auth_service import AuthService
 from app.services.booking_service import BookingService
 from tests.integration.scenarios import TripScenario, book, build_trip_scenario
+from tests.phones import local_phone
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -111,7 +111,7 @@ class TestSignUp:
             db_session, get_redis_client(), Recorder(), SandboxEmailProvider()
         ).register(
             RegisterRequest(
-                phone_number=f"024{secrets.randbelow(10**7):07d}",
+                phone_number=local_phone(),
                 password="Str0ng-Passw0rd!",
                 full_name="Ama Mensah",
             )

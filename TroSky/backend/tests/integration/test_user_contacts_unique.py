@@ -10,12 +10,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.identity import User
 from app.repositories.user_repository import DuplicateUserError, UserRepository
+from tests.phones import international_phone
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
-
-
-def _phone() -> str:
-    return f"+23324{secrets.randbelow(10**7):07d}"
 
 
 def _email() -> str:
@@ -30,7 +27,7 @@ async def _create(users: UserRepository, phone: str, email: str | None) -> User:
 
 async def test_two_live_accounts_cannot_share_a_number(db_session: AsyncSession) -> None:
     users = UserRepository(db_session)
-    phone = _phone()
+    phone = international_phone()
     await _create(users, phone, None)
 
     with pytest.raises(DuplicateUserError) as raised:
@@ -42,17 +39,17 @@ async def test_two_live_accounts_cannot_share_a_number(db_session: AsyncSession)
 async def test_or_an_email_whatever_its_case(db_session: AsyncSession) -> None:
     users = UserRepository(db_session)
     email = _email()
-    await _create(users, _phone(), email)
+    await _create(users, international_phone(), email)
 
     with pytest.raises(DuplicateUserError) as raised:
-        await _create(users, _phone(), email.upper())
+        await _create(users, international_phone(), email.upper())
 
     assert raised.value.field == "email"
 
 
 async def test_a_deleted_accounts_number_and_email_are_free(db_session: AsyncSession) -> None:
     users = UserRepository(db_session)
-    phone, email = _phone(), _email()
+    phone, email = international_phone(), _email()
     gone = await _create(users, phone, email)
     await users.soft_delete(gone)
 

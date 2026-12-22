@@ -22,20 +22,17 @@ from app.providers.payments.base import PaymentChannel
 from app.services.payment_service import PaymentService
 from app.services.wallet_service import WalletService
 from tests.integration.scenarios import TripScenario, book, build_trip_scenario
+from tests.phones import international_phone
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
 PASSWORD = "Str0ngPass"
 
 
-def _phone() -> str:
-    return f"+23324{secrets.randbelow(10**7):07d}"
-
-
 async def _committed_user(role: SystemRole) -> str:
     """A committed account holding ``role``; returns its phone number."""
     async with get_session_factory()() as session:
-        user = User(phone_number=_phone(), password_hash=hash_password(PASSWORD))
+        user = User(phone_number=international_phone(), password_hash=hash_password(PASSWORD))
         user.profile = UserProfile(full_name="Adwoa Admin", preferred_language="en")
         session.add(user)
         await session.flush()
@@ -67,7 +64,7 @@ async def _committed_trip_with_paid_and_unpaid_seats() -> TripScenario:
     async with get_session_factory()() as session:
 
         async def make_user(**_: object) -> User:
-            user = User(phone_number=_phone(), password_hash="not-a-real-hash")
+            user = User(phone_number=international_phone(), password_hash="not-a-real-hash")
             user.profile = UserProfile(full_name="Test User", preferred_language="en")
             session.add(user)
             await session.flush()

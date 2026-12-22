@@ -6,8 +6,10 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:mobile/driver/application/request_alert.dart';
 import 'package:mobile/app/app_providers.dart';
 import 'package:mobile/app/trosky_mobile_app.dart';
+import 'package:mobile/driver/application/trip_location_reporter.dart';
 import 'package:mobile/entry/onboarding/data/onboarding_store.dart';
 import 'package:mobile/passenger/booking/application/pay_controller.dart';
 import 'package:mobile/passenger/booking/data/pay_method_store.dart';
@@ -17,6 +19,8 @@ import 'package:mobile/passenger/home/data/home_store.dart';
 import 'package:mobile/passenger/home/data/location_service.dart';
 import 'package:mobile/passenger/search/application/search_providers.dart';
 import 'package:mobile/passenger/search/data/search_history_store.dart';
+import 'package:mobile/passenger/safety/application/safety_providers.dart';
+import 'package:mobile/passenger/safety/data/safety_outbox.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
@@ -67,22 +71,26 @@ class FixedServerStatus extends ServerStatus {
 
 /// A session that is already restored: signed in as a passenger, or not.
 class FakeSessionController extends SessionController {
-  FakeSessionController({this.signedIn = false});
+  FakeSessionController({this.signedIn = false, this.user});
 
   final bool signedIn;
+
+  /// Who is signed in; the seeded passenger when null.
+  final UserResponse? user;
 
   @override
   Future<SessionState> build() async => signedIn
       ? SessionAuthenticated(
-          UserResponse(
-            id: '2f6b1c0e-7d3a-4b8e-9c1a-5e2f7a9b3c41',
-            phoneNumber: MockBackend.passengerPhone,
-            isActive: true,
-            phoneVerified: true,
-            emailVerified: false,
-            roles: const ['passenger'],
-            createdAt: DateTime.utc(2026, 7),
-          ),
+          user ??
+              UserResponse(
+                id: '2f6b1c0e-7d3a-4b8e-9c1a-5e2f7a9b3c41',
+                phoneNumber: MockBackend.passengerPhone,
+                isActive: true,
+                phoneVerified: true,
+                emailVerified: false,
+                roles: const ['passenger'],
+                createdAt: DateTime.utc(2026, 7),
+              ),
         )
       : const SessionUnauthenticated();
 }
@@ -133,6 +141,29 @@ class FakeLocationService implements LocationService {
   Future<void> openLocationSettings() async => locationSettingsOpened++;
 }
 
+/// The safety outbox in memory: tests stay off Hive and secure storage.
+class MemorySafetyOutbox extends SafetyOutbox {
+  final Map<String, SafetyOutboxEntry> entries = {};
+  int replays = 0;
+
+  @override
+  Future<void> enqueue(SafetyOutboxEntry entry) async =>
+      entries[entry.id] = entry;
+
+  @override
+  Future<void> ack(String id) async => entries.remove(id);
+
+  @override
+  Future<List<SafetyOutboxEntry>> pending() async => [...entries.values];
+
+  @override
+  Future<void> clear() async => entries.clear();
+
+  @override
+  Future<void> replay(SafetyRepository repository, {DateTime? now}) async =>
+      replays++;
+}
+
 /// Map tiles in one flat colour (OpenStreetMap's land), from memory: tests
 /// never reach the tile server.
 class FlatTileProvider extends TileProvider {
@@ -146,6 +177,20 @@ class FlatTileProvider extends TileProvider {
   @override
   ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
       _tile;
+}
+
+/// The driver's GPS in tests: no platform channel, and fixes only when a
+/// test [add]s one.
+class FakeDriverPositionSource implements DriverPositionSource {
+  final StreamController<DriverFix> _fixes = StreamController.broadcast();
+
+  void add(DriverFix fix) => _fixes.add(fix);
+
+  @override
+  Stream<DriverFix> watch({
+    required String notificationTitle,
+    required String notificationText,
+  }) => _fixes.stream;
 }
 
 /// Everything a test app keeps between screens, in memory.
@@ -173,6 +218,10 @@ class TestWorld {
   final InMemoryAppModeStore modes;
   final FakeOnboardingStore onboarding;
   final FakeLocationService location = FakeLocationService();
+  final FakeDriverPositionSource driverGps = FakeDriverPositionSource();
+
+  /// The booking-request ringtone (decision 46): what rang, as titles.
+  final FakeRequestAlert requestAlert = FakeRequestAlert();
 
   /// Location was asked about already, so Home doesn't explain it again.
   final InMemoryHomeStore home = InMemoryHomeStore(asked: true);
@@ -208,6 +257,7 @@ Widget testApp({
   final w = world ?? TestWorld();
   return ProviderScope(
     overrides: [
+      safetyOutboxProvider.overrideWithValue(MemorySafetyOutbox()),
       envProvider.overrideWithValue(
         env ??
             Env.parse(
@@ -229,7 +279,9 @@ Widget testApp({
         ),
       firstFrameShownProvider.overrideWith((ref) async {}),
       clockProvider.overrideWithValue(() => w.now),
+      requestAlertProvider.overrideWithValue(w.requestAlert),
       locationServiceProvider.overrideWithValue(w.location),
+      driverPositionSourceProvider.overrideWithValue(w.driverGps),
       homeStoreProvider.overrideWithValue(w.home),
       mapTileProviderFactoryProvider.overrideWithValue(FlatTileProvider.new),
       searchHistoryStoreProvider.overrideWithValue(w.searches),
@@ -259,4 +311,21 @@ Future<void> pumpOnboarding(
   // Past the route transition. Not pumpAndSettle: the illustrations float
   // forever.
   await tester.pump(const Duration(seconds: 1));
+}
+
+/// Records the booking-request ringtone instead of showing a notification.
+class FakeRequestAlert implements RequestAlert {
+  final List<String> rings = [];
+  int prepared = 0;
+  int cancelled = 0;
+
+  @override
+  Future<void> prepare() async => prepared++;
+
+  @override
+  Future<void> ring({required String title, required String body}) async =>
+      rings.add(title);
+
+  @override
+  Future<void> cancel() async => cancelled++;
 }

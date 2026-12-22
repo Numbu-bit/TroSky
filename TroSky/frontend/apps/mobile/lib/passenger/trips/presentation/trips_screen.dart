@@ -45,6 +45,11 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
   /// How far the summary card reaches up into the header (P13: -12 px).
   static const double _overlap = 12;
 
+  /// Below this body height (a phone on its side) or above this text scale
+  /// the card and tabs scroll with the trips instead of staying put.
+  static const double _pinnedMinHeight = 420;
+  static const double _pinnedMaxTextScale = 1.5;
+
   @override
   void initState() {
     super.initState();
@@ -145,46 +150,79 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
                 ),
               ),
             ),
-            Positioned.fill(
-              top: headerHeight - _overlap,
-              child: RefreshIndicator(
-                color: TroskyColors.green,
-                onRefresh: _refresh,
-                child: _list(l10n),
-              ),
-            ),
+            Positioned.fill(top: headerHeight - _overlap, child: _body(l10n)),
           ],
         ),
       ),
     );
   }
 
-  Widget _list(AppLocalizations l10n) {
+  /// The spending card and the Upcoming/Past tabs stay put; only the
+  /// trips scroll under them (owner's phone test, 16 Dec 2026).
+  Widget _body(AppLocalizations l10n) {
     final summary = ref.watch(bookingSummaryProvider);
     final page = ref.watch(_page);
     final now = ref.watch(clockProvider)();
-    return ListView(
-      controller: _scroll,
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(
-        TroskySpacing.s16,
-        0,
-        TroskySpacing.s16,
-        TroskySpacing.s24,
+    final top = [
+      _summary(l10n, summary),
+      // The tabs carry 4 px of extra touch area above and below.
+      const SizedBox(height: TroskySpacing.s12),
+      TroskySegmentedTabs(
+        labels: [l10n.tripsTabUpcoming, l10n.tripsTabPast],
+        selected: _tab.index,
+        onSelected: _selectTab,
       ),
-      children: [
-        _summary(l10n, summary),
-        // The tabs carry 4 px of extra touch area above and below.
-        const SizedBox(height: TroskySpacing.s12),
-        TroskySegmentedTabs(
-          labels: [l10n.tripsTabUpcoming, l10n.tripsTabPast],
-          selected: _tab.index,
-          onSelected: (i) => setState(() => _tab = TripsTab.values[i]),
+      const SizedBox(height: TroskySpacing.s12),
+    ];
+    final rows = _rows(l10n, page, now);
+    Widget list(List<Widget> children) => RefreshIndicator(
+      color: TroskyColors.green,
+      onRefresh: _refresh,
+      child: ListView(
+        controller: _scroll,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(
+          TroskySpacing.s16,
+          0,
+          TroskySpacing.s16,
+          TroskySpacing.s24,
         ),
-        const SizedBox(height: TroskySpacing.s12),
-        ..._rows(l10n, page, now),
-      ],
+        children: children,
+      ),
     );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // On a phone turned sideways, or with very large text, the card
+        // and tabs would leave no room for the trips: everything scrolls
+        // together there, as before.
+        final roomy =
+            constraints.maxHeight >= _pinnedMinHeight &&
+            MediaQuery.textScalerOf(context).scale(1) <= _pinnedMaxTextScale;
+        if (!roomy) return list([...top, ...rows]);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              key: const Key('tripsPinnedTop'),
+              padding: const EdgeInsets.symmetric(
+                horizontal: TroskySpacing.s16,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: top,
+              ),
+            ),
+            Expanded(child: list(rows)),
+          ],
+        );
+      },
+    );
+  }
+
+  /// A new tab starts at its first trip, not at the old tab's offset.
+  void _selectTab(int i) {
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    setState(() => _tab = TripsTab.values[i]);
   }
 
   Widget _summary(

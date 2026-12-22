@@ -141,10 +141,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     switch (result) {
-      case Ok():
+      case Ok(:final value):
         await context.pushNamed(
           AppRoute.verifyCode.name,
-          extra: CodeRequest(purpose: CodePurpose.signIn, target: phone),
+          extra: CodeRequest(
+            purpose: CodePurpose.signIn,
+            target: phone,
+            channel: value.channel,
+          ),
         );
       case Err(:final failure):
         setState(() => _formError = failureMessage(context, failure));

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:trosky_core/trosky_core.dart';
 
@@ -45,6 +47,11 @@ abstract interface class AuthRepository {
   Future<Result<MessageResponse>> resetPassword(ResetPasswordRequest request);
 }
 
+/// The longest sign-out waits for the server to revoke the session.
+/// Offline, or with the server still waking, the session simply expires
+/// on the server and the phone signs out anyway.
+const Duration logoutTimeout = Duration(seconds: 5);
+
 /// [AuthRepository] against the backend.
 class LiveAuthRepository implements AuthRepository {
   LiveAuthRepository(this._dio);
@@ -84,9 +91,23 @@ class LiveAuthRepository implements AuthRepository {
   Future<Result<TokenPairResponse>> refresh(RefreshRequest request) =>
       _post('/auth/refresh', request.toJson(), TokenPairResponse.fromJson);
 
+  /// Given up after [logoutTimeout], and cancelled, not just abandoned: a
+  /// logout still queued behind a waking server would otherwise go out
+  /// later with whatever access token the phone holds then, perhaps the
+  /// next sign-in's, and end that session instead.
   @override
-  Future<Result<void>> logout() =>
-      apiCall(() => _dio.post<Object?>('/auth/logout'), (_) {});
+  Future<Result<void>> logout() async {
+    final cancel = CancelToken();
+    final timer = Timer(logoutTimeout, cancel.cancel);
+    try {
+      return await apiCall(
+        () => _dio.post<Object?>('/auth/logout', cancelToken: cancel),
+        (_) {},
+      );
+    } finally {
+      timer.cancel();
+    }
+  }
 
   @override
   Future<Result<MessageResponse>> forgotPassword(

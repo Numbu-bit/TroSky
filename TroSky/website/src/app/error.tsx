@@ -26,8 +26,8 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
         This page did not load
       </h1>
       <p className="mt-5 max-w-[50ch] text-lg leading-8 text-(--muted)">
-        The problem is on our side, not yours. Try again in a moment; if it still does not load, come back in a few
-        minutes.
+        The problem is on our side, not yours. Please try again in a moment. If the page still does not load, please
+        return in a few minutes.
       </p>
       <div className="mt-9 flex flex-wrap gap-3">
         <Button size="lg" onClick={() => retry()}>

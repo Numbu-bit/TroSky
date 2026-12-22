@@ -183,3 +183,48 @@ abstract class WalletTransactionResponse with _$WalletTransactionResponse {
   factory WalletTransactionResponse.fromJson(Map<String, dynamic> json) =>
       _$WalletTransactionResponseFromJson(json);
 }
+
+/// `WithdrawalStatus` (backend/app/models/payments.py): a payout waits
+/// for an admin ([pending]), then is paid out ([completed]) or not.
+@JsonEnum(fieldRename: FieldRename.snake)
+enum WithdrawalStatus { pending, approved, rejected, completed, failed }
+
+/// `RequestWithdrawalRequest` for `POST /wallet/withdrawals`: a payout of
+/// the caller's own wallet to a mobile money number. [amount] is a decimal
+/// string with at most two places ("150.00").
+@freezed
+abstract class RequestWithdrawalRequest with _$RequestWithdrawalRequest {
+  const factory RequestWithdrawalRequest({
+    required String amount,
+    required PaymentChannel channel,
+    required String destinationPhoneNumber,
+  }) = _RequestWithdrawalRequest;
+
+  factory RequestWithdrawalRequest.fromJson(Map<String, dynamic> json) =>
+      _$RequestWithdrawalRequestFromJson(json);
+}
+
+/// `WithdrawalResponse` (backend/app/schemas/withdrawal.py). The wallet is
+/// debited only once an admin approves it.
+@freezed
+abstract class WithdrawalResponse with _$WithdrawalResponse {
+  const factory WithdrawalResponse({
+    required String id,
+    required String userId,
+    @JsonKey(fromJson: decimalString) required String amount,
+    @JsonKey(unknownEnumValue: PaymentChannel.card)
+    required PaymentChannel channel,
+    required String destinationPhoneNumber,
+    @JsonKey(unknownEnumValue: WithdrawalStatus.pending)
+    required WithdrawalStatus status,
+    String? reviewedBy,
+    DateTime? reviewedAt,
+    String? decisionNotes,
+    String? providerReference,
+    String? failureReason,
+    required DateTime createdAt,
+  }) = _WithdrawalResponse;
+
+  factory WithdrawalResponse.fromJson(Map<String, dynamic> json) =>
+      _$WithdrawalResponseFromJson(json);
+}

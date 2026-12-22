@@ -28,7 +28,7 @@ from app.core.config import get_settings
 from app.core.exceptions import ValidationAppError
 from app.core.permissions import SystemRole, require_roles
 from app.core.ratelimit import rate_limit
-from app.models.drivers import DocumentType
+from app.models.drivers import DocumentSide, DocumentType
 from app.models.trips import TripStatus
 from app.models.vehicles import Vehicle
 from app.schemas.common import PaginatedResponse
@@ -110,7 +110,10 @@ async def update_my_driver_profile(
 
 
 @router.post(
-    "/me/documents", response_model=DriverDocumentResponse, status_code=status.HTTP_201_CREATED
+    "/me/documents",
+    response_model=DriverDocumentResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit("drivers:document_upload"))],
 )
 async def upload_my_document(
     principal: CurrentPrincipal,
@@ -120,7 +123,16 @@ async def upload_my_document(
     expiry_date: date | None = Form(
         default=None, description="When it expires, if it does. An admin confirms this date."
     ),
+    side: DocumentSide | None = Form(
+        default=None,
+        description=(
+            "Which side of a licence or card this photo shows. With a side, the front and the "
+            "back must both be approved; without one, the upload counts as the whole paper."
+        ),
+    ),
 ) -> DriverDocumentResponse:
+    """Send one document for an admin to check. Ten an hour per driver; more
+    is a 429."""
     data = await file.read()
     document = await drivers.upload_document(
         principal.user_id,
@@ -129,6 +141,7 @@ async def upload_my_document(
         content_type=file.content_type or "application/octet-stream",
         data=data,
         expiry_date=expiry_date,
+        side=side,
     )
     return DriverDocumentResponse.model_validate(document)
 

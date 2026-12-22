@@ -4,5 +4,6 @@
   "WS_BASE_URL": "wss://api.example.com/api/v1",
   "API_MODE": "live",
   "MAP_TILE_URL": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-  "HELP_CENTRE_URL": "https://trosky.africa/help"
+  "HELP_CENTRE_URL": "https://troskiconnectgh.onrender.com/help",
+  "SENTRY_DSN": ""
 }

@@ -63,8 +63,8 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
             .emit(TelemetryEvent('account_delete_confirmed'));
         // Session sign-out + local store wipe is handled by the session
         // controller's signOut, which clears secure storage and the
-        // token store. Routing to Welcome falls out naturally from the
-        // router's auth-aware redirect.
+        // token store. The app then leaves for Sign in
+        // (TroskyMobileApp's session listener).
         await ref.read(sessionControllerProvider.notifier).signOut();
       case Err(:final failure):
         ref
@@ -82,6 +82,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final driver = ref.watch(appModeControllerProvider).value == AppMode.driver;
     return AnnotatedRegion(
       value: TroskySystemUi.darkIcons,
       child: Scaffold(
@@ -109,6 +110,15 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                   color: TroskyColors.ink,
                 ),
               ),
+              if (driver) ...[
+                const SizedBox(height: TroskySpacing.s12),
+                Text(
+                  l10n.deleteAccountDriverEarningsNote,
+                  style: TroskyTypography.body14SemiBold.copyWith(
+                    color: TroskyColors.amberTextDeep,
+                  ),
+                ),
+              ],
               const SizedBox(height: TroskySpacing.s16),
               // What's deleted — the backend's actual scope is not
               // surfaced on the API today; this list mirrors the client
@@ -121,7 +131,9 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
               ),
               const SizedBox(height: TroskySpacing.s4),
               Text(
-                l10n.deleteAccountScopeBullets,
+                driver
+                    ? l10n.deleteAccountScopeBulletsDriver
+                    : l10n.deleteAccountScopeBullets,
                 style: TroskyTypography.body14Regular.copyWith(
                   color: TroskyColors.textSecondary,
                 ),

@@ -3,17 +3,18 @@ import type { Metadata } from "next";
 import { Breadcrumbs } from "@/components/page/Breadcrumbs";
 import { FaqSection } from "@/components/page/FaqSection";
 import { FeatureGrid, PhaseColumns } from "@/components/page/FeatureGrid";
-import { HeroArt } from "@/components/page/HeroArt";
+import { AppScreen } from "@/components/page/HeroPicture";
 import { PageHero } from "@/components/page/PageHero";
 import { GetTheApp } from "@/components/sections/GetTheApp";
 import { safety } from "@/content/copy";
 import { faqs } from "@/content/faqs";
+import { appScreens } from "@/content/pictures";
 import { pageMeta } from "@/lib/meta";
 
 export const metadata: Metadata = pageMeta({
   title: "Safety",
   description:
-    "The TroSky team checks every driver and vehicle before they carry passengers. Track your trip, share it with family, and press SOS to alert the TroSky safety team.",
+    "The TroSky team checks every driver and vehicle before they carry passengers. Track your trip, share it with your family and press the SOS button to alert the TroSky safety team.",
   path: "/safety",
 });
 
@@ -27,7 +28,7 @@ export default function SafetyPage() {
         title="Safety"
         lead={faqs("safe")[0].a}
         actions={[{ label: "Get the app", href: "#get-the-app" }]}
-        art={<HeroArt motif="support" />}
+        art={<AppScreen picture={appScreens.homeWithSos} />}
       />
 
       <section aria-labelledby="emergency-title" className="mx-auto max-w-300 px-5 pb-16 sm:px-8">
@@ -60,14 +61,14 @@ export default function SafetyPage() {
 
       <FeatureGrid
         id="other-features"
-        title="Other things the app does"
+        title="Other features of the app"
         items={safety.otherFeatures.map((f, i) => ({ ...f, icon: otherIcons[i] }))}
       />
 
       <FaqSection
         title="Questions about safety"
         items={faqs("family-follow", "board")}
-        more={{ label: "All questions", href: "/faq" }}
+        more={{ label: "View all questions", href: "/faq" }}
       />
       <GetTheApp />
     </>

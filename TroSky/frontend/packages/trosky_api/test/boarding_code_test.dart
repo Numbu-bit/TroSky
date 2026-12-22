@@ -39,6 +39,16 @@ class _Tokens implements SessionTokens {
   Future<Result<String>> refresh() async => const Err(NetworkFailure());
 }
 
+/// The mock driver seeds trips 3 h ago, in 20 min and in 5 h, as "today's".
+/// On the real clock near midnight those spill into another day (CI went
+/// red at 23:27 UTC on 16 Dec 2026), so these tests run at 10:00 today,
+/// with time still passing.
+DateTime Function() _daytimeClock() {
+  final real = DateTime.now();
+  final start = DateTime(real.year, real.month, real.day, 10);
+  return () => start.add(DateTime.now().difference(real));
+}
+
 void main() {
   group('live', () {
     test('boardingCode reads the code and when to refresh it', () async {
@@ -191,7 +201,7 @@ void main() {
     late MockDriverTripRepository trips;
 
     setUp(() async {
-      backend = MockBackend();
+      backend = MockBackend(clock: _daytimeClock());
       tokens = _Tokens();
       final pair = await MockAuthRepository(backend, tokens: () => tokens)
           .login(

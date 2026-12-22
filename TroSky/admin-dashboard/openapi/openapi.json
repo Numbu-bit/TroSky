@@ -50,6 +50,28 @@
     }
    }
   },
+  "/health/worker": {
+   "get": {
+    "tags": [
+     "health"
+    ],
+    "summary": "Worker Health",
+    "description": "The background worker has checked in within the last 15 minutes.\n\nIt leaves a heartbeat in Redis every minute. The keep-awake workflow asks\nthis right after waking the server and alerts when it answers 503\n(app/core/alerts.py). Not part of readiness: the API serves fine without\nthe worker for a while.",
+    "operationId": "worker_health_health_worker_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WorkerHealthResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/health/details": {
    "get": {
     "tags": [
@@ -162,7 +184,7 @@
      "auth"
     ],
     "summary": "Resend Otp",
-    "description": "Request a new OTP for a given target and purpose (registration,\nlogin, phone/email verification, or password reset).\n\nThe target may be written in any form (``0241234567`` or\n``+233241234567``). A code is only sent to a registered account; for\nany other target the response is identical but nothing is sent. When\nthe server sends codes by email (``OTP_DELIVERY_CHANNEL=email``), the\ncode goes to the account's email address whatever channel is asked for.",
+    "description": "Request a new OTP for a given target and purpose (registration,\nlogin, phone/email verification, or password reset).\n\nThe target may be written in any form (``0241234567`` or\n``+233241234567``). A code is only sent to a registered account; for\nany other target the response is identical but nothing is sent. When\nthe server sends codes by email (``OTP_DELIVERY_CHANNEL=email``), the\ncode goes to the account's email address whatever channel is asked for;\n``channel`` in the answer says which (the same for every target).",
     "operationId": "resend_otp_api_v1_auth_resend_otp_post",
     "requestBody": {
      "content": {
@@ -180,7 +202,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/MessageResponse"
+         "$ref": "#/components/schemas/CodeSentResponse"
         }
        }
       }
@@ -370,7 +392,7 @@
      "auth"
     ],
     "summary": "Forgot Password",
-    "description": "Send a 6-digit password reset code to the account behind\n``identifier`` (a phone number or email). Always the same answer, whether\nor not such an account exists. Then call ``/password/reset`` with the\ncode.",
+    "description": "Send a 6-digit password reset code to the account behind\n``identifier`` (a phone number or email). Always the same answer, whether\nor not such an account exists. Then call ``/password/reset`` with the\ncode. ``channel`` says how this server sends codes.",
     "operationId": "forgot_password_api_v1_auth_password_forgot_post",
     "requestBody": {
      "content": {
@@ -388,7 +410,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/MessageResponse"
+         "$ref": "#/components/schemas/CodeSentResponse"
         }
        }
       }
@@ -1605,6 +1627,97 @@
     }
    }
   },
+  "/api/v1/users/me/ghana-card": {
+   "get": {
+    "tags": [
+     "users"
+    ],
+    "summary": "Get My Ghana Card",
+    "description": "Where your Ghana Card check stands: ``unverified`` (never sent),\n``pending``, ``verified``, or ``rejected`` with the reason.",
+    "operationId": "get_my_ghana_card_api_v1_users_me_ghana_card_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GhanaCardResponse"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "users"
+    ],
+    "summary": "Send My Ghana Card",
+    "description": "Send your card for an admin to check. Optional: nothing requires it.\n\n409 ``GHANA_CARD_ALREADY_SUBMITTED`` while one waits,\n``GHANA_CARD_ALREADY_VERIFIED`` once verified and\n``GHANA_CARD_TOO_MANY_TRIES`` after three in 24 hours; 422 for a bad\nnumber or photo (``details.param`` says which). Send an\n``Idempotency-Key`` so a resend after a lost answer isn't a second try.",
+    "operationId": "send_my_ghana_card_api_v1_users_me_ghana_card_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_send_my_ghana_card_api_v1_users_me_ghana_card_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GhanaCardResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/drivers/me": {
    "get": {
     "tags": [
@@ -1720,6 +1833,53 @@
     ]
    }
   },
+  "/api/v1/drivers/me/availability": {
+   "put": {
+    "tags": [
+     "drivers"
+    ],
+    "summary": "Set My Availability",
+    "description": "The Online/Offline switch. Online needs an approved driver (403\n``DRIVER_NOT_APPROVED`` / ``DRIVER_BLOCKED``). Offline is refused with\n409 ``PASSENGERS_ON_BOARD`` while a trip of yours is boarding, under way\nor paused, or anyone you boarded hasn't got off. Starting a trip turns\nit on.",
+    "operationId": "set_my_availability_api_v1_drivers_me_availability_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DriverAvailabilityRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DriverAvailabilityResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
   "/api/v1/drivers/me/documents": {
    "get": {
     "tags": [
@@ -1754,6 +1914,7 @@
      "drivers"
     ],
     "summary": "Upload My Document",
+    "description": "Send one document for an admin to check. Ten an hour per driver; more\nis a 429.",
     "operationId": "upload_my_document_api_v1_drivers_me_documents_post",
     "requestBody": {
      "content": {
@@ -3623,7 +3784,7 @@
      "routes"
     ],
     "summary": "Search Trips",
-    "description": "Trips a passenger can take, where they would board each one, and what\nit costs from there.\n\nThe pickup defaults to the passenger's GPS position: send\n``pickup_latitude``/``pickup_longitude`` and every stop within walking\ndistance becomes a candidate boarding point. Send ``origin_stop_id``\ninstead, or as well, when the passenger has chosen a pickup by hand;\na manual choice always overrides the coordinates.\n\nTrips already on the road are included: a trotro picks people up along\nits route. ``has_passed_pickup`` says when it is too late to catch one,\nand ``vehicle_eta_to_pickup_minutes`` how far away it is otherwise.",
+    "description": "Trips a passenger can take, where they would board each one, and what\nit costs from there.\n\nThe pickup defaults to the passenger's GPS position: send\n``pickup_latitude``/``pickup_longitude`` and every stop within walking\ndistance becomes a candidate boarding point. Send ``origin_stop_id``\ninstead, or as well, when the passenger has chosen a pickup by hand;\na manual choice always overrides the coordinates.\n\nTrips already on the road are included: a trotro picks people up along\nits route. ``has_passed_pickup`` says when it is too late to catch one,\nand ``vehicle_eta_to_pickup_minutes`` how far away it is otherwise.\n``reaches_pickup_at`` gives a time for every vehicle still to come, those\nyet to leave included.",
     "operationId": "search_trips_api_v1_trips_search_get",
     "parameters": [
      {
@@ -3752,14 +3913,15 @@
        "enum": [
         "departure",
         "cheapest",
-        "fastest"
+        "fastest",
+        "soonest"
        ],
        "type": "string",
-       "description": "departure: soonest first. cheapest: lowest current fare. fastest: shortest scheduled ride. Vehicles that have already passed the pickup always come last.",
+       "description": "departure: earliest to leave first. cheapest: lowest current fare. fastest: shortest scheduled ride. soonest: first to reach the pickup (reaches_pickup_at). Vehicles that have already passed the pickup always come last.",
        "default": "departure",
        "title": "Sort"
       },
-      "description": "departure: soonest first. cheapest: lowest current fare. fastest: shortest scheduled ride. Vehicles that have already passed the pickup always come last."
+      "description": "departure: earliest to leave first. cheapest: lowest current fare. fastest: shortest scheduled ride. soonest: first to reach the pickup (reaches_pickup_at). Vehicles that have already passed the pickup always come last."
      },
      {
       "name": "vehicle_type",
@@ -3790,6 +3952,26 @@
        "title": "Seats"
       },
       "description": "Seats to price each result for."
+     },
+     {
+      "name": "max_wait_minutes",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "maximum": 1440,
+         "minimum": 1
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Only vehicles that reach the pickup within this many minutes. Leaves out those that have passed it and those whose arrival can't be told.",
+       "title": "Max Wait Minutes"
+      },
+      "description": "Only vehicles that reach the pickup within this many minutes. Leaves out those that have passed it and those whose arrival can't be told."
      },
      {
       "name": "limit",
@@ -4784,6 +4966,55 @@
     }
    }
   },
+  "/api/v1/driver-trips/{trip_id}/boarding-code": {
+   "get": {
+    "tags": [
+     "driver-trips"
+    ],
+    "summary": "Get Boarding Code",
+    "description": "The code passengers scan to board (``POST /bookings/{id}/board``).\nOnly the trip's active driver, online, from ``BOARDING_OPENS_MINUTES``\nbefore departure until the trip ends. It changes every\n``BOARDING_CODE_ROTATE_SECONDS``: fetch a new one after\n``refresh_after_seconds``. Never cache or log it.",
+    "operationId": "get_boarding_code_api_v1_driver_trips__trip_id__boarding_code_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "trip_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Trip Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BoardingCodeResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/driver-trips/{trip_id}/passengers": {
    "get": {
     "tags": [
@@ -5446,6 +5677,69 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/PaymentResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/bookings/{booking_id}/board": {
+   "post": {
+    "tags": [
+     "bookings"
+    ],
+    "summary": "Board With Driver Code",
+    "description": "Board by scanning the code on the driver's phone. Every unused ticket\non this paid booking boards at once. Refused (400\n``BOARDING_CODE_INVALID``, ``WRONG_VEHICLE``) for a forged, expired or\nother vehicle's code, 422 ``TOO_FAR_FROM_VEHICLE`` away from the\nvehicle, 409 when the booking isn't paid or already boarded, 404 for\nsomeone else's booking.",
+    "operationId": "board_with_driver_code_api_v1_bookings__booking_id__board_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "booking_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Booking Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BoardWithCodeRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/TicketResponse"
+         },
+         "title": "Response Board With Driver Code Api V1 Bookings  Booking Id  Board Post"
         }
        }
       }
@@ -7119,6 +7413,7 @@
      "admin"
     ],
     "summary": "Approve Driver",
+    "description": "Let a driver take trips. 409 ``DRIVER_DOCUMENTS_INCOMPLETE`` until\ntheir licence, Ghana Card and profile photo are each approved and in\ndate; ``details.documents`` lists what is missing, waiting, sent back or\nexpired. Approve each with ``POST /admin/documents/{id}/review``.",
     "operationId": "approve_driver_api_v1_admin_drivers__driver_id__approve_post",
     "security": [
      {
@@ -15099,6 +15394,212 @@
     }
    }
   },
+  "/api/v1/admin/ghana-card-verifications": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "List Ghana Card Verifications",
+    "description": "Cards sent for checking, the longest waiting first.",
+    "operationId": "list_ghana_card_verifications_api_v1_admin_ghana_card_verifications_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated: pending, approved, rejected.",
+       "title": "Status"
+      },
+      "description": "Comma-separated: pending, approved, rejected."
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "submitted_at (oldest first, the default) or -submitted_at.",
+       "title": "Sort"
+      },
+      "description": "submitted_at (oldest first, the default) or -submitted_at."
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 20,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedResponse_GhanaCardRequestResponse_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/ghana-card-verifications/{request_id}": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Get Ghana Card Verification",
+    "description": "One request with links to its photos, valid for five minutes. Opening\nit is recorded in the audit log.",
+    "operationId": "get_ghana_card_verification_api_v1_admin_ghana_card_verifications__request_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "request_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Request Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GhanaCardRequestDetailResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/ghana-card-verifications/{request_id}/review": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Review Ghana Card Verification",
+    "description": "Approve the card, which verifies the account, or reject it with a\nreason, which deletes both photos. The person is notified either way.\n\n403 ``OWN_GHANA_CARD`` for your own; 409 ``GHANA_CARD_ALREADY_REVIEWED``,\nor ``GHANA_CARD_IN_USE`` when the card already verifies someone else.",
+    "operationId": "review_ghana_card_verification_api_v1_admin_ghana_card_verifications__request_id__review_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "request_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Request Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GhanaCardReviewRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GhanaCardRequestResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/shared-trips/{token}": {
    "get": {
     "tags": [
@@ -18733,6 +19234,90 @@
     ],
     "title": "AuditLogResponse"
    },
+   "BoardWithCodeRequest": {
+    "properties": {
+     "boarding_code": {
+      "type": "string",
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Boarding Code"
+     },
+     "latitude": {
+      "type": "number",
+      "maximum": 90.0,
+      "minimum": -90.0,
+      "title": "Latitude"
+     },
+     "longitude": {
+      "type": "number",
+      "maximum": 180.0,
+      "minimum": -180.0,
+      "title": "Longitude"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "boarding_code",
+     "latitude",
+     "longitude"
+    ],
+    "title": "BoardWithCodeRequest",
+    "description": "The driver's boarding code as scanned, and where the phone is: it\nmust be at the vehicle."
+   },
+   "BoardingCodeResponse": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At"
+     },
+     "refresh_after_seconds": {
+      "type": "integer",
+      "title": "Refresh After Seconds"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "expires_at",
+     "refresh_after_seconds"
+    ],
+    "title": "BoardingCodeResponse",
+    "description": "The code the driver's phone shows for passengers to scan. Fetch a new\none after ``refresh_after_seconds``; it stops working at ``expires_at``."
+   },
+   "Body_send_my_ghana_card_api_v1_users_me_ghana_card_post": {
+    "properties": {
+     "card_number": {
+      "type": "string",
+      "title": "Card Number",
+      "description": "As printed: GHA-123456789-0."
+     },
+     "card_front": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "Card Front",
+      "description": "A JPEG or PNG, up to 5 MB."
+     },
+     "selfie": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "Selfie",
+      "description": "A JPEG or PNG, up to 5 MB."
+     }
+    },
+    "type": "object",
+    "required": [
+     "card_number",
+     "card_front",
+     "selfie"
+    ],
+    "title": "Body_send_my_ghana_card_api_v1_users_me_ghana_card_post"
+   },
    "Body_upload_avatar_api_v1_users_me_avatar_post": {
     "properties": {
      "file": {
@@ -18785,6 +19370,17 @@
       ],
       "title": "Expiry Date",
       "description": "When it expires, if it does. An admin confirms this date."
+     },
+     "side": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DocumentSide"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Which side of a licence or card this photo shows. With a side, the front and the back must both be approved; without one, the upload counts as the whole paper."
      }
     },
     "type": "object",
@@ -19986,6 +20582,24 @@
      "users"
     ],
     "title": "CityUsers"
+   },
+   "CodeSentResponse": {
+    "properties": {
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "channel": {
+      "$ref": "#/components/schemas/OtpChannel"
+     }
+    },
+    "type": "object",
+    "required": [
+     "message",
+     "channel"
+    ],
+    "title": "CodeSentResponse",
+    "description": "The answer to a code request. ``channel`` is how this server sends\ncodes (``OTP_DELIVERY_CHANNEL``), the same for every target, so it says\nnothing about whether an account exists. With ``email`` the code goes to\nthe account's email address even when a phone number was given: the app\nsays \"check your email\", not \"we texted you\"."
    },
    "CohortResponse": {
     "properties": {
@@ -21232,6 +21846,15 @@
     ],
     "title": "DocumentReviewResponse"
    },
+   "DocumentSide": {
+    "type": "string",
+    "enum": [
+     "front",
+     "back"
+    ],
+    "title": "DocumentSide",
+    "description": "Which side of a two-sided paper a photo shows."
+   },
    "DocumentStatus": {
     "type": "string",
     "enum": [
@@ -21252,6 +21875,17 @@
      },
      "document_type": {
       "$ref": "#/components/schemas/DocumentType"
+     },
+     "side": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DocumentSide"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Front or back of a driver's paper; null if it wasn't said."
      },
      "status": {
       "$ref": "#/components/schemas/DocumentStatus"
@@ -21508,6 +22142,46 @@
     ],
     "title": "DriverAssignmentResponse"
    },
+   "DriverAvailabilityRequest": {
+    "properties": {
+     "online": {
+      "type": "boolean",
+      "title": "Online"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "online"
+    ],
+    "title": "DriverAvailabilityRequest"
+   },
+   "DriverAvailabilityResponse": {
+    "properties": {
+     "online": {
+      "type": "boolean",
+      "title": "Online"
+     },
+     "changed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Changed At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "online",
+     "changed_at"
+    ],
+    "title": "DriverAvailabilityResponse"
+   },
    "DriverDocumentResponse": {
     "properties": {
      "id": {
@@ -21517,6 +22191,17 @@
      },
      "document_type": {
       "$ref": "#/components/schemas/DocumentType"
+     },
+     "side": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DocumentSide"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Which side the photo shows; null if the upload didn't say."
      },
      "status": {
       "$ref": "#/components/schemas/DocumentStatus"
@@ -22293,6 +22978,12 @@
      },
      "status": {
       "$ref": "#/components/schemas/ApprovalStatus"
+     },
+     "is_online": {
+      "type": "boolean",
+      "title": "Is Online",
+      "description": "The Online/Offline switch (PUT /drivers/me/availability).",
+      "default": false
      },
      "created_at": {
       "type": "string",
@@ -24729,6 +25420,397 @@
      "message"
     ],
     "title": "GeneralEnquiry"
+   },
+   "GhanaCardPhotos": {
+    "properties": {
+     "card_front_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Card Front Url"
+     },
+     "selfie_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Selfie Url"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "card_front_url",
+     "selfie_url",
+     "expires_at"
+    ],
+    "title": "GhanaCardPhotos"
+   },
+   "GhanaCardRequestDetailResponse": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "user_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "User Id"
+     },
+     "full_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Full Name"
+     },
+     "phone_number": {
+      "type": "string",
+      "title": "Phone Number"
+     },
+     "card_number": {
+      "type": "string",
+      "title": "Card Number",
+      "description": "In full, to compare with the card in the photo."
+     },
+     "status": {
+      "$ref": "#/components/schemas/GhanaCardRequestStatus"
+     },
+     "submitted_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Submitted At"
+     },
+     "reviewed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed At"
+     },
+     "reviewed_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed By"
+     },
+     "reviewer_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewer Name"
+     },
+     "rejection_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rejection Reason"
+     },
+     "account_created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Account Created At"
+     },
+     "tries": {
+      "type": "integer",
+      "title": "Tries",
+      "description": "How many times this person has sent a card, this one included."
+     },
+     "verifies_another_account": {
+      "type": "boolean",
+      "title": "Verifies Another Account",
+      "description": "The same number already verifies someone else, so approving is refused."
+     },
+     "photos": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/GhanaCardPhotos"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Null once the photos have been deleted."
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "user_id",
+     "full_name",
+     "phone_number",
+     "card_number",
+     "status",
+     "submitted_at",
+     "reviewed_at",
+     "reviewed_by",
+     "reviewer_name",
+     "rejection_reason",
+     "account_created_at",
+     "tries",
+     "verifies_another_account",
+     "photos"
+    ],
+    "title": "GhanaCardRequestDetailResponse"
+   },
+   "GhanaCardRequestResponse": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "user_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "User Id"
+     },
+     "full_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Full Name"
+     },
+     "phone_number": {
+      "type": "string",
+      "title": "Phone Number"
+     },
+     "card_number": {
+      "type": "string",
+      "title": "Card Number",
+      "description": "Masked; the request on its own shows it in full."
+     },
+     "status": {
+      "$ref": "#/components/schemas/GhanaCardRequestStatus"
+     },
+     "submitted_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Submitted At"
+     },
+     "reviewed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed At"
+     },
+     "reviewed_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed By"
+     },
+     "reviewer_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewer Name"
+     },
+     "rejection_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rejection Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "user_id",
+     "full_name",
+     "phone_number",
+     "card_number",
+     "status",
+     "submitted_at",
+     "reviewed_at",
+     "reviewed_by",
+     "reviewer_name",
+     "rejection_reason"
+    ],
+    "title": "GhanaCardRequestResponse",
+    "description": "One request in the admin queue."
+   },
+   "GhanaCardRequestStatus": {
+    "type": "string",
+    "enum": [
+     "pending",
+     "approved",
+     "rejected"
+    ],
+    "title": "GhanaCardRequestStatus",
+    "description": "What became of one request to check a card."
+   },
+   "GhanaCardResponse": {
+    "properties": {
+     "status": {
+      "$ref": "#/components/schemas/GhanaCardStatus"
+     },
+     "card_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Card Number",
+      "description": "Masked: GHA-\u2022\u2022\u2022\u2022\u20226789-0. Null before a card is sent."
+     },
+     "rejection_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rejection Reason"
+     },
+     "submitted_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Submitted At"
+     },
+     "verified_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verified At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "card_number",
+     "rejection_reason",
+     "submitted_at",
+     "verified_at"
+    ],
+    "title": "GhanaCardResponse"
+   },
+   "GhanaCardReviewRequest": {
+    "properties": {
+     "decision": {
+      "type": "string",
+      "enum": [
+       "approved",
+       "rejected"
+      ],
+      "title": "Decision"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500,
+        "minLength": 3
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason",
+      "description": "Required to reject. The person sees it."
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "decision"
+    ],
+    "title": "GhanaCardReviewRequest"
+   },
+   "GhanaCardStatus": {
+    "type": "string",
+    "enum": [
+     "unverified",
+     "pending",
+     "verified",
+     "rejected"
+    ],
+    "title": "GhanaCardStatus",
+    "description": "Where a person's card stands, as they see it."
    },
    "HTTPValidationError": {
     "properties": {
@@ -27201,6 +28283,37 @@
     ],
     "title": "PaginatedResponse[FraudFlagResponse]"
    },
+   "PaginatedResponse_GhanaCardRequestResponse_": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/GhanaCardRequestResponse"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "offset": {
+      "type": "integer",
+      "title": "Offset"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "limit",
+     "offset"
+    ],
+    "title": "PaginatedResponse[GhanaCardRequestResponse]"
+   },
    "PaginatedResponse_IncidentResponse_": {
     "properties": {
      "items": {
@@ -28213,6 +29326,7 @@
      "users:suspend",
      "drivers:approve",
      "vehicles:approve",
+     "identity:verify",
      "fleets:manage_own",
      "routes:manage",
      "trips:manage",
@@ -32828,6 +33942,19 @@
       "title": "Has Passed Pickup",
       "description": "The vehicle has already gone past the pickup; it cannot be booked from there.",
       "default": false
+     },
+     "reaches_pickup_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reaches Pickup At",
+      "description": "When the vehicle should be at the pickup: from its live position once it is on the road, else its departure (or now, if it is a little late leaving) plus the scheduled minutes to that stop. Null once it has passed, or when it can't be told: among others, for a vehicle more than TRIP_NOT_STARTED_ALERT_MINUTES (15) late leaving that isn't sending its position."
      }
     },
     "type": "object",
@@ -34520,6 +35647,31 @@
      "failed"
     ],
     "title": "WithdrawalStatus"
+   },
+   "WorkerHealthResponse": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "seconds_since_heartbeat": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seconds Since Heartbeat"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "seconds_since_heartbeat"
+    ],
+    "title": "WorkerHealthResponse"
    },
    "WsTicketResponse": {
     "properties": {

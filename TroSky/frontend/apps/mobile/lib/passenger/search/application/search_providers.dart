@@ -23,9 +23,12 @@ const int stopSearchMinLength = 2;
 /// Trips per page of results.
 const int tripsPageSize = 20;
 
+/// On the web, in memory only: recent searches say where someone went, and a
+/// browser may be shared (WEB.md).
 @Riverpod(keepAlive: true)
-SearchHistoryStore searchHistoryStore(Ref ref) =>
-    SharedPreferencesSearchHistoryStore(SharedPreferencesAsync());
+SearchHistoryStore searchHistoryStore(Ref ref) => kIsWeb
+    ? InMemorySearchHistoryStore()
+    : SharedPreferencesSearchHistoryStore(SharedPreferencesAsync());
 
 /// The last [SearchHistoryStore.max] searches, newest first.
 @Riverpod(keepAlive: true)

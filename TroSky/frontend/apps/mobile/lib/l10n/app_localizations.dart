@@ -466,6 +466,12 @@ abstract class AppLocalizations {
   /// **'Code sent by email to {target}'**
   String codeSentByEmail(String target);
 
+  /// Code screen subtitle when a phone number's code went by email (the server sends codes by email)
+  ///
+  /// In en, this message translates to:
+  /// **'Code sent to the email address on your account'**
+  String get codeSentToAccountEmail;
+
   /// Screen reader label for the code boxes.
   ///
   /// In en, this message translates to:
@@ -571,7 +577,7 @@ abstract class AppLocalizations {
   /// Sign in screen (S-05, not in Figma) subtitle in code mode.
   ///
   /// In en, this message translates to:
-  /// **'We\'ll text a code to your phone.'**
+  /// **'We\'ll send you a code.'**
   String get signInCodeSubtitle;
 
   /// Sign in screen (S-05, not in Figma) button in code mode.
@@ -669,6 +675,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Too many tries. Wait a moment and try again.'**
   String get errorRateLimitedNoTime;
+
+  /// Error message when the wait is a minute or more (rounded up to whole minutes)
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{Too many tries. Wait a minute and try again.} other{Too many tries. Wait {minutes} minutes and try again.}}'**
+  String errorRateLimitedMinutes(int minutes);
+
+  /// Error message when the wait is an hour or more (rounded up to whole hours)
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =1{Too many tries. Wait an hour and try again.} other{Too many tries. Wait {hours} hours and try again.}}'**
+  String errorRateLimitedHours(int hours);
 
   /// Error message
   ///
@@ -967,7 +985,7 @@ abstract class AppLocalizations {
   /// Small label on the Home subscribe banner.
   ///
   /// In en, this message translates to:
-  /// **'NEW FEATURE'**
+  /// **'TROSKY COMMUTE'**
   String get homePromoEyebrow;
 
   /// Home subscribe banner title (decision 16).
@@ -979,13 +997,13 @@ abstract class AppLocalizations {
   /// Home subscribe banner line.
   ///
   /// In en, this message translates to:
-  /// **'Save up to 40% with a monthly plan'**
+  /// **'A guaranteed seat on your daily route'**
   String get homePromoBody;
 
   /// Home subscribe banner button.
   ///
   /// In en, this message translates to:
-  /// **'Try it'**
+  /// **'See plans'**
   String get homePromoAction;
 
   /// Title of the sheet asking for location, shown once on Home.
@@ -1047,12 +1065,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Favourite Routes'**
   String get placeholderFavouriteRoutes;
-
-  /// Title of the Subscribe placeholder (P-10).
-  ///
-  /// In en, this message translates to:
-  /// **'Subscribe'**
-  String get placeholderSubscribe;
 
   /// Title of the SOS placeholder (P-15).
   ///
@@ -1347,6 +1359,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Board at {stop} · {distance} away'**
   String resultsBoardAt(String stop, String distance);
+
+  /// Badge on a trip card for a vehicle that hasn't set off: when it should reach the passenger's stop (departure plus the scheduled minutes to the stop) and how far the stop is from them.
+  ///
+  /// In en, this message translates to:
+  /// **'Reaches {stop} ~{time} · {distance} from you'**
+  String resultsReachesStop(String stop, String time, String distance);
+
+  /// As resultsReachesStop, without a walking distance.
+  ///
+  /// In en, this message translates to:
+  /// **'Reaches {stop} ~{time}'**
+  String resultsReachesStopNoDistance(String stop, String time);
+
+  /// Filter pill: the vehicle that reaches the passenger's stop first at the top.
+  ///
+  /// In en, this message translates to:
+  /// **'Soonest'**
+  String get filterSoonest;
 
   /// Badge on a trip card without a walking distance.
   ///
@@ -2666,6 +2696,12 @@ abstract class AppLocalizations {
   /// **'Sign out & clear data'**
   String get testerMenuSignOut;
 
+  /// Tester menu action: opens a screen that fails to build, to check the crash screen and crash reporting.
+  ///
+  /// In en, this message translates to:
+  /// **'Test the crash screen'**
+  String get testerMenuCrashTest;
+
   /// Overline above the route headline on the Ticket screen.
   ///
   /// In en, this message translates to:
@@ -3336,6 +3372,24 @@ abstract class AppLocalizations {
   /// **'Phone number'**
   String get walletMomoFormPhoneLabel;
 
+  /// Add MoMo form: the number isn't a valid Ghana mobile number.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid Ghana mobile number, like 024 123 4567.'**
+  String get walletMomoFormInvalid;
+
+  /// Add MoMo form: the number's prefix belongs to another network.
+  ///
+  /// In en, this message translates to:
+  /// **'This looks like a {network} number, not MTN MoMo. Check the number, or add it anyway if you moved it to MTN.'**
+  String walletMomoFormOtherNetwork(String network);
+
+  /// Add MoMo form button after the other-network warning.
+  ///
+  /// In en, this message translates to:
+  /// **'Add anyway'**
+  String get walletAddAnyway;
+
   /// Transaction kind label.
   ///
   /// In en, this message translates to:
@@ -3408,6 +3462,12 @@ abstract class AppLocalizations {
   /// **'Enter an amount between ₵1 and ₵1,000.'**
   String get walletTopUpAmountError;
 
+  /// Helper under the top-up amount after a failure the server may have received: the amount and presets are locked until the user leaves the screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry sends the same amount, so you can\'t be charged twice.'**
+  String get walletTopUpAmountLocked;
+
   /// Fallback amount text on the CTA label while the input is empty.
   ///
   /// In en, this message translates to:
@@ -3443,6 +3503,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry'**
   String get walletTopUpRetry;
+
+  /// P-18: the MoMo prompt wasn't approved before the app stopped checking. Not a failure: the payment may still succeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Still waiting for MoMo approval. Approve the prompt on your phone; your balance updates once it goes through. No need to pay again.'**
+  String get walletTopUpStillWaiting;
+
+  /// P-18 button after 'still waiting': back to the wallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get walletTopUpDone;
+
+  /// P-17 balance card label.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet balance'**
+  String get walletBalanceLabel;
+
+  /// P-17 balance card when GET /wallet failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your balance.'**
+  String get walletBalanceError;
+
+  /// Screen reader label while the balance loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your balance'**
+  String get walletBalanceLoading;
+
+  /// Screen reader label for the balance.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet balance, {amount}'**
+  String walletBalanceSemantics(String amount);
+
+  /// P-17 confirm sheet before removing a payment method.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this number?'**
+  String get walletRemoveConfirmTitle;
+
+  /// P-17 confirm sheet body.
+  ///
+  /// In en, this message translates to:
+  /// **'{number} will be removed from your wallet. You can add it again later.'**
+  String walletRemoveConfirmBody(String number);
+
+  /// P-17 confirm sheet: cancel the removal.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get walletRemoveKeep;
+
+  /// P-17 transaction sheet: the payment has no booking.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t find the trip for this payment.'**
+  String get walletViewTripMissing;
+
+  /// P-02 header button that swaps the two stops (screen reader label).
+  ///
+  /// In en, this message translates to:
+  /// **'Swap From and To'**
+  String get searchSwap;
+
+  /// P-02 heading over Home, Work and other saved places.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved places'**
+  String get searchSavedPlacesHeading;
+
+  /// P-26 section that failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load these. Check your connection.'**
+  String get favouritesLoadFailed;
+
+  /// P-26 screen reader label for a saved place.
+  ///
+  /// In en, this message translates to:
+  /// **'Place, {label}, {stop}'**
+  String favouritePlaceSemantics(String label, String stop);
+
+  /// P-26 screen reader hint: tapping a saved place searches for trips to it.
+  ///
+  /// In en, this message translates to:
+  /// **'Find trips there'**
+  String get favouritePlaceSearchHint;
 
   /// P-12 header.
   ///
@@ -4578,12 +4728,6 @@ abstract class AppLocalizations {
   /// **'Messages to your email address.'**
   String get notifPrefsEmailEnabledDesc;
 
-  /// Prefs channel description for the deprecated promotional_opt_in — kept so older servers still render nicely.
-  ///
-  /// In en, this message translates to:
-  /// **'Marketing and newsletters.'**
-  String get notifPrefsPromotionalOptInDesc;
-
   /// Category toggle label.
   ///
   /// In en, this message translates to:
@@ -4661,12 +4805,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Email notifications'**
   String get notifPrefsEmailEnabled;
-
-  /// Preference toggle.
-  ///
-  /// In en, this message translates to:
-  /// **'Promotional messages'**
-  String get notifPrefsPromotionalOptIn;
 
   /// Toast when the toggle revert fires.
   ///
@@ -4824,6 +4962,30 @@ abstract class AppLocalizations {
   /// **'Destination stop'**
   String get favouritePlaceStopLabel;
 
+  /// Add-place sheet: the stop search found nothing. Places must be one of TroSky's stops.
+  ///
+  /// In en, this message translates to:
+  /// **'No TroSky stop matches \"{query}\". Try another name, such as Madina or Circle.'**
+  String favouritePlaceStopNoMatch(String query);
+
+  /// Add-place sheet: a stop search is running.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching stops…'**
+  String get favouritePlaceStopSearching;
+
+  /// Add-place sheet: matches are shown but none is chosen yet, so Save is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a stop in the list to choose it.'**
+  String get favouritePlaceStopPick;
+
+  /// Add-place sheet: the stop search failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t search stops. Check your connection and type again.'**
+  String get favouritePlaceStopSearchFailed;
+
   /// Add-place sheet primary button.
   ///
   /// In en, this message translates to:
@@ -4925,6 +5087,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Favourite, {label}'**
   String searchFavouriteChipSemantics(String label);
+
+  /// Forced update screen title: this app version is no longer supported.
+  ///
+  /// In en, this message translates to:
+  /// **'Update TroSky'**
+  String get updateRequiredTitle;
+
+  /// Forced update screen text, with an Update button below.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of TroSky is no longer supported. Update to keep booking and riding.'**
+  String get updateRequiredBody;
+
+  /// Forced update screen text when there is no store link.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of TroSky is no longer supported. Get the new version from your app store.'**
+  String get updateRequiredNoLink;
+
+  /// Forced update screen button: opens the store page.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get updateRequiredAction;
+
+  /// Crash screen title, shown when a screen fails to build or the app fails to start.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get crashTitle;
+
+  /// Crash screen text under the title.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorry about that. Try again, and if it keeps happening, close TroSky and open it again.'**
+  String get crashSubline;
+
+  /// Crash screen button: starts the app again from the beginning.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get crashTryAgain;
 
   /// Driver screens.
   ///
@@ -5526,6 +5730,36 @@ abstract class AppLocalizations {
   /// **'This trip isn\'t in today\'s list. Open it from the Trips tab, or pull down to refresh.'**
   String get driverTripNotToday;
 
+  /// Driver app: title of Android's ongoing notification while the trip's location is shared.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky trip in progress'**
+  String get driverGpsNotificationTitle;
+
+  /// Driver app: text of Android's ongoing notification while the trip's location is shared.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing your bus\'s location with passengers.'**
+  String get driverGpsNotificationText;
+
+  /// Driver trip screen: the phone's location is switched off during a trip.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on location so passengers can see your bus.'**
+  String get driverGpsOff;
+
+  /// Driver trip screen: the app may not read the location during a trip.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow location so passengers can see your bus.'**
+  String get driverGpsDenied;
+
+  /// Driver trip screen: opens the setting that fixes location sharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get driverGpsFix;
+
   /// Booking details: opens the camera to scan the driver's boarding QR.
   ///
   /// In en, this message translates to:
@@ -5820,6 +6054,180 @@ abstract class AppLocalizations {
   /// **'Expired'**
   String get driverDocExpired;
 
+  /// Driver documents (D-02): app bar title.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents'**
+  String get driverDocsTitle;
+
+  /// Driver documents (D-02): intro.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload clear photos of your papers. A TroSky admin checks your licence with DVLA and your Ghana Card with NIA before you can drive.'**
+  String get driverDocsIntro;
+
+  /// Driver documents (D-02): progress line.
+  ///
+  /// In en, this message translates to:
+  /// **'{approved} of {total} required documents approved'**
+  String driverDocsProgress(int approved, int total);
+
+  /// Driver documents (D-02): privacy note.
+  ///
+  /// In en, this message translates to:
+  /// **'Only TroSky\'s verification team can see your documents. They are stored securely and never shown to passengers.'**
+  String get driverDocsPrivacy;
+
+  /// Driver documents (D-02): a document the driver must upload.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get driverDocsRequired;
+
+  /// Driver documents (D-02): a document the driver may upload.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get driverDocsOptional;
+
+  /// Driver documents (D-02): status chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Not uploaded'**
+  String get driverDocsNotUploaded;
+
+  /// Driver documents (D-02): status chip (pending or under review).
+  ///
+  /// In en, this message translates to:
+  /// **'In review'**
+  String get driverDocsInReview;
+
+  /// Driver documents (D-02): why the admin sent it back.
+  ///
+  /// In en, this message translates to:
+  /// **'Please upload it again: {reason}'**
+  String driverDocsRejectedReason(String reason);
+
+  /// Driver documents (D-02): button for a missing document.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload'**
+  String get driverDocsUpload;
+
+  /// Driver documents (D-02): button for a rejected or expired document.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload again'**
+  String get driverDocsUploadAgain;
+
+  /// Driver documents (D-02): button for a document in review or approved.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get driverDocsReplace;
+
+  /// Driver document upload (D-02): licence.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo of the front and back of your DVLA driver\'s licence. Make sure every word is sharp and nothing is cut off.'**
+  String get driverDocsLicenceHint;
+
+  /// Driver document upload (D-02): Ghana Card.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo of the front and back of your Ghana Card. Make sure the card number and your photo are clear.'**
+  String get driverDocsGhanaCardHint;
+
+  /// Driver document upload (D-02): profile photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a clear photo of your face in good light, with no hat or sunglasses. We use it to confirm it\'s you.'**
+  String get driverDocsPhotoHint;
+
+  /// Driver document upload (D-02): police report.
+  ///
+  /// In en, this message translates to:
+  /// **'If you have a police clearance report, photograph its first page.'**
+  String get driverDocsPoliceHint;
+
+  /// Driver document upload (D-02): photo slot.
+  ///
+  /// In en, this message translates to:
+  /// **'Front'**
+  String get driverDocsSideFront;
+
+  /// Driver document upload (D-02): photo slot.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get driverDocsSideBack;
+
+  /// Driver document upload (D-02): photo slot for the selfie.
+  ///
+  /// In en, this message translates to:
+  /// **'Your photo'**
+  String get driverDocsSidePhoto;
+
+  /// Driver document upload (D-02): photo slot for a one-page document.
+  ///
+  /// In en, this message translates to:
+  /// **'First page'**
+  String get driverDocsSidePage;
+
+  /// Driver document upload (D-02): label above the date picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiry date'**
+  String get driverDocsExpiry;
+
+  /// Driver document upload (D-02): submit button.
+  ///
+  /// In en, this message translates to:
+  /// **'Send for review'**
+  String get driverDocsSubmit;
+
+  /// Driver document upload (D-02): generic error.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t send your document. Check your connection and try again.'**
+  String get driverDocsUploadFailed;
+
+  /// Driver document upload (D-02): the server refused the file.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t use that photo. Retake it in good light and try again.'**
+  String get driverDocsFileRejected;
+
+  /// Driver document upload (D-02): expiry date in the past.
+  ///
+  /// In en, this message translates to:
+  /// **'That expiry date has passed. Upload a document that\'s still valid.'**
+  String get driverDocsDatePassed;
+
+  /// Driver document upload (D-02): snackbar after sending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent. We\'ll let you know once it\'s checked.'**
+  String get driverDocsSent;
+
+  /// Driver profile (D5): button under the documents card.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload or update documents'**
+  String get driverProfileManageDocuments;
+
+  /// Awaiting approval (D-03): button to the documents screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload your documents'**
+  String get driverAwaitingUploadDocs;
+
+  /// Awaiting approval (D-03): shown while a required document is missing or sent back.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload your licence, Ghana Card and photo so we can check them.'**
+  String get driverAwaitingDocsMissing;
+
   /// Driver profile (D5): vehicle card title, and its first row's label.
   ///
   /// In en, this message translates to:
@@ -5897,6 +6305,1434 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Licence class'**
   String get driverProfileLicenceClass;
+
+  /// Subscribe route card when the places fail to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your Home and Work places.'**
+  String get subscribePlacesError;
+
+  /// Retry loading the places on Subscribe.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get subscribeRetry;
+
+  /// Subscribe (P10) header title.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe Commute'**
+  String get subscribeTitle;
+
+  /// Subscribe header subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Guaranteed vehicle, every day'**
+  String get subscribeSubtitle;
+
+  /// Screen-reader label of the Subscribe back button.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get subscribeBack;
+
+  /// Subscribe section label, in capitals as drawn.
+  ///
+  /// In en, this message translates to:
+  /// **'ROUTE'**
+  String get subscribeRouteLabel;
+
+  /// Subscribe section label, in capitals as drawn.
+  ///
+  /// In en, this message translates to:
+  /// **'COMMUTE DAYS'**
+  String get subscribeDaysLabel;
+
+  /// Subscribe section label, in capitals as drawn.
+  ///
+  /// In en, this message translates to:
+  /// **'TIME SLOTS'**
+  String get subscribeSlotsLabel;
+
+  /// Subscribe section label, in capitals as drawn.
+  ///
+  /// In en, this message translates to:
+  /// **'PLAN'**
+  String get subscribePlanLabel;
+
+  /// Subscribe route row when the passenger has no Home or Work place.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set yet'**
+  String get subscribePlaceNotSet;
+
+  /// Subscribe route row while the places load.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading…'**
+  String get subscribePlaceLoading;
+
+  /// Link on a Subscribe route row with no place: opens Favourites.
+  ///
+  /// In en, this message translates to:
+  /// **'Set'**
+  String get subscribePlaceSet;
+
+  /// Commute day chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Mon'**
+  String get subscribeDayMon;
+
+  /// Commute day chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Tue'**
+  String get subscribeDayTue;
+
+  /// Commute day chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Wed'**
+  String get subscribeDayWed;
+
+  /// Commute day chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Thu'**
+  String get subscribeDayThu;
+
+  /// Commute day chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Fri'**
+  String get subscribeDayFri;
+
+  /// Commute day chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Sat'**
+  String get subscribeDaySat;
+
+  /// Subscribe time slot group.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning Departure'**
+  String get subscribeMorning;
+
+  /// Subscribe time slot group.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening Return'**
+  String get subscribeEvening;
+
+  /// Subscribe plan name.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get subscribePlanWeekly;
+
+  /// Subscribe plan name.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get subscribePlanMonthly;
+
+  /// Badge on the monthly plan, in capitals as drawn.
+  ///
+  /// In en, this message translates to:
+  /// **'BEST VALUE'**
+  String get subscribeBestValue;
+
+  /// Plan price while subscriptions aren't open (live builds, gap G14).
+  ///
+  /// In en, this message translates to:
+  /// **'Price soon'**
+  String get subscribePriceSoon;
+
+  /// Line under the Subscribe savings title.
+  ///
+  /// In en, this message translates to:
+  /// **'vs booking each trip individually'**
+  String get subscribeSavingsVs;
+
+  /// Subscribe button while subscriptions aren't open.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions coming soon'**
+  String get subscribeComingSoon;
+
+  /// Note above the Subscribe button while subscriptions aren't open.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick your days and times now. You can subscribe as soon as plans open.'**
+  String get subscribeComingSoonNote;
+
+  /// Note when no commute day is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least one commute day.'**
+  String get subscribePickADay;
+
+  /// Snackbar after Subscribe in a mock (demo) build.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo build: no plan was bought and nothing was paid.'**
+  String get subscribeDemoDone;
+
+  /// Plan detail line.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days × {trips} trips'**
+  String subscribePlanTrips(int days, int trips);
+
+  /// Saving under a plan price.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {amount}'**
+  String subscribePlanSave(String amount);
+
+  /// Savings card title, weekly plan.
+  ///
+  /// In en, this message translates to:
+  /// **'You save {amount} this week'**
+  String subscribeSavingsWeek(String amount);
+
+  /// Savings card title, monthly plan.
+  ///
+  /// In en, this message translates to:
+  /// **'You save {amount} this month'**
+  String subscribeSavingsMonth(String amount);
+
+  /// Subscribe button, weekly plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe — {price}/week'**
+  String subscribeCtaWeekly(String price);
+
+  /// Subscribe button, monthly plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe — {price}/month'**
+  String subscribeCtaMonthly(String price);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get driverAcceptRequest;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Accept Trip'**
+  String get driverAcceptTrip;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Available Balance'**
+  String get driverAvailableBalance;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Home'**
+  String get driverBackHome;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'AirtelTigo Money'**
+  String get driverChannelAirtelTigo;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Debit Card'**
+  String get driverChannelCard;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Telecel Cash'**
+  String get driverChannelTelecel;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky Wallet'**
+  String get driverChannelWallet;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get driverDecline;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t confirm your request. Check Recent withdrawals before asking again.'**
+  String get driverWithdrawUnconfirmed;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach the pickup'**
+  String get driverDeclineCantReach;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get driverDeclineConfirm;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Another reason'**
+  String get driverDeclineOther;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Decline this booking?'**
+  String get driverDeclineRequestTitle;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Running late'**
+  String get driverDeclineRunningLate;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Decline this trip?'**
+  String get driverDeclineTripTitle;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle is full'**
+  String get driverDeclineVehicleFull;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Tell operations why. The passenger is offered another vehicle.'**
+  String get driverDeclineWhy;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Departs {time}'**
+  String driverDepartsAt(String time);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'{km} km'**
+  String driverDistanceKm(String km);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Est. {minutes} min'**
+  String driverDurationMin(int minutes);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated earning'**
+  String get driverEstimatedEarning;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 passenger on board} other{{count} passengers on board}}'**
+  String driverIncidentAboard(int count);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Operations will see this with your report'**
+  String get driverIncidentAboardHint;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Accident'**
+  String get driverIncidentAccident;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Breakdown'**
+  String get driverIncidentBreakdown;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Describe what happened in a few words (at least 10 characters).'**
+  String get driverIncidentDescribeMore;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get driverIncidentDescription;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'What happened? Are the passengers safe?'**
+  String get driverIncidentDescriptionHint;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'GPS auto-detected'**
+  String get driverIncidentGps;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Finding your location…'**
+  String get driverIncidentLocating;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Your current location is attached'**
+  String get driverIncidentLocationAttached;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Location not available'**
+  String get driverIncidentNoLocation;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'The report is sent without it'**
+  String get driverIncidentNoLocationHint;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Passenger Issue'**
+  String get driverIncidentPassenger;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what happened.'**
+  String get driverIncidentPickType;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Road Hazard'**
+  String get driverIncidentRoadHazard;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Report sent. TroSky operations have been notified.'**
+  String get driverIncidentSent;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Submit Report'**
+  String get driverIncidentSubmit;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Notify TroSky operations instantly'**
+  String get driverIncidentSubtitle;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Incident type'**
+  String get driverIncidentType;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming Request'**
+  String get driverIncomingRequest;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more request waiting} other{{count} more requests waiting}}'**
+  String driverMoreRequests(int count);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'New trip assigned'**
+  String get driverNewTripAssigned;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'New booking requests appear here while you\'re online.'**
+  String get driverNoRequestsBody;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'No requests waiting'**
+  String get driverNoRequestsTitle;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'No withdrawals yet.'**
+  String get driverNoWithdrawals;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 passenger} other{{count} passengers}}'**
+  String driverPassengerCount(int count);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Passenger receipts'**
+  String get driverPassengerReceipts;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Payment methods'**
+  String get driverPaymentMethods;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Receipts'**
+  String get driverPaymentReceipts;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'No payments on this trip yet.'**
+  String get driverReceiptsEmpty;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Recent withdrawals'**
+  String get driverRecentWithdrawals;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Report Incident'**
+  String get driverReportIncident;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Booking accepted. The passenger has been asked to pay.'**
+  String get driverRequestAccepted;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Booking declined. It goes to another vehicle.'**
+  String get driverRequestDeclined;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Moved from another vehicle'**
+  String get driverRequestMoved;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 seat requested} other{{count} seats requested}}'**
+  String driverRequestSeats(int count);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 seat} other{{count} seats}} for {name}'**
+  String driverRequestSeatsFor(int count, String name);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds, plural, =1{1 second left to answer} other{{seconds} seconds left to answer}}'**
+  String driverRequestSecondsLeft(int seconds);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'This request has already been answered or has expired.'**
+  String get driverRequestGone;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{New booking request} other{{count} booking requests}}'**
+  String driverRequestsWaiting(int count);
+
+  /// Body of the ringing notification for a new booking request (decision 46).
+  ///
+  /// In en, this message translates to:
+  /// **'Accept or decline before it goes to another vehicle.'**
+  String get driverRequestAlertBody;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Respond'**
+  String get driverRespond;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Route'**
+  String get driverRoute;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Last stop'**
+  String get driverRouteEnd;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'First stop'**
+  String get driverRouteStart;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Seat {seat}'**
+  String driverSeatLabel(String seat);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'{booked} / {total}'**
+  String driverSeatsOf(int booked, int total);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Passengers'**
+  String get driverStatPassengers;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Per Seat'**
+  String get driverStatPerSeat;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s Earnings'**
+  String get driverTodaysEarnings;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Trip accepted.'**
+  String get driverTripAccepted;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'This Trip Collected'**
+  String get driverTripCollected;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Trip declined. Operations will assign another driver.'**
+  String get driverTripDeclined;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get driverWithdraw;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'That is more than your available balance.'**
+  String get driverWithdrawAboveBalance;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal amount'**
+  String get driverWithdrawAmount;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw {amount}'**
+  String driverWithdrawAmountCta(String amount);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount like 150 or 150.50.'**
+  String get driverWithdrawAmountInvalid;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get driverWithdrawConfirm;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'We will send it to {network} {number} once TroSky approves the payout. Check the number: payouts to a wrong number cannot be reversed.'**
+  String driverWithdrawConfirmBody(String network, String number);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw {amount}?'**
+  String driverWithdrawConfirmTitle(String amount);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Your wallet is on hold. Please contact TroSky support.'**
+  String get driverWithdrawFrozen;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Max'**
+  String get driverWithdrawMax;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'The minimum withdrawal is {amount}.'**
+  String driverWithdrawMinimum(String amount);
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Processing fee: ₵0.00 · Paid out after TroSky approves it, usually within a day.'**
+  String get driverWithdrawNote;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile money number'**
+  String get driverWithdrawNumber;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Number to pay'**
+  String get driverWithdrawPhoneLabel;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid Ghana mobile number.'**
+  String get driverWithdrawPhoneInvalid;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal requested. You will be paid once it is approved.'**
+  String get driverWithdrawSent;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer to Mobile Money'**
+  String get driverWithdrawSubtitle;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw Earnings'**
+  String get driverWithdrawTitle;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw to MoMo'**
+  String get driverWithdrawToMomo;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get driverWithdrawalApproved;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get driverWithdrawalCompleted;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get driverWithdrawalFailed;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Pending review'**
+  String get driverWithdrawalPending;
+
+  /// Driver screens (D2, D7, D8, D9).
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get driverWithdrawalRejected;
+
+  /// Driver screens (D8).
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get driverIncidentLocation;
+
+  /// P-21 Profile (Figma P11). Header pill: no card sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Ghana Card Unverified'**
+  String get profileGhanaCardUnverified;
+
+  /// P-21 Profile (Figma P11). Header pill: waiting for an admin.
+  ///
+  /// In en, this message translates to:
+  /// **'Ghana Card under review'**
+  String get profileGhanaCardPending;
+
+  /// P-21 Profile (Figma P11). Header pill: approved.
+  ///
+  /// In en, this message translates to:
+  /// **'Ghana Card Verified'**
+  String get profileGhanaCardVerified;
+
+  /// P-21 Profile (Figma P11). Header pill: last one turned down.
+  ///
+  /// In en, this message translates to:
+  /// **'Ghana Card not verified'**
+  String get profileGhanaCardRejected;
+
+  /// P-21 Profile (Figma P11). Screen reader label for the tick on the avatar.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get profileAvatarVerified;
+
+  /// P-21 Profile (Figma P11). Verify card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify Ghana Card'**
+  String get profileVerifyCardTitle;
+
+  /// P-21 Profile (Figma P11). Verify card subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Higher limits · Extra trust badge'**
+  String get profileVerifyCardBody;
+
+  /// P-21 Profile (Figma P11). Verify card button.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get profileVerifyCardAction;
+
+  /// P-21 Profile (Figma P11). Verify card subtitle while under review.
+  ///
+  /// In en, this message translates to:
+  /// **'We’ll let you know when it’s checked'**
+  String get profileVerifyCardPendingBody;
+
+  /// P-21 Profile (Figma P11). Verify card subtitle after a rejection.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to see why and send it again'**
+  String get profileVerifyCardRejectedBody;
+
+  /// P-21 Profile (Figma P11). Verify card button after a rejection.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get profileVerifyCardRetry;
+
+  /// P-21 Profile (Figma P11). Account row: saved places.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved addresses'**
+  String get profileRowSavedAddresses;
+
+  /// P-21 Profile (Figma P11). Account row: SOS contacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Trusted contacts'**
+  String get profileRowTrustedContacts;
+
+  /// P-21 Profile (Figma P11). Preferences row: opens password, email and delete account.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy & security'**
+  String get profileRowPrivacySecurity;
+
+  /// P-21b Ghana Card verification (derived). Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your Ghana Card'**
+  String get ghanaCardTitle;
+
+  /// P-21b Ghana Card verification (derived). Intro.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. A verified card adds a trust badge to your profile and higher limits.'**
+  String get ghanaCardIntro;
+
+  /// P-21b Ghana Card verification (derived). Privacy note.
+  ///
+  /// In en, this message translates to:
+  /// **'Only TroSky’s verification team sees these photos. If your card isn’t accepted, they’re deleted.'**
+  String get ghanaCardPrivacy;
+
+  /// P-21b Ghana Card verification (derived). Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Ghana Card number'**
+  String get ghanaCardNumberLabel;
+
+  /// P-21b Ghana Card verification (derived). Field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'GHA-123456789-0'**
+  String get ghanaCardNumberHint;
+
+  /// P-21b Ghana Card verification (derived). Field error.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the number as it is on your card, like GHA-123456789-0.'**
+  String get ghanaCardNumberInvalid;
+
+  /// P-21b Ghana Card verification (derived). Photo slot title.
+  ///
+  /// In en, this message translates to:
+  /// **'Front of your card'**
+  String get ghanaCardFrontTitle;
+
+  /// P-21b Ghana Card verification (derived). Photo slot hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Lay it flat in good light, with all four corners in the photo.'**
+  String get ghanaCardFrontHint;
+
+  /// P-21b Ghana Card verification (derived). Photo slot title.
+  ///
+  /// In en, this message translates to:
+  /// **'A selfie'**
+  String get ghanaCardSelfieTitle;
+
+  /// P-21b Ghana Card verification (derived). Photo slot hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Face the camera with no hat or sunglasses. We compare it with your card photo.'**
+  String get ghanaCardSelfieHint;
+
+  /// P-21b Ghana Card verification (derived). Button: open the camera.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get ghanaCardTakePhoto;
+
+  /// P-21b Ghana Card verification (derived). Button: pick an existing photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery'**
+  String get ghanaCardChooseGallery;
+
+  /// P-21b Ghana Card verification (derived). Button: replace a photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Retake'**
+  String get ghanaCardRetake;
+
+  /// P-21b Ghana Card verification (derived). Screen reader label for a filled photo slot.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo added'**
+  String get ghanaCardPhotoAdded;
+
+  /// P-21b Ghana Card verification (derived). Submit button.
+  ///
+  /// In en, this message translates to:
+  /// **'Send for checking'**
+  String get ghanaCardSubmit;
+
+  /// P-21b Ghana Card verification (derived). Camera permission refused.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky can’t use the camera. Allow it in Settings, or choose a photo from your gallery.'**
+  String get ghanaCardCameraDenied;
+
+  /// P-21b Ghana Card verification (derived). Picker failed.
+  ///
+  /// In en, this message translates to:
+  /// **'That photo couldn’t be used. Try another one.'**
+  String get ghanaCardPhotoFailed;
+
+  /// P-21b Ghana Card verification (derived). Backend lacks the endpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ghana Card verification isn’t available yet. Please try again soon.'**
+  String get ghanaCardNotAvailable;
+
+  /// P-21b Ghana Card verification (derived). Generic send failure.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t send your card. Check your connection and try again.'**
+  String get ghanaCardSubmitFailed;
+
+  /// P-21b Ghana Card verification (derived). Pending state title.
+  ///
+  /// In en, this message translates to:
+  /// **'We’re checking your card'**
+  String get ghanaCardPendingTitle;
+
+  /// P-21b Ghana Card verification (derived). Pending state body.
+  ///
+  /// In en, this message translates to:
+  /// **'This usually takes up to a day. We’ll send you a notification when it’s done.'**
+  String get ghanaCardPendingBody;
+
+  /// P-21b Ghana Card verification (derived). Verified state title.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Ghana Card is verified'**
+  String get ghanaCardVerifiedTitle;
+
+  /// P-21b Ghana Card verification (derived). Verified state body.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile shows the verified badge.'**
+  String get ghanaCardVerifiedBody;
+
+  /// P-21b Ghana Card verification (derived). Rejected state title.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t verify your card'**
+  String get ghanaCardRejectedTitle;
+
+  /// P-21b Ghana Card verification (derived). Rejected state: the admin's reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason: {reason}'**
+  String ghanaCardRejectedReason(String reason);
+
+  /// P-21b Ghana Card verification (derived). Rejected state button.
+  ///
+  /// In en, this message translates to:
+  /// **'Send it again'**
+  String get ghanaCardSendAgain;
+
+  /// P-21b Ghana Card verification (derived). The masked card number.
+  ///
+  /// In en, this message translates to:
+  /// **'Card {number}'**
+  String ghanaCardNumberOnFile(String number);
+
+  /// P-21b Ghana Card verification (derived). Load error.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load your verification status.'**
+  String get ghanaCardLoadFailed;
+
+  /// P-21b Ghana Card verification (derived). Retry button.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get ghanaCardRetry;
+
+  /// P-21c Trusted contacts (derived). Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Trusted contacts'**
+  String get trustedContactsTitle;
+
+  /// P-21c Trusted contacts (derived). Intro.
+  ///
+  /// In en, this message translates to:
+  /// **'If you send an SOS, TroSky texts these people so they know you need help.'**
+  String get trustedContactsIntro;
+
+  /// P-21c Trusted contacts (derived). Empty state title.
+  ///
+  /// In en, this message translates to:
+  /// **'No trusted contacts yet'**
+  String get trustedContactsEmptyTitle;
+
+  /// P-21c Trusted contacts (derived). Empty state body.
+  ///
+  /// In en, this message translates to:
+  /// **'Add someone you trust, like a family member, so they hear from us if you send an SOS.'**
+  String get trustedContactsEmptyBody;
+
+  /// P-21c Trusted contacts (derived). Add button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add contact'**
+  String get trustedContactsAdd;
+
+  /// P-21c Trusted contacts (derived). Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get trustedContactsNameLabel;
+
+  /// P-21c Trusted contacts (derived). Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number'**
+  String get trustedContactsPhoneLabel;
+
+  /// P-21c Trusted contacts (derived). Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Relationship (optional)'**
+  String get trustedContactsRelationLabel;
+
+  /// P-21c Trusted contacts (derived). Save button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get trustedContactsSave;
+
+  /// P-21c Trusted contacts (derived). Chip on the primary contact.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary'**
+  String get trustedContactsPrimary;
+
+  /// P-21c Trusted contacts (derived). Remove button.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get trustedContactsRemove;
+
+  /// P-21c Trusted contacts (derived). Confirm title.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String trustedContactsRemoveTitle(String name);
+
+  /// P-21c Trusted contacts (derived). Confirm body.
+  ///
+  /// In en, this message translates to:
+  /// **'They won’t be texted if you send an SOS.'**
+  String get trustedContactsRemoveBody;
+
+  /// P-21c Trusted contacts (derived). Cancel button.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get trustedContactsCancel;
+
+  /// P-21c Trusted contacts (derived). Field error.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter their name.'**
+  String get trustedContactsNameInvalid;
+
+  /// P-21c Trusted contacts (derived). Save failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save this contact. Try again.'**
+  String get trustedContactsSaveFailed;
+
+  /// P-21c Trusted contacts (derived). Remove failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t remove this contact. Try again.'**
+  String get trustedContactsRemoveFailed;
+
+  /// P-21c Trusted contacts (derived). Load error.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load your trusted contacts.'**
+  String get trustedContactsLoadFailed;
+
+  /// P-21d title and its row in Privacy & security.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices & sessions'**
+  String get devicesTitle;
+
+  /// P-21d text above the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Phones and browsers signed in to your account. If you don\'t recognise one, or lost a phone, sign it out.'**
+  String get devicesIntro;
+
+  /// P-21d chip on the session this app is using.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone'**
+  String get devicesThisPhone;
+
+  /// P-21d detail line for this phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Active now'**
+  String get devicesActiveNow;
+
+  /// P-21d detail line for another device.
+  ///
+  /// In en, this message translates to:
+  /// **'Last active {when}'**
+  String devicesLastActive(String when);
+
+  /// P-21d button on another device's row, and the confirm button.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get devicesSignOut;
+
+  /// Screen reader label for a row's Sign out.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out {device}'**
+  String devicesSignOutSemantics(String device);
+
+  /// P-21d button under the list (two or more other devices).
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of all other devices'**
+  String get devicesSignOutOthers;
+
+  /// P-21d confirm sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out {device}?'**
+  String devicesSignOutOneTitle(String device);
+
+  /// P-21d confirm sheet body.
+  ///
+  /// In en, this message translates to:
+  /// **'It will need your password or a code to sign in again.'**
+  String get devicesSignOutOneBody;
+
+  /// P-21d confirm sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of all other devices?'**
+  String get devicesSignOutOthersTitle;
+
+  /// P-21d confirm sheet body.
+  ///
+  /// In en, this message translates to:
+  /// **'Every device except this phone will need your password or a code to sign in again.'**
+  String get devicesSignOutOthersBody;
+
+  /// P-21d snackbar after signing devices out.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Signed out of 1 device.} other{Signed out of {count} devices.}}'**
+  String devicesSignedOut(int count);
+
+  /// P-21d load error.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your devices. Check your connection.'**
+  String get devicesLoadFailed;
+
+  /// P-21d label for a device with no name, by its browser/app string.
+  ///
+  /// In en, this message translates to:
+  /// **'Android phone'**
+  String get devicesAndroid;
+
+  /// P-21d device label.
+  ///
+  /// In en, this message translates to:
+  /// **'iPhone'**
+  String get devicesIphone;
+
+  /// P-21d device label.
+  ///
+  /// In en, this message translates to:
+  /// **'Web browser'**
+  String get devicesBrowser;
+
+  /// P-21d device label when nothing identifies it.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown device'**
+  String get devicesUnknown;
+
+  /// Decision 53 lock screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky is locked'**
+  String get appLockTitle;
+
+  /// Lock screen subline.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your fingerprint, face or phone PIN to open TroSky.'**
+  String get appLockSubline;
+
+  /// Lock screen primary button; asks for the fingerprint, face or PIN.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get appLockUnlock;
+
+  /// Lock screen escape: signs out (password needed to come back).
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get appLockSignOut;
+
+  /// Lock screen danger button; opens the SOS screen without unlocking.
+  ///
+  /// In en, this message translates to:
+  /// **'SOS: get help now'**
+  String get appLockSos;
+
+  /// Reason shown in the phone's fingerprint/PIN prompt when unlocking.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock TroSky'**
+  String get appLockPromptUnlock;
+
+  /// Reason in the phone's prompt when turning the lock on.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it\'s you to turn on app lock'**
+  String get appLockPromptEnable;
+
+  /// Reason in the phone's prompt when turning the lock off.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it\'s you to turn off app lock'**
+  String get appLockPromptDisable;
+
+  /// Setting row title (Profile privacy sheet, driver Profile).
+  ///
+  /// In en, this message translates to:
+  /// **'App lock'**
+  String get appLockSetting;
+
+  /// Setting row description.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for your fingerprint, face or phone PIN when TroSky opens'**
+  String get appLockDescription;
+
+  /// Setting row description when the phone has no screen lock; the switch is greyed out.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a screen lock on your phone first'**
+  String get appLockUnsupported;
+
+  /// Snackbar after turning the lock on.
+  ///
+  /// In en, this message translates to:
+  /// **'App lock is on'**
+  String get appLockTurnedOn;
+
+  /// Snackbar after turning the lock off.
+  ///
+  /// In en, this message translates to:
+  /// **'App lock is off'**
+  String get appLockTurnedOff;
+
+  /// Snackbar when the phone couldn't show the app lock check (not a cancel).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t ask for your fingerprint, face or PIN. Try again.'**
+  String get appLockUnavailable;
+
+  /// Driver Profile: the line in the Sign out confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'You won\'t get booking requests until you sign back in with your phone or email.'**
+  String get driverProfileSignOutBody;
+
+  /// P-25 for a driver: bullet list of deleted data.
+  ///
+  /// In en, this message translates to:
+  /// **'• Your profile, name and contact details.\n• Your driver profile, so this account can\'t take trips any more.\n• Preferences and cached data on this phone.'**
+  String get deleteAccountScopeBulletsDriver;
+
+  /// P-25 for a driver: amber note above the scope list.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw your earnings before you delete your account.'**
+  String get deleteAccountDriverEarningsNote;
+
+  /// P-20 Preferences in the driver app: what the Bookings & trips switch does for a driver.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking requests and trip changes. Turn this off and you won\'t be told about new requests.'**
+  String get notifPrefsBookingUpdatesDescDriver;
+
+  /// D3 active trip: opens Google Maps with the stops still ahead (decision 55).
+  ///
+  /// In en, this message translates to:
+  /// **'Navigate in Google Maps'**
+  String get driverNavigate;
+
+  /// Snackbar when no app or browser could open the navigation link.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open Google Maps. Install it or try again.'**
+  String get driverNavigateFailed;
+
+  /// Notification primer sheet title, shown once after the first seat request, before Android's notification prompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Know when your driver answers'**
+  String get pushPrimerTitle;
+
+  /// Notification primer sheet body: what notifications are for.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on notifications and we\'ll tell you when your driver accepts, and if your trip changes.'**
+  String get pushPrimerBody;
+
+  /// Notification primer: primary button, shows the system prompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on notifications'**
+  String get pushPrimerAllow;
+
+  /// Notification primer: closes the sheet without asking.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get pushPrimerLater;
 }
 
 class _AppLocalizationsDelegate

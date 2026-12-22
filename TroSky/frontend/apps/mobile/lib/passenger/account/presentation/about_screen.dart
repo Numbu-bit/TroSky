@@ -10,17 +10,21 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:trosky_auth/trosky_auth.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
 
-/// Marketing URLs — placeholder until legal pages publish. See PR body
-/// for the follow-up to wire real URLs when the pages ship.
-const String _termsUrl = 'https://trosky.africa/terms';
-const String _privacyUrl = 'https://trosky.africa/privacy';
+/// A page on the public website (TroSky/website): the site that serves the
+/// help centre (`HELP_CENTRE_URL`), so moving the website to its own
+/// domain is one setting, not a code change. The website has no Terms or
+/// Privacy pages yet: these open "not found" until they are written.
+Uri websitePage(Env env, String path) =>
+    Uri.parse(Uri.parse(env.helpCentreUrl).origin).replace(path: path);
 
 class AboutScreen extends ConsumerStatefulWidget {
   const AboutScreen({super.key});
@@ -52,12 +56,12 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
 
   Future<void> _openTerms() async {
     ref.read(telemetryProvider).emit(TelemetryEvent('about_terms_tapped'));
-    await launchUrl(Uri.parse(_termsUrl));
+    await launchUrl(websitePage(ref.read(envProvider), '/terms'));
   }
 
   Future<void> _openPrivacy() async {
     ref.read(telemetryProvider).emit(TelemetryEvent('about_privacy_tapped'));
-    await launchUrl(Uri.parse(_privacyUrl));
+    await launchUrl(websitePage(ref.read(envProvider), '/privacy'));
   }
 
   void _openLicenses() {

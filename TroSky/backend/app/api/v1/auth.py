@@ -12,6 +12,7 @@ from app.core.config import get_settings
 from app.core.ratelimit import rate_limit
 from app.core.ws_tickets import issue_ticket
 from app.schemas.auth import (
+    CodeSentResponse,
     ForgotPasswordRequest,
     LoginRequest,
     OtpLoginRequest,
@@ -70,10 +71,10 @@ async def verify_otp(body: VerifyOtpRequest, auth: AuthServiceDep) -> MessageRes
 
 @router.post(
     "/resend-otp",
-    response_model=MessageResponse,
+    response_model=CodeSentResponse,
     dependencies=[Depends(rate_limit("auth:otp_request"))],
 )
-async def resend_otp(body: ResendOtpRequest, auth: AuthServiceDep) -> MessageResponse:
+async def resend_otp(body: ResendOtpRequest, auth: AuthServiceDep) -> CodeSentResponse:
     """Request a new OTP for a given target and purpose (registration,
     login, phone/email verification, or password reset).
 
@@ -81,9 +82,13 @@ async def resend_otp(body: ResendOtpRequest, auth: AuthServiceDep) -> MessageRes
     ``+233241234567``). A code is only sent to a registered account; for
     any other target the response is identical but nothing is sent. When
     the server sends codes by email (``OTP_DELIVERY_CHANNEL=email``), the
-    code goes to the account's email address whatever channel is asked for."""
+    code goes to the account's email address whatever channel is asked for;
+    ``channel`` in the answer says which (the same for every target)."""
     await auth.resend_otp(body.target, body.purpose, body.channel)
-    return MessageResponse(message="A new verification code has been sent.")
+    return CodeSentResponse(
+        message="A new verification code has been sent.",
+        channel=get_settings().OTP_DELIVERY_CHANNEL,
+    )
 
 
 @router.post(
@@ -135,16 +140,19 @@ async def logout_all(principal: CurrentPrincipal, auth: AuthServiceDep) -> None:
 
 @router.post(
     "/password/forgot",
-    response_model=MessageResponse,
+    response_model=CodeSentResponse,
     dependencies=[Depends(rate_limit("auth:password_reset"))],
 )
-async def forgot_password(body: ForgotPasswordRequest, auth: AuthServiceDep) -> MessageResponse:
+async def forgot_password(body: ForgotPasswordRequest, auth: AuthServiceDep) -> CodeSentResponse:
     """Send a 6-digit password reset code to the account behind
     ``identifier`` (a phone number or email). Always the same answer, whether
     or not such an account exists. Then call ``/password/reset`` with the
-    code."""
+    code. ``channel`` says how this server sends codes."""
     await auth.forgot_password(body.identifier)
-    return MessageResponse(message="If an account exists, a reset code has been sent.")
+    return CodeSentResponse(
+        message="If an account exists, a reset code has been sent.",
+        channel=get_settings().OTP_DELIVERY_CHANNEL,
+    )
 
 
 @router.post(

@@ -1,6 +1,9 @@
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show Text;
+import 'package:flutter/material.dart' show MaterialApp, Text;
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/passenger/safety/application/safety_providers.dart';
+import 'package:mobile/passenger/safety/data/safety_outbox.dart';
 import 'package:mobile/entry/auth/presentation/sign_in_screen.dart';
 import 'package:mobile/passenger/home/data/home_store.dart';
 import 'package:mobile/passenger/home/data/location_service.dart';
@@ -323,15 +326,19 @@ void main() {
     });
   });
 
-  group('subscribe banner (decision 16, removed in step 21/B2)', () {
-    testWidgets('no longer renders — even with FEATURES=subscriptions', (
+  group('subscribe banner (decision 38: back, opens Subscribe)', () {
+    testWidgets('shows under the favourite routes, as a TroSky feature', (
       tester,
     ) async {
       await openHome(tester);
-      expect(find.text('Subscribe your commute'), findsNothing);
+      expect(find.text('Subscribe your commute'), findsOneWidget);
+      // Decision 51: branded, not "new".
+      expect(find.text('TROSKY COMMUTE'), findsOneWidget);
+      expect(find.text('See plans'), findsOneWidget);
+      expect(find.text('NEW FEATURE'), findsNothing);
     });
 
-    testWidgets('off when FEATURES leaves it out', (tester) async {
+    testWidgets('shows whatever FEATURES says', (tester) async {
       await openHome(
         tester,
         env: Env.parse(
@@ -342,7 +349,7 @@ void main() {
           features: '',
         ),
       );
-      expect(find.text('Subscribe your commute'), findsNothing);
+      expect(find.text('Subscribe your commute'), findsOneWidget);
       expect(find.text('Madina → Circle'), findsOneWidget);
     });
   });
@@ -361,7 +368,7 @@ void main() {
       );
     });
 
-    testWidgets('live mode with no vehicles on the road: no pins, no banner', (
+    testWidgets('live mode with no vehicles on the road: no pins', (
       tester,
     ) async {
       final world = TestWorld();
@@ -375,7 +382,8 @@ void main() {
       );
       expect(tracking.calls, 1);
       expect(find.byType(TroskyBusPin), findsNothing);
-      expect(find.text('Subscribe your commute'), findsNothing);
+      // The Subscribe banner shows in live builds too (decision 38).
+      expect(find.text('Subscribe your commute'), findsOneWidget);
       // Favourites still come from the backend.
       expect(find.text('Madina → Circle'), findsOneWidget);
     });
@@ -523,6 +531,61 @@ void main() {
       expect(world.tokens.token, isNull);
     });
 
+    testWidgets('signing out from any screen leads to Sign in', (tester) async {
+      // Profile's Sign out, Delete account and a session the server ended
+      // all end in the session controller; the app, not each screen, moves
+      // on (the phone sat on a spinner before).
+      final world = await openHome(tester);
+      await tester.tap(find.text('Trips'));
+      await tester.pumpAndSettle();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(MaterialApp)),
+      );
+      // Signed in and online: the safety outbox was replayed. A queued
+      // report must not go out under the next account.
+      final outbox = container.read(safetyOutboxProvider) as MemorySafetyOutbox;
+      expect(outbox.replays, greaterThan(0));
+      await outbox.enqueue(
+        SafetyOutboxEntry(
+          id: 'queued',
+          kind: SafetyOutboxKind.sosOffTrip,
+          payload: const {},
+          enqueuedAt: DateTime.utc(2026, 12, 21),
+        ),
+      );
+
+      await container.read(sessionControllerProvider.notifier).signOut();
+      await tester.pumpAndSettle();
+      expect(outbox.entries, isEmpty);
+
+      expect(find.byType(SignInScreen), findsOneWidget);
+      expect(world.tokens.token, isNull);
+    });
+
+    testWidgets('a session the server ends also leads to Sign in', (
+      tester,
+    ) async {
+      final world = await openHome(tester);
+      // Someone used the refresh token behind the phone's back.
+      world.backend.refresh(RefreshRequest(refreshToken: world.tokens.token!));
+      world.backend.expireAccessTokens();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(MaterialApp)),
+      );
+      await tester.runAsync(
+        () => container.read(userRepositoryProvider).getMe(),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        container.read(sessionControllerProvider).value,
+        isA<SessionExpired>(),
+      );
+      expect(find.byType(SignInScreen), findsOneWidget);
+    });
+
     testWidgets('Android back: another tab → Home → leaves the app', (
       tester,
     ) async {
@@ -613,8 +676,6 @@ void main() {
         ..permission = LocationPermissionStatus.granted
         ..position = nearMadina;
       await check(tester, world);
-      // Subscribe banner was removed in step 21/B2; this used to also
-      // tap "Try it". The text-scale check above is the point.
     });
 
     testWidgets('with the location explanation open', (tester) async {

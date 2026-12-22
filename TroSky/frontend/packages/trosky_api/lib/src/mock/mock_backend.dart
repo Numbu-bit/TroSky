@@ -167,6 +167,12 @@ class MockBackend {
   /// Wallet balances in cedis, by user id.
   final Map<String, double> _wallets = {};
 
+  /// Payout requests, newest first, by user id.
+  final Map<String, List<WithdrawalResponse>> _withdrawals = {};
+
+  /// The backend's `MIN_WITHDRAWAL_AMOUNT_GHS` default.
+  static const double minWithdrawalGhs = 10;
+
   /// Saved mobile money numbers, by user id.
   final Map<String, List<_MockMethod>> _methods = {};
 
@@ -794,7 +800,8 @@ class MockBackend {
   /// waiting for review; a new driver has none.
   Result<List<VehicleDocumentResponse>> driverDocuments(String? accessToken) =>
       asDriver(accessToken, (_, driverId) {
-        if (driverId != _seedDriverId) return const Ok([]);
+        final uploads = _driverUploads[driverId] ?? const [];
+        if (driverId != _seedDriverId) return Ok([...uploads]);
         final uploaded = DateTime.utc(2026, 9, 2, 10);
         VehicleDocumentResponse doc(
           String id,
@@ -832,8 +839,59 @@ class MockBackend {
             DocumentStatus.underReview,
             'police-report.pdf',
           ),
+          ...uploads,
         ]);
       });
+
+  /// Documents uploaded in this run, by driver id.
+  final Map<String, List<VehicleDocumentResponse>> _driverUploads = {};
+
+  /// `POST /drivers/me/documents`: the same checks as the server's (size,
+  /// type, not already expired); the upload waits for review.
+  Result<VehicleDocumentResponse> uploadDriverDocument(
+    String? accessToken, {
+    required DocumentType documentType,
+    required int size,
+    required String filename,
+    required String contentType,
+    DateTime? expiryDate,
+  }) => asDriver(accessToken, (_, driverId) {
+    // The server takes at most 5 MB a request (MAX_REQUEST_BODY_BYTES).
+    if (size > 5 * 1024 * 1024) {
+      return _error(413, 'PAYLOAD_TOO_LARGE', 'The request is too large.');
+    }
+    if (size == 0) {
+      return _error(422, 'FILE_VALIDATION_ERROR', 'The file is empty.');
+    }
+    if (!const {
+      'application/pdf',
+      'image/jpeg',
+      'image/png',
+    }.contains(contentType)) {
+      return _error(422, 'FILE_VALIDATION_ERROR', 'Upload a PDF, JPEG or PNG.');
+    }
+    final today = _now().toUtc();
+    if (expiryDate != null &&
+        expiryDate.isBefore(DateTime.utc(today.year, today.month, today.day))) {
+      return _error(
+        422,
+        'VALIDATION_ERROR',
+        "This document's expiry date has already passed.",
+      );
+    }
+    final document = VehicleDocumentResponse(
+      id: _uuid(),
+      documentType: documentType,
+      status: DocumentStatus.pending,
+      originalFilename: filename,
+      mimeType: contentType,
+      fileSizeBytes: size,
+      expiryDate: expiryDate,
+      createdAt: today,
+    );
+    (_driverUploads[driverId] ??= []).add(document);
+    return Ok(document);
+  });
 
   /// `GET /drivers/me/assignments`: the seeded driver drives the
   /// minibus their trips run on; a new driver has none.
@@ -883,6 +941,10 @@ class MockBackend {
     final driverId = profile.valueOrNull!.id;
     return call(_worldFor(driverId), driverId);
   }
+
+  /// A new booking request for the seeded driver
+  /// ([MockDriverWorld.addRequest]).
+  void addDriverBookingRequest() => _driverWorld.addRequest();
 
   MockDriverWorld _worldFor(String driverId) =>
       driverId == _seedDriverId ? _driverWorld : _emptyDriverWorld;
@@ -1846,6 +1908,17 @@ class MockBackend {
     return Ok(payment.toResponse());
   }
 
+  /// `GET /payments/{id}`: one of the user's own payments.
+  Result<PaymentResponse> getPayment(String? accessToken, String paymentId) {
+    final auth = _authenticate(accessToken);
+    if (auth case Err(:final failure)) return Err(failure);
+    final payment = _payments[paymentId];
+    if (payment == null || payment.userId != auth.valueOrNull!.userId) {
+      return _error(404, 'NOT_FOUND', 'Payment not found.');
+    }
+    return Ok(payment.toResponse());
+  }
+
   /// `GET /payments`: the user's payments, newest first.
   Result<Paginated<PaymentResponse>> listPayments(
     String? accessToken, {
@@ -1969,6 +2042,93 @@ class MockBackend {
     );
     methods.add(method);
     return Ok(method.toResponse());
+  }
+
+  /// `POST /wallet/withdrawals` (withdrawal_service.py): a mobile money
+  /// channel, at least GHS 10, no more than the balance. The wallet is
+  /// debited only once an admin approves, so the mock leaves it as is.
+  Result<WithdrawalResponse> requestWithdrawal(
+    String? accessToken,
+    RequestWithdrawalRequest request,
+  ) {
+    final auth = _authenticate(accessToken);
+    if (auth case Err(:final failure)) return Err(failure);
+    final userId = auth.valueOrNull!.userId;
+    const momo = {
+      PaymentChannel.mtnMomo,
+      PaymentChannel.telecelCash,
+      PaymentChannel.airteltigoMoney,
+    };
+    if (!momo.contains(request.channel)) {
+      return _error(
+        409,
+        'INVALID_WITHDRAWAL_CHANNEL',
+        'Withdrawals must go to a mobile money channel.',
+      );
+    }
+    final amount = double.tryParse(request.amount);
+    if (amount == null || amount <= 0) {
+      return _error(422, 'VALIDATION_ERROR', 'Enter a valid amount.', {
+        'field': 'amount',
+      });
+    }
+    if (amount < minWithdrawalGhs) {
+      return _error(
+        409,
+        'WITHDRAWAL_BELOW_MINIMUM',
+        'Minimum withdrawal amount is GHS $minWithdrawalGhs.',
+      );
+    }
+    final balance = _wallets[userId] ?? 0;
+    if (amount > balance) {
+      return _error(
+        409,
+        'WITHDRAWAL_EXCEEDS_BALANCE',
+        'Requested amount exceeds the current wallet balance.',
+        {'balance': balance.toStringAsFixed(2), 'requested': request.amount},
+      );
+    }
+    final String number;
+    try {
+      number = normalizePhoneNumber(request.destinationPhoneNumber);
+    } on InvalidPhoneNumberException {
+      return _error(
+        422,
+        'VALIDATION_ERROR',
+        'Enter a valid mobile money number.',
+        {'field': 'destination_phone_number'},
+      );
+    }
+    final withdrawal = WithdrawalResponse(
+      id: _uuid(),
+      userId: userId,
+      amount: amount.toStringAsFixed(2),
+      channel: request.channel,
+      destinationPhoneNumber: number,
+      status: WithdrawalStatus.pending,
+      createdAt: _now().toUtc(),
+    );
+    _withdrawals.putIfAbsent(userId, () => []).insert(0, withdrawal);
+    return Ok(withdrawal);
+  }
+
+  /// `GET /wallet/withdrawals`: the caller's payouts, newest first.
+  Result<Paginated<WithdrawalResponse>> listWithdrawals(
+    String? accessToken, {
+    int limit = 20,
+    int offset = 0,
+  }) {
+    final auth = _authenticate(accessToken);
+    if (auth case Err(:final failure)) return Err(failure);
+    final all = _withdrawals[auth.valueOrNull!.userId] ?? const [];
+    return Ok(
+      Paginated(
+        items: all.skip(offset).take(limit).toList(),
+        total: all.length,
+        limit: limit,
+        offset: offset,
+      ),
+    );
   }
 
   /// The wallet balance of [phone]'s account (tests).

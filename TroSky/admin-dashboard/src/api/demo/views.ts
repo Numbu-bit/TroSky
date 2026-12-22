@@ -289,6 +289,7 @@ export function driverResponse(driver: DriverRec): Schemas['DriverResponse'] {
     license_class: driver.license_class,
     years_of_experience: driver.years_of_experience,
     status: driver.status,
+    is_online: driver.status === 'approved',
     created_at: driver.created_at,
   }
 }

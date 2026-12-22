@@ -36,10 +36,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,phoneNumber,email,password,fullName,role,preferredLanguage,latitude,longitude);
 
-@override
-String toString() {
-  return 'RegisterRequest(phoneNumber: $phoneNumber, email: $email, password: $password, fullName: $fullName, role: $role, preferredLanguage: $preferredLanguage, latitude: $latitude, longitude: $longitude)';
-}
 
 
 }
@@ -249,10 +245,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,phoneNumber,email,password,fullName,role,preferredLanguage,latitude,longitude);
 
-@override
-String toString() {
-  return 'RegisterRequest(phoneNumber: $phoneNumber, email: $email, password: $password, fullName: $fullName, role: $role, preferredLanguage: $preferredLanguage, latitude: $latitude, longitude: $longitude)';
-}
 
 
 }
@@ -320,10 +312,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,userId,phoneNumber,otpSentTo,message);
 
-@override
-String toString() {
-  return 'RegisterResponse(userId: $userId, phoneNumber: $phoneNumber, otpSentTo: $otpSentTo, message: $message)';
-}
 
 
 }
@@ -525,10 +513,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,userId,phoneNumber,otpSentTo,message);
 
-@override
-String toString() {
-  return 'RegisterResponse(userId: $userId, phoneNumber: $phoneNumber, otpSentTo: $otpSentTo, message: $message)';
-}
 
 
 }
@@ -592,10 +576,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,target,purpose,code);
 
-@override
-String toString() {
-  return 'VerifyOtpRequest(target: $target, purpose: $purpose, code: $code)';
-}
 
 
 }
@@ -795,10 +775,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,target,purpose,code);
 
-@override
-String toString() {
-  return 'VerifyOtpRequest(target: $target, purpose: $purpose, code: $code)';
-}
 
 
 }
@@ -861,10 +837,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,target,purpose,channel);
 
-@override
-String toString() {
-  return 'ResendOtpRequest(target: $target, purpose: $purpose, channel: $channel)';
-}
 
 
 }
@@ -1064,10 +1036,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,target,purpose,channel);
 
-@override
-String toString() {
-  return 'ResendOtpRequest(target: $target, purpose: $purpose, channel: $channel)';
-}
 
 
 }
@@ -1130,10 +1098,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,deviceId,deviceName,platform,pushToken);
 
-@override
-String toString() {
-  return 'DeviceContext(deviceId: $deviceId, deviceName: $deviceName, platform: $platform, pushToken: $pushToken)';
-}
 
 
 }
@@ -1335,10 +1299,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,deviceId,deviceName,platform,pushToken);
 
-@override
-String toString() {
-  return 'DeviceContext(deviceId: $deviceId, deviceName: $deviceName, platform: $platform, pushToken: $pushToken)';
-}
 
 
 }
@@ -1402,10 +1362,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,identifier,password,device);
 
-@override
-String toString() {
-  return 'LoginRequest(identifier: $identifier, password: $password, device: $device)';
-}
 
 
 }
@@ -1617,10 +1573,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,identifier,password,device);
 
-@override
-String toString() {
-  return 'LoginRequest(identifier: $identifier, password: $password, device: $device)';
-}
 
 
 }
@@ -1695,10 +1647,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,target,code,device);
 
-@override
-String toString() {
-  return 'OtpLoginRequest(target: $target, code: $code, device: $device)';
-}
 
 
 }
@@ -1910,10 +1858,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,target,code,device);
 
-@override
-String toString() {
-  return 'OtpLoginRequest(target: $target, code: $code, device: $device)';
-}
 
 
 }
@@ -1988,10 +1932,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,refreshToken);
 
-@override
-String toString() {
-  return 'RefreshRequest(refreshToken: $refreshToken)';
-}
 
 
 }
@@ -2187,10 +2127,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,refreshToken);
 
-@override
-String toString() {
-  return 'RefreshRequest(refreshToken: $refreshToken)';
-}
 
 
 }
@@ -2251,10 +2187,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,accessToken,refreshToken,tokenType,expiresIn,sessionId);
 
-@override
-String toString() {
-  return 'TokenPairResponse(accessToken: $accessToken, refreshToken: $refreshToken, tokenType: $tokenType, expiresIn: $expiresIn, sessionId: $sessionId)';
-}
 
 
 }
@@ -2458,10 +2390,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,accessToken,refreshToken,tokenType,expiresIn,sessionId);
 
-@override
-String toString() {
-  return 'TokenPairResponse(accessToken: $accessToken, refreshToken: $refreshToken, tokenType: $tokenType, expiresIn: $expiresIn, sessionId: $sessionId)';
-}
 
 
 }
@@ -2506,7 +2434,7 @@ as String,
 /// @nodoc
 mixin _$MessageResponse {
 
- String get message;
+ String get message; OtpChannel? get channel;
 /// Create a copy of MessageResponse
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2519,17 +2447,13 @@ $MessageResponseCopyWith<MessageResponse> get copyWith => _$MessageResponseCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MessageResponse&&(identical(other.message, message) || other.message == message));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MessageResponse&&(identical(other.message, message) || other.message == message)&&(identical(other.channel, channel) || other.channel == channel));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,message);
+int get hashCode => Object.hash(runtimeType,message,channel);
 
-@override
-String toString() {
-  return 'MessageResponse(message: $message)';
-}
 
 
 }
@@ -2539,7 +2463,7 @@ abstract mixin class $MessageResponseCopyWith<$Res>  {
   factory $MessageResponseCopyWith(MessageResponse value, $Res Function(MessageResponse) _then) = _$MessageResponseCopyWithImpl;
 @useResult
 $Res call({
- String message
+ String message, OtpChannel? channel
 });
 
 
@@ -2556,10 +2480,11 @@ class _$MessageResponseCopyWithImpl<$Res>
 
 /// Create a copy of MessageResponse
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? message = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? message = null,Object? channel = freezed,}) {
   return _then(MessageResponse(
 message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
-as String,
+as String,channel: freezed == channel ? _self.channel : channel // ignore: cast_nullable_to_non_nullable
+as OtpChannel?,
   ));
 }
 
@@ -2644,10 +2569,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String message)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String message,  OtpChannel? channel)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _MessageResponse() when $default != null:
-return $default(_that.message);case _:
+return $default(_that.message,_that.channel);case _:
   return orElse();
 
 }
@@ -2665,10 +2590,10 @@ return $default(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String message)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String message,  OtpChannel? channel)  $default,) {final _that = this;
 switch (_that) {
 case _MessageResponse():
-return $default(_that.message);case _:
+return $default(_that.message,_that.channel);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2685,10 +2610,10 @@ return $default(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String message)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String message,  OtpChannel? channel)?  $default,) {final _that = this;
 switch (_that) {
 case _MessageResponse() when $default != null:
-return $default(_that.message);case _:
+return $default(_that.message,_that.channel);case _:
   return null;
 
 }
@@ -2700,10 +2625,11 @@ return $default(_that.message);case _:
 @JsonSerializable()
 
 class _MessageResponse implements MessageResponse {
-  const _MessageResponse({required this.message});
+  const _MessageResponse({required this.message, this.channel});
   factory _MessageResponse.fromJson(Map<String, dynamic> json) => _$MessageResponseFromJson(json);
 
 @override final  String message;
+@override final  OtpChannel? channel;
 
 /// Create a copy of MessageResponse
 /// with the given fields replaced by the non-null parameter values.
@@ -2718,17 +2644,13 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MessageResponse&&(identical(other.message, message) || other.message == message));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MessageResponse&&(identical(other.message, message) || other.message == message)&&(identical(other.channel, channel) || other.channel == channel));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,message);
+int get hashCode => Object.hash(runtimeType,message,channel);
 
-@override
-String toString() {
-  return 'MessageResponse(message: $message)';
-}
 
 
 }
@@ -2738,7 +2660,7 @@ abstract mixin class _$MessageResponseCopyWith<$Res> implements $MessageResponse
   factory _$MessageResponseCopyWith(_MessageResponse value, $Res Function(_MessageResponse) _then) = __$MessageResponseCopyWithImpl;
 @override @useResult
 $Res call({
- String message
+ String message, OtpChannel? channel
 });
 
 
@@ -2755,10 +2677,11 @@ class __$MessageResponseCopyWithImpl<$Res>
 
 /// Create a copy of MessageResponse
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? message = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? message = null,Object? channel = freezed,}) {
   return _then(_MessageResponse(
 message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
-as String,
+as String,channel: freezed == channel ? _self.channel : channel // ignore: cast_nullable_to_non_nullable
+as OtpChannel?,
   ));
 }
 
@@ -2789,10 +2712,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,identifier);
 
-@override
-String toString() {
-  return 'ForgotPasswordRequest(identifier: $identifier)';
-}
 
 
 }
@@ -2988,10 +2907,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,identifier);
 
-@override
-String toString() {
-  return 'ForgotPasswordRequest(identifier: $identifier)';
-}
 
 
 }
@@ -3052,10 +2967,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,target,code,token,newPassword);
 
-@override
-String toString() {
-  return 'ResetPasswordRequest(target: $target, code: $code, token: $token, newPassword: $newPassword)';
-}
 
 
 }
@@ -3257,10 +3168,6 @@ bool operator ==(Object other) {
 @override
 int get hashCode => Object.hash(runtimeType,target,code,token,newPassword);
 
-@override
-String toString() {
-  return 'ResetPasswordRequest(target: $target, code: $code, token: $token, newPassword: $newPassword)';
-}
 
 
 }

@@ -22,9 +22,12 @@ const Duration paymentSyncEvery = Duration(seconds: 5);
 /// After failed asks the gap doubles (10 s, 20 s), up to this.
 const Duration paymentSyncMaxGap = Duration(seconds: 30);
 
+/// On the web, in memory only, like the rest of the passenger's data there
+/// (WEB.md).
 @Riverpod(keepAlive: true)
-PayMethodStore payMethodStore(Ref ref) =>
-    SharedPreferencesPayMethodStore(SharedPreferencesAsync());
+PayMethodStore payMethodStore(Ref ref) => kIsWeb
+    ? InMemoryPayMethodStore()
+    : SharedPreferencesPayMethodStore(SharedPreferencesAsync());
 
 /// What Payment can pay with.
 @immutable

@@ -12,6 +12,27 @@ Each app reads these compile-time defines:
 | `TESTER_MENU` | `true` wires the hidden tester menu (7 taps on the Home greeting). Set on staging and demo only; absent on real release builds | unset |
 | `GIT_COMMIT` | Short SHA shown in the tester menu's Build info. Pass `--dart-define=GIT_COMMIT=$(git rev-parse --short HEAD)` at build time | unset |
 | `BUILD_DATE` | ISO-8601 UTC timestamp shown in the tester menu's Build info. Pass `--dart-define=BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)` at build time | unset |
+| `SENTRY_DSN` | The Sentry project's DSN for crash reports (`apps/mobile/lib/app/crash_reporting.dart`). Empty sends nothing. Put the real one only in your own `env/*.json`, never in a template | empty (off) |
+| `FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_SENDER_ID`, `FIREBASE_PROJECT_ID` | Push notifications (`apps/mobile/lib/app/push/`). The Android app's values from the Firebase project the backend sends through (Project settings, Your apps: API key, App ID, Sender ID, Project ID). They identify the project, they don't unlock it, but keep them in your own `env/*.json`, not a template. Any one empty: no push | empty (off) |
+
+**Before a real `SENTRY_DSN` goes into any env file**, set up the Sentry
+project so it keeps nothing personal even if the app misses something:
+
+- Security & Privacy: turn on **Data Scrubber**, **Use Default Scrubbers** and
+  **Prevent Storing of IP Addresses**.
+- Security & Privacy, **Advanced Data Scrubbing**: add rules that remove
+  `$user.id`, `contexts.device.id` and `contexts.app.device_app_hash`, and
+  mask Ghana phone numbers (`(\+?233|0)[2-5]\d{8}`) in every string.
+- Add the Play Store **Data safety** entry for crash logs and diagnostics (and
+  the App Store privacy label when iOS ships).
+
+Why the rules matter: the app strips users, device IDs, screenshots, taps and
+network traffic from Dart errors, and redacts phone numbers, emails,
+coordinates and tokens (`crash_reporting.dart`). But a C/C++ crash on Android
+(in the Flutter engine or a plugin) is sent by Sentry's Android SDK, which
+skips that filter and adds an install ID. It stays on because switching it off
+would also cost readable Dart stack traces in store builds. Java crashes,
+Android freezes and everything native on iOS are off.
 
 **OpenStreetMap's public tiles are for development only.** Their tile usage
 policy doesn't allow an app's production traffic, so staging and prod need a

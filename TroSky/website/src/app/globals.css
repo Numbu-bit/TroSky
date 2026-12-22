@@ -298,6 +298,120 @@ html:has(.menu-sheet[open]) {
   overflow: hidden;
 }
 
+/* --- Page opening (PageHero.tsx): the label, heading, sentence, buttons and
+   picture rise 16 px one after another; --rise is each one's place in the
+   order. The heading only moves (.rise); the others may fade in as well
+   (.rise-fade). Not after a skeleton (PageLoading.tsx): the page is already
+   in place by then. ------------------------------------------------------- */
+@keyframes rise {
+  from {
+    translate: 0 16px;
+  }
+}
+@keyframes rise-fade {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    animation: rise 500ms var(--ease-out-soft) calc(var(--rise) * 80ms) backwards;
+  }
+  .rise-fade {
+    animation: rise-fade 500ms var(--ease-out-soft) calc(var(--rise) * 80ms) backwards;
+  }
+  .after-skeleton :is(.rise, .rise-fade) {
+    animation: none;
+  }
+}
+
+/* --- Home page video (StreetVideo.tsx): grows to full size as it scrolls into
+   view and shrinks a little as it scrolls away. Tied to the scroll position,
+   so it moves only while the reader scrolls. Browsers without scroll-driven
+   animations, phones and reduced motion show it at full size. ------------- */
+@keyframes street-video {
+  entry 0% {
+    scale: 0.9;
+    border-radius: 32px;
+  }
+  entry 100% {
+    scale: 1;
+    border-radius: 0;
+  }
+  exit 0% {
+    scale: 1;
+    border-radius: 0;
+  }
+  exit 100% {
+    scale: 0.95;
+    border-radius: 16px;
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+    .street-video {
+      animation: street-video linear both;
+      animation-timeline: view();
+    }
+  }
+}
+
+/* --- App screens (AppTour.tsx): the new screen fades in over the old one and
+   settles from 102% to 100%. The old one stays whole underneath and goes once
+   it is covered: fading both would let the dark phone show through. ------- */
+.app-screen {
+  opacity: 0;
+}
+.app-screen[data-current="true"] {
+  z-index: 1;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-screen {
+    scale: 1.02;
+    transition:
+      opacity 0s 500ms,
+      scale 0s 500ms;
+  }
+  .app-screen[data-current="true"] {
+    scale: 1;
+    transition:
+      opacity 500ms var(--ease-out-soft),
+      scale 500ms var(--ease-out-soft);
+  }
+}
+
+/* --- Step cards (StepCards.tsx): a row that scrolls sideways, without its
+   scrollbar because Previous and Next stand under it. Without JavaScript the
+   cards wrap onto several rows instead. ---------------------------------- */
+html.js .step-cards {
+  scrollbar-width: none;
+}
+html:not(.js) .step-cards {
+  flex-wrap: wrap;
+}
+
+/* --- Skeletons (Skeleton.tsx): grey blocks that pulse softly, 1 s each way.
+   .skeleton-lines takes the size of the (invisible) text inside it and shows
+   one bar per line; the mask is one line tall and repeats. ---------------- */
+@keyframes skeleton-pulse {
+  to {
+    opacity: 0.5;
+  }
+}
+.skeleton-lines {
+  color: transparent;
+  user-select: none;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect y='14%25' width='100%25' height='72%25' rx='6'/%3E%3C/svg%3E")
+    0 0 / 100% 1lh repeat-y;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    animation: skeleton-pulse 1s ease-in-out infinite alternate;
+  }
+}
+
 /* Everything above respects reduced-motion preferences. */
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -314,56 +428,4 @@ html:has(.menu-sheet[open]) {
   .live-dot {
     animation: none;
   }
-}
-
-/* --- Scroll reveal from below. Content is only hidden once JavaScript has
-   marked the page (<html class="js">), so it is always readable without JS. */
-.js .reveal {
-  opacity: 0;
-  transform: translateY(24px);
-  transition:
-    opacity 600ms var(--ease-out-soft),
-    transform 600ms var(--ease-out-soft);
-  transition-delay: var(--reveal-delay, 0ms);
-}
-.js .reveal.is-visible {
-  opacity: 1;
-  transform: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .js .reveal {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* Hero: the page's one orchestrated entrance, on load (never on scroll). */
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-.hero-rise {
-  animation: rise 700ms var(--ease-out-soft) both;
-  animation-delay: var(--rise-delay, 0ms);
-}
-/* The headline and lead are each page's largest content: they rise without
-   fading in, because text held at opacity 0 delays Largest Contentful Paint
-   until the animation's first frame runs. */
-@keyframes rise-text {
-  from {
-    transform: translateY(16px);
-  }
-  to {
-    transform: none;
-  }
-}
-.hero-rise-text {
-  animation: rise-text 700ms var(--ease-out-soft) both;
-  animation-delay: var(--rise-delay, 0ms);
 }

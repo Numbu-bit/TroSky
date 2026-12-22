@@ -11,6 +11,7 @@
 import 'package:trosky_api/trosky_api.dart';
 
 import '../../../app/routes.dart';
+import '../../account/domain/account_args.dart';
 import '../../safety/domain/safety_args.dart';
 
 /// The route name + optional `extra` a notification's deep link
@@ -48,12 +49,40 @@ abstract final class NotificationRouter {
   static NotificationRoute? resolve(
     NotificationResponse notification, {
     required bool trackingEnabled,
+    bool driver = false,
   }) {
-    final link = notification.deepLink?.trim();
+    // A booking request opens the requests list straight away; its link
+    // (/driver/trips/{id}) alone can't tell it from a trip assignment.
+    if (driver && notification.data['action'] == 'booking_request') {
+      return NotificationRoute(
+        routeName: AppRoute.driverRequests.name,
+        pathPattern: '/driver/trips/{id}',
+      );
+    }
+    return resolveLink(
+      notification.deepLink,
+      category: notification.category,
+      trackingEnabled: trackingEnabled,
+      driver: driver,
+    );
+  }
+
+  /// [resolve] for a bare link, e.g. the `deep_link` in a push
+  /// notification's data. [category] is null when it isn't known, which
+  /// never opens the SOS flow. [driver] is true in the driver app: it
+  /// only opens the driver's own screens, never a passenger tab.
+  static NotificationRoute? resolveLink(
+    String? deepLink, {
+    required NotificationCategory? category,
+    required bool trackingEnabled,
+    bool driver = false,
+  }) {
+    final link = deepLink?.trim();
     if (link == null || link.isEmpty) return null;
     final uri = Uri.tryParse(link);
     if (uri == null || uri.pathSegments.isEmpty) return null;
     final segments = uri.pathSegments;
+    if (driver) return _driverRoute(segments);
 
     // /bookings/{id} and /bookings/{id}/rate (treated as bookingDetails).
     if (segments[0] == 'bookings' && segments.length >= 2) {
@@ -99,6 +128,18 @@ abstract final class NotificationRouter {
       );
     }
 
+    // /profile/ghana-card: "Your Ghana Card is verified" or "We couldn't
+    // verify your Ghana Card".
+    if (segments[0] == 'profile' &&
+        segments.length == 2 &&
+        segments[1] == 'ghana-card' &&
+        ghanaCardEnabled) {
+      return NotificationRoute(
+        routeName: AppRoute.ghanaCard.name,
+        pathPattern: '/profile/ghana-card',
+      );
+    }
+
     // /search?origin_stop_id=...&destination_stop_id=... — the
     // query-string prefill isn't modelled in SearchPrefill today
     // (names are required by that class), so the deep link opens
@@ -117,7 +158,7 @@ abstract final class NotificationRouter {
     // flow from a transactional item.
     if (segments[0] == 'sos' &&
         segments.length >= 2 &&
-        notification.category == NotificationCategory.safety) {
+        category == NotificationCategory.safety) {
       return NotificationRoute(
         routeName: AppRoute.sosAlert.name,
         pathPattern: '/sos/{alert_id}',
@@ -125,6 +166,38 @@ abstract final class NotificationRouter {
       );
     }
 
+    return null;
+  }
+
+  /// The driver's links (backend notification_links.py): a trip (a
+  /// request, an assignment or a cancellation) opens Home, which lists
+  /// them; documents and insurance reminders open Documents; /profile
+  /// opens the driver Profile. Anything else stays in the inbox.
+  static NotificationRoute? _driverRoute(List<String> segments) {
+    if (segments.length == 3 &&
+        segments[0] == 'driver' &&
+        segments[1] == 'trips') {
+      return NotificationRoute(
+        routeName: AppRoute.driverHome.name,
+        pathPattern: '/driver/trips/{id}',
+        useGo: true,
+      );
+    }
+    if (segments.length == 2 &&
+        segments[0] == 'driver' &&
+        (segments[1] == 'documents' || segments[1] == 'insurance')) {
+      return NotificationRoute(
+        routeName: AppRoute.driverDocuments.name,
+        pathPattern: '/driver/${segments[1]}',
+      );
+    }
+    if (segments.length == 1 && segments[0] == 'profile') {
+      return NotificationRoute(
+        routeName: AppRoute.driverProfile.name,
+        pathPattern: '/profile',
+        useGo: true,
+      );
+    }
     return null;
   }
 

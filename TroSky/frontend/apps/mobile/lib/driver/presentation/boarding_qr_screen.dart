@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +11,7 @@ import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../app/keep_awake.dart';
 import '../../app/secure_window.dart';
 import '../../app/telemetry.dart';
 import '../../l10n/app_localizations.dart';
@@ -38,14 +40,32 @@ class BoardingQrScreen extends ConsumerStatefulWidget {
 class _BoardingQrScreenState extends ConsumerState<BoardingQrScreen> {
   Timer? _poll;
   bool _starting = false;
+  ValueListenable<TickerModeData>? _onScreen;
 
   @override
   void initState() {
     super.initState();
     ref.read(telemetryProvider).emit(TelemetryEvent('driver_qr_opened'));
-    _poll = Timer.periodic(BoardingQrScreen.manifestEvery, (_) {
-      if (mounted) ref.invalidate(driverManifestProvider(widget.tripId));
-    });
+    _poll = Timer.periodic(
+      BoardingQrScreen.manifestEvery,
+      (_) => _refreshManifest(),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // False while another screen covers this one.
+    _onScreen = TickerMode.getValuesNotifier(context);
+  }
+
+  /// Fetches the boarded list again, but only while the code is on screen
+  /// and the app is in front: a locked phone doesn't keep asking the server.
+  void _refreshManifest() {
+    if (!mounted || !(_onScreen?.value.enabled ?? true)) return;
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (lifecycle != null && lifecycle != AppLifecycleState.resumed) return;
+    ref.invalidate(driverManifestProvider(widget.tripId));
   }
 
   @override
@@ -127,81 +147,85 @@ class _BoardingQrScreenState extends ConsumerState<BoardingQrScreen> {
     final capacity = trip?.seatsTotal;
     final booked = manifest?.length ?? trip?.seatsBooked;
 
-    return TroskySecureScreen(
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: TroskySystemUi.lightIcons,
-        child: Scaffold(
-          backgroundColor: TroskyColors.scannerBackground,
-          body: SafeArea(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _Header(trip: trip, boarded: boarded, capacity: capacity),
-                const DriverOfflineBanner(),
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: TroskySpacing.s20,
-                    ),
-                    children: [
-                      _CodePanel(
-                        code: code,
-                        onRetry: () => ref
-                            .read(boardingCodeProvider(widget.tripId).notifier)
-                            .refresh(),
+    return TroskyKeepAwake(
+      child: TroskySecureScreen(
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: TroskySystemUi.lightIcons,
+          child: Scaffold(
+            backgroundColor: TroskyColors.scannerBackground,
+            body: SafeArea(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _Header(trip: trip, boarded: boarded, capacity: capacity),
+                  const DriverOfflineBanner(),
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: TroskySpacing.s20,
                       ),
-                      const SizedBox(height: TroskySpacing.s12),
-                      _Counts(
-                        boarded: boarded,
-                        waiting: booked == null || boarded == null
-                            ? null
-                            : booked - boarded,
-                        capacity: capacity,
-                      ),
-                      const SizedBox(height: TroskySpacing.s12),
-                      _RecentlyBoarded(
-                        manifest: manifest,
-                        failure: manifestResult.value?.failureOrNull,
-                        onRetry: () => ref.invalidate(
-                          driverManifestProvider(widget.tripId),
+                      children: [
+                        _CodePanel(
+                          code: code,
+                          onRetry: () => ref
+                              .read(
+                                boardingCodeProvider(widget.tripId).notifier,
+                              )
+                              .refresh(),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    TroskySpacing.s20,
-                    TroskySpacing.s10,
-                    TroskySpacing.s20,
-                    TroskySpacing.s12,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _BottomButton(
-                          label: l10n.driverTypeTicket,
-                          onPressed: _typeTicket,
+                        const SizedBox(height: TroskySpacing.s12),
+                        _Counts(
+                          boarded: boarded,
+                          waiting: booked == null || boarded == null
+                              ? null
+                              : booked - boarded,
+                          capacity: capacity,
                         ),
-                      ),
-                      if (trip == null ||
-                          trip.status == TripStatus.scheduled ||
-                          trip.status == TripStatus.boarding) ...[
-                        const SizedBox(width: TroskySpacing.s10),
-                        Expanded(
-                          flex: 2,
-                          child: _BottomButton(
-                            label: l10n.driverStartTripBoarded(boarded ?? 0),
-                            primary: true,
-                            busy: _starting,
-                            onPressed: _start,
+                        const SizedBox(height: TroskySpacing.s12),
+                        _RecentlyBoarded(
+                          manifest: manifest,
+                          failure: manifestResult.value?.failureOrNull,
+                          onRetry: () => ref.invalidate(
+                            driverManifestProvider(widget.tripId),
                           ),
                         ),
                       ],
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      TroskySpacing.s20,
+                      TroskySpacing.s10,
+                      TroskySpacing.s20,
+                      TroskySpacing.s12,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _BottomButton(
+                            label: l10n.driverTypeTicket,
+                            onPressed: _typeTicket,
+                          ),
+                        ),
+                        if (trip == null ||
+                            trip.status == TripStatus.scheduled ||
+                            trip.status == TripStatus.boarding) ...[
+                          const SizedBox(width: TroskySpacing.s10),
+                          Expanded(
+                            flex: 2,
+                            child: _BottomButton(
+                              label: l10n.driverStartTripBoarded(boarded ?? 0),
+                              primary: true,
+                              busy: _starting,
+                              onPressed: _start,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

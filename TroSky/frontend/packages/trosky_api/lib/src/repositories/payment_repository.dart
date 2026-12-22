@@ -27,6 +27,10 @@ abstract interface class PaymentRepository {
   /// puts its booking back to `pending`, to be paid again.
   Future<Result<PaymentResponse>> sync(String paymentId);
 
+  /// `GET /payments/{id}`: one of the user's own payments (404 for
+  /// anyone else's). Wallet uses it to find a trip payment's booking.
+  Future<Result<PaymentResponse>> get(String paymentId);
+
   /// `GET /payments`: the signed-in user's payments, newest first.
   Future<Result<Paginated<PaymentResponse>>> list({
     int limit = 20,
@@ -74,6 +78,23 @@ abstract interface class PaymentRepository {
     int limit = 20,
     int offset = 0,
   });
+
+  /// `POST /wallet/withdrawals`: asks for a payout of the caller's own
+  /// wallet to a mobile money number. Nothing leaves the wallet until an
+  /// admin approves it. The backend takes no Idempotency-Key here, so
+  /// callers must not retry it on their own (backend-gaps.md, G40).
+  ///
+  /// 409 `WITHDRAWAL_BELOW_MINIMUM`, `WITHDRAWAL_EXCEEDS_BALANCE`,
+  /// `INVALID_WITHDRAWAL_CHANNEL`; 403 `WALLET_FROZEN`; 422.
+  Future<Result<WithdrawalResponse>> requestWithdrawal(
+    RequestWithdrawalRequest request,
+  );
+
+  /// `GET /wallet/withdrawals`: the caller's payouts, newest first.
+  Future<Result<Paginated<WithdrawalResponse>>> withdrawals({
+    int limit = 20,
+    int offset = 0,
+  });
 }
 
 /// [PaymentRepository] against the backend.
@@ -99,6 +120,12 @@ class LivePaymentRepository implements PaymentRepository {
   @override
   Future<Result<PaymentResponse>> sync(String paymentId) => apiCall(
     () => _dio.post<Object?>('/payments/$paymentId/sync'),
+    (data) => PaymentResponse.fromJson(jsonObject(data)),
+  );
+
+  @override
+  Future<Result<PaymentResponse>> get(String paymentId) => apiCall(
+    () => _dio.get<Object?>('/payments/${Uri.encodeComponent(paymentId)}'),
     (data) => PaymentResponse.fromJson(jsonObject(data)),
   );
 
@@ -188,6 +215,26 @@ class LivePaymentRepository implements PaymentRepository {
       jsonObject(data),
       WalletTransactionResponse.fromJson,
     ),
+  );
+
+  @override
+  Future<Result<WithdrawalResponse>> requestWithdrawal(
+    RequestWithdrawalRequest request,
+  ) => apiCall(
+    () => _dio.post<Object?>('/wallet/withdrawals', data: request.toJson()),
+    (data) => WithdrawalResponse.fromJson(jsonObject(data)),
+  );
+
+  @override
+  Future<Result<Paginated<WithdrawalResponse>>> withdrawals({
+    int limit = 20,
+    int offset = 0,
+  }) => apiCall(
+    () => _dio.get<Object?>(
+      '/wallet/withdrawals',
+      queryParameters: {'limit': limit, 'offset': offset},
+    ),
+    (data) => Paginated.fromJson(jsonObject(data), WithdrawalResponse.fromJson),
   );
 }
 

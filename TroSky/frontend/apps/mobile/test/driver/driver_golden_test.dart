@@ -4,13 +4,19 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mobile/app/feature_flag_providers.dart';
 import 'package:mobile/app/trosky_mobile_app.dart';
+import 'package:mobile/driver/presentation/active_trip_screen.dart';
+import 'package:mobile/driver/presentation/incident_report_screen.dart';
+import 'package:mobile/driver/presentation/withdraw_screen.dart';
 import 'package:trosky_api/trosky_api.dart';
+import 'package:trosky_ui/trosky_ui.dart';
 
-import 'driver_screens_test.dart' show openDriverHome, settle;
+import 'driver_money_requests_test.dart' show push;
+import 'driver_screens_test.dart' show goOnline, openDriverHome, settle;
 
 /// The driver screens at the design frame, 390 x 844, in mock mode. The
-/// derived ones (D-01 sign-up, D-03 approval, the Trips tab)
+/// derived ones (D-01 sign-up, D-02 documents, D-03 approval, the Trips tab)
 /// are copied to `design/<ID>/derived/` for the owner to approve.
 void _goldenTest(
   String description,
@@ -44,7 +50,12 @@ Future<void> _home(WidgetTester tester) =>
 
 Future<void> _online(WidgetTester tester) async {
   await _home(tester);
-  await tester.tap(find.text('Go Online'));
+  await goOnline(tester);
+}
+
+Future<void> _trip(WidgetTester tester) async {
+  await _online(tester);
+  await tester.tap(find.text('Open'));
   await settle(tester);
 }
 
@@ -120,6 +131,34 @@ void main() {
     await settle(tester);
   });
 
+  // Decision 54: the passenger settings on the driver side, with the
+  // Account, Notifications and Report flags on (staging and demo builds).
+  final flagsOn = <Object>[
+    accountEnabledProvider.overrideWithValue(true),
+    notificationsEnabledProvider.overrideWithValue(true),
+    reportEnabledProvider.overrideWithValue(true),
+  ];
+
+  _goldenTest(
+    'Derived: Home with the notifications bell',
+    'driver_home_bell_390',
+    (tester) async {
+      await openDriverHome(tester, size: _frame, now: _now, overrides: flagsOn);
+    },
+  );
+
+  _goldenTest(
+    'Derived: Profile, Account, Preferences and Support',
+    'driver_profile_settings_390',
+    (tester) async {
+      await openDriverHome(tester, size: _frame, now: _now, overrides: flagsOn);
+      await tester.tap(find.text('Profile'));
+      await settle(tester);
+      await tester.scrollUntilVisible(find.text('Sign out'), 300);
+      await settle(tester);
+    },
+  );
+
   _goldenTest('D-01: sign-up, empty', 'driver_onboarding_390', (tester) async {
     await _home(tester);
     await _go(tester, '/driver/onboarding');
@@ -140,5 +179,68 @@ void main() {
     final w = await openDriverHome(tester, size: _frame, now: _now);
     w.backend.setDriverStatus(MockBackend.driverPhone, ApprovalStatus.pending);
     await _go(tester, '/driver/awaiting-approval');
+  });
+
+  _goldenTest(
+    'D-02: documents, what each paper needs',
+    'driver_documents_390',
+    (tester) async {
+      await _home(tester);
+      await _go(tester, '/driver/documents');
+    },
+  );
+
+  _goldenTest(
+    'D-02: uploading the licence, front and back with the date',
+    'driver_document_upload_390',
+    (tester) async {
+      await _home(tester);
+      await _go(tester, '/driver/documents/licence');
+    },
+  );
+
+  _goldenTest('D2: incoming booking request', 'driver_requests_390', (
+    tester,
+  ) async {
+    await _online(tester);
+    await tester.tap(find.text('New booking request'));
+    await settle(tester);
+  });
+
+  _goldenTest('D7: payment receipts', 'driver_receipts_390', (tester) async {
+    await _trip(tester);
+    await tester.tap(find.text('Payment Receipts'));
+    await settle(tester);
+  });
+
+  _goldenTest('D8: report incident', 'driver_incident_390', (tester) async {
+    await _trip(tester);
+    final tripId = tester
+        .widget<ActiveTripScreen>(find.byType(ActiveTripScreen))
+        .tripId;
+    await push(
+      tester,
+      IncidentReportScreen(tripId: tripId),
+      over: ActiveTripScreen,
+    );
+  });
+
+  _goldenTest('D9: withdraw', 'driver_withdraw_390', (tester) async {
+    await _home(tester);
+    await push(tester, const WithdrawScreen());
+    // The payout logos decode in real time, off the test clock.
+    await tester.runAsync(() async {
+      final context = tester.element(find.byType(WithdrawScreen));
+      for (final asset in [
+        TroskyPaymentBrandLogo.mtnMomoAsset,
+        TroskyPaymentBrandLogo.telecelAsset,
+      ]) {
+        await precacheImage(
+          AssetImage(asset, package: TroskyPaymentBrandLogo.package),
+          context,
+        );
+      }
+    });
+    await tester.pump();
   });
 }

@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -6,16 +5,18 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:trosky_api/trosky_api.dart';
+import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 import '../../../app/app_providers.dart';
+import '../../../app/keep_awake.dart';
 import '../../../app/secure_window.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../seats/application/seat_providers.dart';
 import '../application/ticket_providers.dart';
 import '../domain/ticket_args.dart';
 import 'ticket_pill.dart';
@@ -72,54 +73,59 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
     final l10n = AppLocalizations.of(context);
     final booking = widget.args.booking;
     final viewAsync = ref.watch(bookingTicketsProvider(booking.id));
-    return TroskySecureScreen(
-      child: Scaffold(
-        backgroundColor: TroskyColors.background,
-        body: viewAsync.when(
-          loading: () => _Scaffold(
-            booking: booking,
-            child: const Center(child: CircularProgressIndicator()),
-          ),
-          error: (_, _) => _Scaffold(
-            booking: booking,
-            child: _OfflineState(
-              title: l10n.ticketOfflineTitle,
-              subline: l10n.ticketOfflineSubline,
-              retryLabel: l10n.ticketRetry,
-              onRetry: () => ref.invalidate(bookingTicketsProvider(booking.id)),
+    return TroskyKeepAwake(
+      child: TroskySecureScreen(
+        child: Scaffold(
+          backgroundColor: TroskyColors.background,
+          body: viewAsync.when(
+            loading: () => _Scaffold(
+              booking: booking,
+              child: const Center(child: CircularProgressIndicator()),
             ),
-          ),
-          data: (view) {
-            final tickets = view.tickets;
-            if (tickets.isEmpty) {
+            error: (_, _) => _Scaffold(
+              booking: booking,
+              child: _OfflineState(
+                title: l10n.ticketOfflineTitle,
+                subline: l10n.ticketOfflineSubline,
+                retryLabel: l10n.ticketRetry,
+                onRetry: () =>
+                    ref.invalidate(bookingTicketsProvider(booking.id)),
+              ),
+            ),
+            data: (view) {
+              final tickets = view.tickets;
+              if (tickets.isEmpty) {
+                return _Scaffold(
+                  booking: booking,
+                  child: _ErrorState(message: l10n.ticketEmpty, onRetry: null),
+                );
+              }
               return _Scaffold(
                 booking: booking,
-                child: _ErrorState(message: l10n.ticketEmpty, onRetry: null),
-              );
-            }
-            return _Scaffold(
-              booking: booking,
-              banner: view.staleBannerVisible ? l10n.ticketOfflineBanner : null,
-              child: Column(
-                children: [
-                  if (tickets.length > 1)
-                    _PageIndicator(current: _page, total: tickets.length),
-                  Expanded(
-                    child: PageView.builder(
-                      controller: _controller,
-                      itemCount: tickets.length,
-                      onPageChanged: _onPageChanged,
-                      itemBuilder: (context, i) => _TicketPage(
-                        booking: booking,
-                        ticket: tickets[i],
-                        seatIndex: i,
+                banner: view.staleBannerVisible
+                    ? l10n.ticketOfflineBanner
+                    : null,
+                child: Column(
+                  children: [
+                    if (tickets.length > 1)
+                      _PageIndicator(current: _page, total: tickets.length),
+                    Expanded(
+                      child: PageView.builder(
+                        controller: _controller,
+                        itemCount: tickets.length,
+                        onPageChanged: _onPageChanged,
+                        itemBuilder: (context, i) => _TicketPage(
+                          booking: booking,
+                          ticket: tickets[i],
+                          seatIndex: i,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            );
-          },
+                  ],
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -343,12 +349,29 @@ class _TicketPage extends ConsumerStatefulWidget {
   ConsumerState<_TicketPage> createState() => _TicketPageState();
 }
 
+/// What Save and Share hand to the share sheet: the ticket as a PNG named
+/// `ticket-<reference>.png`.
+///
+/// The name is passed twice on purpose. A browser keeps the name given to
+/// [XFile.fromData], but Android and iOS ignore it (the file's name is then
+/// empty), and share_plus writes the picture to a file named by
+/// `fileNameOverrides`: an empty override there fails on both phones.
+@visibleForTesting
+ShareParams ticketShareParams(Uint8List png, String ticketReference) {
+  final name = 'ticket-$ticketReference.png';
+  return ShareParams(
+    files: [XFile.fromData(png, mimeType: 'image/png', name: name)],
+    fileNameOverrides: [name],
+  );
+}
+
 class _TicketPageState extends ConsumerState<_TicketPage> {
   final GlobalKey _boundaryKey = GlobalKey();
 
-  /// Grabs the RepaintBoundary and writes it to a 3× PNG in the app temp
-  /// dir. Returns the temp-file path; a null means capture failed.
-  Future<String?> _writeImage() async {
+  /// Grabs the RepaintBoundary as a 3× PNG, in memory, so sharing works the
+  /// same on a phone and in a browser (which has no files to write). A null
+  /// means capture failed.
+  Future<Uint8List?> _ticketImage() async {
     final context = _boundaryKey.currentContext;
     if (context == null) return null;
     final boundary = context.findRenderObject() as RenderRepaintBoundary?;
@@ -357,12 +380,7 @@ class _TicketPageState extends ConsumerState<_TicketPage> {
     try {
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       if (data == null) return null;
-      final dir = await getTemporaryDirectory();
-      final file = File(
-        '${dir.path}/ticket-${widget.ticket.ticketReference}.png',
-      );
-      await file.writeAsBytes(data.buffer.asUint8List(), flush: true);
-      return file.path;
+      return data.buffer.asUint8List();
     } finally {
       image.dispose();
     }
@@ -377,12 +395,14 @@ class _TicketPageState extends ConsumerState<_TicketPage> {
   }
 
   Future<void> _share(String event) async {
-    final path = await _writeImage();
-    if (path == null) return;
+    final png = await _ticketImage();
+    if (png == null) return;
     ref
         .read(telemetryProvider)
         .emit(TelemetryEvent(event, {'seat_index': widget.seatIndex}));
-    await SharePlus.instance.share(ShareParams(files: [XFile(path)]));
+    await SharePlus.instance.share(
+      ticketShareParams(png, widget.ticket.ticketReference),
+    );
   }
 
   @override
@@ -397,10 +417,20 @@ class _TicketPageState extends ConsumerState<_TicketPage> {
       tripEnd: widget.ticket.expiresAt,
       now: now,
     );
-    final passenger = widget.booking.passengers.length > widget.seatIndex
-        ? widget.booking.passengers[widget.seatIndex]
-        : null;
-    final seatNumber = passenger?.seatId ?? '';
+    // The ticket names its passenger: match by id, not list order, which
+    // the server doesn't promise (a QR must never show someone else's seat).
+    final passenger = passengerFor(widget.ticket, widget.booking.passengers);
+    final user = switch (ref.watch(sessionControllerProvider).value) {
+      SessionAuthenticated(:final user) => user,
+      _ => null,
+    };
+    // The booking holds the seat's id; its number ("A1") comes from the
+    // trip's seat map, as on Booking details. Until that loads (or
+    // offline), a dash rather than the id (found in the 22 Dec phone test).
+    final seatNumber = seatNumberFor(
+      passenger?.seatId,
+      ref.watch(tripSeatsProvider(widget.booking.tripId)).value,
+    );
     final fromName =
         widget.booking.boardingStopName ?? trip?.originStopName ?? '';
     final toName =
@@ -437,6 +467,10 @@ class _TicketPageState extends ConsumerState<_TicketPage> {
                 const SizedBox(height: TroskySpacing.s14),
                 _PassengerCard(
                   name: passenger?.fullName ?? '',
+                  ghanaCardVerified: ticketShowsGhanaCardVerified(
+                    passenger,
+                    user,
+                  ),
                   paid:
                       widget.booking.status == BookingStatus.confirmed ||
                       widget.booking.status == BookingStatus.completed,
@@ -522,7 +556,7 @@ class _Card extends StatelessWidget {
           Text(
             ticketReference,
             style: TroskyTypography.body12Regular.copyWith(
-              color: TroskyColors.textMuted,
+              color: TroskyColors.textSecondary,
             ),
           ),
           const SizedBox(height: TroskySpacing.s16),
@@ -612,7 +646,7 @@ class _StripItem extends StatelessWidget {
         Text(
           label,
           style: TroskyTypography.body12Regular.copyWith(
-            color: TroskyColors.textMuted,
+            color: TroskyColors.textSecondary,
           ),
         ),
         const SizedBox(height: TroskySpacing.s4),
@@ -628,9 +662,14 @@ class _StripItem extends StatelessWidget {
 }
 
 class _PassengerCard extends StatelessWidget {
-  const _PassengerCard({required this.name, required this.paid});
+  const _PassengerCard({
+    required this.name,
+    required this.ghanaCardVerified,
+    required this.paid,
+  });
 
   final String name;
+  final bool ghanaCardVerified;
   final bool paid;
 
   @override
@@ -670,16 +709,15 @@ class _PassengerCard extends StatelessWidget {
                   style: TroskyTypography.body16Regular,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: TroskySpacing.s2),
-                // TODO(step20): render the verification line from the
-                // passenger's Ghana-Card KYC field once the backend
-                // ships it; for now the design's placeholder.
-                Text(
-                  l10n.ticketVerifiedGhanaCard,
-                  style: TroskyTypography.body13Regular.copyWith(
-                    color: TroskyColors.textSecondary,
+                if (ghanaCardVerified) ...[
+                  const SizedBox(height: TroskySpacing.s2),
+                  Text(
+                    l10n.ticketVerifiedGhanaCard,
+                    style: TroskyTypography.body13Regular.copyWith(
+                      color: TroskyColors.textSecondary,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -690,6 +728,36 @@ class _PassengerCard extends StatelessWidget {
     );
   }
 }
+
+/// Whether the ticket's passenger line says "Verified · Ghana Card".
+///
+/// The Ghana Card check belongs to the signed-in account, so it only
+/// covers the seat booked for the account holder: matched by phone
+/// number, or by name when the seat has no phone. Other passengers on the
+/// same booking never get the badge.
+@visibleForTesting
+bool ticketShowsGhanaCardVerified(
+  BookingPassengerResponse? passenger,
+  UserResponse? user,
+) {
+  if (passenger == null || user == null) return false;
+  final profile = user.profile;
+  if (profile == null || !profile.ghanaCardVerified) return false;
+  final phone = passenger.phoneNumber;
+  if (phone != null && phone.isNotEmpty) return phone == user.phoneNumber;
+  String norm(String s) => s.trim().toLowerCase();
+  return norm(passenger.fullName) == norm(profile.fullName);
+}
+
+@visibleForTesting
+Widget passengerCardForTest({
+  required String name,
+  required bool ghanaCardVerified,
+}) => _PassengerCard(
+  name: name,
+  ghanaCardVerified: ghanaCardVerified,
+  paid: true,
+);
 
 @visibleForTesting
 Widget cantScanExpanderForTest(String reference) =>
@@ -801,4 +869,26 @@ class _ErrorState extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The seat's number ("A1") for [seatId] from [seats], or a dash while
+/// the seat map isn't loaded or doesn't have it. Never the id itself.
+String seatNumberFor(String? seatId, TripSeatsResponse? seats) {
+  if (seatId == null || seats == null) return '—';
+  for (final seat in seats.seats) {
+    if (seat.id == seatId) return seat.seatNumber;
+  }
+  return '—';
+}
+
+/// The booked passenger [ticket] is for, or null if the booking doesn't
+/// list them.
+BookingPassengerResponse? passengerFor(
+  TicketResponse ticket,
+  List<BookingPassengerResponse> passengers,
+) {
+  for (final p in passengers) {
+    if (p.id == ticket.bookingPassengerId) return p;
+  }
+  return null;
 }

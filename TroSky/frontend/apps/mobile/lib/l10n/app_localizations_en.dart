@@ -212,6 +212,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get codeSentToAccountEmail =>
+      'Code sent to the email address on your account';
+
+  @override
   String get codeFieldLabel => '6-digit code';
 
   @override
@@ -266,7 +270,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInCodeTitle => 'Sign in with a code';
 
   @override
-  String get signInCodeSubtitle => 'We\'ll text a code to your phone.';
+  String get signInCodeSubtitle => 'We\'ll send you a code.';
 
   @override
   String get signInSendCode => 'Send code';
@@ -324,6 +328,28 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorRateLimitedNoTime =>
       'Too many tries. Wait a moment and try again.';
+
+  @override
+  String errorRateLimitedMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Too many tries. Wait $minutes minutes and try again.',
+      one: 'Too many tries. Wait a minute and try again.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String errorRateLimitedHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: 'Too many tries. Wait $hours hours and try again.',
+      one: 'Too many tries. Wait an hour and try again.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get errorNetwork =>
@@ -493,16 +519,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeFavouritesLoading => 'Loading favourite routes';
 
   @override
-  String get homePromoEyebrow => 'NEW FEATURE';
+  String get homePromoEyebrow => 'TROSKY COMMUTE';
 
   @override
   String get homePromoTitle => 'Subscribe your commute';
 
   @override
-  String get homePromoBody => 'Save up to 40% with a monthly plan';
+  String get homePromoBody => 'A guaranteed seat on your daily route';
 
   @override
-  String get homePromoAction => 'Try it';
+  String get homePromoAction => 'See plans';
 
   @override
   String get homeLocationPromptTitle => 'See rides near you';
@@ -535,9 +561,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placeholderFavouriteRoutes => 'Favourite Routes';
-
-  @override
-  String get placeholderSubscribe => 'Subscribe';
 
   @override
   String get placeholderSos => 'SOS';
@@ -714,6 +737,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String resultsBoardAt(String stop, String distance) {
     return 'Board at $stop · $distance away';
   }
+
+  @override
+  String resultsReachesStop(String stop, String time, String distance) {
+    return 'Reaches $stop ~$time · $distance from you';
+  }
+
+  @override
+  String resultsReachesStopNoDistance(String stop, String time) {
+    return 'Reaches $stop ~$time';
+  }
+
+  @override
+  String get filterSoonest => 'Soonest';
 
   @override
   String resultsBoardAtStop(String stop) {
@@ -1531,6 +1567,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get testerMenuSignOut => 'Sign out & clear data';
 
   @override
+  String get testerMenuCrashTest => 'Test the crash screen';
+
+  @override
   String get ticketBoardingPass => 'BOARDING PASS';
 
   @override
@@ -1909,6 +1948,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletMomoFormPhoneLabel => 'Phone number';
 
   @override
+  String get walletMomoFormInvalid =>
+      'Enter a valid Ghana mobile number, like 024 123 4567.';
+
+  @override
+  String walletMomoFormOtherNetwork(String network) {
+    return 'This looks like a $network number, not MTN MoMo. Check the number, or add it anyway if you moved it to MTN.';
+  }
+
+  @override
+  String get walletAddAnyway => 'Add anyway';
+
+  @override
   String get walletKindTopUp => 'Top up';
 
   @override
@@ -1945,6 +1996,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletTopUpAmountError => 'Enter an amount between ₵1 and ₵1,000.';
 
   @override
+  String get walletTopUpAmountLocked =>
+      'Retry sends the same amount, so you can\'t be charged twice.';
+
+  @override
   String get walletTopUpAmountFallback => '₵0.00';
 
   @override
@@ -1965,6 +2020,60 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get walletTopUpRetry => 'Retry';
+
+  @override
+  String get walletTopUpStillWaiting =>
+      'Still waiting for MoMo approval. Approve the prompt on your phone; your balance updates once it goes through. No need to pay again.';
+
+  @override
+  String get walletTopUpDone => 'Done';
+
+  @override
+  String get walletBalanceLabel => 'Wallet balance';
+
+  @override
+  String get walletBalanceError => 'Couldn\'t load your balance.';
+
+  @override
+  String get walletBalanceLoading => 'Loading your balance';
+
+  @override
+  String walletBalanceSemantics(String amount) {
+    return 'Wallet balance, $amount';
+  }
+
+  @override
+  String get walletRemoveConfirmTitle => 'Remove this number?';
+
+  @override
+  String walletRemoveConfirmBody(String number) {
+    return '$number will be removed from your wallet. You can add it again later.';
+  }
+
+  @override
+  String get walletRemoveKeep => 'Keep it';
+
+  @override
+  String get walletViewTripMissing =>
+      'We couldn\'t find the trip for this payment.';
+
+  @override
+  String get searchSwap => 'Swap From and To';
+
+  @override
+  String get searchSavedPlacesHeading => 'Saved places';
+
+  @override
+  String get favouritesLoadFailed =>
+      'Couldn\'t load these. Check your connection.';
+
+  @override
+  String favouritePlaceSemantics(String label, String stop) {
+    return 'Place, $label, $stop';
+  }
+
+  @override
+  String get favouritePlaceSearchHint => 'Find trips there';
 
   @override
   String get sosTitle => 'Emergency';
@@ -2585,9 +2694,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifPrefsEmailEnabledDesc => 'Messages to your email address.';
 
   @override
-  String get notifPrefsPromotionalOptInDesc => 'Marketing and newsletters.';
-
-  @override
   String get notifPrefsBookingUpdates => 'Bookings & trips';
 
   @override
@@ -2628,9 +2734,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notifPrefsEmailEnabled => 'Email notifications';
-
-  @override
-  String get notifPrefsPromotionalOptIn => 'Promotional messages';
 
   @override
   String get notifPrefsSaveFailed => 'Couldn\'t save. Reverted.';
@@ -2719,6 +2822,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get favouritePlaceStopLabel => 'Destination stop';
 
   @override
+  String favouritePlaceStopNoMatch(String query) {
+    return 'No TroSky stop matches \"$query\". Try another name, such as Madina or Circle.';
+  }
+
+  @override
+  String get favouritePlaceStopSearching => 'Searching stops…';
+
+  @override
+  String get favouritePlaceStopPick => 'Tap a stop in the list to choose it.';
+
+  @override
+  String get favouritePlaceStopSearchFailed =>
+      'Couldn\'t search stops. Check your connection and type again.';
+
+  @override
   String get favouritePlaceSaveCta => 'Save place';
 
   @override
@@ -2777,6 +2895,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String searchFavouriteChipSemantics(String label) {
     return 'Favourite, $label';
   }
+
+  @override
+  String get updateRequiredTitle => 'Update TroSky';
+
+  @override
+  String get updateRequiredBody =>
+      'This version of TroSky is no longer supported. Update to keep booking and riding.';
+
+  @override
+  String get updateRequiredNoLink =>
+      'This version of TroSky is no longer supported. Get the new version from your app store.';
+
+  @override
+  String get updateRequiredAction => 'Update';
+
+  @override
+  String get crashTitle => 'Something went wrong';
+
+  @override
+  String get crashSubline =>
+      'Sorry about that. Try again, and if it keeps happening, close TroSky and open it again.';
+
+  @override
+  String get crashTryAgain => 'Try again';
 
   @override
   String get driverDashboard => 'Driver Dashboard';
@@ -3144,6 +3286,23 @@ class AppLocalizationsEn extends AppLocalizations {
       'This trip isn\'t in today\'s list. Open it from the Trips tab, or pull down to refresh.';
 
   @override
+  String get driverGpsNotificationTitle => 'TroSky trip in progress';
+
+  @override
+  String get driverGpsNotificationText =>
+      'Sharing your bus\'s location with passengers.';
+
+  @override
+  String get driverGpsOff => 'Turn on location so passengers can see your bus.';
+
+  @override
+  String get driverGpsDenied =>
+      'Allow location so passengers can see your bus.';
+
+  @override
+  String get driverGpsFix => 'Turn on';
+
+  @override
   String get bookingScanToBoard => 'Scan to board';
 
   @override
@@ -3315,6 +3474,107 @@ class AppLocalizationsEn extends AppLocalizations {
   String get driverDocExpired => 'Expired';
 
   @override
+  String get driverDocsTitle => 'Documents';
+
+  @override
+  String get driverDocsIntro =>
+      'Upload clear photos of your papers. A TroSky admin checks your licence with DVLA and your Ghana Card with NIA before you can drive.';
+
+  @override
+  String driverDocsProgress(int approved, int total) {
+    return '$approved of $total required documents approved';
+  }
+
+  @override
+  String get driverDocsPrivacy =>
+      'Only TroSky\'s verification team can see your documents. They are stored securely and never shown to passengers.';
+
+  @override
+  String get driverDocsRequired => 'Required';
+
+  @override
+  String get driverDocsOptional => 'Optional';
+
+  @override
+  String get driverDocsNotUploaded => 'Not uploaded';
+
+  @override
+  String get driverDocsInReview => 'In review';
+
+  @override
+  String driverDocsRejectedReason(String reason) {
+    return 'Please upload it again: $reason';
+  }
+
+  @override
+  String get driverDocsUpload => 'Upload';
+
+  @override
+  String get driverDocsUploadAgain => 'Upload again';
+
+  @override
+  String get driverDocsReplace => 'Replace';
+
+  @override
+  String get driverDocsLicenceHint =>
+      'Take a photo of the front and back of your DVLA driver\'s licence. Make sure every word is sharp and nothing is cut off.';
+
+  @override
+  String get driverDocsGhanaCardHint =>
+      'Take a photo of the front and back of your Ghana Card. Make sure the card number and your photo are clear.';
+
+  @override
+  String get driverDocsPhotoHint =>
+      'Take a clear photo of your face in good light, with no hat or sunglasses. We use it to confirm it\'s you.';
+
+  @override
+  String get driverDocsPoliceHint =>
+      'If you have a police clearance report, photograph its first page.';
+
+  @override
+  String get driverDocsSideFront => 'Front';
+
+  @override
+  String get driverDocsSideBack => 'Back';
+
+  @override
+  String get driverDocsSidePhoto => 'Your photo';
+
+  @override
+  String get driverDocsSidePage => 'First page';
+
+  @override
+  String get driverDocsExpiry => 'Expiry date';
+
+  @override
+  String get driverDocsSubmit => 'Send for review';
+
+  @override
+  String get driverDocsUploadFailed =>
+      'We couldn\'t send your document. Check your connection and try again.';
+
+  @override
+  String get driverDocsFileRejected =>
+      'We couldn\'t use that photo. Retake it in good light and try again.';
+
+  @override
+  String get driverDocsDatePassed =>
+      'That expiry date has passed. Upload a document that\'s still valid.';
+
+  @override
+  String get driverDocsSent => 'Sent. We\'ll let you know once it\'s checked.';
+
+  @override
+  String get driverProfileManageDocuments => 'Upload or update documents';
+
+  @override
+  String get driverAwaitingUploadDocs => 'Upload your documents';
+
+  @override
+  String get driverAwaitingDocsMissing =>
+      'Upload your licence, Ghana Card and photo so we can check them.';
+
+  @override
   String get driverProfileVehicle => 'Vehicle';
 
   @override
@@ -3361,4 +3621,876 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get driverProfileLicenceClass => 'Licence class';
+
+  @override
+  String get subscribePlacesError =>
+      'Couldn\'t load your Home and Work places.';
+
+  @override
+  String get subscribeRetry => 'Retry';
+
+  @override
+  String get subscribeTitle => 'Subscribe Commute';
+
+  @override
+  String get subscribeSubtitle => 'Guaranteed vehicle, every day';
+
+  @override
+  String get subscribeBack => 'Back';
+
+  @override
+  String get subscribeRouteLabel => 'ROUTE';
+
+  @override
+  String get subscribeDaysLabel => 'COMMUTE DAYS';
+
+  @override
+  String get subscribeSlotsLabel => 'TIME SLOTS';
+
+  @override
+  String get subscribePlanLabel => 'PLAN';
+
+  @override
+  String get subscribePlaceNotSet => 'Not set yet';
+
+  @override
+  String get subscribePlaceLoading => 'Loading…';
+
+  @override
+  String get subscribePlaceSet => 'Set';
+
+  @override
+  String get subscribeDayMon => 'Mon';
+
+  @override
+  String get subscribeDayTue => 'Tue';
+
+  @override
+  String get subscribeDayWed => 'Wed';
+
+  @override
+  String get subscribeDayThu => 'Thu';
+
+  @override
+  String get subscribeDayFri => 'Fri';
+
+  @override
+  String get subscribeDaySat => 'Sat';
+
+  @override
+  String get subscribeMorning => 'Morning Departure';
+
+  @override
+  String get subscribeEvening => 'Evening Return';
+
+  @override
+  String get subscribePlanWeekly => 'Weekly';
+
+  @override
+  String get subscribePlanMonthly => 'Monthly';
+
+  @override
+  String get subscribeBestValue => 'BEST VALUE';
+
+  @override
+  String get subscribePriceSoon => 'Price soon';
+
+  @override
+  String get subscribeSavingsVs => 'vs booking each trip individually';
+
+  @override
+  String get subscribeComingSoon => 'Subscriptions coming soon';
+
+  @override
+  String get subscribeComingSoonNote =>
+      'Pick your days and times now. You can subscribe as soon as plans open.';
+
+  @override
+  String get subscribePickADay => 'Pick at least one commute day.';
+
+  @override
+  String get subscribeDemoDone =>
+      'Demo build: no plan was bought and nothing was paid.';
+
+  @override
+  String subscribePlanTrips(int days, int trips) {
+    return '$days days × $trips trips';
+  }
+
+  @override
+  String subscribePlanSave(String amount) {
+    return 'Save $amount';
+  }
+
+  @override
+  String subscribeSavingsWeek(String amount) {
+    return 'You save $amount this week';
+  }
+
+  @override
+  String subscribeSavingsMonth(String amount) {
+    return 'You save $amount this month';
+  }
+
+  @override
+  String subscribeCtaWeekly(String price) {
+    return 'Subscribe — $price/week';
+  }
+
+  @override
+  String subscribeCtaMonthly(String price) {
+    return 'Subscribe — $price/month';
+  }
+
+  @override
+  String get driverAcceptRequest => 'Accept';
+
+  @override
+  String get driverAcceptTrip => 'Accept Trip';
+
+  @override
+  String get driverAvailableBalance => 'Available Balance';
+
+  @override
+  String get driverBackHome => 'Back to Home';
+
+  @override
+  String get driverChannelAirtelTigo => 'AirtelTigo Money';
+
+  @override
+  String get driverChannelCard => 'Debit Card';
+
+  @override
+  String get driverChannelTelecel => 'Telecel Cash';
+
+  @override
+  String get driverChannelWallet => 'TroSky Wallet';
+
+  @override
+  String get driverDecline => 'Decline';
+
+  @override
+  String get driverWithdrawUnconfirmed =>
+      'We couldn\'t confirm your request. Check Recent withdrawals before asking again.';
+
+  @override
+  String get driverDeclineCantReach => 'Can\'t reach the pickup';
+
+  @override
+  String get driverDeclineConfirm => 'Decline';
+
+  @override
+  String get driverDeclineOther => 'Another reason';
+
+  @override
+  String get driverDeclineRequestTitle => 'Decline this booking?';
+
+  @override
+  String get driverDeclineRunningLate => 'Running late';
+
+  @override
+  String get driverDeclineTripTitle => 'Decline this trip?';
+
+  @override
+  String get driverDeclineVehicleFull => 'Vehicle is full';
+
+  @override
+  String get driverDeclineWhy =>
+      'Tell operations why. The passenger is offered another vehicle.';
+
+  @override
+  String driverDepartsAt(String time) {
+    return 'Departs $time';
+  }
+
+  @override
+  String driverDistanceKm(String km) {
+    return '$km km';
+  }
+
+  @override
+  String driverDurationMin(int minutes) {
+    return 'Est. $minutes min';
+  }
+
+  @override
+  String get driverEstimatedEarning => 'Estimated earning';
+
+  @override
+  String driverIncidentAboard(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count passengers on board',
+      one: '1 passenger on board',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get driverIncidentAboardHint =>
+      'Operations will see this with your report';
+
+  @override
+  String get driverIncidentAccident => 'Accident';
+
+  @override
+  String get driverIncidentBreakdown => 'Breakdown';
+
+  @override
+  String get driverIncidentDescribeMore =>
+      'Describe what happened in a few words (at least 10 characters).';
+
+  @override
+  String get driverIncidentDescription => 'Description';
+
+  @override
+  String get driverIncidentDescriptionHint =>
+      'What happened? Are the passengers safe?';
+
+  @override
+  String get driverIncidentGps => 'GPS auto-detected';
+
+  @override
+  String get driverIncidentLocating => 'Finding your location…';
+
+  @override
+  String get driverIncidentLocationAttached =>
+      'Your current location is attached';
+
+  @override
+  String get driverIncidentNoLocation => 'Location not available';
+
+  @override
+  String get driverIncidentNoLocationHint => 'The report is sent without it';
+
+  @override
+  String get driverIncidentPassenger => 'Passenger Issue';
+
+  @override
+  String get driverIncidentPickType => 'Choose what happened.';
+
+  @override
+  String get driverIncidentRoadHazard => 'Road Hazard';
+
+  @override
+  String get driverIncidentSent =>
+      'Report sent. TroSky operations have been notified.';
+
+  @override
+  String get driverIncidentSubmit => 'Submit Report';
+
+  @override
+  String get driverIncidentSubtitle => 'Notify TroSky operations instantly';
+
+  @override
+  String get driverIncidentType => 'Incident type';
+
+  @override
+  String get driverIncomingRequest => 'Incoming Request';
+
+  @override
+  String driverMoreRequests(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more requests waiting',
+      one: '1 more request waiting',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get driverNewTripAssigned => 'New trip assigned';
+
+  @override
+  String get driverNoRequestsBody =>
+      'New booking requests appear here while you\'re online.';
+
+  @override
+  String get driverNoRequestsTitle => 'No requests waiting';
+
+  @override
+  String get driverNoWithdrawals => 'No withdrawals yet.';
+
+  @override
+  String driverPassengerCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count passengers',
+      one: '1 passenger',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get driverPassengerReceipts => 'Passenger receipts';
+
+  @override
+  String get driverPaymentMethods => 'Payment methods';
+
+  @override
+  String get driverPaymentReceipts => 'Payment Receipts';
+
+  @override
+  String get driverReceiptsEmpty => 'No payments on this trip yet.';
+
+  @override
+  String get driverRecentWithdrawals => 'Recent withdrawals';
+
+  @override
+  String get driverReportIncident => 'Report Incident';
+
+  @override
+  String get driverRequestAccepted =>
+      'Booking accepted. The passenger has been asked to pay.';
+
+  @override
+  String get driverRequestDeclined =>
+      'Booking declined. It goes to another vehicle.';
+
+  @override
+  String get driverRequestMoved => 'Moved from another vehicle';
+
+  @override
+  String driverRequestSeats(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seats requested',
+      one: '1 seat requested',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String driverRequestSeatsFor(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seats',
+      one: '1 seat',
+    );
+    return '$_temp0 for $name';
+  }
+
+  @override
+  String driverRequestSecondsLeft(int seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: '$seconds seconds left to answer',
+      one: '1 second left to answer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get driverRequestGone =>
+      'This request has already been answered or has expired.';
+
+  @override
+  String driverRequestsWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count booking requests',
+      one: 'New booking request',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get driverRequestAlertBody =>
+      'Accept or decline before it goes to another vehicle.';
+
+  @override
+  String get driverRespond => 'Respond';
+
+  @override
+  String get driverRoute => 'Route';
+
+  @override
+  String get driverRouteEnd => 'Last stop';
+
+  @override
+  String get driverRouteStart => 'First stop';
+
+  @override
+  String driverSeatLabel(String seat) {
+    return 'Seat $seat';
+  }
+
+  @override
+  String driverSeatsOf(int booked, int total) {
+    return '$booked / $total';
+  }
+
+  @override
+  String get driverStatPassengers => 'Passengers';
+
+  @override
+  String get driverStatPerSeat => 'Per Seat';
+
+  @override
+  String get driverTodaysEarnings => 'Today\'s Earnings';
+
+  @override
+  String get driverTripAccepted => 'Trip accepted.';
+
+  @override
+  String get driverTripCollected => 'This Trip Collected';
+
+  @override
+  String get driverTripDeclined =>
+      'Trip declined. Operations will assign another driver.';
+
+  @override
+  String get driverWithdraw => 'Withdraw';
+
+  @override
+  String get driverWithdrawAboveBalance =>
+      'That is more than your available balance.';
+
+  @override
+  String get driverWithdrawAmount => 'Withdrawal amount';
+
+  @override
+  String driverWithdrawAmountCta(String amount) {
+    return 'Withdraw $amount';
+  }
+
+  @override
+  String get driverWithdrawAmountInvalid =>
+      'Enter an amount like 150 or 150.50.';
+
+  @override
+  String get driverWithdrawConfirm => 'Withdraw';
+
+  @override
+  String driverWithdrawConfirmBody(String network, String number) {
+    return 'We will send it to $network $number once TroSky approves the payout. Check the number: payouts to a wrong number cannot be reversed.';
+  }
+
+  @override
+  String driverWithdrawConfirmTitle(String amount) {
+    return 'Withdraw $amount?';
+  }
+
+  @override
+  String get driverWithdrawFrozen =>
+      'Your wallet is on hold. Please contact TroSky support.';
+
+  @override
+  String get driverWithdrawMax => 'Max';
+
+  @override
+  String driverWithdrawMinimum(String amount) {
+    return 'The minimum withdrawal is $amount.';
+  }
+
+  @override
+  String get driverWithdrawNote =>
+      'Processing fee: ₵0.00 · Paid out after TroSky approves it, usually within a day.';
+
+  @override
+  String get driverWithdrawNumber => 'Mobile money number';
+
+  @override
+  String get driverWithdrawPhoneLabel => 'Number to pay';
+
+  @override
+  String get driverWithdrawPhoneInvalid => 'Enter a valid Ghana mobile number.';
+
+  @override
+  String get driverWithdrawSent =>
+      'Withdrawal requested. You will be paid once it is approved.';
+
+  @override
+  String get driverWithdrawSubtitle => 'Transfer to Mobile Money';
+
+  @override
+  String get driverWithdrawTitle => 'Withdraw Earnings';
+
+  @override
+  String get driverWithdrawToMomo => 'Withdraw to MoMo';
+
+  @override
+  String get driverWithdrawalApproved => 'Approved';
+
+  @override
+  String get driverWithdrawalCompleted => 'Completed';
+
+  @override
+  String get driverWithdrawalFailed => 'Failed';
+
+  @override
+  String get driverWithdrawalPending => 'Pending review';
+
+  @override
+  String get driverWithdrawalRejected => 'Rejected';
+
+  @override
+  String get driverIncidentLocation => 'Location';
+
+  @override
+  String get profileGhanaCardUnverified => 'Ghana Card Unverified';
+
+  @override
+  String get profileGhanaCardPending => 'Ghana Card under review';
+
+  @override
+  String get profileGhanaCardVerified => 'Ghana Card Verified';
+
+  @override
+  String get profileGhanaCardRejected => 'Ghana Card not verified';
+
+  @override
+  String get profileAvatarVerified => 'Verified';
+
+  @override
+  String get profileVerifyCardTitle => 'Verify Ghana Card';
+
+  @override
+  String get profileVerifyCardBody => 'Higher limits · Extra trust badge';
+
+  @override
+  String get profileVerifyCardAction => 'Verify';
+
+  @override
+  String get profileVerifyCardPendingBody =>
+      'We’ll let you know when it’s checked';
+
+  @override
+  String get profileVerifyCardRejectedBody =>
+      'Tap to see why and send it again';
+
+  @override
+  String get profileVerifyCardRetry => 'Try again';
+
+  @override
+  String get profileRowSavedAddresses => 'Saved addresses';
+
+  @override
+  String get profileRowTrustedContacts => 'Trusted contacts';
+
+  @override
+  String get profileRowPrivacySecurity => 'Privacy & security';
+
+  @override
+  String get ghanaCardTitle => 'Verify your Ghana Card';
+
+  @override
+  String get ghanaCardIntro =>
+      'Optional. A verified card adds a trust badge to your profile and higher limits.';
+
+  @override
+  String get ghanaCardPrivacy =>
+      'Only TroSky’s verification team sees these photos. If your card isn’t accepted, they’re deleted.';
+
+  @override
+  String get ghanaCardNumberLabel => 'Ghana Card number';
+
+  @override
+  String get ghanaCardNumberHint => 'GHA-123456789-0';
+
+  @override
+  String get ghanaCardNumberInvalid =>
+      'Enter the number as it is on your card, like GHA-123456789-0.';
+
+  @override
+  String get ghanaCardFrontTitle => 'Front of your card';
+
+  @override
+  String get ghanaCardFrontHint =>
+      'Lay it flat in good light, with all four corners in the photo.';
+
+  @override
+  String get ghanaCardSelfieTitle => 'A selfie';
+
+  @override
+  String get ghanaCardSelfieHint =>
+      'Face the camera with no hat or sunglasses. We compare it with your card photo.';
+
+  @override
+  String get ghanaCardTakePhoto => 'Take photo';
+
+  @override
+  String get ghanaCardChooseGallery => 'Choose from gallery';
+
+  @override
+  String get ghanaCardRetake => 'Retake';
+
+  @override
+  String get ghanaCardPhotoAdded => 'Photo added';
+
+  @override
+  String get ghanaCardSubmit => 'Send for checking';
+
+  @override
+  String get ghanaCardCameraDenied =>
+      'TroSky can’t use the camera. Allow it in Settings, or choose a photo from your gallery.';
+
+  @override
+  String get ghanaCardPhotoFailed =>
+      'That photo couldn’t be used. Try another one.';
+
+  @override
+  String get ghanaCardNotAvailable =>
+      'Ghana Card verification isn’t available yet. Please try again soon.';
+
+  @override
+  String get ghanaCardSubmitFailed =>
+      'We couldn’t send your card. Check your connection and try again.';
+
+  @override
+  String get ghanaCardPendingTitle => 'We’re checking your card';
+
+  @override
+  String get ghanaCardPendingBody =>
+      'This usually takes up to a day. We’ll send you a notification when it’s done.';
+
+  @override
+  String get ghanaCardVerifiedTitle => 'Your Ghana Card is verified';
+
+  @override
+  String get ghanaCardVerifiedBody => 'Your profile shows the verified badge.';
+
+  @override
+  String get ghanaCardRejectedTitle => 'We couldn’t verify your card';
+
+  @override
+  String ghanaCardRejectedReason(String reason) {
+    return 'Reason: $reason';
+  }
+
+  @override
+  String get ghanaCardSendAgain => 'Send it again';
+
+  @override
+  String ghanaCardNumberOnFile(String number) {
+    return 'Card $number';
+  }
+
+  @override
+  String get ghanaCardLoadFailed => 'Couldn’t load your verification status.';
+
+  @override
+  String get ghanaCardRetry => 'Retry';
+
+  @override
+  String get trustedContactsTitle => 'Trusted contacts';
+
+  @override
+  String get trustedContactsIntro =>
+      'If you send an SOS, TroSky texts these people so they know you need help.';
+
+  @override
+  String get trustedContactsEmptyTitle => 'No trusted contacts yet';
+
+  @override
+  String get trustedContactsEmptyBody =>
+      'Add someone you trust, like a family member, so they hear from us if you send an SOS.';
+
+  @override
+  String get trustedContactsAdd => 'Add contact';
+
+  @override
+  String get trustedContactsNameLabel => 'Name';
+
+  @override
+  String get trustedContactsPhoneLabel => 'Phone number';
+
+  @override
+  String get trustedContactsRelationLabel => 'Relationship (optional)';
+
+  @override
+  String get trustedContactsSave => 'Save';
+
+  @override
+  String get trustedContactsPrimary => 'Primary';
+
+  @override
+  String get trustedContactsRemove => 'Remove';
+
+  @override
+  String trustedContactsRemoveTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get trustedContactsRemoveBody =>
+      'They won’t be texted if you send an SOS.';
+
+  @override
+  String get trustedContactsCancel => 'Cancel';
+
+  @override
+  String get trustedContactsNameInvalid => 'Enter their name.';
+
+  @override
+  String get trustedContactsSaveFailed =>
+      'Couldn’t save this contact. Try again.';
+
+  @override
+  String get trustedContactsRemoveFailed =>
+      'Couldn’t remove this contact. Try again.';
+
+  @override
+  String get trustedContactsLoadFailed =>
+      'Couldn’t load your trusted contacts.';
+
+  @override
+  String get devicesTitle => 'Devices & sessions';
+
+  @override
+  String get devicesIntro =>
+      'Phones and browsers signed in to your account. If you don\'t recognise one, or lost a phone, sign it out.';
+
+  @override
+  String get devicesThisPhone => 'This phone';
+
+  @override
+  String get devicesActiveNow => 'Active now';
+
+  @override
+  String devicesLastActive(String when) {
+    return 'Last active $when';
+  }
+
+  @override
+  String get devicesSignOut => 'Sign out';
+
+  @override
+  String devicesSignOutSemantics(String device) {
+    return 'Sign out $device';
+  }
+
+  @override
+  String get devicesSignOutOthers => 'Sign out of all other devices';
+
+  @override
+  String devicesSignOutOneTitle(String device) {
+    return 'Sign out $device?';
+  }
+
+  @override
+  String get devicesSignOutOneBody =>
+      'It will need your password or a code to sign in again.';
+
+  @override
+  String get devicesSignOutOthersTitle => 'Sign out of all other devices?';
+
+  @override
+  String get devicesSignOutOthersBody =>
+      'Every device except this phone will need your password or a code to sign in again.';
+
+  @override
+  String devicesSignedOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Signed out of $count devices.',
+      one: 'Signed out of 1 device.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get devicesLoadFailed =>
+      'Couldn\'t load your devices. Check your connection.';
+
+  @override
+  String get devicesAndroid => 'Android phone';
+
+  @override
+  String get devicesIphone => 'iPhone';
+
+  @override
+  String get devicesBrowser => 'Web browser';
+
+  @override
+  String get devicesUnknown => 'Unknown device';
+
+  @override
+  String get appLockTitle => 'TroSky is locked';
+
+  @override
+  String get appLockSubline =>
+      'Use your fingerprint, face or phone PIN to open TroSky.';
+
+  @override
+  String get appLockUnlock => 'Unlock';
+
+  @override
+  String get appLockSignOut => 'Sign out';
+
+  @override
+  String get appLockSos => 'SOS: get help now';
+
+  @override
+  String get appLockPromptUnlock => 'Unlock TroSky';
+
+  @override
+  String get appLockPromptEnable => 'Confirm it\'s you to turn on app lock';
+
+  @override
+  String get appLockPromptDisable => 'Confirm it\'s you to turn off app lock';
+
+  @override
+  String get appLockSetting => 'App lock';
+
+  @override
+  String get appLockDescription =>
+      'Ask for your fingerprint, face or phone PIN when TroSky opens';
+
+  @override
+  String get appLockUnsupported => 'Set a screen lock on your phone first';
+
+  @override
+  String get appLockTurnedOn => 'App lock is on';
+
+  @override
+  String get appLockTurnedOff => 'App lock is off';
+
+  @override
+  String get appLockUnavailable =>
+      'Couldn\'t ask for your fingerprint, face or PIN. Try again.';
+
+  @override
+  String get driverProfileSignOutBody =>
+      'You won\'t get booking requests until you sign back in with your phone or email.';
+
+  @override
+  String get deleteAccountScopeBulletsDriver =>
+      '• Your profile, name and contact details.\n• Your driver profile, so this account can\'t take trips any more.\n• Preferences and cached data on this phone.';
+
+  @override
+  String get deleteAccountDriverEarningsNote =>
+      'Withdraw your earnings before you delete your account.';
+
+  @override
+  String get notifPrefsBookingUpdatesDescDriver =>
+      'Booking requests and trip changes. Turn this off and you won\'t be told about new requests.';
+
+  @override
+  String get driverNavigate => 'Navigate in Google Maps';
+
+  @override
+  String get driverNavigateFailed =>
+      'Couldn\'t open Google Maps. Install it or try again.';
+
+  @override
+  String get pushPrimerTitle => 'Know when your driver answers';
+
+  @override
+  String get pushPrimerBody =>
+      'Turn on notifications and we\'ll tell you when your driver accepts, and if your trip changes.';
+
+  @override
+  String get pushPrimerAllow => 'Turn on notifications';
+
+  @override
+  String get pushPrimerLater => 'Not now';
 }

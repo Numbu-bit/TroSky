@@ -26,6 +26,7 @@ from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
+from sqlalchemy.exc import DataError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.admin_events import announce
@@ -33,6 +34,7 @@ from app.core.config import Settings, get_settings
 from app.core.exceptions import (
     ConflictError,
     IdempotencyConflictError,
+    InvalidWebhookPayloadError,
     InvalidWebhookSignatureError,
     NotFoundError,
     ProviderError,
@@ -58,6 +60,11 @@ from app.services.wallet_service import WalletService
 logger = get_logger(__name__)
 
 _PENDING_OR_PROCESSING = (PaymentStatus.PENDING, PaymentStatus.PROCESSING)
+
+
+# Payment.internal_reference is String(40): a callback naming a longer
+# reference can't be about one of our payments.
+_MAX_CALLBACK_REFERENCE = 40
 
 
 class PaymentService:
@@ -353,22 +360,54 @@ class PaymentService:
 
     async def process_webhook(
         self, channel: PaymentChannel, headers: Mapping[str, str], raw_body: bytes
-    ) -> None:
+    ) -> bool:
+        """Handles a provider's callback. True when it named one of our
+        payments and was applied; False for a repeat or an unknown payment."""
         provider = get_payment_provider(channel, self._settings)
         signature_valid = provider.verify_webhook_signature(headers, raw_body)
         if not signature_valid:
             raise InvalidWebhookSignatureError()
 
-        payload = json.loads(raw_body)
-        event = provider.parse_webhook_event(headers, payload)
+        # Anyone can post here: a body that isn't a callback is the sender's
+        # mistake (400), not a server error.
+        try:
+            # UTF-8 only: json.loads would also take UTF-16 and UTF-32.
+            payload = json.loads(raw_body.decode("utf-8"))
+            if not isinstance(payload, dict):
+                raise TypeError("the payload is not an object")
+            # What Postgres's JSONB copy of it can't hold, each a ValueError:
+            # NaN or Infinity (allow_nan), a lone surrogate (UnicodeEncodeError)
+            # or a NUL, however it was written (json.dumps writes it \u0000).
+            stored = json.dumps(payload, allow_nan=False, ensure_ascii=False)
+            stored.encode("utf-8")
+            if "\\u0000" in stored:
+                raise ValueError("the payload holds a NUL character")
+            event = provider.parse_webhook_event(headers, payload)
+            if not 0 < len(event.provider_reference) <= _MAX_CALLBACK_REFERENCE:
+                # Empty, or longer than any reference of ours: it can't name a
+                # payment (and a long one wouldn't fit the webhook log either).
+                raise ValueError("the reference is empty or too long")
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError) as error:
+            logger.warning(
+                "payment_webhook_unreadable", channel=channel.value, error=type(error).__name__
+            )
+            raise InvalidWebhookPayloadError() from error
 
-        webhook_event, is_new = await self._payments.record_webhook_event(
-            channel=channel,
-            provider_reference=event.provider_reference,
-            event_status=event.status.value,
-            signature_valid=signature_valid,
-            raw_payload=payload,
-        )
+        try:
+            webhook_event, is_new = await self._payments.record_webhook_event(
+                channel=channel,
+                provider_reference=event.provider_reference,
+                event_status=event.status.value,
+                signature_valid=signature_valid,
+                raw_payload=payload,
+            )
+        except DataError as error:
+            # Something above let through a value the database can't store:
+            # still the sender's body, not a server error.
+            logger.warning(
+                "payment_webhook_unstorable", channel=channel.value, error=type(error).__name__
+            )
+            raise InvalidWebhookPayloadError() from error
         # A repeat of a callback whose content is believed changes nothing.
         # One that only names a payment to check (MTN MoMo) is checked again
         # while the payment is open: an earlier, forged copy saying the same
@@ -381,7 +420,7 @@ class PaymentService:
                 channel=channel.value,
                 reference=event.provider_reference,
             )
-            return
+            return False
 
         payment = await self._payments.get_by_internal_reference_for_update(
             event.provider_reference
@@ -394,7 +433,7 @@ class PaymentService:
                 reference=event.provider_reference,
             )
             await self._payments.mark_webhook_event_processed(webhook_event, payment_id=None)
-            return
+            return False
 
         WEBHOOK_EVENTS_TOTAL.labels(provider=channel.value, result="processed").inc()
         status, failure_reason = event.status, event.failure_reason
@@ -407,6 +446,7 @@ class PaymentService:
             status, failure_reason = result.status, result.failure_reason
         await self._apply_provider_status(payment, status=status, failure_reason=failure_reason)
         await self._payments.mark_webhook_event_processed(webhook_event, payment_id=payment.id)
+        return True
 
     async def sync_payment_status(self, payment_id: uuid.UUID) -> Payment:
         """Polls the provider directly — the reconciliation fallback for a

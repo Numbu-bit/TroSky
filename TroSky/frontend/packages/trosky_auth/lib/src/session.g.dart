@@ -57,7 +57,7 @@ final class SessionControllerProvider
   SessionController create() => SessionController();
 }
 
-String _$sessionControllerHash() => r'3b55787e37f30141709ff8bc281c954eef90a077';
+String _$sessionControllerHash() => r'7714203812dd6ccf882b8c128422cd36d8541b9d';
 
 /// The session: restores it on app start and signs in and out.
 ///

@@ -15,6 +15,8 @@ import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 
 class _FakeSafety implements SafetyRepository {
+  final complaints = <FileComplaintRequest>[];
+  Result<ComplaintResponse>? complaintAnswer;
   final reports = <(String, ReportIncidentRequest)>[];
 
   @override
@@ -58,6 +60,22 @@ class _FakeSafety implements SafetyRepository {
     required String filename,
     required String contentType,
   }) async => const Err(NetworkFailure());
+
+  @override
+  Future<Result<ComplaintResponse>> fileComplaint(
+    FileComplaintRequest request,
+  ) async {
+    complaints.add(request);
+    return complaintAnswer ??
+        Ok(
+          ComplaintResponse(
+            id: 'c1',
+            category: request.category,
+            status: 'open',
+            createdAt: DateTime.utc(2026, 12, 21),
+          ),
+        );
+  }
 }
 
 class _Tel implements TelemetryService {
@@ -77,12 +95,13 @@ class _NoopOutbox extends SafetyOutbox {
   @override
   Future<List<SafetyOutboxEntry>> pending() async => [];
   @override
-  Future<void> replay(SafetyRepository repository) async {}
+  Future<void> replay(SafetyRepository repository, {DateTime? now}) async {}
 }
 
 Widget _host({
   required SafetyRepository safety,
   required TelemetryService tel,
+  String? tripId = 't1',
 }) => ProviderScope(
   overrides: [
     safetyRepositoryProvider.overrideWithValue(safety),
@@ -97,7 +116,7 @@ Widget _host({
       GlobalCupertinoLocalizations.delegate,
     ],
     supportedLocales: const [Locale('en')],
-    home: const ReportScreen(args: ReportArgs(tripId: 't1')),
+    home: ReportScreen(args: ReportArgs(tripId: tripId)),
   ),
 );
 
@@ -137,5 +156,54 @@ void main() {
       safety.reports.single.$2.description,
       'There was a serious safety issue on this trip.',
     );
+  });
+
+  Future<void> fillIn(WidgetTester tester) async {
+    await tester.tap(find.text('Breakdown').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextField),
+      'The bus broke down near Kaneshie for an hour.',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Submit report'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets("Profile's Report a problem (no trip) files a complaint", (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final safety = _FakeSafety();
+    await tester.pumpWidget(_host(safety: safety, tel: _Tel(), tripId: null));
+    await tester.pumpAndSettle();
+    await fillIn(tester);
+
+    expect(safety.reports, isEmpty);
+    final complaint = safety.complaints.single;
+    expect(complaint.category, ComplaintCategory.vehicleCondition);
+    expect(complaint.subject, 'Breakdown');
+    expect(
+      complaint.description,
+      'The bus broke down near Kaneshie for an hour.',
+    );
+    expect(find.textContaining('Report submitted'), findsOneWidget);
+  });
+
+  testWidgets('a report the server never got says so, not "submitted"', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final safety = _FakeSafety()..complaintAnswer = const Err(NetworkFailure());
+    await tester.pumpWidget(_host(safety: safety, tel: _Tel(), tripId: null));
+    await tester.pumpAndSettle();
+    await fillIn(tester);
+
+    expect(find.textContaining('Report submitted'), findsNothing);
+    expect(find.text("Couldn't submit. Please try again."), findsOneWidget);
   });
 }

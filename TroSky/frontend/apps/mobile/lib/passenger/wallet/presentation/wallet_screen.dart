@@ -1,7 +1,9 @@
-// P-17 Wallet home. Dark navy header + two white cards on a light surface:
-// Payment Methods and Recent Transactions. No balance card (the design
-// doesn't show one). "See all" expands the transactions list in-page —
-// no new route — into a filter-chip + larger-page view.
+// P-17 Wallet home. Dark navy header, then the balance card with Top up
+// (derived from the driver's D4 earnings card, decision 50: a wallet
+// that hides its balance isn't trusted; audit 04, P0 #2), then two white
+// cards on a light surface: Payment Methods and Recent Transactions.
+// "See all" expands the transactions list in-page — no new route — into
+// a filter-chip + larger-page view. Pull down to refresh all three.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,8 +17,11 @@ import 'package:trosky_ui/trosky_ui.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../entry/auth/presentation/failure_messages.dart';
 import '../application/wallet_providers.dart';
+import '../domain/mobile_network.dart';
 import '../domain/wallet_args.dart';
+import 'payment_brand.dart';
 
 class WalletScreen extends ConsumerStatefulWidget {
   const WalletScreen({super.key});
@@ -46,40 +51,56 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
       value: TroskySystemUi.lightIcons,
       child: Scaffold(
         backgroundColor: TroskyColors.background,
+        // The navy header runs up behind the status bar and pads itself
+        // below it (as on Profile); the side insets stay for a cutout.
         body: SafeArea(
+          top: false,
           bottom: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _Header(title: l10n.walletTitle),
+              _Header(key: const Key('walletHeader'), title: l10n.walletTitle),
               Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(
-                    TroskySpacing.s16,
-                    TroskySpacing.s16,
-                    TroskySpacing.s16,
-                    TroskySpacing.s24,
-                  ),
-                  children: [
-                    _PaymentMethodsCard(),
-                    const SizedBox(height: TroskySpacing.s16),
-                    _TransactionsCard(
-                      expanded: _expanded,
-                      onToggleExpanded: () {
-                        final nowExpanded = !_expanded;
-                        setState(() => _expanded = nowExpanded);
-                        ref
-                            .read(telemetryProvider)
-                            .emit(
-                              TelemetryEvent(
-                                nowExpanded
-                                    ? 'wallet_transactions_expanded'
-                                    : 'wallet_transactions_collapsed',
-                              ),
-                            );
-                      },
+                child: RefreshIndicator(
+                  color: TroskyColors.green,
+                  onRefresh: () async {
+                    ref
+                      ..invalidate(walletBalanceProvider)
+                      ..invalidate(paymentMethodsProvider)
+                      ..invalidate(recentTransactionsProvider)
+                      ..invalidate(expandedTransactionsProvider);
+                    await ref.read(walletBalanceProvider.future);
+                  },
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(
+                      TroskySpacing.s16,
+                      TroskySpacing.s16,
+                      TroskySpacing.s16,
+                      TroskySpacing.s24,
                     ),
-                  ],
+                    children: [
+                      const _BalanceCard(),
+                      const SizedBox(height: TroskySpacing.s16),
+                      _PaymentMethodsCard(),
+                      const SizedBox(height: TroskySpacing.s16),
+                      _TransactionsCard(
+                        expanded: _expanded,
+                        onToggleExpanded: () {
+                          final nowExpanded = !_expanded;
+                          setState(() => _expanded = nowExpanded);
+                          ref
+                              .read(telemetryProvider)
+                              .emit(
+                                TelemetryEvent(
+                                  nowExpanded
+                                      ? 'wallet_transactions_expanded'
+                                      : 'wallet_transactions_collapsed',
+                                ),
+                              );
+                        },
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -91,15 +112,15 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.title});
+  const _Header({super.key, required this.title});
   final String title;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         TroskySpacing.s16,
-        TroskySpacing.s16,
+        MediaQuery.paddingOf(context).top + TroskySpacing.s16,
         TroskySpacing.s16,
         TroskySpacing.s20,
       ),
@@ -116,6 +137,153 @@ class _Header extends StatelessWidget {
     );
   }
 }
+
+// ──────────────────────────────────────────────────────────────── Balance
+
+/// The balance and a Top up button, styled as the driver's D4 earnings
+/// card (decision 50). Top up uses the default MoMo number, or asks for
+/// one first when none is saved.
+class _BalanceCard extends ConsumerWidget {
+  const _BalanceCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final async = ref.watch(walletBalanceProvider);
+    final balance = async.value?.valueOrNull;
+    final failed =
+        async.hasError ||
+        (async.value?.failureOrNull != null && !async.isLoading);
+    final amount = balance == null ? null : formatCurrencyGhs(balance.balance);
+    return Container(
+      key: const Key('walletBalanceCard'),
+      padding: const EdgeInsets.all(TroskySpacing.s20),
+      decoration: BoxDecoration(
+        gradient: TroskyGradients.walletCard,
+        borderRadius: BorderRadius.circular(TroskyRadii.r24),
+        boxShadow: TroskyShadows.walletCard,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Read once, with the amount, below.
+          ExcludeSemantics(
+            excluding: !failed,
+            child: Text(
+              l10n.walletBalanceLabel,
+              style: TroskyTypography.body12Regular.copyWith(
+                color: TroskyColors.whiteA50,
+              ),
+            ),
+          ),
+          const SizedBox(height: TroskySpacing.s4),
+          if (failed)
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.walletBalanceError,
+                    style: TroskyTypography.body14Regular.copyWith(
+                      color: TroskyColors.white,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => ref.invalidate(walletBalanceProvider),
+                  style: TextButton.styleFrom(
+                    foregroundColor: TroskyColors.amber,
+                    minimumSize: const Size(48, 48),
+                  ),
+                  child: Text(l10n.walletRetry),
+                ),
+              ],
+            )
+          else
+            Semantics(
+              container: true,
+              label: amount == null
+                  ? l10n.walletBalanceLoading
+                  : l10n.walletBalanceSemantics(amount),
+              excludeSemantics: true,
+              child: Text(
+                amount ?? '–',
+                key: const Key('walletBalanceAmount'),
+                style: TroskyTypography.heading38ExtraBoldH100.copyWith(
+                  color: TroskyColors.amber,
+                ),
+              ),
+            ),
+          const SizedBox(height: TroskySpacing.s16),
+          Semantics(
+            button: true,
+            label: l10n.walletTopUpTitle,
+            excludeSemantics: true,
+            child: Material(
+              color: TroskyColors.green,
+              borderRadius: BorderRadius.circular(TroskyRadii.r20),
+              child: InkWell(
+                key: const Key('walletTopUpButton'),
+                borderRadius: BorderRadius.circular(TroskyRadii.r20),
+                onTap: () => _topUp(context, ref),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: TroskySpacing.s24,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        l10n.walletTopUpTitle,
+                        style: TroskyTypography.body13Bold.copyWith(
+                          color: TroskyColors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _topUp(BuildContext context, WidgetRef ref) async {
+    ref
+        .read(telemetryProvider)
+        .emit(TelemetryEvent('wallet_topup_tapped', const {'from': 'balance'}));
+    final result = await ref.read(paymentMethodsProvider.future);
+    if (!context.mounted) return;
+    // A failed load isn't "no numbers saved": say so and let the next tap
+    // try again, rather than asking someone with a number to add one.
+    if (result case Err(:final failure)) {
+      ref.invalidate(paymentMethodsProvider);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(failureMessage(context, failure))));
+      return;
+    }
+    final methods = result.valueOrNull ?? const <PaymentMethodResponse>[];
+    final momo = methods.where(_canTopUpFrom).toList();
+    final method =
+        momo.where((m) => m.isDefault).firstOrNull ?? momo.firstOrNull;
+    if (method == null) {
+      _openAddMethodPicker(context, ref);
+      return;
+    }
+    unawaitedGo(context, AppRoute.topUp.name, extra: TopUpArgs(method: method));
+  }
+}
+
+/// Only mobile money numbers can fund the wallet.
+bool _canTopUpFrom(PaymentMethodResponse m) => switch (m.channel) {
+  PaymentChannel.mtnMomo ||
+  PaymentChannel.telecelCash ||
+  PaymentChannel.airteltigoMoney => true,
+  PaymentChannel.card || PaymentChannel.wallet => false,
+};
 
 // ──────────────────────────────────────────────────────────────── Methods
 
@@ -187,7 +355,7 @@ class _MethodRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final (brandColor, brandName) = _brand(l10n, method.channel);
+    final brandName = paymentBrandName(l10n, method.channel);
     final semantics =
         '$brandName, ${l10n.walletEndingIn(_last4(method.maskedNumber))}'
         '${method.isDefault ? ', ${l10n.walletDefault}' : ''}';
@@ -202,10 +370,7 @@ class _MethodRow extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s10),
           child: Row(
             children: [
-              _BrandTile(
-                color: brandColor,
-                text: _brandInitial(method.channel),
-              ),
+              PaymentMethodLogo(method.channel),
               const SizedBox(width: TroskySpacing.s12),
               Expanded(
                 child: Column(
@@ -231,32 +396,6 @@ class _MethodRow extends ConsumerWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _BrandTile extends StatelessWidget {
-  const _BrandTile({required this.color, required this.text});
-  final Color color;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final onColor = color.computeLuminance() > 0.6
-        ? TroskyColors.ink
-        : TroskyColors.surface;
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(TroskyRadii.r8),
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        text,
-        style: TroskyTypography.body13SemiBold.copyWith(color: onColor),
       ),
     );
   }
@@ -682,30 +821,6 @@ String _last4(String maskedNumber) {
   return digits.length <= 4 ? digits : digits.substring(digits.length - 4);
 }
 
-(Color, String) _brand(AppLocalizations l10n, PaymentChannel channel) {
-  return switch (channel) {
-    PaymentChannel.mtnMomo => (TroskyColors.mtnYellow, l10n.walletBrandMtnMomo),
-    PaymentChannel.telecelCash => (
-      TroskyColors.telecelRed,
-      l10n.walletBrandTelecelCash,
-    ),
-    PaymentChannel.airteltigoMoney => (
-      TroskyColors.telecelRed,
-      l10n.walletBrandAirteltigo,
-    ),
-    PaymentChannel.card => (TroskyColors.visaNavy, l10n.walletBrandVisa),
-    PaymentChannel.wallet => (TroskyColors.navyDeep, l10n.walletBrandWallet),
-  };
-}
-
-String _brandInitial(PaymentChannel channel) => switch (channel) {
-  PaymentChannel.mtnMomo => 'M',
-  PaymentChannel.telecelCash => 'T',
-  PaymentChannel.airteltigoMoney => 'A',
-  PaymentChannel.card => 'V',
-  PaymentChannel.wallet => 'W',
-};
-
 (IconData, Color) _kindIcon(TransactionKind kind) => switch (kind) {
   TransactionKind.topUp => (Icons.add_circle_outline, TroskyColors.background),
   TransactionKind.trip => (
@@ -739,6 +854,25 @@ void _openMethodSheet(
   PaymentMethodResponse method,
 ) {
   final l10n = AppLocalizations.of(context);
+  // The row this sheet came from may be rebuilt or gone by the time the
+  // request answers, so keep the provider container and the messenger.
+  final container = ProviderScope.containerOf(context);
+  final messenger = ScaffoldMessenger.of(context);
+  void failed(String action, AppFailure failure) {
+    container
+        .read(telemetryProvider)
+        .emit(
+          TelemetryEvent('wallet_payment_method_action_failed', {
+            'action': action,
+            'type': method.channel.name,
+          }),
+        );
+    if (!messenger.mounted) return;
+    messenger.showSnackBar(
+      SnackBar(content: Text(failureMessage(messenger.context, failure))),
+    );
+  }
+
   ref
       .read(telemetryProvider)
       .emit(
@@ -776,22 +910,24 @@ void _openMethodSheet(
               variant: TroskyButtonVariant.outline,
               onPressed: () async {
                 Navigator.of(sheetCtx).pop();
-                final res = await ref
+                final res = await container
                     .read(paymentRepositoryProvider)
                     .updateMethod(
                       method.id,
                       const PaymentMethodUpdateRequest(isDefault: true),
                     );
-                if (!sheetCtx.mounted) return;
+                if (res case Err(:final failure)) {
+                  failed('set_default', failure);
+                }
                 if (res is Ok) {
-                  ref
+                  container
                       .read(telemetryProvider)
                       .emit(
                         TelemetryEvent('wallet_payment_method_set_default', {
                           'type': method.channel.name,
                         }),
                       );
-                  ref.invalidate(paymentMethodsProvider);
+                  container.invalidate(paymentMethodsProvider);
                 }
               },
             ),
@@ -800,22 +936,81 @@ void _openMethodSheet(
               label: l10n.walletRemoveMethod,
               variant: TroskyButtonVariant.danger,
               onPressed: () async {
+                // Removing a number can't be undone, so ask first (as
+                // Favourites does; audit 04, P1 #15).
+                final confirmed = await _confirmRemove(sheetCtx, method);
+                if (confirmed != true || !sheetCtx.mounted) return;
                 Navigator.of(sheetCtx).pop();
-                final res = await ref
+                final res = await container
                     .read(paymentRepositoryProvider)
                     .deleteMethod(method.id);
-                if (!sheetCtx.mounted) return;
+                // It used to check the closed sheet's context here, so the
+                // list was never refreshed and a removed number stayed until
+                // the app restarted (owner's phone test, 17 Dec 2026).
+                if (res case Err(:final failure)) {
+                  failed('remove', failure);
+                }
                 if (res is Ok) {
-                  ref
+                  container
                       .read(telemetryProvider)
                       .emit(
                         TelemetryEvent('wallet_payment_method_removed', {
                           'type': method.channel.name,
                         }),
                       );
-                  ref.invalidate(paymentMethodsProvider);
+                  container.invalidate(paymentMethodsProvider);
                 }
               },
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+Future<bool?> _confirmRemove(
+  BuildContext context,
+  PaymentMethodResponse method,
+) {
+  final l10n = AppLocalizations.of(context);
+  return showModalBottomSheet<bool>(
+    context: context,
+    backgroundColor: TroskyColors.surface,
+    showDragHandle: true,
+    builder: (sheetCtx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          TroskySpacing.s20,
+          TroskySpacing.s8,
+          TroskySpacing.s20,
+          TroskySpacing.s20,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l10n.walletRemoveConfirmTitle,
+              style: TroskyTypography.heading22ExtraBold,
+            ),
+            const SizedBox(height: TroskySpacing.s8),
+            Text(
+              l10n.walletRemoveConfirmBody(method.maskedNumber),
+              style: TroskyTypography.body14Regular,
+            ),
+            const SizedBox(height: TroskySpacing.s16),
+            TroskyButton(
+              key: const Key('walletRemoveConfirm'),
+              label: l10n.walletRemoveMethod,
+              variant: TroskyButtonVariant.danger,
+              onPressed: () => Navigator.of(sheetCtx).pop(true),
+            ),
+            const SizedBox(height: TroskySpacing.s8),
+            TroskyButton(
+              label: l10n.walletRemoveKeep,
+              variant: TroskyButtonVariant.outline,
+              onPressed: () => Navigator.of(sheetCtx).pop(false),
             ),
           ],
         ),
@@ -852,6 +1047,7 @@ void _openAddMethodPicker(BuildContext context, WidgetRef ref) {
             ),
             const SizedBox(height: TroskySpacing.s12),
             _PickerRow(
+              brand: PaymentBrand.mtnMomo,
               label: l10n.walletBrandMtnMomo,
               enabled: true,
               onTap: () {
@@ -860,11 +1056,13 @@ void _openAddMethodPicker(BuildContext context, WidgetRef ref) {
               },
             ),
             _PickerRow(
+              brand: PaymentBrand.telecelCash,
               label: l10n.walletBrandTelecelCash,
               enabled: false,
               comingSoon: l10n.walletComingSoon,
             ),
             _PickerRow(
+              brand: PaymentBrand.visa,
               label: l10n.walletBrandVisa,
               enabled: false,
               comingSoon: l10n.walletComingSoon,
@@ -878,11 +1076,13 @@ void _openAddMethodPicker(BuildContext context, WidgetRef ref) {
 
 class _PickerRow extends StatelessWidget {
   const _PickerRow({
+    required this.brand,
     required this.label,
     required this.enabled,
     this.onTap,
     this.comingSoon,
   });
+  final PaymentBrand brand;
   final String label;
   final bool enabled;
   final VoidCallback? onTap;
@@ -890,31 +1090,41 @@ class _PickerRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Opacity(
-      opacity: enabled ? 1 : 0.5,
-      child: InkWell(
-        onTap: enabled ? onTap : null,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: TroskyTypography.body14SemiBold.copyWith(
-                    color: TroskyColors.ink,
-                  ),
-                ),
-              ),
-              if (!enabled)
-                if (comingSoon case final text?)
-                  Text(
-                    text,
-                    style: TroskyTypography.body12Regular.copyWith(
-                      color: TroskyColors.textSecondary,
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: comingSoon == null || enabled ? label : '$label, $comingSoon',
+      // excludeSemantics drops the InkWell's own tap: give it back here.
+      onTap: enabled ? onTap : null,
+      excludeSemantics: true,
+      child: Opacity(
+        opacity: enabled ? 1 : 0.5,
+        child: InkWell(
+          onTap: enabled ? onTap : null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s12),
+            child: Row(
+              children: [
+                TroskyPaymentBrandLogo(brand),
+                const SizedBox(width: TroskySpacing.s12),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TroskyTypography.body14SemiBold.copyWith(
+                      color: TroskyColors.ink,
                     ),
                   ),
-            ],
+                ),
+                if (!enabled)
+                  if (comingSoon case final text?)
+                    Text(
+                      text,
+                      style: TroskyTypography.body12Regular.copyWith(
+                        color: TroskyColors.textSecondary,
+                      ),
+                    ),
+              ],
+            ),
           ),
         ),
       ),
@@ -923,8 +1133,6 @@ class _PickerRow extends StatelessWidget {
 }
 
 void _showMomoForm(BuildContext context, WidgetRef ref) {
-  final controller = TextEditingController();
-  final l10n = AppLocalizations.of(context);
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -940,82 +1148,184 @@ void _showMomoForm(BuildContext context, WidgetRef ref) {
         bottom: MediaQuery.viewInsetsOf(sheetCtx).bottom,
       ),
       child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(TroskySpacing.s20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Center(child: TroskySheetHandle()),
-              const SizedBox(height: TroskySpacing.s12),
-              Text(
-                l10n.walletMomoFormTitle,
-                style: TroskyTypography.heading18Bold.copyWith(
-                  color: TroskyColors.ink,
-                ),
-              ),
-              const SizedBox(height: TroskySpacing.s12),
-              TextField(
-                controller: controller,
-                keyboardType: TextInputType.phone,
-                decoration: InputDecoration(
-                  labelText: l10n.walletMomoFormPhoneLabel,
-                  hintText: '024 123 4567',
-                ),
-              ),
-              const SizedBox(height: TroskySpacing.s16),
-              TroskyButton(
-                label: l10n.walletAddMethod,
-                variant: TroskyButtonVariant.primary,
-                onPressed: () async {
-                  final raw = controller.text.trim();
-                  final e164 = _toE164(raw);
-                  if (e164 == null) return;
-                  final res = await ref
-                      .read(paymentRepositoryProvider)
-                      .addMethod(
-                        PaymentMethodCreateRequest(
-                          channel: PaymentChannel.mtnMomo,
-                          phoneNumber: e164,
-                        ),
-                      );
-                  if (!sheetCtx.mounted) return;
-                  if (res is Ok<PaymentMethodResponse>) {
-                    ref
-                        .read(telemetryProvider)
-                        .emit(
-                          TelemetryEvent('wallet_add_method_submitted', {
-                            'type': 'mtn_momo',
-                          }),
-                        );
-                    ref.invalidate(paymentMethodsProvider);
-                    Navigator.of(sheetCtx).pop();
-                    unawaitedGo(
-                      context,
-                      AppRoute.topUp.name,
-                      extra: TopUpArgs(method: res.value),
-                    );
-                  }
-                },
-              ),
-            ],
-          ),
+        child: _MomoForm(
+          onAdded: (method) {
+            Navigator.of(sheetCtx).pop();
+            unawaitedGo(
+              context,
+              AppRoute.topUp.name,
+              extra: TopUpArgs(method: method),
+            );
+          },
         ),
       ),
     ),
   );
 }
 
-/// Light E.164 normaliser: accepts "024…", "24…", or "+233…" for Ghana.
-String? _toE164(String raw) {
-  final digits = raw.replaceAll(RegExp(r'\D'), '');
-  if (digits.isEmpty) return null;
-  if (digits.startsWith('233')) return '+$digits';
-  if (digits.startsWith('0') && digits.length == 10) {
-    return '+233${digits.substring(1)}';
+/// Add an MTN MoMo number. A number that isn't valid is refused with a
+/// reason; one from another network gets a friendly warning first, and
+/// "Add anyway" for a number moved to MTN.
+class _MomoForm extends ConsumerStatefulWidget {
+  const _MomoForm({required this.onAdded});
+
+  final void Function(PaymentMethodResponse method) onAdded;
+
+  @override
+  ConsumerState<_MomoForm> createState() => _MomoFormState();
+}
+
+class _MomoFormState extends ConsumerState<_MomoForm> {
+  final _controller = TextEditingController();
+  String? _error;
+
+  /// The other-network note: advice, so it isn't shown in red.
+  String? _warning;
+
+  /// The number the passenger was warned about; pressing Add again for
+  /// the same number saves it.
+  String? _warnedFor;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
-  if (digits.length == 9) return '+233$digits';
-  return null;
+
+  Future<void> _submit() async {
+    final l10n = AppLocalizations.of(context);
+    final e164 = tryNormalizePhoneNumber(_controller.text);
+    final network = e164 == null ? null : networkOf(e164);
+    // A landline or an unknown prefix can't hold mobile money.
+    if (e164 == null || network == null) {
+      ref
+          .read(telemetryProvider)
+          .emit(
+            TelemetryEvent('wallet_add_method_refused', {
+              'type': 'mtn_momo',
+              'reason': 'invalid_number',
+            }),
+          );
+      setState(() {
+        _warning = null;
+        _error = l10n.walletMomoFormInvalid;
+      });
+      return;
+    }
+    final other = switch (network) {
+      MobileNetwork.telecel => l10n.walletBrandTelecelCash,
+      MobileNetwork.airteltigo => l10n.walletBrandAirteltigo,
+      MobileNetwork.mtn => null,
+    };
+    if (other != null && _warnedFor != e164) {
+      ref
+          .read(telemetryProvider)
+          .emit(
+            TelemetryEvent('wallet_add_method_network_warned', {
+              'type': 'mtn_momo',
+            }),
+          );
+      setState(() {
+        _warnedFor = e164;
+        _error = null;
+        _warning = l10n.walletMomoFormOtherNetwork(other);
+      });
+      return;
+    }
+    setState(() => _busy = true);
+    final res = await ref
+        .read(paymentRepositoryProvider)
+        .addMethod(
+          PaymentMethodCreateRequest(
+            channel: PaymentChannel.mtnMomo,
+            phoneNumber: e164,
+          ),
+        );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    switch (res) {
+      case Ok(:final value):
+        ref
+            .read(telemetryProvider)
+            .emit(
+              TelemetryEvent('wallet_add_method_submitted', {
+                'type': 'mtn_momo',
+              }),
+            );
+        ref.invalidate(paymentMethodsProvider);
+        widget.onAdded(value);
+      case Err(:final failure):
+        ref
+            .read(telemetryProvider)
+            .emit(
+              TelemetryEvent('wallet_add_method_refused', {
+                'type': 'mtn_momo',
+                'reason': 'server',
+              }),
+            );
+        setState(() {
+          _warning = null;
+          _error = failureMessage(context, failure);
+        });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final warned =
+        _warnedFor != null &&
+        tryNormalizePhoneNumber(_controller.text) == _warnedFor;
+    return Padding(
+      padding: const EdgeInsets.all(TroskySpacing.s20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Center(child: TroskySheetHandle()),
+          const SizedBox(height: TroskySpacing.s12),
+          Text(
+            l10n.walletMomoFormTitle,
+            style: TroskyTypography.heading18Bold.copyWith(
+              color: TroskyColors.ink,
+            ),
+          ),
+          const SizedBox(height: TroskySpacing.s12),
+          TextField(
+            controller: _controller,
+            keyboardType: TextInputType.phone,
+            onChanged: (_) {
+              if (_error != null || _warning != null) {
+                setState(() {
+                  _error = null;
+                  _warning = null;
+                });
+              }
+            },
+            decoration: InputDecoration(
+              labelText: l10n.walletMomoFormPhoneLabel,
+              hintText: '024 123 4567',
+              errorText: _error,
+              errorMaxLines: 3,
+              helperText: _warning,
+              helperMaxLines: 4,
+              helperStyle: TroskyTypography.body12Regular.copyWith(
+                color: TroskyColors.ink,
+              ),
+            ),
+          ),
+          const SizedBox(height: TroskySpacing.s16),
+          TroskyButton(
+            label: warned ? l10n.walletAddAnyway : l10n.walletAddMethod,
+            variant: TroskyButtonVariant.primary,
+            loading: _busy,
+            onPressed: _busy ? null : _submit,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 void unawaitedGo(BuildContext context, String name, {Object? extra}) {
@@ -1070,11 +1380,15 @@ void _openTransactionDetail(
             if (txn.referenceType == WalletReferenceType.bookingPayment &&
                 txn.referenceId != null) ...[
               const SizedBox(height: TroskySpacing.s12),
-              TextButton(
-                onPressed: () {
+              _ViewTripButton(
+                paymentId: txn.referenceId!,
+                onBooking: (bookingId) {
                   Navigator.of(sheetCtx).pop();
+                  context.pushNamed(
+                    AppRoute.bookingDetails.name,
+                    pathParameters: {'bookingId': bookingId},
+                  );
                 },
-                child: Text(l10n.walletViewTrip),
               ),
             ],
           ],
@@ -1082,4 +1396,81 @@ void _openTransactionDetail(
       ),
     ),
   );
+}
+
+/// "View trip" on a trip payment: a booking payment's reference is the
+/// payment, so look up its booking first, then open Booking details
+/// (audit 04, P1 #14). Says so when the trip can't be found.
+class _ViewTripButton extends ConsumerStatefulWidget {
+  const _ViewTripButton({required this.paymentId, required this.onBooking});
+
+  final String paymentId;
+  final ValueChanged<String> onBooking;
+
+  @override
+  ConsumerState<_ViewTripButton> createState() => _ViewTripButtonState();
+}
+
+class _ViewTripButtonState extends ConsumerState<_ViewTripButton> {
+  bool _loading = false;
+  String? _error;
+
+  Future<void> _open() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    ref.read(telemetryProvider).emit(TelemetryEvent('wallet_view_trip_tapped'));
+    final result = await ref
+        .read(paymentRepositoryProvider)
+        .get(widget.paymentId);
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    switch (result) {
+      case Ok(value: PaymentResponse(:final bookingId?)):
+        setState(() => _loading = false);
+        widget.onBooking(bookingId);
+      case Ok():
+        setState(() {
+          _loading = false;
+          _error = l10n.walletViewTripMissing;
+        });
+      case Err(:final failure):
+        setState(() {
+          _loading = false;
+          _error = failureMessage(context, failure);
+        });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextButton(
+          key: const Key('walletViewTrip'),
+          onPressed: _loading ? null : _open,
+          child: _loading
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(l10n.walletViewTrip),
+        ),
+        if (_error case final error?)
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              error,
+              style: TroskyTypography.body12Regular.copyWith(
+                color: TroskyColors.red,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 }

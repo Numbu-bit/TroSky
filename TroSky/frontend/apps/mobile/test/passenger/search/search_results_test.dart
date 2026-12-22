@@ -170,7 +170,7 @@ void main() {
       final card = _card(tester, 'GT 4402-26');
       expect(card.fare?.price, '₵8');
       expect((card.fare?.soloPrice, card.fare?.saving), (null, null));
-      expect(card.badge, 'Board at Accra Madina · 350 m away');
+      expect(card.badge, 'Reaches Accra Madina ~09:15 · 350 m from you');
       expect(card.badgeKind, TroskyTripBadgeKind.boardAt);
       expect(card.times, 'Departs 09:15 · ETA 10:00');
       expect(card.tag, 'BEST MATCH');
@@ -246,7 +246,10 @@ void main() {
       final coming = _card(tester, 'A-1');
       expect(coming.badge, '~4 min away · approaching your stop');
       expect(coming.tag, 'BEST MATCH');
-      expect(_card(tester, 'B-2').badge, 'Board at Accra Madina · 350 m away');
+      expect(
+        _card(tester, 'B-2').badge,
+        'Reaches Accra Madina ~09:30 · 350 m from you',
+      );
       await tester.tap(
         find.text('Show 1 vehicle that already passed your stop'),
       );
@@ -272,7 +275,7 @@ void main() {
         ]),
       );
       final card = _card(tester, 'GT 4402-26');
-      expect(card.badge, 'Board at Accra Madina');
+      expect(card.badge, 'Reaches Accra Madina ~09:15');
       expect(card.fare?.price, '₵7.50');
     });
   });
@@ -300,6 +303,37 @@ void main() {
       await tapPill(tester, 'Fastest');
       expect(routes.queries.last.sort, SearchSort.departure);
       expect(_plates(tester), ['A-1', 'B-2', 'C-3']);
+    });
+
+    testWidgets('Soonest puts the vehicle reaching the stop first on top; '
+        'Cheapest turns it off', (tester) async {
+      final world = morning();
+      final trips = _threeTrips();
+      // C-3 is already on the road, 2 minutes from the stop.
+      trips[2] = trips[2].copyWith(
+        status: TripStatus.inProgress,
+        vehicleEtaToPickupMinutes: 2,
+      );
+      final routes = ScriptedTrips(world.backend, trips);
+      await openLiveResults(tester, world, routes);
+      expect(_plates(tester), ['A-1', 'B-2', 'C-3']);
+
+      await tapPill(tester, 'Soonest');
+      expect(routes.queries.last.sort, SearchSort.departure);
+      expect(_plates(tester), ['C-3', 'A-1', 'B-2']);
+      expect(_card(tester, 'C-3').tag, 'BEST MATCH');
+      expect(_card(tester, 'A-1').badge, contains('~09:10'));
+
+      await tapPill(tester, 'Cheapest');
+      expect(routes.queries.last.sort, SearchSort.cheapest);
+      expect(
+        tester
+            .widget<TroskyFilterPill>(
+              find.widgetWithText(TroskyFilterPill, 'Soonest'),
+            )
+            .selected,
+        isFalse,
+      );
     });
 
     testWidgets('Minibus shows only minibuses, and says when none', (
@@ -465,6 +499,33 @@ void main() {
         DateTime.utc(2026, 10, 1),
         tomorrow,
       ]);
+    });
+
+    testWidgets("tomorrow's search failing says so, with Retry, not "
+        '"no vehicles"', (tester) async {
+      final world = TestWorld()..now = DateTime(2026, 10, 1, 22, 30);
+      final tomorrow = DateTime.utc(2026, 10, 2);
+      final routes = _ByDateTrips(
+        world.backend,
+        byDate: {
+          tomorrow: [
+            liveTrip(
+              id: 'tmr-1',
+              plate: 'TMR-1',
+              departs: DateTime(2026, 10, 2, 5, 15),
+            ),
+          ],
+        },
+        failTomorrowOnce: true,
+      );
+      await openLiveResults(tester, world, routes);
+
+      expect(find.text('No more trips today'), findsOneWidget);
+      expect(find.text('No vehicles on this route right now'), findsNothing);
+      expect(find.text('Retry'), findsOneWidget);
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(_plates(tester), ['TMR-1']);
     });
 
     testWidgets('an error, then Retry', (tester) async {
@@ -792,16 +853,26 @@ class _ForgetfulFavourites implements UserRepository {
 /// A search whose results depend on the query's `travelDate`. Any date
 /// not in [byDate] returns an empty page.
 class _ByDateTrips extends ScriptedTrips {
-  _ByDateTrips(MockBackend backend, {required this.byDate})
-    : super(backend, const []);
+  _ByDateTrips(
+    MockBackend backend, {
+    required this.byDate,
+    this.failTomorrowOnce = false,
+  }) : super(backend, const []);
 
   final Map<DateTime, List<TripSearchResultResponse>> byDate;
+
+  /// The first search for a date after the first one asked fails.
+  bool failTomorrowOnce;
 
   @override
   Future<Result<Paginated<TripSearchResultResponse>>> searchTrips(
     TripSearchQuery query,
   ) async {
     queries.add(query);
+    if (failTomorrowOnce && query.travelDate != queries.first.travelDate) {
+      failTomorrowOnce = false;
+      return const Err(NetworkFailure());
+    }
     final items =
         byDate[query.travelDate] ?? const <TripSearchResultResponse>[];
     return Ok(

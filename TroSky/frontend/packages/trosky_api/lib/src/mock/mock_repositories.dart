@@ -317,6 +317,26 @@ class MockDriverRepository implements DriverRepository {
       _authenticated(_tokens(), latency, _backend.driverDocuments);
 
   @override
+  Future<Result<VehicleDocumentResponse>> uploadMyDocument({
+    required DocumentType documentType,
+    required List<int> bytes,
+    required String filename,
+    required String contentType,
+    DateTime? expiryDate,
+  }) => _authenticated(
+    _tokens(),
+    latency,
+    (token) => _backend.uploadDriverDocument(
+      token,
+      documentType: documentType,
+      size: bytes.length,
+      filename: filename,
+      contentType: contentType,
+      expiryDate: expiryDate,
+    ),
+  );
+
+  @override
   Future<Result<List<DriverAssignmentResponse>>> myAssignments() =>
       _authenticated(_tokens(), latency, _backend.driverAssignments);
 
@@ -470,6 +490,9 @@ class MockDriverTripRepository implements DriverTripRepository {
   }) => _run(
     (w) => w.earningsTrips(from: from, to: to, limit: limit, offset: offset),
   );
+  @override
+  Future<Result<TripPaymentsResponse>> tripPayments(String tripId) =>
+      _run((w) => w.tripPayments(tripId));
 }
 
 /// [RouteRepository] on a [MockBackend] (`API_MODE=mock`).
@@ -688,6 +711,13 @@ class MockPaymentRepository implements PaymentRepository {
   );
 
   @override
+  Future<Result<PaymentResponse>> get(String paymentId) => _authenticated(
+    _tokens(),
+    latency,
+    (token) => _backend.getPayment(token, paymentId),
+  );
+
+  @override
   Future<Result<Paginated<PaymentResponse>>> list({
     int limit = 20,
     int offset = 0,
@@ -756,6 +786,25 @@ class MockPaymentRepository implements PaymentRepository {
       Paginated(items: const [], total: 0, limit: limit, offset: offset),
     );
   }
+
+  @override
+  Future<Result<WithdrawalResponse>> requestWithdrawal(
+    RequestWithdrawalRequest request,
+  ) => _authenticated(
+    _tokens(),
+    latency,
+    (token) => _backend.requestWithdrawal(token, request),
+  );
+
+  @override
+  Future<Result<Paginated<WithdrawalResponse>>> withdrawals({
+    int limit = 20,
+    int offset = 0,
+  }) => _authenticated(
+    _tokens(),
+    latency,
+    (token) => _backend.listWithdrawals(token, limit: limit, offset: offset),
+  );
 }
 
 /// [TrackingRepository] on a [MockBackend] (`API_MODE=mock`): invented
@@ -865,6 +914,21 @@ class MockSafetyRepository implements SafetyRepository {
   }) async {
     if (latency > Duration.zero) await Future<void>.delayed(latency);
     return Ok(_fakeIncident(tripId, request));
+  }
+
+  @override
+  Future<Result<ComplaintResponse>> fileComplaint(
+    FileComplaintRequest request,
+  ) async {
+    if (latency > Duration.zero) await Future<void>.delayed(latency);
+    return Ok(
+      ComplaintResponse(
+        id: 'mock-complaint-${DateTime.now().microsecondsSinceEpoch}',
+        category: request.category,
+        status: 'open',
+        createdAt: DateTime.now().toUtc(),
+      ),
+    );
   }
 
   @override

@@ -51,12 +51,20 @@ final class LocationServiceProvider
 
 String _$locationServiceHash() => r'33637312fa510b0662eebf6c32e8e62519b7c7c3';
 
+/// On the web, in memory only: the nearest stop and favourite routes say
+/// where someone goes, and a browser may be shared (WEB.md).
+
 @ProviderFor(homeStore)
 final homeStoreProvider = HomeStoreProvider._();
+
+/// On the web, in memory only: the nearest stop and favourite routes say
+/// where someone goes, and a browser may be shared (WEB.md).
 
 final class HomeStoreProvider
     extends $FunctionalProvider<HomeStore, HomeStore, HomeStore>
     with $Provider<HomeStore> {
+  /// On the web, in memory only: the nearest stop and favourite routes say
+  /// where someone goes, and a browser may be shared (WEB.md).
   HomeStoreProvider._()
     : super(
         from: null,
@@ -90,7 +98,7 @@ final class HomeStoreProvider
   }
 }
 
-String _$homeStoreHash() => r'2cf080534ffa46392a8ec7c3667c7143592d7173';
+String _$homeStoreHash() => r'b371d3f8f07ce099185e471527c06a2e0d7a2aac';
 
 /// Makes the tile source for one map. A [TileLayer] disposes its provider,
 /// so every map gets a new one.

@@ -9,7 +9,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from app.models.drivers import ApprovalStatus, DocumentStatus, DocumentType
+from app.models.drivers import ApprovalStatus, DocumentSide, DocumentStatus, DocumentType
 from app.models.safety import IncidentSeverity, IncidentStatus, IncidentType
 from app.models.vehicles import VehicleType
 from app.schemas.common import ApiModel
@@ -34,6 +34,9 @@ class VehicleRef(ApiModel):
 class DocumentSummary(ApiModel):
     id: uuid.UUID
     document_type: DocumentType
+    side: DocumentSide | None = Field(
+        default=None, description="Front or back of a driver's paper; null if it wasn't said."
+    )
     status: DocumentStatus
     expiry_date: date | None
     original_filename: str

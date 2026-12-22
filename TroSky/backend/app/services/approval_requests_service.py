@@ -6,6 +6,8 @@ Asking for documents marks those documents rejected with the admin's note
 uploaded again), records the request in the status history -- which also
 restarts the "waiting for approval" clock, since the next move is theirs --
 and notifies the person who must act.
+
+A driver also hears about each document of theirs an admin approves.
 """
 
 from __future__ import annotations
@@ -14,7 +16,7 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
-from typing import Literal
+from typing import Any, Literal
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -39,6 +41,7 @@ from app.models.vehicles import (
 )
 from app.providers.storage.base import ObjectStorageProvider
 from app.repositories.insurance_repository import InsuranceRepository
+from app.services.driver_papers import paper_name
 from app.services.insurance_service import InsuranceOutcome, InsuranceService
 from app.services.notification_service import NotificationService
 
@@ -50,6 +53,11 @@ _STILL_OPEN = (DocumentStatus.PENDING, DocumentStatus.UNDER_REVIEW, DocumentStat
 
 def _names(types: Sequence[DocumentType]) -> str:
     return ", ".join(t.value.replace("_", " ") for t in types)
+
+
+def _which(document: DriverDocument) -> dict[str, str]:
+    side = {"side": document.side.value} if document.side is not None else {}
+    return {"document_id": str(document.id), **side}
 
 
 @dataclass(frozen=True, slots=True)
@@ -209,17 +217,56 @@ class ApprovalRequestsService:
         subject_id: uuid.UUID,
         document_types: Sequence[DocumentType],
         note: str,
+        reviewed: DriverDocument | None = None,
     ) -> None:
+        """``reviewed`` is the one document of theirs an admin sent back, when
+        that is why, so the app knows which photo to ask for."""
         what = "your" if subject_type == "driver" else "your vehicle's"
+        names = _names(document_types)
+        data: dict[str, Any] = {
+            "type": "documents_requested",
+            f"{subject_type}_id": str(subject_id),
+            "document_types": [t.value for t in document_types],
+        }
+        if reviewed is not None:
+            names = paper_name(reviewed.document_type, reviewed.side)
+            data |= _which(reviewed)
         await NotificationService(self._session).notify(
             user_id,
             topic=NotificationTopic.ACCOUNT,
             title="TroSky needs new documents",
-            body=f"Please upload {what} {_names(document_types)} again. {note}"[:1000],
+            body=f"Please upload {what} {names} again. {note}"[:1000],
+            data=data,
+        )
+
+    async def _tell_driver_approved(self, document: DriverDocument) -> None:
+        driver = await self._session.get(Driver, document.driver_id)
+        if driver is None:
+            return
+        expiry = document.expiry_date
+        if expiry is not None and expiry < datetime.now(UTC).date():
+            # Genuine, but out of date: no use to them until they renew it.
+            # For insurance, InsuranceService sends its own warnings.
+            if document.document_type != DocumentType.VEHICLE_INSURANCE:
+                await self._notify(
+                    driver.user_id,
+                    "driver",
+                    driver.id,
+                    [document.document_type],
+                    f"It expired on {expiry:%d %b %Y}.",
+                    reviewed=document,
+                )
+            return
+        await NotificationService(self._session).notify(
+            driver.user_id,
+            topic=NotificationTopic.ACCOUNT,
+            title="Document approved",
+            body=f"Your {paper_name(document.document_type, document.side)} has been approved.",
             data={
-                "type": "documents_requested",
-                f"{subject_type}_id": str(subject_id),
-                "document_types": [t.value for t in document_types],
+                "type": "document_approved",
+                "driver_id": str(document.driver_id),
+                "document_type": document.document_type.value,
+                **_which(document),
             },
         )
 
@@ -254,10 +301,13 @@ class ApprovalRequestsService:
         rejection_reason: str | None,
     ) -> ReviewedDocument:
         """Approve a document, confirming the date it expires, or reject it
-        with a reason, which goes to whoever uploaded it. Then bring the drivers
-        it covers up to date, in case this was their insurance."""
+        with a reason, which goes to whoever uploaded it. A driver is told of an
+        approval too, once, not again when an admin only corrects the date. Then
+        bring the drivers it covers up to date, in case this was their
+        insurance."""
         document, owner_type, owner_id = await self._document_for_review(document_id, principal)
         is_insurance = document.document_type == DocumentType.VEHICLE_INSURANCE
+        newly_approved = approve and document.status != DocumentStatus.APPROVED
         if approve:
             expiry = expiry_date or document.expiry_date
             if is_insurance and expiry is None:
@@ -282,8 +332,15 @@ class ApprovalRequestsService:
             uploader = await self._uploader(owner_type, owner_id)
             if uploader is not None:
                 await self._notify(
-                    uploader, owner_type, owner_id, [document.document_type], rejection_reason
+                    uploader,
+                    owner_type,
+                    owner_id,
+                    [document.document_type],
+                    rejection_reason,
+                    reviewed=document if isinstance(document, DriverDocument) else None,
                 )
+        elif newly_approved and isinstance(document, DriverDocument):
+            await self._tell_driver_approved(document)
         unblocked: list[uuid.UUID] = []
         if is_insurance:
             driver_ids = (

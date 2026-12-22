@@ -114,7 +114,7 @@ class _HomeHeaderState extends ConsumerState<HomeHeader> {
                 const SizedBox(width: TroskySpacing.s8),
                 const Flexible(flex: 2, child: _LocationChip()),
                 const SizedBox(width: TroskySpacing.s8),
-                _Bell(
+                NotificationBell(
                   label: l10n.homeNotifications,
                   onPressed: () =>
                       context.pushNamed(AppRoute.notifications.name),
@@ -256,18 +256,28 @@ String placeName(NearbyStopResponse stop) {
 /// The bell: a 36 px disc at 12 % white with the lucide bell glyph,
 /// inside a 48 px touch area. Carries a red badge with the unread
 /// notification count when `> 0`. Refreshes on app foreground and
-/// after every inbox mark-read.
-class _Bell extends ConsumerStatefulWidget {
-  const _Bell({required this.label, required this.onPressed});
+/// after every inbox mark-read. The passenger Home and the driver Home
+/// (D1) both carry it.
+class NotificationBell extends ConsumerStatefulWidget {
+  const NotificationBell({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.tappedEvent = 'home_bell_tapped',
+  });
 
   final String label;
   final VoidCallback onPressed;
 
+  /// The telemetry event a tap sends.
+  final String tappedEvent;
+
   @override
-  ConsumerState<_Bell> createState() => _BellState();
+  ConsumerState<NotificationBell> createState() => _BellState();
 }
 
-class _BellState extends ConsumerState<_Bell> with WidgetsBindingObserver {
+class _BellState extends ConsumerState<NotificationBell>
+    with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
@@ -305,7 +315,7 @@ class _BellState extends ConsumerState<_Bell> with WidgetsBindingObserver {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () {
-          ref.read(telemetryProvider).emit(TelemetryEvent('home_bell_tapped'));
+          ref.read(telemetryProvider).emit(TelemetryEvent(widget.tappedEvent));
           widget.onPressed();
         },
         child: Transform.translate(
@@ -333,7 +343,7 @@ class _BellState extends ConsumerState<_Bell> with WidgetsBindingObserver {
                     Positioned(
                       top: -2,
                       right: -4,
-                      child: _UnreadBadge(count: unread),
+                      child: UnreadCountBadge(count: unread),
                     ),
                 ],
               ),
@@ -345,8 +355,10 @@ class _BellState extends ConsumerState<_Bell> with WidgetsBindingObserver {
   }
 }
 
-class _UnreadBadge extends StatelessWidget {
-  const _UnreadBadge({required this.count});
+/// The red unread count on the bell and the Notifications row: hidden
+/// by its caller at 0, capped at 99+.
+class UnreadCountBadge extends StatelessWidget {
+  const UnreadCountBadge({super.key, required this.count});
   final int count;
 
   @override

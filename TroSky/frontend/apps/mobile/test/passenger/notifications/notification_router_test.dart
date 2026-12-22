@@ -79,6 +79,15 @@ void main() {
       expect(r?.useGo, isTrue);
     });
 
+    test('/profile/ghana-card → the Ghana Card screen', () {
+      final r = NotificationRouter.resolve(
+        _n(link: '/profile/ghana-card'),
+        trackingEnabled: true,
+      );
+      expect(r?.routeName, 'ghanaCard');
+      expect(r?.useGo, isFalse);
+    });
+
     test('/search → search screen', () {
       final r = NotificationRouter.resolve(
         _n(link: '/search?origin_stop_id=abc&destination_stop_id=def'),
@@ -139,6 +148,71 @@ void main() {
       expect(NotificationRouter.patternOf(null), 'empty');
       expect(NotificationRouter.patternOf(''), 'empty');
       expect(NotificationRouter.patternOf('::not-a-uri::'), 'invalid');
+    });
+  });
+
+  group('driver app', () {
+    NotificationRoute? driver(String link, {Map<String, dynamic>? data}) =>
+        NotificationRouter.resolve(
+          NotificationResponse(
+            id: 'id',
+            category: NotificationCategory.transactional,
+            title: '',
+            body: '',
+            data: data ?? const {},
+            isRead: false,
+            createdAt: DateTime(2026, 1, 1),
+            deepLink: link,
+          ),
+          trackingEnabled: true,
+          driver: true,
+        );
+
+    test('a trip assignment or cancellation opens the driver Home', () {
+      final r = driver(
+        '/driver/trips/85dc74e8-d8d2-411a-8d8d-33cdbf98da9b',
+        data: {'action': 'trip_assignment'},
+      );
+      expect(r?.routeName, 'driverHome');
+      expect(r?.useGo, isTrue);
+      expect(r?.pathPattern, '/driver/trips/{id}');
+    });
+
+    test('a booking request opens the requests list', () {
+      final r = driver(
+        '/driver/trips/85dc74e8-d8d2-411a-8d8d-33cdbf98da9b',
+        data: {'action': 'booking_request'},
+      );
+      expect(r?.routeName, 'driverRequests');
+      expect(r?.useGo, isFalse);
+    });
+
+    test('documents and insurance reminders open Documents', () {
+      expect(driver('/driver/documents')?.routeName, 'driverDocuments');
+      expect(driver('/driver/insurance')?.routeName, 'driverDocuments');
+    });
+
+    test('/profile opens the driver Profile, not the passenger one', () {
+      final r = driver('/profile');
+      expect(r?.routeName, 'driverProfile');
+      expect(r?.useGo, isTrue);
+    });
+
+    test('passenger links never open passenger screens for a driver', () {
+      expect(driver('/bookings/85dc74e8-d8d2-411a-8d8d-33cdbf98da9b'), isNull);
+      expect(driver('/wallet'), isNull);
+      expect(driver('/search'), isNull);
+    });
+
+    test('a passenger never gets driver screens', () {
+      expect(
+        NotificationRouter.resolveLink(
+          '/driver/documents',
+          category: null,
+          trackingEnabled: true,
+        ),
+        isNull,
+      );
     });
   });
 }

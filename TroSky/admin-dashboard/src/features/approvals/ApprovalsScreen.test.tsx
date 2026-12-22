@@ -118,6 +118,23 @@ describe('Approvals', () => {
     expect(last).toHaveTextContent('under 1 h')
   })
 
+  it('tell the front of a card from its back', async () => {
+    addDemoDriverApplication()
+    const { user } = renderApp('/approvals', { as: ADMIN })
+    const list = await screen.findByRole('list', { name: 'Drivers waiting' })
+    await user.click(within(list).getAllByRole('link').at(-1)!)
+    await user.click(await screen.findByRole('button', { name: /^Ghana Card \(back\)/ }))
+    const review = await screen.findByRole('region', { name: 'Review Ghana Card (back)' })
+    await user.click(within(review).getByRole('button', { name: 'Accept' }))
+    expect(await screen.findByText('Ghana Card (back) accepted.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Ghana Card \(back\)/ })).toHaveTextContent(
+      'Accepted',
+    )
+    expect(screen.getByRole('button', { name: /^Ghana Card \(front\)/ })).toHaveTextContent(
+      'To check',
+    )
+  })
+
   it('show only the queues an admin may work', async () => {
     renderApp('/approvals', { as: staffWith('vehicles:approve') })
     expect(await screen.findByRole('list', { name: 'Vehicles waiting' })).toBeInTheDocument()

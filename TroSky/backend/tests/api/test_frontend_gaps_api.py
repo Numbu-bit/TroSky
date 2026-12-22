@@ -4,7 +4,6 @@ working end to end where a flow spans several calls."""
 
 from __future__ import annotations
 
-import secrets
 import uuid
 from datetime import date, timedelta
 
@@ -16,6 +15,7 @@ from app.models.routes import Stop
 from app.providers.sms.sandbox import SandboxSmsProvider
 from app.providers.storage.sandbox import SandboxStorageProvider
 from app.utilities.geo import latlng_to_wkt
+from tests.phones import local_phone
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -31,13 +31,9 @@ def _clear_sandboxes():
     SandboxStorageProvider.clear()
 
 
-def _local_number() -> str:
-    return f"024{secrets.randbelow(10**7):07d}"
-
-
 async def _signed_in(client: AsyncClient, role: str = "passenger") -> tuple[dict[str, str], str]:
     """Register and log in; returns (auth headers, local phone number)."""
-    phone = _local_number()
+    phone = local_phone()
     registered = await client.post(
         "/api/v1/auth/register",
         json={
@@ -129,7 +125,7 @@ class TestOverlappingPaths:
         assert created.status_code == 201, created.text
 
         response = await client.get(
-            "/api/v1/fleets/driver-lookup", params={"phone": _local_number()}, headers=headers
+            "/api/v1/fleets/driver-lookup", params={"phone": local_phone()}, headers=headers
         )
         assert response.status_code == 404, response.text
         assert response.json()["error"]["code"] == "NOT_FOUND"

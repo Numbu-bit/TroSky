@@ -161,10 +161,16 @@ abstract class TokenPairResponse with _$TokenPairResponse {
       _$TokenPairResponseFromJson(json);
 }
 
-/// `MessageResponse`, e.g. from verify-otp and resend-otp.
+/// `MessageResponse`, e.g. from verify-otp and resend-otp. [channel] comes
+/// with code requests (resend-otp, password/forgot): how the server sends
+/// codes, the same for every target. With [OtpChannel.email] a phone
+/// number's code goes to the account's email. Null from older servers.
 @freezed
 abstract class MessageResponse with _$MessageResponse {
-  const factory MessageResponse({required String message}) = _MessageResponse;
+  const factory MessageResponse({
+    required String message,
+    OtpChannel? channel,
+  }) = _MessageResponse;
 
   factory MessageResponse.fromJson(Map<String, dynamic> json) =>
       _$MessageResponseFromJson(json);

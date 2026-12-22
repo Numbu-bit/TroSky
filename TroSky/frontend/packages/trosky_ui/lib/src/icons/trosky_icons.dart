@@ -74,6 +74,11 @@ abstract final class TroskyIcons {
   static Widget info({required Color color, double size = 16}) =>
       _lucide(LucideIcons.info, color, size);
 
+  /// Swap From and To on Search (P-02, decision 51): lucide
+  /// "arrow-down-up", 18 px. Not in Figma (flagged in the PR).
+  static Widget swapVertical({required Color color, double size = 18}) =>
+      _lucide(LucideIcons.arrowDownUp, color, size);
+
   /// On the "New vehicle assigned" tag (P-07): lucide "arrow-up", 12 px.
   static Widget arrowUp({required Color color, double size = 12}) =>
       _lucide(LucideIcons.arrowUp, color, size);

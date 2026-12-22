@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:trosky_ui/trosky_ui.dart';
@@ -32,6 +33,7 @@ class OverviewScreen extends ConsumerStatefulWidget {
 
 class _OverviewScreenState extends ConsumerState<OverviewScreen> {
   Timer? _timer;
+  ValueListenable<TickerModeData>? _onScreen;
 
   @override
   void initState() {
@@ -41,12 +43,24 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // False while another page covers this one.
+    _onScreen = TickerMode.getValuesNotifier(context);
+  }
+
+  @override
   void dispose() {
     _timer?.cancel();
     super.dispose();
   }
 
+  /// Skipped while the browser tab is hidden or the page is covered, so a
+  /// console left open in a background tab doesn't keep asking the server.
   void _refresh() {
+    if (!mounted || !(_onScreen?.value.enabled ?? true)) return;
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (lifecycle != null && lifecycle != AppLifecycleState.resumed) return;
     final fleet = ref.read(currentFleetProvider).value;
     if (fleet != null) ref.invalidate(liveTripsProvider(fleet.id));
   }

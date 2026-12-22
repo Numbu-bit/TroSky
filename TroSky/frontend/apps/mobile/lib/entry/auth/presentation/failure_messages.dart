@@ -25,7 +25,7 @@ String failureMessage(BuildContext context, AppFailure failure) {
         when failure.code == 'RATE_LIMIT_EXCEEDED' =>
       retryAfter == null
           ? l10n.errorRateLimitedNoTime
-          : l10n.errorRateLimited(retryAfter.inSeconds),
+          : rateLimitedMessage(l10n, retryAfter),
     _ => switch (failure.code) {
       'INVALID_CREDENTIALS' => l10n.errorInvalidCredentials,
       'PHONE_ALREADY_REGISTERED' => l10n.errorPhoneTaken,
@@ -37,4 +37,14 @@ String failureMessage(BuildContext context, AppFailure failure) {
       _ => l10n.errorGeneric,
     },
   };
+}
+
+/// "Wait 30 s" under a minute, then whole minutes, then whole hours, rounded
+/// up: the server's Retry-After can be an hour (sign-up), and "Wait 3600 s"
+/// tells a person nothing.
+String rateLimitedMessage(AppLocalizations l10n, Duration wait) {
+  final seconds = wait.inSeconds;
+  if (seconds < 60) return l10n.errorRateLimited(seconds);
+  if (seconds < 3600) return l10n.errorRateLimitedMinutes((seconds + 59) ~/ 60);
+  return l10n.errorRateLimitedHours((seconds + 3599) ~/ 3600);
 }

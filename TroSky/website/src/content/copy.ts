@@ -1,7 +1,9 @@
 /**
- * Page copy, word for word from "TroSky website: content and requirements"
- * (6 December 2026). Every figure comes from lib/facts.ts. Edit only for
- * length, and never change a fact while doing so.
+ * Page copy. The facts come from "TroSky website: content and requirements"
+ * (6 December 2026); the owner approved rewording it in professional English
+ * (20 December 2026; the rules are in README.md, "Writing style"). Every figure
+ * comes from lib/facts.ts. Change the wording if you must, never a fact, a
+ * figure, a condition or a promise.
  */
 import { facts, fig } from "@/lib/facts";
 
@@ -9,22 +11,79 @@ export type Item = { title: string; body: string };
 
 export const home = {
   headline: "Book a seat, not a whole car.",
-  subheadline: `TroSky is ${facts.country}’s shared transport app. Find a trotro, minibus or bus going your way, book one seat, and pay only for the distance you ride.`,
-  reasons: [
-    {
-      title: "Pay less as the vehicle fills",
-      body: "Riders share the trip’s cost, so every booking makes the next seat cheaper.",
-    },
-    { title: "A guaranteed seat", body: "You book and pay before you board, and your ticket is on your phone." },
-    {
-      title: "Know where your ride is",
-      body: "Follow the vehicle live on a map, and share your trip with family.",
-    },
-  ] satisfies Item[],
+  subheadline: "Find a trotro, minibus or bus going your way. Book one seat and pay only for the distance you travel.",
+  /** On the hero pictures. */
+  newHere: { question: "New to TroSky?", action: "See how it works" },
+  explore: {
+    title: "What you can do with TroSky",
+    items: {
+      book: { title: "Book a seat", body: "Choose a vehicle going your way, then choose your seat." },
+      share: { title: "Share the fare", body: "Every booking makes the next seat cheaper." },
+      pay: { title: "Pay with your phone", body: "Use MTN Mobile Money or your TroSky Wallet." },
+      follow: { title: "Follow your vehicle", body: "See it live on a map, before and during your trip." },
+      others: {
+        title: "Book for others",
+        body: `Book up to ${fig.maxSeats} seats at once for family or friends.`,
+      },
+      family: { title: "Share your trip", body: "Send your family a link. They can follow your trip without the app." },
+    } satisfies Record<string, Item>,
+  },
+  /** The eight steps of /how-it-works in six short ones; `id` is the step each links to. */
+  steps: {
+    title: "How to book a seat",
+    items: {
+      signUp: {
+        id: "sign-up",
+        title: "Sign up",
+        body: "Create your account with your phone number and email address.",
+      },
+      search: { id: "search", title: "Search", body: "Enter where you are going. See departure times and fares." },
+      seat: { id: "choose-your-seat", title: "Choose your seat", body: "Tap the seat you want on the seat map." },
+      pay: {
+        id: "pay",
+        title: "Pay",
+        body: "When the driver accepts, pay with MTN Mobile Money or your TroSky Wallet.",
+      },
+      board: { id: "board", title: "Board", body: "Show the QR ticket on your phone. The driver scans it." },
+      travel: {
+        id: "travel",
+        title: "Travel",
+        body: "Follow the vehicle live and rate the driver at the end.",
+      },
+    } satisfies Record<string, Item & { id: string }>,
+    more: "See all eight steps",
+    note: "The app screens show example trips and fares. Map data © OpenStreetMap contributors.",
+  },
   different: {
     title: "How TroSky is different",
-    body: "TroSky vehicles follow set routes and times between stops, like a trotro or a bus. You book a seat in one, so you pay a fraction of what a private ride costs.",
+    body: "TroSky vehicles follow set routes and times between stops, like a trotro or a bus. You book one seat in a vehicle, so you pay a fraction of the cost of a private ride.",
+    /** The side-by-side comparison on the home page; the FAQ "different" says the same. */
+    rideHailing: "Ride-hailing apps send a car for you alone.",
+    trosky:
+      "TroSky vehicles follow set routes at set times, and you share them with other passengers. This makes each seat much cheaper.",
   },
+  city: {
+    title: "Is TroSky in your city?",
+    body: `TroSky operates in ${facts.country} only. See where, or tell us which city should be next.`,
+    action: "See where we operate",
+    suggest: "Suggest your city",
+  },
+  earn: {
+    title: "Earn with TroSky",
+    drive: {
+      title: "Drive with TroSky",
+      body: `Passengers pay before they board, and you keep ${fig.driverShare} of every fare.`,
+    },
+    own: {
+      title: "Register your vehicles",
+      body: "Own one vehicle or a whole fleet? TroSky helps you to fill seats on every trip.",
+    },
+  },
+  safety: {
+    title: "Safety on every trip",
+    intro: "The TroSky team checks every driver and vehicle before they carry passengers.",
+  },
+  getTheApp: "Search, book, pay and follow your trip, all in one app.",
 };
 
 /** The eight passenger steps, from sign-up to a seat. */
@@ -32,13 +91,17 @@ export const passengerSteps: (Item & { id: string })[] = [
   {
     id: "sign-up",
     title: "Sign up",
-    body: `Enter your phone number, name, email and a password. TroSky emails you a ${fig.codeDigits} code to confirm the account. You need to be in ${facts.country}.`,
+    body: `Enter your phone number, name, email address and a password. TroSky emails you a ${fig.codeDigits} code to confirm your account. You must be in ${facts.country}.`,
   },
-  { id: "search", title: "Search", body: "Enter where you are starting from, where you are going and when." },
   {
-    id: "pick-a-trip",
-    title: "Pick a trip",
-    body: "See the vehicles going your way, their departure times and the fare for your distance.",
+    id: "search",
+    title: "Search",
+    body: "Enter your starting point, your destination and when you would like to travel.",
+  },
+  {
+    id: "choose-a-trip",
+    title: "Choose a trip",
+    body: "See the vehicles travelling in your direction, their departure times and the fare for your distance.",
   },
   {
     id: "choose-your-seat",
@@ -48,56 +111,62 @@ export const passengerSteps: (Item & { id: string })[] = [
   {
     id: "driver-confirms",
     title: "The driver confirms",
-    body: `The driver accepts your booking, usually within ${fig.driverAccept}. If they don’t, TroSky offers you another vehicle going the same way.`,
+    body: `The driver accepts your booking, usually within ${fig.driverAccept}. If the driver does not accept, TroSky offers you another vehicle travelling in the same direction.`,
   },
   {
     id: "pay",
     title: "Pay",
     body: `Pay with MTN Mobile Money or your TroSky Wallet. Your seat is held for up to ${fig.seatHold} while you pay.`,
   },
-  { id: "board", title: "Board", body: "Show the QR ticket on your phone. The driver scans it as you get on." },
+  { id: "board", title: "Board", body: "Show the QR ticket on your phone. The driver scans it as you board." },
   {
-    id: "ride",
-    title: "Ride",
-    body: "Track the vehicle live, share your trip, and rate the driver at the end. The app also shows onward trips from where you get off.",
+    id: "travel",
+    title: "Travel",
+    body: "Track the vehicle live, share your trip and rate the driver at the end. The app also shows onward trips from the stop where you get off.",
   },
 ];
 
 export const fares = {
   howFaresWork: [
     {
-      title: "You pay for the distance you ride",
-      body: "If you ride half the route, you pay for half of it, not the whole trip.",
+      title: "You pay for the distance you travel",
+      body: "If you travel half of the route, you pay for half of it, not for the whole trip.",
     },
     {
-      title: "Sharing makes it cheaper",
-      body: "Everyone on board shares the cost of the trip by distance. The more seats already booked, the lower the fare you are quoted.",
+      title: "Sharing reduces the fare",
+      body: "Everyone on board shares the cost of the trip according to distance. The more seats that are already booked, the lower the fare you are quoted.",
     },
     {
-      title: "Never more than riding alone",
-      body: "Your fare is never higher than the price for one person on that stretch.",
+      title: "Never more than travelling alone",
+      body: "Your fare is never higher than the price for one person travelling alone on that part of the route.",
     },
     {
-      title: "Your price is locked when you book",
-      body: "The fare you see when you book is the fare you pay. It won’t go up later.",
+      title: "Your fare is confirmed when you book",
+      body: "The fare you see when you book is the fare you pay. The fare will not increase after you book.",
     },
     {
       title: "A small booking fee",
-      body: `TroSky adds ${fig.bookingFee} per seat. The app shows it before you pay.`,
+      body: `TroSky adds a booking fee of ${fig.bookingFee} per seat. The app shows it before you pay.`,
     },
   ] satisfies Item[],
-  savings: "The app also shows how much you saved compared with riding alone.",
+  savings: "The app also shows how much you saved compared with travelling alone.",
   howToPay: [
     { title: "MTN Mobile Money", body: "Approve the payment on your phone." },
-    { title: "TroSky Wallet", body: "Top up your wallet, then pay for trips in one tap." },
+    { title: "TroSky Wallet", body: "Top up your wallet, then pay for trips with one tap." },
   ] satisfies Item[],
-  seatHold: `Your seat is held for up to ${fig.seatHold} while you pay. If payment doesn’t go through in that time, the seat is released.`,
+  seatHold: `Your seat is held for up to ${fig.seatHold} while you pay. If the payment is not completed in that time, the seat is released.`,
   refunds: [
-    { title: "Before the trip starts", body: "Cancel in the app. You qualify for a refund straight away." },
-    { title: "After the trip starts", body: "You can still ask. The TroSky team looks at each case." },
+    {
+      title: "Before the trip starts",
+      body: "You can cancel in the app, and you qualify for a refund immediately.",
+    },
+    {
+      title: "After the trip starts",
+      body: "You can still request a refund. The TroSky team reviews each request.",
+    },
     {
       title: "How refunds are paid",
-      body: "The TroSky team approves each refund. The money goes back the way you paid: to your MoMo number or your TroSky Wallet.",
+      body: "The TroSky team approves each refund. The money is returned to the account you paid from: your MTN Mobile Money number or your TroSky Wallet.",
     },
   ] satisfies Item[],
 };
@@ -119,37 +188,43 @@ export const safety = {
   before: [
     {
       title: "Checked drivers",
-      body: "Before a driver takes a trip, the TroSky team checks their licence, profile photo and police report.",
+      body: "Before a driver carries passengers, the TroSky team checks the driver’s licence, profile photo and police report.",
     },
     {
       title: "Checked vehicles",
-      body: "The team also checks each vehicle’s insurance, registration and roadworthiness certificate.",
+      body: "The TroSky team also checks each vehicle’s insurance, registration and roadworthiness certificate.",
     },
-    { title: "Emergency contacts", body: "Save the people to contact if something goes wrong." },
+    { title: "Emergency contacts", body: "Save the details of the people to contact in an emergency." },
   ] satisfies Item[],
   during: [
     {
       title: "The right vehicle",
-      body: "Your ticket only works on the vehicle you booked. The driver scans it as you board.",
+      body: "Your ticket is valid only on the vehicle you booked. The driver scans it as you board.",
     },
     { title: "Live tracking", body: "Follow the vehicle on a map before and during your trip." },
     {
       title: "Share your trip",
-      body: "Send family a link. They can follow your ride in a web browser without the app.",
+      body: "Send your family a link. They can follow your trip in a web browser without the app.",
     },
-    { title: "SOS button", body: "Press it during a trip to alert the TroSky safety team at once." },
+    {
+      title: "SOS button",
+      body: "Press the SOS button during a trip to alert the TroSky safety team immediately.",
+    },
     reportProblem,
   ] satisfies Item[],
-  after: [{ title: "Ratings", body: "Rate each trip. Ratings help the team spot problems early." }, reportProblem],
+  after: [
+    { title: "Ratings", body: "Rate each trip. Ratings help the TroSky team to identify problems early." },
+    reportProblem,
+  ],
   otherFeatures: [
-    { title: "Saved places and routes", body: "Save home, work and the trips you take often." },
-    { title: "Onward trips", body: "When you get off, see the next vehicles leaving from that stop." },
-    { title: "Trip history", body: "See every trip, ticket and payment in one place." },
+    { title: "Saved places and routes", body: "Save your home, your workplace and the trips you take often." },
+    { title: "Onward trips", body: "When you get off, the app shows the next vehicles leaving from that stop." },
+    { title: "Trip history", body: "See all your trips, tickets and payments in one place." },
     {
       title: "Notifications you control",
-      body: "Choose which updates you get. Safety and account messages always come through.",
+      body: "Choose which updates you receive. Safety and account messages are always sent.",
     },
-    { title: "Help in the app", body: "Raise a complaint and message the support team about it." },
+    { title: "Help in the app", body: "Make a complaint and send messages to the support team about it." },
   ] satisfies Item[],
 };
 
@@ -158,7 +233,7 @@ export const drive = {
   button: "Sign up to drive",
   // Shown while the app is not in the stores (no store links in site.ts).
   interest: {
-    lead: "The TroSky app isn’t in the stores yet. Leave your details and the TroSky team will call you when you can sign up.",
+    lead: "The TroSky app is not available in the app stores yet. Leave your details, and the TroSky team will call you when you can sign up.",
   },
   /** /drive/sign-up. */
   signUp: {
@@ -166,87 +241,188 @@ export const drive = {
     leadLive: "Download the TroSky app and sign up for a work account.",
     next: [
       { title: "Leave your details", body: "Tell us where you drive and whether you have a vehicle." },
-      { title: "The TroSky team calls you", body: "On the number you give, when you can sign up in the app." },
+      {
+        title: "The TroSky team calls you",
+        body: "When you can sign up in the app, the TroSky team will call you on the number you provided.",
+      },
       {
         title: "Sign up in the app",
-        body: "Create a work account and upload your licence, photo, police report and vehicle documents.",
+        body: "Create a work account and upload your driver’s licence, photo, police report and vehicle documents.",
       },
       {
-        title: "Get approved",
-        body: "The TroSky team checks your documents. You’ll see a “Verified” badge once they are approved.",
+        title: "Receive approval",
+        body: "The TroSky team checks your documents. You will see a “Verified” badge once they are approved.",
       },
     ] satisfies Item[],
-    owners: "Own vehicles but don’t drive them?",
+    owners: "Do you own vehicles that you do not drive yourself?",
   },
   why: [
     {
-      title: "Passengers book ahead",
-      body: "You know who is getting on, and where, before you leave.",
+      title: "Passengers book in advance",
+      body: "You know who will board, and where, before you leave.",
     },
     {
-      title: "Paid before boarding",
-      body: "Every passenger has paid in the app before they board, so there’s no cash to collect.",
+      title: "Payment before boarding",
+      body: "Every passenger pays in the app before boarding, so there is no cash to collect.",
     },
     {
       title: `Keep ${fig.driverShare} of every fare`,
       body: `You earn ${fig.driverShare} of the fare for each seat. The booking fee goes to TroSky.`,
     },
-    { title: "See what each trip earned", body: "The app shows your earnings trip by trip." },
-    { title: "Cash out to MoMo", body: "Withdraw your earnings to your MTN Mobile Money number." },
+    { title: "See what each trip earned", body: "The app shows your earnings for each trip." },
+    { title: "Withdraw to mobile money", body: "Withdraw your earnings to your MTN Mobile Money number." },
   ] satisfies Item[],
   needYou: ["A valid driver’s licence (number, expiry date and class)", "A clear profile photo", "A police report"],
   needVehicle: ["Valid insurance", "Vehicle registration", "A roadworthiness certificate"],
-  vehicleTypes: `TroSky takes ${fig.vehicleTypes}.`,
+  vehicleTypes: `TroSky accepts ${fig.vehicleTypes}.`,
   steps: [
     {
       title: "Sign up for a work account",
-      body: "Driver accounts are separate from passenger accounts. If you also ride as a passenger, use a different phone number and email for that account.",
+      body: "Driver accounts are separate from passenger accounts. If you also travel as a passenger, use a different phone number and email address for that account.",
     },
     { title: "Upload your documents", body: "Use the app to send photos or PDFs of each document." },
     {
-      title: "Get approved",
-      body: "The TroSky team checks your documents. You’ll see a “Verified” badge once they are approved.",
+      title: "Receive approval",
+      body: "The TroSky team checks your documents. You will see a “Verified” badge once they are approved.",
     },
     {
       title: "Accept trips",
-      body: "TroSky or your vehicle owner schedules trips. You accept or decline each one in the app.",
+      body: "TroSky or your fleet owner schedules trips. You accept or decline each trip in the app.",
     },
     {
       title: "Accept bookings",
-      body: "Passengers book seats on your trip. You accept each booking, then the passenger pays.",
+      body: "Passengers book seats on your trip. You accept each booking, and then the passenger pays.",
     },
     {
       title: "Scan tickets",
-      body: "Scan each passenger’s QR ticket as they board. The app tracks the trip from your phone’s location.",
+      body: "Scan each passenger’s QR ticket as they board. The app uses your phone’s location to track the trip.",
     },
     {
-      title: "Get paid",
-      body: `Your earnings build up as you complete trips. Ask to withdraw them, from ${fig.minWithdrawal}. The TroSky team approves each withdrawal before it is paid.`,
+      title: "Receive payment",
+      body: `Your earnings increase as you complete trips. You can request a withdrawal of ${fig.minWithdrawal} or more. The TroSky team approves each withdrawal before it is paid.`,
     },
   ] satisfies Item[],
-  documents: `The app reminds you before your insurance expires. If it expires, you have ${fig.insuranceGrace} to upload a renewal. After that, you can’t take trips until you renew.`,
+  documents: `The app reminds you before your insurance expires. If it expires, you have ${fig.insuranceGrace} to upload a renewal. After that, you cannot take trips until you renew your insurance.`,
 };
 
 export const partners = {
-  headline: "Put your vehicles on TroSky.",
-  body: "Own one vehicle or a fleet? TroSky helps you fill seats on every trip. Passengers book and pay in the app.",
+  headline: "Register your vehicles with TroSky.",
+  body: "Whether you own one vehicle or a fleet, TroSky helps you to fill seats on every trip. Passengers book and pay in the app.",
   willBeAble: [
     "Add their vehicles and upload each vehicle’s documents",
     "Set each vehicle’s seat layout",
     "Assign their drivers to vehicles",
     "Follow their vehicles’ trips live",
-    "See how each vehicle and driver is doing",
+    "See how each vehicle and driver is performing",
   ],
-  oneAccount: "An owner who also drives keeps one account for both.",
+  oneAccount: "A fleet owner who also drives uses one account for both roles.",
 };
 
 export const whereWeRun = {
-  note: `TroSky runs in ${facts.country} only. You need to be in ${facts.country} to sign up and book.`,
-  formTitle: "Coming to your city? Tell us",
+  note: `TroSky operates in ${facts.country} only. You must be in ${facts.country} to sign up and book.`,
+  formTitle: "Would you like TroSky in your city?",
   /**
    * On route and city pages, in place of a price. Built from the fare rules in
    * the content doc; no figure until TroSky confirms one (docs/content-needed.md).
    */
   fareLine:
-    "You pay for the distance you ride, and the fare drops as seats fill. The app shows your exact price before you pay.",
+    "You pay for the distance you travel, and the fare decreases as more seats are booked. The app shows your exact price before you pay.",
+};
+
+/** /about. The owner's wording, approved 20 December 2026: change it only with their approval. */
+export const about = {
+  title: "About TroSky",
+  lead: "TroSky is building a simpler way to use trotros, minibuses and buses in Ghana.",
+  why: {
+    title: "Why we started TroSky",
+    intro:
+      "Office workers, students and traders depend on shared transport every day. At busy times, getting a seat is the hard part.",
+    items: [
+      { title: "Long waits", body: "At rush hour you can wait a long time for a vehicle with a free seat." },
+      {
+        title: "Hard to plan",
+        body: "You often do not know when the next vehicle leaves until you reach the station.",
+      },
+      { title: "Paying in cash", body: "Fares are usually paid in cash during the trip." },
+      {
+        title: "Little help when things go wrong",
+        body: "It is hard to know if a vehicle has been checked, or where to report a problem.",
+      },
+    ] satisfies Item[],
+    after: "With TroSky you choose your seat before you travel, pay in the app and board with a ticket on your phone.",
+    links: [
+      { label: "How it works", href: "/how-it-works" },
+      { label: "Safety", href: "/safety" },
+    ],
+  },
+  name: {
+    title: "Our name",
+    body: "“Tro” comes from trotro, the shared minibus Ghana knows well. “Sky” stands for speed, technology and going further.",
+  },
+  mission: {
+    title: "Mission and vision",
+    items: [
+      {
+        title: "Our mission",
+        body: "To make public transportation in Ghana predictable, safe, affordable and digitally accessible for everyone.",
+      },
+      {
+        title: "Our vision",
+        body: "To become Ghana’s leading intelligent mobility platform and, in time, expand across West Africa.",
+      },
+    ] satisfies Item[],
+  },
+  values: {
+    title: "What we stand for",
+    items: [
+      {
+        title: "Safety first",
+        body: "The TroSky team checks every driver and vehicle before they carry passengers.",
+      },
+      {
+        title: "Reliability",
+        body: "You know your vehicle, your seat and the departure time before you travel.",
+      },
+      {
+        title: "Affordable for everyone",
+        body: "You pay only for the distance you travel, and sharing brings the fare down.",
+      },
+      {
+        title: "Innovation",
+        body: "We use technology to solve real travel problems, like finding a seat and paying for it.",
+      },
+      {
+        title: "Accountability",
+        body: "You see the full price before you pay, and you can rate drivers and report problems.",
+      },
+    ] satisfies Item[],
+  },
+  plan: {
+    title: "Our plan",
+    steps: [
+      { title: "Start in Accra", body: "A small number of routes, with checked drivers and vehicles." },
+      {
+        title: "Listen and improve",
+        body: "We learn from passengers and drivers before we add more routes.",
+      },
+      {
+        title: "Grow across Ghana",
+        body: "We plan to reach other cities, such as Kumasi, Takoradi, Cape Coast and Tamale.",
+      },
+      {
+        title: "Add new services",
+        body: "Later, we hope to offer travel between cities, transport for companies and parcel delivery.",
+      },
+    ] satisfies Item[],
+    note: "These are our plans. They may change as we learn.",
+  },
+  workWithUs: {
+    title: "Work with us",
+    body: "Do you drive, own vehicles, or work with a transport union, station or employer? We would like to hear from you.",
+    links: [
+      { label: "Sign up to drive", href: "/drive/sign-up" },
+      { label: "Sign up as a fleet owner", href: "/fleet-owners/sign-up" },
+      { label: "Contact us", href: "/contact" },
+    ],
+  },
 };

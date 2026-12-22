@@ -60,6 +60,46 @@ class _RateLimitedAuth implements AuthRepository {
       _inner.resetPassword(request);
 }
 
+/// A server that sends codes by email (`channel: email`), as staging and
+/// production do until SMS is paid for.
+class _EmailCodesAuth implements AuthRepository {
+  _EmailCodesAuth(this._inner);
+
+  final AuthRepository _inner;
+
+  @override
+  Future<Result<MessageResponse>> resendOtp(ResendOtpRequest r) async =>
+      switch (await _inner.resendOtp(r)) {
+        Ok(:final value) => Ok(
+          MessageResponse(message: value.message, channel: OtpChannel.email),
+        ),
+        final Err<MessageResponse> err => err,
+      };
+  @override
+  Future<Result<TokenPairResponse>> login(LoginRequest r) => _inner.login(r);
+  @override
+  Future<Result<RegisterResponse>> register(RegisterRequest r) =>
+      _inner.register(r);
+  @override
+  Future<Result<MessageResponse>> verifyOtp(VerifyOtpRequest r) =>
+      _inner.verifyOtp(r);
+  @override
+  Future<Result<TokenPairResponse>> otpLogin(OtpLoginRequest r) =>
+      _inner.otpLogin(r);
+  @override
+  Future<Result<TokenPairResponse>> refresh(RefreshRequest r) =>
+      _inner.refresh(r);
+  @override
+  Future<Result<void>> logout() => _inner.logout();
+  @override
+  Future<Result<MessageResponse>> forgotPassword(
+    ForgotPasswordRequest request,
+  ) => _inner.forgotPassword(request);
+  @override
+  Future<Result<MessageResponse>> resetPassword(ResetPasswordRequest request) =>
+      _inner.resetPassword(request);
+}
+
 Future<void> typeCode(WidgetTester tester, String code) async {
   final input = find.descendant(
     of: find.byType(VerifyCodeScreen),
@@ -214,7 +254,7 @@ void main() {
       );
       await signIn(tester);
       expect(
-        find.text('Too many tries. Wait 300 s and try again.'),
+        find.text('Too many tries. Wait 5 minutes and try again.'),
         findsOneWidget,
       );
       expect(auth, isNotNull);
@@ -243,6 +283,50 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Resend code in 60 s'), findsOneWidget);
+
+      await typeCode(tester, MockBackend.otpCode);
+      expect(find.byType(HomeScreen), findsOneWidget);
+    });
+
+    testWidgets('an unverified account whose code goes by email says so', (
+      tester,
+    ) async {
+      // The code screen sends this code itself: it must read the channel
+      // from its own request, not only from the screen before.
+      final world = TestWorld();
+      world.backend.register(
+        const RegisterRequest(
+          phoneNumber: '0551234567',
+          email: 'efua.owusu@gmail.com',
+          password: 'Kumasi2026',
+          fullName: 'Efua Owusu',
+          latitude: 6.6885,
+          longitude: -1.6244,
+        ),
+      );
+      world.now = world.now.add(const Duration(seconds: 61));
+      await openSignIn(
+        tester,
+        world: world,
+        overrides: [
+          authRepositoryProvider.overrideWith(
+            (ref) => _EmailCodesAuth(
+              MockAuthRepository(
+                world.backend,
+                tokens: () => ref.read(tokenManagerProvider),
+              ),
+            ),
+          ),
+        ],
+      );
+      await signIn(tester, phone: '0551234567', password: 'Kumasi2026');
+
+      expect(find.byType(VerifyCodeScreen), findsOneWidget);
+      expect(
+        find.text('Code sent to the email address on your account'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('by text'), findsNothing);
 
       await typeCode(tester, MockBackend.otpCode);
       expect(find.byType(HomeScreen), findsOneWidget);
@@ -278,6 +362,35 @@ void main() {
       await enter(tester, 'XX XXX XXXX', phone);
       await tapVisible(tester, find.text('Send code'));
     }
+
+    testWidgets('codes sent by email say so, not "by text"', (tester) async {
+      final world = TestWorld(mode: AppMode.driver);
+      await openSignIn(
+        tester,
+        world: world,
+        overrides: [
+          authRepositoryProvider.overrideWith(
+            (ref) => _EmailCodesAuth(
+              MockAuthRepository(
+                world.backend,
+                tokens: () => ref.read(tokenManagerProvider),
+              ),
+            ),
+          ),
+        ],
+      );
+      await tapVisible(tester, link('Sign in with a code'));
+      expect(find.text("We'll send you a code."), findsOneWidget);
+      await enter(tester, 'XX XXX XXXX', '0201234567');
+      await tapVisible(tester, find.text('Send code'));
+
+      expect(find.byType(VerifyCodeScreen), findsOneWidget);
+      expect(
+        find.text('Code sent to the email address on your account'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('by text'), findsNothing);
+    });
 
     testWidgets('an existing driver gets in', (tester) async {
       await openSignIn(tester, world: TestWorld(mode: AppMode.driver));

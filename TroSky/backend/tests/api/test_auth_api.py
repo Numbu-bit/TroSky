@@ -7,9 +7,11 @@ import secrets
 import pytest
 from httpx import AsyncClient
 
+from app.core.config import get_settings
 from app.core.redis import get_redis_client
 from app.providers.email.sandbox import SandboxEmailProvider
 from app.providers.sms.sandbox import SandboxSmsProvider
+from tests.phones import local_phone
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -148,17 +150,11 @@ class TestRegistrationAndLoginFlow:
         assert "request_id" in body["error"]
 
 
-def _fresh_local_number() -> str:
-    """A valid MTN number no earlier run has registered (these requests
-    commit, and phone numbers are unique)."""
-    return f"024{secrets.randbelow(10**7):07d}"
-
-
 class TestPasswordlessLogin:
     async def test_login_code_works_however_the_number_is_written(
         self, client: AsyncClient, seed_identity_data: None, require_redis: None
     ) -> None:
-        local = _fresh_local_number()
+        local = local_phone()
         international = "+233" + local[1:]
         registered = await client.post(
             "/api/v1/auth/register",
@@ -189,12 +185,15 @@ class TestPasswordlessLogin:
     async def test_unregistered_number_gets_the_same_answer_but_no_sms(
         self, client: AsyncClient, seed_identity_data: None, require_redis: None
     ) -> None:
-        local = _fresh_local_number()
+        local = local_phone()
         response = await client.post(
             "/api/v1/auth/resend-otp", json={"target": local, "purpose": "login"}
         )
         assert response.status_code == 200
-        assert response.json() == {"message": "A new verification code has been sent."}
+        assert response.json() == {
+            "message": "A new verification code has been sent.",
+            "channel": get_settings().OTP_DELIVERY_CHANNEL,
+        }
         assert SandboxSmsProvider.get_sent_messages("+233" + local[1:]) == []
         assert SandboxSmsProvider.get_sent_messages(local) == []
 
@@ -206,7 +205,7 @@ class TestRejectedPasswordsStayPrivate:
         response = await client.post(
             "/api/v1/auth/register",
             json={
-                "phone_number": _fresh_local_number(),
+                "phone_number": local_phone(),
                 "password": "Short12",
                 "full_name": "Kwame Mensah",
                 "role": "passenger",
@@ -270,7 +269,7 @@ class TestADeletedAccount:
         """A deleted account's number and email used to stay taken for good:
         sign-up answered that an account already had them, and no admin
         could find one, deleted accounts being left out of every list."""
-        phone, email = _fresh_local_number(), f"kofi.{secrets.token_hex(4)}@example.com"
+        phone, email = local_phone(), f"kofi.{secrets.token_hex(4)}@example.com"
         first = await _signed_up(client, phone, email, "Kofi Boateng")
         first_id = (await client.get("/api/v1/users/me", headers=first)).json()["id"]
 
@@ -292,7 +291,7 @@ class TestADeletedAccount:
     async def test_a_live_account_still_keeps_its_number(
         self, client: AsyncClient, seed_identity_data: None, require_redis: None
     ) -> None:
-        phone = _fresh_local_number()
+        phone = local_phone()
         await _signed_up(client, phone, f"esi.{secrets.token_hex(4)}@example.com", "Esi Mensah")
 
         again = await client.post(

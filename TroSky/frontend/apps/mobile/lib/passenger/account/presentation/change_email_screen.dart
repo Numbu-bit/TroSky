@@ -57,12 +57,11 @@ class ChangeEmailVerifyArgs {
   /// soft expiry label on first open. Each resend may refresh it.
   final Duration initialExpiresIn;
 
-  /// Explicit refusal to print the carried password in logs or
-  /// breadcrumbs. Overriding `toString` so a stray `print(args)` or
-  /// error-handler stringify can never leak the plaintext.
+  /// Explicit refusal to print the carried password or the new email in
+  /// logs or breadcrumbs. Overriding `toString` so a stray `print(args)`
+  /// or error-handler stringify can never leak either.
   @override
-  String toString() =>
-      'ChangeEmailVerifyArgs(newEmail: $newEmail, expiresIn: $initialExpiresIn)';
+  String toString() => 'ChangeEmailVerifyArgs(expiresIn: $initialExpiresIn)';
 }
 
 /// P-24a — start a change: new email + current password.
@@ -460,7 +459,14 @@ class _ChangeEmailVerifyScreenState
           ..showSnackBar(
             SnackBar(content: Text(l10n.changeEmailVerifySuccess)),
           );
-        context.goNamed(AppRoute.personalInfo.name);
+        // A driver reached this from the driver Profile's Privacy &
+        // security, so goes back there: Personal information on its own
+        // would have no way back to the driver tabs.
+        final driver =
+            ref.read(appModeControllerProvider).value == AppMode.driver;
+        context.goNamed(
+          driver ? AppRoute.driverProfile.name : AppRoute.personalInfo.name,
+        );
       case Err(:final failure):
         _emitFailed(reasonForChangeEmailConfirmFailure(failure));
         setState(() {

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trosky_api/trosky_api.dart';
@@ -120,6 +121,20 @@ UserRepository userRepository(Ref ref) =>
     };
 
 @Riverpod(keepAlive: true)
+DeviceRepository deviceRepository(Ref ref) =>
+    switch (ref.watch(envProvider).apiMode) {
+      ApiMode.live => LiveDeviceRepository(ref.watch(apiClientProvider)),
+      ApiMode.mock => MockDeviceRepository(),
+    };
+
+/// Work that must reach the backend while the user is still signed in,
+/// run by [SessionController.signOut] before the session ends: e.g. the
+/// app removing this phone's push token, so the next person to use it
+/// doesn't get this account's notifications. Each is best-effort.
+@Riverpod(keepAlive: true)
+List<Future<void> Function()> signOutHooks(Ref ref) => [];
+
+@Riverpod(keepAlive: true)
 DriverRepository driverRepository(Ref ref) =>
     switch (ref.watch(envProvider).apiMode) {
       ApiMode.live => LiveDriverRepository(ref.watch(apiClientProvider)),
@@ -225,6 +240,10 @@ SafetyRepository safetyRepository(Ref ref) =>
       ),
     };
 
+/// On the web, in memory only: like the sign-in (troskySecureStorage), who
+/// used the app last doesn't stay in the browser for the next person at a
+/// shared computer.
 @Riverpod(keepAlive: true)
-UserCache userCache(Ref ref) =>
-    SharedPreferencesUserCache(SharedPreferencesAsync());
+UserCache userCache(Ref ref) => kIsWeb
+    ? InMemoryUserCache()
+    : SharedPreferencesUserCache(SharedPreferencesAsync());

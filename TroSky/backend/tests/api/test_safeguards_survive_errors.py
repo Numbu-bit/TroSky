@@ -13,7 +13,8 @@ import pytest
 from httpx import AsyncClient
 
 from app.providers.sms.sandbox import SandboxSmsProvider
-from tests.api.test_auth_api import _extract_otp, _fresh_local_number
+from tests.api.test_auth_api import _extract_otp
+from tests.phones import local_phone
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -22,7 +23,7 @@ PASSWORD = "Str0ngPass"
 
 async def _register(client: AsyncClient) -> tuple[str, str]:
     """Returns the local number used to log in and the E.164 OTP target."""
-    phone = _fresh_local_number()
+    phone = local_phone()
     response = await client.post(
         "/api/v1/auth/register",
         json={"phone_number": phone, "password": PASSWORD, "full_name": "Efua Sarpong"},

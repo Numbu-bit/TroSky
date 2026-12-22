@@ -5,6 +5,7 @@ import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 import '../../../../app/routes.dart';
+import '../../../../app/telemetry.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../search/search_prefill.dart';
 import '../../application/home_providers.dart';
@@ -12,8 +13,8 @@ import 'held_booking_card.dart';
 
 /// The draggable white sheet under the Home map (P5): the handle, a
 /// booking with seats held (decision 31), "Favourite Routes" with
-/// "See all", and the route chips (decision 15). The subscribe
-/// banner (decision 16) was removed in Step 21/B2 (G14 backend gap).
+/// "See all", the route chips (decision 15) and the Subscribe banner
+/// (decision 38; it was hidden in Step 21/B2 while it led nowhere).
 ///
 /// Step 21/B3: the sheet became a proper
 /// [DraggableScrollableSheet] again — drag the handle up to expand to
@@ -98,6 +99,21 @@ class HomeSheet extends ConsumerWidget {
                     ),
                     const SizedBox(height: TroskySpacing.s10),
                     const _FavouriteRoutes(),
+                    // Subscribe your commute (P5 promo, decision 38): always on
+                    // Home, labelled as a TroSky feature (decision 51).
+                    const SizedBox(height: TroskySpacing.s14),
+                    TroskyPromoBanner(
+                      eyebrow: l10n.homePromoEyebrow,
+                      title: l10n.homePromoTitle,
+                      body: l10n.homePromoBody,
+                      action: l10n.homePromoAction,
+                      onPressed: () {
+                        ref
+                            .read(telemetryProvider)
+                            .emit(TelemetryEvent('home_subscribe_tapped'));
+                        context.pushNamed(AppRoute.subscribe.name);
+                      },
+                    ),
                   ],
                 ),
               ),

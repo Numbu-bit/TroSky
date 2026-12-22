@@ -2,8 +2,11 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'api_client.dart';
+import 'browser_online.dart'
+    if (dart.library.js_interop) 'browser_online_web.dart';
 
 /// What the app knows about the server.
 enum ServerState {
@@ -258,7 +261,14 @@ class ServerWake {
 
 /// Whether the phone can look [host] up: false without a network, and on a
 /// network with no way out.
+///
+/// A browser can't look names up itself (no dart:io), so on the web this is
+/// the browser's own answer, `navigator.onLine`: false without a network, so
+/// the offline banner shows (decision 9). True there only means a network:
+/// a server that is starting, or one the browser blocks (CORS), both read as
+/// waking until [ServerWake.giveUpAfter].
 Future<bool> canLookUp(String host) async {
+  if (kIsWeb) return browserOnline();
   try {
     final found = await InternetAddress.lookup(
       host,

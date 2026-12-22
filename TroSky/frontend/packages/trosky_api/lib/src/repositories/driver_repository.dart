@@ -5,7 +5,7 @@ import '../client/api_client.dart';
 import '../dto/booking_dto.dart';
 import '../dto/driver_dto.dart';
 import '../dto/driver_trip_dto.dart';
-import '../dto/fleet_dto.dart' show VehicleDocumentResponse;
+import '../dto/fleet_dto.dart' show DocumentType, VehicleDocumentResponse;
 import '../dto/paginated.dart';
 import '../dto/route_dto.dart' show TripStatus;
 import '../dto/ticket_dto.dart';
@@ -29,6 +29,19 @@ abstract interface class DriverRepository {
   /// D-10: the driver's uploaded documents and their review status
   /// (`GET /drivers/me/documents`, the same shape as a vehicle's).
   Future<Result<List<VehicleDocumentResponse>>> myDocuments();
+
+  /// D-02: sends one document for an admin to check
+  /// (`POST /drivers/me/documents`, multipart). [expiryDate] is the date the
+  /// driver read off it; the admin confirms it. 422 `FILE_VALIDATION_ERROR`
+  /// for a file the server won't take (not a JPEG, PNG or PDF),
+  /// `VALIDATION_ERROR` for a date already passed, 413 over 5 MB.
+  Future<Result<VehicleDocumentResponse>> uploadMyDocument({
+    required DocumentType documentType,
+    required List<int> bytes,
+    required String filename,
+    required String contentType,
+    DateTime? expiryDate,
+  });
 
   /// D-10: the vehicles the driver is assigned to, active first
   /// (`GET /drivers/me/assignments`).
@@ -142,6 +155,11 @@ abstract interface class DriverTripRepository {
     int limit = 20,
     int offset = 0,
   });
+
+  /// `GET /driver-trips/{trip_id}/payments`: what the trip's passengers
+  /// paid, per channel and per seat (D7). Only the trip's assigned driver
+  /// may see it (403 otherwise). Passenger names are PII.
+  Future<Result<TripPaymentsResponse>> tripPayments(String tripId);
 }
 
 /// [DriverRepository] against the backend.
@@ -176,6 +194,33 @@ class LiveDriverRepository implements DriverRepository {
       for (final item in data! as List)
         VehicleDocumentResponse.fromJson(jsonObject(item)),
     ],
+  );
+
+  @override
+  Future<Result<VehicleDocumentResponse>> uploadMyDocument({
+    required DocumentType documentType,
+    required List<int> bytes,
+    required String filename,
+    required String contentType,
+    DateTime? expiryDate,
+  }) => apiCall(
+    () => _dio.post<Object?>(
+      '/drivers/me/documents',
+      data: FormData.fromMap({
+        'document_type': _documentTypeWire(documentType),
+        if (expiryDate != null)
+          'expiry_date':
+              '${expiryDate.year.toString().padLeft(4, '0')}-'
+              '${expiryDate.month.toString().padLeft(2, '0')}-'
+              '${expiryDate.day.toString().padLeft(2, '0')}',
+        'file': MultipartFile.fromBytes(
+          bytes,
+          filename: filename,
+          contentType: DioMediaType.parse(contentType),
+        ),
+      }),
+    ),
+    (data) => VehicleDocumentResponse.fromJson(jsonObject(data)),
   );
 
   @override
@@ -418,6 +463,11 @@ class LiveDriverTripRepository implements DriverTripRepository {
     (data) =>
         Paginated.fromJson(jsonObject(data), EarningsTripResponse.fromJson),
   );
+  @override
+  Future<Result<TripPaymentsResponse>> tripPayments(String tripId) => apiCall(
+    () => _dio.get<Object?>('/driver-trips/$tripId/payments'),
+    (data) => TripPaymentsResponse.fromJson(jsonObject(data)),
+  );
 }
 
 /// A [TripStatus] as the backend spells it (`in_progress`).
@@ -428,4 +478,15 @@ String tripStatusName(TripStatus status) => switch (status) {
   TripStatus.paused => 'paused',
   TripStatus.completed => 'completed',
   TripStatus.cancelled => 'cancelled',
+};
+
+String _documentTypeWire(DocumentType type) => switch (type) {
+  DocumentType.driverLicense => 'driver_license',
+  DocumentType.profilePhoto => 'profile_photo',
+  DocumentType.ghanaCard => 'ghana_card',
+  DocumentType.policeReport => 'police_report',
+  DocumentType.vehicleInsurance => 'vehicle_insurance',
+  DocumentType.vehicleRegistration => 'vehicle_registration',
+  DocumentType.roadworthinessCertificate => 'roadworthiness_certificate',
+  DocumentType.other => 'other',
 };

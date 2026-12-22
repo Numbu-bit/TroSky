@@ -52,24 +52,28 @@ class _TripDetailsScreenState extends ConsumerState<TripDetailsScreen> {
     final l10n = AppLocalizations.of(context);
     final booking = widget.args.booking;
     final tripAsync = ref.watch(tripDetailsProvider(booking.tripId));
-    return Scaffold(
-      backgroundColor: TroskyColors.background,
-      body: Column(
-        children: [
-          _Header(booking: booking),
-          Expanded(
-            child: tripAsync.when(
-              loading: () => const _LoadingBody(),
-              error: (error, _) => _ErrorBody(
-                message: _messageFor(l10n, error),
-                onRetry: () =>
-                    ref.invalidate(tripDetailsProvider(booking.tripId)),
+    // Light status bar icons over the navy header (they were dark).
+    return AnnotatedRegion(
+      value: TroskySystemUi.lightIcons,
+      child: Scaffold(
+        backgroundColor: TroskyColors.background,
+        body: Column(
+          children: [
+            _Header(booking: booking),
+            Expanded(
+              child: tripAsync.when(
+                loading: () => const _LoadingBody(),
+                error: (error, _) => _ErrorBody(
+                  message: _messageFor(l10n, error),
+                  onRetry: () =>
+                      ref.invalidate(tripDetailsProvider(booking.tripId)),
+                ),
+                data: (trip) => _Body(booking: booking, trip: trip),
               ),
-              data: (trip) => _Body(booking: booking, trip: trip),
             ),
-          ),
-          _Actions(booking: booking),
-        ],
+            _Actions(booking: booking),
+          ],
+        ),
       ),
     );
   }
@@ -306,7 +310,7 @@ class _Card extends StatelessWidget {
           Text(
             title.toUpperCase(),
             style: TroskyTypography.body12SemiBoldH133.copyWith(
-              color: TroskyColors.textMuted,
+              color: TroskyColors.textSecondary,
               letterSpacing: 1.2,
             ),
           ),
@@ -675,7 +679,7 @@ class _DriverCard extends ConsumerWidget {
             Text(
               l10n.tripDetailsDriverContactUnavailable,
               style: TroskyTypography.body12Regular.copyWith(
-                color: TroskyColors.textMuted,
+                color: TroskyColors.textSecondary,
               ),
             )
           else

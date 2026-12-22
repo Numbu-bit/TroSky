@@ -15,6 +15,7 @@ import pytest
 from fastapi import FastAPI, Request
 from httpx import ASGITransport, AsyncClient
 from pydantic import BaseModel
+from starlette.responses import PlainTextResponse
 
 from app.core.config import Settings, get_settings
 from app.core.exceptions import register_exception_handlers
@@ -90,6 +91,41 @@ class TestDeclaredLength:
         response = await _post("/json", content=_json_of(20))
         assert response.status_code == 200
         assert response.json() == {"length": 20}
+
+
+async def _declared(path: str, length: int) -> list[dict[str, Any]]:
+    """Announce ``length`` bytes for ``path``, to an app that answers 200."""
+    sent: list[dict[str, Any]] = []
+
+    async def send(message: dict[str, Any]) -> None:
+        sent.append(message)
+
+    middleware = RequestSizeLimitMiddleware(PlainTextResponse("ok"), settings=_settings())
+    scope = {
+        "type": "http",
+        "method": "POST",
+        "path": path,
+        "headers": [(b"content-length", str(length).encode())],
+    }
+    await middleware(scope, None, send)  # type: ignore[arg-type]
+    return sent
+
+
+class TestGhanaCardPhotos:
+    """Two photos in one request: the one path that may send more."""
+
+    PATH = "/api/v1/users/me/ghana-card"
+
+    async def test_two_full_size_photos_fit(self) -> None:
+        settings = _settings(LIMIT)
+        two_photos = 2 * settings.GHANA_CARD_PHOTO_MAX_SIZE_BYTES
+        sent = await _declared(self.PATH, two_photos + 1024)
+        assert _status(sent) == 200
+        assert _status(await _declared(self.PATH, two_photos + 1024 * 1024)) == 413
+
+    async def test_no_other_path_gets_the_larger_limit(self) -> None:
+        for path in ("/api/v1/users/me/avatar", "/users/me/ghana-card"):
+            assert _status(await _declared(path, LIMIT + 1)) == 413
 
 
 class TestStreamedBody:

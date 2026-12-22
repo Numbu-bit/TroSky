@@ -3,18 +3,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DriverForm } from "@/components/forms/DriverForm";
 import { Breadcrumbs } from "@/components/page/Breadcrumbs";
-import { PageHero } from "@/components/page/PageHero";
+import { FormHero } from "@/components/page/FormHero";
 import { RouteSteps } from "@/components/page/RouteSteps";
 import { GetTheApp } from "@/components/sections/GetTheApp";
 import { drive } from "@/content/copy";
+import { photos } from "@/content/pictures";
 import { appIsLive } from "@/lib/site";
 import { pageMeta } from "@/lib/meta";
 
 export const metadata: Metadata = pageMeta({
   title: "Sign up to drive",
   description: appIsLive
-    ? "Sign up to drive with TroSky: download the app, create a work account and upload your documents."
-    : "Want to drive with TroSky? Leave your details and the TroSky team will call you when you can sign up.",
+    ? "Sign up to drive with TroSky. Download the app, create a work account and upload your documents."
+    : "Would you like to drive with TroSky? Leave your details, and the TroSky team will call you when you can sign up.",
   path: "/drive/sign-up",
 });
 
@@ -26,7 +27,9 @@ export const metadata: Metadata = pageMeta({
 export default function DriverSignUpPage() {
   return (
     <>
-      <PageHero
+      <FormHero
+        picture={photos.driverFromBehind}
+        position="32% 50%"
         above={
           <Breadcrumbs
             trail={[
@@ -37,7 +40,7 @@ export default function DriverSignUpPage() {
         }
         title={drive.signUp.headline}
         lead={appIsLive ? drive.signUp.leadLive : drive.interest.lead}
-        art={appIsLive ? undefined : <DriverForm title="Your details" />}
+        form={appIsLive ? undefined : <DriverForm title="Your details" />}
       />
 
       <RouteSteps
@@ -55,10 +58,11 @@ export default function DriverSignUpPage() {
               {drive.signUp.owners}
             </h2>
             <p className="mt-3 max-w-[65ch] text-[17px] leading-8 text-(--text)">
-              Put them on TroSky as a fleet owner. The TroSky team sets owners up directly.
+              Register them with TroSky as a fleet owner. The TroSky team completes the set-up for each fleet owner
+              directly.
             </p>
             <Link
-              href="/fleet-owners"
+              href="/fleet-owners/sign-up"
               className="link-grow mt-4 inline-flex items-center gap-1.5 text-[17px] font-semibold text-route dark:text-emerald"
             >
               Sign up as a fleet owner <ArrowRight className="size-4" aria-hidden />

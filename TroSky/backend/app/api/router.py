@@ -27,6 +27,7 @@ from app.api.v1 import (
     driver_trips,
     drivers,
     fleets,
+    identity,
     notifications,
     payments,
     routes,
@@ -45,6 +46,7 @@ _AUDITED = [Depends(audit_admin_requests)]
 
 api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
 api_router.include_router(users.router, prefix="/users", tags=["users"])
+api_router.include_router(identity.router, prefix="/users", tags=["users"])
 api_router.include_router(drivers.onboarding_router, prefix="/drivers", tags=["drivers"])
 api_router.include_router(drivers.router, prefix="/drivers", tags=["drivers"])
 # Before the fleet routers: see tracking.vehicles_router.
@@ -102,12 +104,15 @@ api_router.include_router(
 api_router.include_router(
     admin_dispatch.router, prefix="/admin", tags=["admin"], dependencies=_AUDITED
 )
+api_router.include_router(
+    identity.admin_router, prefix="/admin", tags=["admin"], dependencies=_AUDITED
+)
 
 # ... additional domain routers are attached here as each phase lands.
 
 api_router.include_router(shared_trips.router, prefix="/shared-trips", tags=["shared trips"])
 
-# The public website (trosky.africa): its published network and forms, open
+# The public website (TroSky/website): its published network and forms, open
 # to anyone; and the staff controls for both, audited like every admin write.
 api_router.include_router(website.public_router)
 api_router.include_router(

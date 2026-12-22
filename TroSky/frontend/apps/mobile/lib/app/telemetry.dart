@@ -137,8 +137,13 @@ class ConsoleTelemetryService implements TelemetryService {
   }
 }
 
+/// The app's telemetry sink. Swap it here: the provider below returns it,
+/// and the crash screen, which sits outside the ProviderScope, uses it
+/// directly.
+const TelemetryService appTelemetry = ConsoleTelemetryService();
+
 @Riverpod(keepAlive: true)
-TelemetryService telemetry(Ref ref) => const ConsoleTelemetryService();
+TelemetryService telemetry(Ref ref) => appTelemetry;
 
 /// The canonical list of analytics events the passenger app may emit.
 /// Keep alphabetical within each section. Adding a new emit site means
@@ -154,12 +159,31 @@ TelemetryService telemetry(Ref ref) => const ConsoleTelemetryService();
 /// here too (as empty entries in [_droppedEventNames]) so future reviews
 /// catch regressions where a drop becomes a leak.
 const Map<String, Set<String>> _telemetrySchema = {
+  // App. `cause` is `build` (a widget failed to build) or `start` (the app
+  // failed to start); never the error itself.
+  'crash_screen_shown': {'cause'},
+  'crash_screen_retry_tapped': {},
+  // App lock (decision 53). `cause` is `start` or `resume`; `from` is
+  // `profile` or `driver_profile`.
+  'app_lock_shown': {'cause'},
+  'app_lock_unlocked': {'auto'},
+  'app_lock_unlock_failed': {'auto'},
+  'app_lock_sos_tapped': {},
+  'app_lock_sign_out_tapped': {},
+  'app_lock_toggled': {'enabled', 'from'},
+  'app_lock_toggle_cancelled': {'enabled', 'from'},
+  'app_lock_toggle_unavailable': {'enabled', 'from'},
   // Account
   'account_delete_opened': {},
   'account_delete_confirmed': {},
   'account_delete_failed': {'reason'},
   // Driver
   'driver_home_opened': {},
+  // Decision 55: how many stops were ahead, and whether the phone's last
+  // position picked them. Never the position itself.
+  'driver_navigate_tapped': {'stops', 'from_position'},
+  'push_primer_shown': {},
+  'push_primer_answered': {'choice', 'granted'},
   'driver_went_online': {},
   'driver_went_offline': {},
   'driver_availability_refused': {'reason'},
@@ -173,17 +197,53 @@ const Map<String, Set<String>> _telemetrySchema = {
   'driver_trip_started': {},
   'driver_trip_step': {'step', 'ok'},
   'driver_passenger_dropped': {'ok'},
+  'driver_gps_started': {},
+  'driver_gps_refused': {'code'},
   'driver_ticket_typed': {'ok'},
   'driver_earnings_opened': {},
+  'driver_request_opened': {},
+  'driver_request_answered': {'accepted', 'ok', 'reason'},
+  'driver_trip_answered': {'accepted', 'ok', 'reason'},
+  'driver_receipts_opened': {},
+  'driver_incident_opened': {},
+  'driver_incident_submitted': {'type', 'ok', 'has_location', 'reason'},
+  'driver_withdraw_opened': {},
+  'driver_withdraw_max': {},
+  'driver_withdraw_requested': {'channel', 'ok', 'reason'},
   'driver_onboarding_opened': {},
   'driver_onboarding_submitted': {'ok'},
   'driver_awaiting_approval_opened': {},
   'driver_approval_checked': {'approved'},
+  // D-02 driver documents. Kind, side and error code only; never a photo,
+  // file name, document number or expiry date.
+  'driver_documents_opened': {},
+  'driver_document_photo_added': {'kind', 'side', 'source'},
+  'driver_document_submitted': {'kind'},
+  'driver_document_failed': {'kind', 'reason'},
+  'driver_document_succeeded': {'kind'},
+  // Driver Profile's P11 cards (personal info, notifications, privacy &
+  // security, language, support). `section` as on the passenger Profile.
+  'driver_profile_opened': {},
+  'driver_profile_section_tapped': {'section'},
+  'driver_profile_signout_tapped': {},
+  'driver_bell_tapped': {},
   'pii_edit_opened': {'field'},
   'pii_edit_submitted': {'field'},
   'pii_edit_failed': {'field', 'reason'},
   'profile_opened': {},
   'profile_section_tapped': {'section'},
+  // P-21b Ghana Card verification. No card number or photo ever.
+  'ghana_card_opened': {},
+  'ghana_card_photo_added': {'slot', 'source'},
+  'ghana_card_photo_failed': {'slot', 'reason'},
+  'ghana_card_submitted': {},
+  'ghana_card_submit_succeeded': {},
+  'ghana_card_submit_failed': {'reason'},
+  // P-21c Trusted contacts. No names or numbers.
+  'trusted_contacts_opened': {},
+  'trusted_contact_added': {},
+  'trusted_contact_add_failed': {'reason'},
+  'trusted_contact_removed': {},
   'profile_signout_tapped': {},
   'profile_language_opened': {},
   'profile_about_opened': {},
@@ -236,6 +296,7 @@ const Map<String, Set<String>> _telemetrySchema = {
   'notification_mark_all_read': {},
   'notification_tapped': {'type', 'has_deep_link', 'routed'},
   'notification_unroutable': {'type', 'path_pattern'},
+  'notification_held': {'path_pattern', 'from'},
   'notification_pref_toggled': {'category', 'enabled'},
   'safety_pref_warning_shown': {},
   'safety_pref_warning_confirmed': {},
@@ -303,11 +364,30 @@ const Map<String, Set<String>> _telemetrySchema = {
   'wallet_payment_method_removed': {'type'},
   'wallet_add_method_opened': {},
   'wallet_add_method_submitted': {'type'},
+  'home_subscribe_tapped': {},
+  'subscribe_opened': {},
+  'subscribe_set_place': {},
+  'subscribe_day_toggled': {'day', 'selected'},
+  'subscribe_slot_selected': {'slot', 'time'},
+  'subscribe_plan_selected': {'plan'},
+  'subscribe_submitted': {'plan'},
+  'wallet_add_method_network_warned': {'type'},
+  'wallet_add_method_refused': {'type', 'reason'},
+  'wallet_payment_method_action_failed': {'action', 'type'},
   'wallet_topup_opened': {},
-  'wallet_topup_submitted': {'amount'},
+  'wallet_topup_submitted': {'amount', 'new_attempt'},
   'wallet_topup_preset_picked': {'amount'},
   'wallet_topup_success': {},
   'wallet_topup_failed': {'reason'},
+  'wallet_topup_tapped': {'from'},
+  'wallet_topup_pending': {},
+  'wallet_topup_done': {},
+  'wallet_view_trip_tapped': {},
+  'search_saved_place_tapped': {'kind', 'field'},
+  'search_swapped': {},
+  'favourite_place_search': {'kind'},
+  'devices_opened': {},
+  'devices_signed_out': {'count', 'all', 'failed'},
 };
 
 /// Events deliberately dropped from the sink. Listed here so a future

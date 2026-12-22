@@ -9,12 +9,26 @@ const bool notificationsEnabled = bool.fromEnvironment('NOTIFICATIONS_ENABLED');
 /// P-26 Favourites (list + delete; add lives in Search).
 const bool favouritesEnabled = bool.fromEnvironment('FAVOURITES_ENABLED');
 
+/// Optional Ghana Card verification on Profile (P-21b). On unless the
+/// build sets `GHANA_CARD_ENABLED=false`: the kill switch. Until the
+/// backend ships `/users/me/ghana-card`, Profile shows "Unverified" and
+/// sending a card says it isn't available yet.
+const bool ghanaCardEnabled = bool.fromEnvironment(
+  'GHANA_CARD_ENABLED',
+  defaultValue: true,
+);
+
 /// Which section the user tapped on P-21. Used in the
 /// `profile_section_tapped` analytics event.
 enum ProfileSection {
   personalInfo,
+  savedAddresses,
+  trustedContacts,
+  ghanaCard,
+  privacySecurity,
   changePassword,
   changeEmail,
+  devices,
   notifications,
   favourites,
   language,
@@ -27,8 +41,13 @@ enum ProfileSection {
 
 String profileSectionName(ProfileSection s) => switch (s) {
   ProfileSection.personalInfo => 'personal_info',
+  ProfileSection.savedAddresses => 'saved_addresses',
+  ProfileSection.trustedContacts => 'trusted_contacts',
+  ProfileSection.ghanaCard => 'ghana_card',
+  ProfileSection.privacySecurity => 'privacy_security',
   ProfileSection.changePassword => 'change_password',
   ProfileSection.changeEmail => 'change_email',
+  ProfileSection.devices => 'devices',
   ProfileSection.notifications => 'notifications',
   ProfileSection.favourites => 'favourites',
   ProfileSection.language => 'language',

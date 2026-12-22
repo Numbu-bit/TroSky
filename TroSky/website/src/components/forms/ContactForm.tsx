@@ -1,5 +1,6 @@
 "use client";
 
+import { Mail, Phone, UserRound } from "lucide-react";
 import {
   Consent,
   Field,
@@ -27,12 +28,12 @@ export function ContactForm() {
     const f = new FormData(e.currentTarget);
     const get = (k: string) => String(f.get(k) ?? "").trim();
     const found: Errors = {};
-    if (get("full_name").length < 2) found.full_name = "Enter your full name.";
+    if (get("full_name").length < 2) found.full_name = "Please enter your full name.";
     if (!get("phone_number") && !get("email"))
-      found.phone_number = "Enter a phone number or an email address so we can reply.";
-    if (get("email") && !isEmail(get("email"))) found.email = "Check the email address.";
-    if (get("message").length < 10) found.message = "Write at least 10 characters.";
-    if (!f.get("consent")) found.consent = "Tick the box so the TroSky team can reply.";
+      found.phone_number = "Please enter a phone number or an email address so that we can reply.";
+    if (get("email") && !isEmail(get("email"))) found.email = "Please enter a valid email address.";
+    if (get("message").length < 10) found.message = "Please write at least 10 characters.";
+    if (!f.get("consent")) found.consent = "Please tick the box so that the TroSky team can reply.";
     void send(found, {
       kind: "general",
       full_name: get("full_name"),
@@ -51,6 +52,7 @@ export function ContactForm() {
         <div className="grid gap-5 sm:grid-cols-2">
           <Field
             name="full_name"
+            icon={UserRound}
             label="Full name"
             autoComplete="name"
             maxLength={150}
@@ -59,16 +61,25 @@ export function ContactForm() {
           />
           <Field
             name="phone_number"
+            icon={Phone}
             label="Phone number"
             type="tel"
             inputMode="tel"
             autoComplete="tel"
             placeholder="024 123 4567"
             maxLength={20}
-            hint="A phone number or an email, so we can reply."
+            hint="Enter a phone number or an email address so that we can reply."
             error={errors.phone_number}
           />
-          <Field name="email" label="Email" type="email" autoComplete="email" maxLength={254} error={errors.email} />
+          <Field
+            name="email"
+            icon={Mail}
+            label="Email address"
+            type="email"
+            autoComplete="email"
+            maxLength={254}
+            error={errors.email}
+          />
           <div className="sm:col-span-2">
             <TextArea name="message" label="Your question" error={errors.message} />
           </div>

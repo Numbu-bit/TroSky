@@ -19,7 +19,7 @@ test.describe("copy", () => {
     expect(problems).toEqual([]);
   });
 
-  test("the copy rules catch what they are for and pass the content doc's wording", () => {
+  test("the copy rules catch what they are for and pass the site's own wording", () => {
     const caught = (text: string) =>
       rules.filter((r) => new RegExp(r.pattern, r.flags).test(readableText(text))).map((r) => r.id);
     // Each banned claim is caught...
@@ -35,17 +35,87 @@ test.describe("copy", () => {
     expect(caught("<p>Your refund is paid in two weeks.</p>")).toContain("refund-time");
     expect(caught("<p>Accra to Kasoa has a fixed fare.</p>")).toContain("fixed-fare");
     expect(caught("<p>Log in to the owner portal.</p>")).toContain("owner-web-portal");
-    // ...and the content doc's own sentences are not.
+    // ...and the site's own sentences are not.
     for (const ok of [
-      "<p>Ride-hailing sends a car just for you.</p>",
-      "<p>Press it during a trip to alert the TroSky safety team at once.</p>",
-      "<p>Cancel in the app. You qualify for a refund straight away.</p>",
-      "<p>Hold your seat for 10 minutes while you pay.</p><p>The TroSky team approves each refund.</p>",
-      "<p>Enter the 6-digit code we email you.</p>",
-      "<p>Emergency contacts. Save the people to contact if something goes wrong.</p>",
+      "<p>Ride-hailing apps send a car for you alone.</p>",
+      "<p>Press the SOS button during a trip to alert the TroSky safety team immediately.</p>",
+      "<p>You can cancel in the app, and you qualify for a refund immediately.</p>",
+      "<p>Your seat is held for up to 10 minutes while you pay.</p><p>The TroSky team approves each refund.</p>",
+      "<p>TroSky emails you a 6-digit code to confirm your account.</p>",
+      "<p>Emergency contacts. Save the details of the people to contact in an emergency.</p>",
     ]) {
       expect(caught(ok), ok).toEqual([]);
     }
+  });
+});
+
+/** README.md, "Writing style": no contractions, and one term for one thing. */
+const style = [
+  { why: "write contractions in full", re: /\b\w+(?:n[’']t|[’'](?:ll|re|ve|d|m))\b/gi },
+  { why: "write contractions in full", re: /\b(?:it|that|there|here|what|who|where|how|let|he|she)[’']s\b/gi },
+  { why: 'write "MTN Mobile Money" or "mobile money"', re: /\bMoMo\b/gi },
+  { why: 'write "fleet owner"', re: /\bvehicle owners?\b/gi },
+  { why: 'write "driver’s licence"', re: /\blicense\b|(?<!driver’s )\blicences?\b/gi },
+  { why: 'write "for example"', re: /\be\.g\./gi },
+];
+
+test.describe("writing style", () => {
+  test("every page is written in professional English, with the same terms", () => {
+    const problems = pages().flatMap((p) =>
+      style.flatMap((s) => [...p.text.matchAll(s.re)].map((m) => `${p.url}: "${m[0]}" (${s.why})`)),
+    );
+    expect(problems).toEqual([]);
+  });
+
+  test("the check catches what it is for", () => {
+    const caught = (text: string) => style.some((s) => new RegExp(s.re.source, "i").test(text));
+    for (const bad of [
+      "They don’t.",
+      "You'll see.",
+      "It’s here.",
+      "Let's go.",
+      "MoMo",
+      "a vehicle owner",
+      "e.g. Madina",
+    ]) {
+      expect(caught(bad), bad).toBe(true);
+    }
+    for (const ok of ["Ghana’s shared transport app", "each vehicle’s documents", "a valid driver’s licence"]) {
+      expect(caught(ok), ok).toBe(false);
+    }
+  });
+});
+
+test.describe("the About page", () => {
+  const about = () => pages().find((p) => p.url === "/about");
+
+  test("has its sections, the plan with its note and the links to the rest of the site", () => {
+    const page = about();
+    expect(page?.h1).toBe("About TroSky");
+    expect(page?.title).toBe("About us | TroSky");
+    expect(page?.ids).toEqual(
+      expect.arrayContaining([
+        "why-trosky",
+        "our-name",
+        "mission-and-vision",
+        "values",
+        "plan",
+        "work-with-us",
+        "get-the-app",
+      ]),
+    );
+    expect(page?.links).toEqual(
+      expect.arrayContaining(["/how-it-works", "/safety", "/drive/sign-up", "/fleet-owners/sign-up", "/contact"]),
+    );
+    expect(page?.text).toMatch(
+      /Start in Accra[\s\S]*Listen and improve[\s\S]*Grow across Ghana[\s\S]*Add new services[\s\S]*These are our plans\. They may change as we learn\./,
+    );
+  });
+
+  test("is linked from the footer of every page and from the home page's own text", () => {
+    const missing = pages().filter((p) => !p.links.includes("/about"));
+    expect(missing.map((p) => p.url)).toEqual([]);
+    expect(pages().find((p) => p.url === "/")?.anchors).toContainEqual(["/about", "why-trosky"]);
   });
 });
 

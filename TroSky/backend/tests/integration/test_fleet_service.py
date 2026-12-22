@@ -23,6 +23,7 @@ from app.schemas.fleet import (
 )
 from app.services.driver_service import DriverService
 from app.services.fleet_service import FleetService
+from tests.integration.scenarios import add_approved_papers
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -202,6 +203,7 @@ class TestDriverAssignment:
         with pytest.raises(ForbiddenError):
             await fleet_service.assign_driver(owner_user_id, vehicle.id, driver.id)
 
+        await add_approved_papers(db_session, driver.id)
         await driver_service.approve(driver.id, reviewer_id=(await make_user()).id, notes=None)
         await fleet_service.assign_driver(owner_user_id, vehicle.id, driver.id)
 

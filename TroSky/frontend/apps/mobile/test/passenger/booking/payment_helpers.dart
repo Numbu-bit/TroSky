@@ -233,6 +233,10 @@ class RecordedPayments implements PaymentRepository {
   }
 
   @override
+  Future<Result<PaymentResponse>> get(String paymentId) =>
+      _inner.get(paymentId);
+
+  @override
   Future<Result<Paginated<PaymentResponse>>> list({
     int limit = 20,
     int offset = 0,
@@ -275,4 +279,14 @@ class RecordedPayments implements PaymentRepository {
     limit: limit,
     offset: offset,
   );
+  @override
+  Future<Result<WithdrawalResponse>> requestWithdrawal(
+    RequestWithdrawalRequest request,
+  ) => _inner.requestWithdrawal(request);
+
+  @override
+  Future<Result<Paginated<WithdrawalResponse>>> withdrawals({
+    int limit = 20,
+    int offset = 0,
+  }) => _inner.withdrawals(limit: limit, offset: offset);
 }

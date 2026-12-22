@@ -51,14 +51,14 @@ export default async function RoutePage({ params }: Props) {
         above={
           <Breadcrumbs
             trail={[
-              { name: "Where we run", href: "/where-we-run" },
+              { name: "Where we operate", href: "/where-we-run" },
               { name: city.name, href: `/where-we-run/${city.slug}` },
               { name: route.name, href: `/routes/${route.slug}` },
             ]}
           />
         }
         title={route.name}
-        lead={`From ${origin.name} to ${destination.name}, calling at ${route.stop_count} stops in ${city.name}.`}
+        lead={`This route runs from ${origin.name} to ${destination.name} and calls at ${route.stop_count} stops in ${city.name}.`}
         actions={[{ label: "Get the app", href: "#get-the-app" }]}
       />
 
@@ -100,7 +100,7 @@ export default async function RoutePage({ params }: Props) {
         )}
         <RouteGrid
           id="onward"
-          title={`Onward from ${destination.name}`}
+          title={`Onward routes from ${destination.name}`}
           routes={others(atDestination?.routes_from, route.slug)}
         />
         <RouteGrid

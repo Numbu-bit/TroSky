@@ -4,11 +4,12 @@ import Form from "next/form";
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/page/Breadcrumbs";
 import { FaqSection } from "@/components/page/FaqSection";
-import { HeroArt } from "@/components/page/HeroArt";
+import { HeroPhoto } from "@/components/page/HeroPicture";
 import { JsonLd } from "@/components/page/JsonLd";
 import { PageHero } from "@/components/page/PageHero";
 import { Button } from "@/components/ui/Button";
 import { allFaqs, faqGroups, faqs, type FaqEntry } from "@/content/faqs";
+import { photos } from "@/content/pictures";
 import { pageMeta } from "@/lib/meta";
 import { faqPageLd } from "@/lib/structuredData";
 
@@ -25,7 +26,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     ...pageMeta({
       title: "Help centre",
       description:
-        "Answers to common questions from TroSky passengers, drivers and vehicle owners, and where to raise a complaint.",
+        "Find answers to common questions from TroSky passengers, drivers and fleet owners, and learn how to make a complaint.",
       path: "/help",
     }),
     // Search results are not a page of their own.
@@ -42,7 +43,7 @@ const blocks = [
     id: "passengers",
     title: "Passengers",
     items: faqs("what-is-trosky", "cost", "pay", "board", "cancel", "money-back"),
-    more: { label: "All passenger questions", href: "/faq#passengers" },
+    more: { label: "View all passenger questions", href: "/faq#passengers" },
   },
   {
     id: "drivers",
@@ -54,7 +55,7 @@ const blocks = [
     id: "owners",
     title: "Fleet owners",
     items: faqs("owners-join"),
-    more: { label: "Sign up as a fleet owner", href: "/fleet-owners" },
+    more: { label: "Sign up as a fleet owner", href: "/fleet-owners/sign-up" },
   },
 ];
 
@@ -78,8 +79,8 @@ export default async function HelpPage({ searchParams }: Props) {
       <PageHero
         above={<Breadcrumbs trail={[{ name: "Help centre", href: "/help" }]} />}
         title="How can we help?"
-        lead="Answers to common questions from passengers, drivers and vehicle owners."
-        art={<HeroArt motif="support" />}
+        lead="Find answers to common questions from passengers, drivers and fleet owners."
+        art={<HeroPhoto picture={photos.whiteCoach} position="50% 55%" />}
       >
         <Form action="/help" role="search" className="mt-9 flex max-w-xl flex-col gap-3 sm:flex-row">
           <label htmlFor="help-q" className="sr-only">
@@ -96,7 +97,7 @@ export default async function HelpPage({ searchParams }: Props) {
               type="search"
               defaultValue={q}
               maxLength={100}
-              placeholder="Search, e.g. cancel"
+              placeholder="Search, for example: cancel"
               className="h-12 w-full rounded-full border border-(--border) bg-(--surface-raised) pl-12 pr-4 text-[16px] text-(--heading) transition-colors duration-150 placeholder:text-(--muted) focus:border-emerald"
             />
           </div>
@@ -111,7 +112,7 @@ export default async function HelpPage({ searchParams }: Props) {
           <MessageCircle className="size-10 shrink-0 text-route dark:text-emerald" strokeWidth={1.5} aria-hidden />
           <div>
             <h2 id="in-app-title" className="type-h3 text-(--heading)">
-              Need help with a trip?
+              Do you need help with a trip?
             </h2>
             <p className="mt-3 max-w-[65ch] text-[17px] leading-8 text-(--text)">{inApp.a}</p>
             <p className="mt-3 max-w-[65ch] text-[16px] leading-7 text-(--muted)">
@@ -134,11 +135,11 @@ export default async function HelpPage({ searchParams }: Props) {
           </h2>
           {results.length === 0 ? (
             <p className="mt-4 max-w-[60ch] text-[16px] leading-7 text-(--muted)">
-              Try other words,{" "}
+              Please try other words,{" "}
               <Link href="/faq" className="link-grow font-semibold text-route dark:text-emerald">
-                browse all questions
-              </Link>
-              , or{" "}
+                view all questions
+              </Link>{" "}
+              or{" "}
               <Link href="/contact" className="link-grow font-semibold text-route dark:text-emerald">
                 send us a message
               </Link>

@@ -494,6 +494,115 @@ final class UserRepositoryProvider
 
 String _$userRepositoryHash() => r'444b702a418c33fe3de015e594c95859feec23e4';
 
+@ProviderFor(deviceRepository)
+final deviceRepositoryProvider = DeviceRepositoryProvider._();
+
+final class DeviceRepositoryProvider
+    extends
+        $FunctionalProvider<
+          DeviceRepository,
+          DeviceRepository,
+          DeviceRepository
+        >
+    with $Provider<DeviceRepository> {
+  DeviceRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'deviceRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$deviceRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<DeviceRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  DeviceRepository create(Ref ref) {
+    return deviceRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(DeviceRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<DeviceRepository>(value),
+    );
+  }
+}
+
+String _$deviceRepositoryHash() => r'84c74408f43d311b14389bc3f477f3185b7e2dbf';
+
+/// Work that must reach the backend while the user is still signed in,
+/// run by [SessionController.signOut] before the session ends: e.g. the
+/// app removing this phone's push token, so the next person to use it
+/// doesn't get this account's notifications. Each is best-effort.
+
+@ProviderFor(signOutHooks)
+final signOutHooksProvider = SignOutHooksProvider._();
+
+/// Work that must reach the backend while the user is still signed in,
+/// run by [SessionController.signOut] before the session ends: e.g. the
+/// app removing this phone's push token, so the next person to use it
+/// doesn't get this account's notifications. Each is best-effort.
+
+final class SignOutHooksProvider
+    extends
+        $FunctionalProvider<
+          List<Future<void> Function()>,
+          List<Future<void> Function()>,
+          List<Future<void> Function()>
+        >
+    with $Provider<List<Future<void> Function()>> {
+  /// Work that must reach the backend while the user is still signed in,
+  /// run by [SessionController.signOut] before the session ends: e.g. the
+  /// app removing this phone's push token, so the next person to use it
+  /// doesn't get this account's notifications. Each is best-effort.
+  SignOutHooksProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'signOutHooksProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$signOutHooksHash();
+
+  @$internal
+  @override
+  $ProviderElement<List<Future<void> Function()>> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  List<Future<void> Function()> create(Ref ref) {
+    return signOutHooks(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(List<Future<void> Function()> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<List<Future<void> Function()>>(
+        value,
+      ),
+    );
+  }
+}
+
+String _$signOutHooksHash() => r'0974f4fa04e3c98f30c16d9d8ab0131e730a9256';
+
 @ProviderFor(driverRepository)
 final driverRepositoryProvider = DriverRepositoryProvider._();
 
@@ -949,12 +1058,23 @@ final class SafetyRepositoryProvider
 
 String _$safetyRepositoryHash() => r'ed5bf1703ca3b76a08c0791a746c6924feae9daa';
 
+/// On the web, in memory only: like the sign-in (troskySecureStorage), who
+/// used the app last doesn't stay in the browser for the next person at a
+/// shared computer.
+
 @ProviderFor(userCache)
 final userCacheProvider = UserCacheProvider._();
+
+/// On the web, in memory only: like the sign-in (troskySecureStorage), who
+/// used the app last doesn't stay in the browser for the next person at a
+/// shared computer.
 
 final class UserCacheProvider
     extends $FunctionalProvider<UserCache, UserCache, UserCache>
     with $Provider<UserCache> {
+  /// On the web, in memory only: like the sign-in (troskySecureStorage), who
+  /// used the app last doesn't stay in the browser for the next person at a
+  /// shared computer.
   UserCacheProvider._()
     : super(
         from: null,
@@ -988,4 +1108,4 @@ final class UserCacheProvider
   }
 }
 
-String _$userCacheHash() => r'ccb739315751dc7bf5dd9ef316147703d92c5408';
+String _$userCacheHash() => r'62dce46d1549689b2471b6b318f2ebb288549003';

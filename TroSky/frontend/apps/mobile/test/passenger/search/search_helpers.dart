@@ -122,7 +122,9 @@ TripSearchResultResponse liveTrip({
   routeId: 'r1',
   routeName: 'Madina - Circle',
   originStopId: 's1',
-  destinationStopId: 's4',
+  // The route ends where the tests search to, so the passenger rides to
+  // its last stop.
+  destinationStopId: MockBackend.stops['Circle']!.id,
   scheduledDepartureAt: departs.toUtc(),
   estimatedDurationMinutes: minutes,
   fareAmount: fare,

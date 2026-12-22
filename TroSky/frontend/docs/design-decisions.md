@@ -643,3 +643,575 @@ the table on the F-04 overview).
 11. **Document links.** Opened in a new tab only if `https`, or `http` outside production (local
     MinIO), and only with a host.
 
+
+## 36. Passenger Profile (P11): the driver's compact header (Dec 2026)
+
+The owner's phone test (17 Dec 2026) found the Figma P11 header (80 px centred avatar, name,
+phone and email with their Verified pills) took too much of the screen. The passenger Profile
+now uses the driver Profile's (D5) header: the navy header gradient up behind the status bar,
+a 64 px initial avatar and the name in one row. The phone and email, with their pills, are on
+Personal information (P-22), one tap away. Both Profiles now look the same, as the owner asked.
+The screenshot in `design/P-11/` keeps the old header; this decision overrides it.
+
+## 37. Payment networks show their own logos (Dec 2026)
+
+The owner asked for the real network logos in place of the yellow "M" tile
+(phone test, 17 Dec 2026). `TroskyPaymentBrandLogo` (`trosky_ui`, files in
+`packages/trosky_ui/assets/brands/`) shows them in a 40 px rounded square:
+
+- **MTN MoMo:** MoMo's app mark (navy and yellow), taken from mtn.com.gh,
+  scaled to 160 px. `TroskyMomoLogo` now draws this file too, so the Wallet,
+  top-up and Pay screens all match. It replaces the yellow tile drawn from
+  the Figma P9 SVG.
+- **Telecel Cash:** the red Telecel "t", cut from the Telecel Group logo on
+  telecelgroup.com (telecel.com.gh refuses automated visits), on a white tile
+  with the 1 px border.
+- **Visa:** the 2021 wordmark (Wikimedia Commons, public domain), white tile
+  with the border.
+
+AirtelTigo and the TroSky Wallet keep their letter or wallet tiles. Telecel
+Cash and Visa stay "Coming soon" in the add-method list (owner: no Telecel,
+AirtelTigo or card processor yet). The logos are trademarks of their owners:
+they appear only beside that way to pay and are never recoloured or redrawn.
+MTN's MoMo API terms also ask for brand approval of artwork; check with MTN
+when the MoMo partnership is signed.
+
+## 38. Subscribe your commute (P10 / P-27) is in the app (Dec 2026)
+
+The owner asked for the Subscribe screen from Figma P10 (17 Dec 2026). The Home banner (decision 16,
+hidden in Step 21/B2 because it led to a "Coming soon" page) is back in every build and opens it.
+
+- **Route:** the passenger's saved Home and Work places (`GET /users/me/favourite-places`). A missing
+  one reads "Not set yet" with **Set**, which opens Favourites.
+- **Days and times:** Mon to Sat, a morning and an evening time, as drawn. Each chip has a 48 dp touch
+  area, so the rows sit a little further apart than in P10.
+- **Plans:** Weekly and Monthly (Monthly chosen, "BEST VALUE"), then the savings card and the button.
+  The backend has no subscriptions (gap G14), so a live build shows "Price soon", no savings card, a
+  note, and a disabled "Subscriptions coming soon" button. Mock builds show P10's prices and a demo
+  message that nothing was paid. `SubscriptionRepository` has a live and a mock twin; when G14 lands,
+  only the live twin changes.
+- **Deviations:** the header uses the shared page header (with a back button; P10 has none). The
+  evening green, the "BEST VALUE" badge and the selected evening chip use `greenDark`, and "Save ₵…"
+  uses `amberTextDeep`, for WCAG AA contrast. Prices are whole cedis as drawn ("₵260").
+- **Sizes:** the 10 px dots, 20 px radio, 44 px day chips and 1 px gaps are P10's own values; every
+  chip has a 48 dp touch height. On a 360 dp phone six day chips are 45 dp wide (no room for 48 with
+  the drawn margins); the day name shrinks to fit at large text.
+- **Places that fail to load** show "Couldn't load your Home and Work places" with Retry, never "Not
+  set yet". The **Set** link appears only in builds with `FAVOURITES_ENABLED`.
+- **Design files:** the owner's P10 screenshots are in `design/P-27/`.
+- **Banner copy:** "Save up to 40% with a monthly plan" became "A guaranteed seat on your daily
+  route": there are no prices to back a saving yet.
+
+Telemetry: `home_subscribe_tapped`, `subscribe_opened`, `subscribe_set_place`,
+`subscribe_day_toggled {day, selected}`, `subscribe_slot_selected {slot, time}`,
+`subscribe_plan_selected {plan}`, `subscribe_submitted {plan}`. No places or names.
+
+## 39. Readable text: darker green buttons, darker small grey text (Dec 2026)
+
+Small text needs a contrast of at least 4.5:1 (WCAG AA). Two pairs from the designs fell short:
+
+| Where | Before | After |
+|---|---|---|
+| White text on the green buttons (`primary`, `onboardingGreen`, `seatCta`) | green #0E9E6D, 3.43:1 | greenDark #0B7E57, 5.08:1 |
+| Pressed state of those buttons | greenDark | splashGreenDeep #0A6E4C, 6.27:1 |
+| Ticket reference and the ticket strip's labels (P-10), Trip details section titles and "contact unavailable" (P-04), the plate on search results (P-03) | textMuted #A0AAB4, 2.36:1 on white | textSecondary #5B6472, 5.98:1 |
+
+The button variants are shared, so the fleet owner web app's Sign in (F-01) and Company setup
+(F-02) buttons turn darker too. Only existing tokens; the owner approved the before/after
+screenshots on 16 Dec 2026. Not changed: the buttons' coloured shadows, gradients, other greys, and green used for prices, icons
+and large text (which needs only 3:1). The red `danger` button (4.23:1) was not part of this
+change.
+
+## 40. Something went wrong (the crash screen)
+
+Before 15 Dec 2026 the app had no global error handler: a widget that failed to build left
+Flutter's grey box in release builds, and a failed start left a blank screen.
+
+1. **One screen for both.** A widget that fails to build (release and profile builds; debug keeps
+   Flutter's red screen) or a failed start shows "Something went wrong", "Sorry about that. Try
+   again, and if it keeps happening, close TroSky and open it again." and an outline "Try again"
+   button. It is app-wide: the whole app is swapped for it (`CrashBoundary`,
+   `apps/mobile/lib/app/crash_screen.dart`).
+2. **Try again** rebuilds the app from scratch, like opening it again: the session comes back from
+   secure storage and the app lock locks again. After a failed start it runs the start again.
+3. **It never locks people out.** If a widget fails again within 30 s of Try again, the app stays
+   up with Flutter's grey box where that widget was, and does so for every later failure until
+   the app is next opened, so SOS and the ticket stay in reach. A per-screen crash screen (with
+   Back) would be kinder; left for later. When the app lock's gate is wired, the protected
+   screens must be its child, not under an overlay, so a gate that fails to build shows nothing.
+4. **Not covered:** errors outside a build (a failed request, a tap handler that throws). The
+   action just fails, as before. All errors still go to crash reporting.
+5. **Crash reporting** is Sentry, on only when the build has a `SENTRY_DSN`, with nothing personal
+   in it (`crash_reporting.dart`, env/README.md).
+6. **Analytics:** `crash_screen_shown {cause: build | start}` and `crash_screen_retry_tapped`.
+7. The tester menu's "Test the crash screen" opens a screen that fails to build on purpose.
+
+Design: derived (no Figma), from the ticket screen's offline state (title heading20Bold, subline
+body14Regular in textSecondary, outline retry button) on the app's white background, with dark
+status bar icons. Golden: `design/S-11/derived/crash-screen.png` (also
+`apps/mobile/test/app/goldens/crash_screen_390.png`).
+
+## 41. The last four driver screens from Figma: D2, D7, D8, D9 (19 Dec 2026)
+
+The owner asked to compare the Figma Make file ("TroSky Design Implementation Guide", exported
+19 Dec 2026, copied into `design/figma-make/`) with the app and build what was missing. The
+passenger screens were all in the app. Four driver screens were not; they are now built from the
+Figma code (`DriverDesigns.tsx`), with the tokens it already had (`incomingRequestHeader`,
+`incidentHeader`, `amberAvatar`, `receiptCard`...).
+
+1. **Booking requests (D2, inventory D-13).** Since backend 0.20.0 a booking waits up to 120 s
+   for its driver. Home shows "New booking request" (amber) while any wait; it opens "Incoming
+   Request": the countdown disc (amber, red in the last 10 s), the map, the route, the estimated
+   earning, the seats and who asked, Decline and Accept. Decline asks why (vehicle full, running
+   late, can't reach the pickup, another reason): the backend wants 3-500 characters of reason.
+   The list is fetched every 10 s while online (`bookingRequestsProvider`), and the countdown runs
+   from the server's `seconds_left`, not the phone's clock. A trip operations assigned that the
+   driver hasn't answered shows on Home as "New trip assigned" with Accept Trip and Decline.
+   Staging still runs with `BOOKING_ACCEPTANCE_REQUIRED=false` (render.yaml); with this screen in
+   the app it can be turned on.
+2. **Payment receipts (D7).** From the trip screen and from each trip on Earnings: total
+   collected, passengers, fare per seat, totals by payment method and one row per seat. D7's
+   "100% Paid" stat is left out: the endpoint lists paid seats only.
+3. **Report incident (D8).** From the trip screen (behind `REPORT_ENABLED`): the four D8 types,
+   the phone's position when location is already allowed, a description (10-2000 characters) and
+   who is on board. Not built: "Attach photo" (no photo picker in the app yet) and the street name
+   (no reverse geocoding); the location card says "Your current location is attached" instead.
+4. **Withdraw earnings (D9).** "Withdraw to MoMo" on the Earnings card (D4) opens it, behind
+   `WALLET_ENABLED`. Balance from `GET /wallet`, today's and this week's earnings, amount with Max
+   and quick amounts, MTN MoMo or Telecel Cash (their logos, decision 37) and the number, a
+   confirmation dialog, then recent payouts with their status. Two changes from D9: the number is
+   typed (saved numbers come masked, so they can't be sent), prefilled with the driver's own
+   number; and the note says payouts are paid once TroSky approves them, not "arrives instantly",
+   because an admin approves each one. Amounts are checked in pesewas (no floating point): at
+   least GHS 10, no more than the balance, at most two decimals. No automatic retry: the backend
+   takes no idempotency key on withdrawals (G40).
+5. **Analytics:** `driver_request_opened`, `driver_request_answered {accepted, ok, reason?}`,
+   `driver_trip_answered {accepted, ok, reason?}`, `driver_receipts_opened`,
+   `driver_incident_opened`, `driver_incident_submitted {type, ok, has_location, reason?}`,
+   `driver_withdraw_opened`, `driver_withdraw_max`, `driver_withdraw_requested {channel, ok,
+   reason?}`. No names, numbers or positions.
+6. **After review.** Polling backs off (doubling to 80 s, or what `Retry-After` asks) when it
+   fails, and `BOOKING_REQUESTS_ENABLED=false` turns the requests banner off. A decline reason is
+   sent as fixed English text whatever the phone's language, so operations reads the same words.
+   A request answered elsewhere, expired or moved (409 `BOOKING_NOT_AWAITING_ACCEPTANCE` or 404)
+   says so and leaves the list. The payout network follows the typed number's prefix, and the
+   driver can still switch it for a ported number. Selected labels use `amberTextDeep` and
+   `greenDark` for AA contrast.
+7. **Design reference.** The Figma Make code in `design/figma-make/` is the reference for these
+   screens (no PNG frames were exported). The vehicle-owner screens in the same file (V1-V7) are
+   web screens and are compared in their own decision.
+
+## 42. Passenger profile from Figma P11, with optional Ghana Card verification (19 Dec 2026)
+
+1. **Profile (P11).** Navy header: avatar (photo if `avatar_url` is set, otherwise the initial; a
+   green tick when the Ghana Card is verified), name, phone written as `+233 55 821 4493`, and a
+   pill with the Ghana Card status. The owner's mockup shows the phone again, so the header does
+   too. Under it a dashed amber "Verify Ghana Card" card while unverified; "under review" while
+   pending (no button); "Try again" after a rejection; hidden once verified. Then Account (Personal
+   info, Saved addresses, Trusted contacts), Preferences (Notifications, Privacy & security,
+   Language), Payments, Support and a red Sign out. Pull to refresh reloads the user and the status.
+2. **Deviations.** Material icons instead of the mockup's emoji. Change password, change email
+   and delete account move into a Privacy & security sheet. "Rate TroSky" and "Terms" rows aren't
+   added (no store listing or terms page yet). Avatar upload isn't wired: the owner said it comes
+   soon, and the header already has the slot.
+3. **Verify Ghana Card (derived).** Optional, never asked at sign-up or booking. Card number
+   (formatted as `GHA-123456789-0` while typing), a photo of the card front (camera or gallery)
+   and a selfie (camera only, front camera), then Send. Photos are re-encoded by the picker (max
+   1600 px, quality 85, no metadata) and only JPEG/PNG are sent. The screen blocks screenshots
+   (`TroskySecureScreen`) and drops the photos from memory after sending. An admin approves or
+   rejects in the dashboard. Until the backend ships (G17) the status reads Unverified and Send
+   says the feature isn't available yet. `GHANA_CARD_ENABLED=false` hides it all.
+4. **Trusted contacts (derived).** The Account row opens a list of emergency contacts with add
+   (name, Ghana phone checked and stored as E.164, relation) and remove with a confirmation.
+5. **Analytics:** `ghana_card_opened`, `ghana_card_photo_added {slot, source}`,
+   `ghana_card_photo_failed {slot, reason}`, `ghana_card_submitted`,
+   `ghana_card_submit_succeeded`, `ghana_card_submit_failed {reason}`, `trusted_contacts_opened`,
+   `trusted_contact_added`, `trusted_contact_add_failed {reason}`, `trusted_contact_removed`. No
+   card numbers, names or phone numbers.
+
+## 43. The vehicle-owner screens from Figma: V4, V6, V7 in the fleet console (19 Dec 2026)
+
+The Figma Make file draws seven vehicle-owner screens (V1-V7) as phone screens. Owners use the
+fleet console (`apps/fleet_web`), which already covers V1 dashboard (F-04), V2 tracking as the
+live trips list (F-09), V3 vehicle (F-05 to F-07) and V5 drivers (F-08). The owner chose to build
+the other three with the data the backend has today, in the console, with its tokens. They are
+**derived** from V4, V6 and V7 (the console's layout, V4/V6/V7's content and colours), so the owner
+approves them from the screenshots in `design/F-10/derived/`, `design/F-11/derived/` and
+`design/F-12/derived/` (desktop and phone):
+
+1. **Earnings (V4, F-10).** V4's navy card with the total in amber, then trips completed, revenue
+   per completed trip and vehicles, then "Revenue by fleet" with V4's coloured dots and share bars.
+   It is all-time fare revenue from `/fleets/{id}/analytics`, summed in pesewas (no double). Not
+   built: the period tabs, the bar chart, per-vehicle revenue and the payout breakdown (V4's 8 %
+   fee and 30 % driver share are not TroSky's figures); a note says they come with G41.
+2. **Alerts (V6, F-11).** From each vehicle's papers: a required paper (registration, insurance,
+   roadworthy) never uploaded, or expired, or rejected, is Urgent; expiring within 60 days is Soon;
+   waiting for TroSky's check is In review. The newest upload of each type counts. Each row opens
+   the vehicle to upload. A vehicle whose papers fail to load shows "Papers not loaded" and the
+   others still show; only when none load does the page show the error with Retry. The service, mileage, fuel and health parts of V6 wait for G41.
+3. **Account (V7, F-12).** V7's navy header as a card: company, registration number, partner
+   since, TroSky's check as a chip; the person signed in; the fleets in numbers; Sign out. Read
+   only: the backend has no endpoint to edit the company.
+4. **Navigation.** Earnings and Alerts join the sidebar and the phone tab bar (five tabs). Account
+   opens from the company name at the foot of the sidebar, or the person icon in the phone top bar.
+5. **Analytics:** `fleet_earnings_opened`, `fleet_alerts_opened {count, urgent}` (once per fleet
+   shown), `fleet_alerts_refreshed`, `fleet_alert_opened {level}`, `fleet_account_opened {from:
+   sidebar|top_bar}`; `fleet_retry {screen}` gains earnings, alerts, account, account_totals.
+6. **Numbers:** decision 41 and gap G40 are the driver screens' (PR 184), decision 42 the passenger profile (PR 186). Revenue is summed in
+   pesewas; a total that doesn't parse shows the error state rather than ₵0.
+
+## 44. Push notifications in the Android app (19 Dec 2026)
+
+The backend already sent booking, trip and safety alerts through Firebase (`POST /users/me/devices`),
+but the app never registered, so nothing reached a closed app. Bolt, Uber and Yango all rely on this.
+
+1. **Settings, not a file.** Firebase starts from `FIREBASE_*` build settings (env/README.md), not a
+   committed `google-services.json`. A build without them has no push and behaves as before.
+2. **When.** On sign-in the app asks once to show notifications (Android 13+ prompt) and, if
+   allowed, sends the token with a random per-install id. A rotated token is sent again.
+3. **Shared phones.** Before sign-out the token is removed from the account (`signOutHooksProvider`
+   in trosky_auth), then thrown away. If the backend ended the session, only the local token is
+   thrown away; the backend gap is in the backend message.
+4. **Taps.** A tapped push opens what the inbox would (`NotificationRouter.resolveLink`); push data
+   has no category, so a push link never opens SOS. A driver lands on their own home. A push that
+   arrives while the app is open refreshes the inbox and its badge.
+5. **Not yet:** iOS (needs an APNs key in Firebase), a monochrome small icon, and a softer
+   pre-prompt before Android's dialog.
+
+## 45. Driver documents: upload for verification (D-02, 20 Dec 2026)
+
+The backend has taken driver documents since the start (`POST/GET /drivers/me/documents`) and the admin
+Approvals screen reviews them, but the app only listed them. Bolt, Uber and Yango all collect papers in
+the app; a driver can't be approved without them.
+
+1. **Design: derived** from the Ghana Card screen (P-21b, photo slots) and the D5 profile cards. No new
+   colours, sizes or components. Goldens: `driver_documents_390`, `driver_document_upload_390`.
+2. **What's asked.** Driver's licence and Ghana Card (front and back, with the expiry date the admin then
+   confirms), a profile photo (front camera only, no gallery, so it is live), and an optional police
+   clearance. These match the dashboard's expected list; the Ghana Card is now **required** there too
+   (person's decision, 20 Dec 2026).
+3. **Status per paper** from its latest upload, one per side: any side sent back or expired counts for
+   the paper, with the admin's reason; "In review" otherwise until every side is approved.
+4. **Ways in:** Profile ("Upload or update documents") and Waiting for approval, which leads with
+   "Upload your documents" while a required paper is missing or sent back.
+5. **Security.** Both pages block screenshots (TroskySecureScreen). Photos are re-encoded without EXIF
+   (the shared photo picker), JPEG/PNG only, checked by signature. A retry after a dropped connection
+   sends only the sides that didn't arrive. The picker deletes image_picker's cached copy once read, so
+   no ID photo stays on the phone. Server error text (byte counts, extensions) is never shown; the
+   driver gets plain words by error code.
+6. **Backend gaps** G42 (approve without papers), G43 (no upload rate limit), G44 (no front/back side),
+   G45 (no review notification), G46 (no `Idempotency-Key`, so a lost answer then a retry can store a
+   side twice). Until G44, each side is its own upload named `<paper>-front.jpg`, and the status pairs
+   sides by that name, so an old back never stands in for a new front.
+7. **Analytics:** `driver_documents_opened`, `driver_document_photo_added {kind, side, source}`,
+   `driver_document_submitted|succeeded|failed {kind, reason}`.
+
+## 46. New booking requests alert the driver; passengers see when each vehicle reaches them (20 Dec 2026)
+
+The owner asked for drivers to accept or decline bookings and for passengers to pick from the
+vehicles near them by when each one arrives. Both flows already existed (D2 and P6, decisions 21
+and 41); two gaps against Bolt, Uber and Yango were closed. No new components, colours or icons.
+
+1. **Driver alert.** A request expires in 120 s but showed only as a banner on Home. Now, while the
+   driver is online, a new request on any tab gives a haptic buzz, rings, and opens the request
+   screen (`DriverShell`), unless it is already open. The ring is a local notification on a
+   high-importance "Booking requests" channel (`request_alert.dart`, flutter_local_notifications):
+   Android plays the phone's notification sound and shows it on the lock screen; it expires with
+   the request. The channel and Android 13's permission prompt are set up when the driver shell
+   opens, not over the first request. Each booking alerts once; closed
+   without an answer it stays on the Home banner. `BOOKING_REQUESTS_ENABLED=false` turns it off
+   with the rest of D2. A request that arrives while the app is closed still comes by push.
+2. **When it reaches you.** Each result card for a vehicle that hasn't set off says "Reaches
+   {stop} ~07:32 · 350 m from you": its arrival at the end of the route less `ride_minutes`.
+   `ride_minutes` runs from the pickup to the passenger's own stop, so the time shows only when
+   they ride to the route's last stop, and not for a pickup mid-route when the backend fell back
+   to the whole route's minutes (no stop offsets). Otherwise the card keeps "Board at …" until the
+   backend sends the time (G47). Vehicles on the road keep
+   "~4 min away" from the live ETA. Unknown times keep the old "Board at …" text.
+3. **Soonest.** A new first sort pill orders the vehicles still to come by when they reach the
+   stop, the soonest first, and makes it the best match. The backend has no such sort, so the
+   app orders what has loaded (backend gap G47); Cheapest and Fastest turn it off.
+
+## 47. The driver app sends the trip's GPS, also from the background (audit P0, 21 Dec 2026)
+
+The Dec 20 audit found that nothing called `reportLocation`: passengers' live tracking, auto drop-off,
+the trip autopilot and the boarding position check had no data from a real driver.
+
+1. **When.** `TripLocationReporter` (`driver/application/trip_location_reporter.dart`) sends the
+   current trip's position from 25 minutes before departure (the server takes positions from 30,
+   `TRIP_AUTO_WINDOW_MINUTES`) and while it is boarding, under way or paused. It runs for the whole
+   driver interface (`TripLocationHost` in the app's builder), not just the trip screen, so it keeps
+   going on other tabs and while the driver is in Google Maps.
+2. **Background.** Android: geolocator's `location` foreground service with an ongoing notification
+   ("TroSky trip in progress") and a wake lock. It starts only while the app is in front, so
+   `ACCESS_BACKGROUND_LOCATION` (and its Play review) isn't needed; the app declares
+   `FOREGROUND_SERVICE_LOCATION` itself rather than relying on the plugin's manifest. iOS:
+   `UIBackgroundModes: location` with the blue status-bar indicator. A trip that comes due while
+   the app is in the background starts when the driver opens it again (Android 12+ refuses the
+   service from the background, silently), and a stream with no fix for 30 s is started again then.
+   One check runs at a time: a newer one (the permission dialog closing, say) makes an older one stop,
+   so two streams are never open.
+3. **Rate.** At most one position every 5 s (the server allows 30 a minute). The newest fix wins; a
+   fix that can't be sent is replaced, never queued. Fixes worse than 150 m are skipped.
+4. **Refusals.** `TRIP_NOT_IN_PROGRESS` or `RATE_LIMIT_EXCEEDED`: wait a minute. `FORBIDDEN`/`NOT_FOUND`
+   (another driver's trip now): stop for that trip. When a ping's `trip_status` differs from the list,
+   today's trips reload so the screens show boarding / under way / arrived.
+5. **Permission.** Asked once when a trip starts needing it, never on a timer. When location is off or
+   refused, the trip screen shows a derived notice (TroskyInfoBanner, P6 style) "Turn on location so
+   passengers can see your bus" with "Turn on", which opens the right setting or asks again.
+6. **Tracking frames.** The WebSocket's frames have no `is_stale`; `LiveLocationResponse.isStale` now
+   defaults to false (a pushed frame is fresh), and an unreadable frame is logged by error type only.
+   Backend follow-up (gap G48 in `backend-requests.md`): add `is_stale` and `trip_status` to the frames.
+7. **Analytics:** `driver_gps_started`, `driver_gps_refused {code}`. No coordinates leave through
+   telemetry.
+
+## 48. Release blockers: forced update, app lock activity, iOS settings, build numbers (audit P0, 21 Dec 2026)
+
+1. **Forced update.** `app-config.json` on the website (`website/public/app-config.json`) says, per
+   platform, the lowest supported build (`min_build`) and the store page. The app reads it at start and
+   on resume (at most hourly), keeps the last answer for offline starts, and below `min_build` shows only
+   "Update TroSky" (S-12, derived from the crash screen: same layout, tokens and button; goldens in
+   `design/S-12/derived/`) with "Update" to the
+   store. A missing or unreadable file never blocks the app. Dev builds don't read it unless
+   `APP_CONFIG_URL` is set; staging and prod read `app-config.json` at the help centre's origin. To force
+   an update: raise `min_build` in that file and redeploy the website. Backend follow-up (optional):
+   `426 Upgrade Required` from an `X-App-Build` header.
+2. **Android app lock.** `MainActivity` extends `FlutterFragmentActivity`: `local_auth` needs it for
+   the biometric prompt. The secure-window channel is unchanged. The lock's gate and the Profile toggle
+   are still not wired (the H3 follow-up); this makes them possible.
+3. **iOS.** `NSFaceIDUsageDescription` (iOS ends the app on the first Face ID prompt without it),
+   `UIBackgroundModes: remote-notification`, and `Runner.entitlements` with `aps-environment` for push.
+   Firebase on iOS still needs the owner's `GoogleService-Info.plist` / APNs key.
+4. **Build numbers.** `tool/build_store.sh` passes `--build-number` (flag, `BUILD_NUMBER` env, or the
+   commit count; a shallow clone must pass it) and `--build-name` from the pubspec, so each upload is
+   higher than the last. The pubspec's `+1` is no longer what ships. Once `min_build` is above 1, any
+   APK built another way (still `+1`) shows the update screen, so release and tester builds come only
+   from main through `build_store.sh` (commit counts differ between branches).
+## 49. Report a problem reaches the server; the safety outbox replays (audit P0, 21 Dec 2026)
+
+1. **Profile's "Report a problem"** (no trip) now goes to `POST /complaints`, which the backend already
+   had. The category maps to the backend's complaint categories (accident, safety concern and road
+   hazard → safety; breakdown → vehicle condition; the rest → other), and the subject is the category's
+   English name for the support team. A report on a trip still goes to `/trips/{id}/incidents`.
+2. **Success only from the server.** "Report submitted" shows only after the server answers. Before,
+   an off-trip report was saved on the phone and shown as sent, but nothing ever sent it.
+3. **Outbox replay.** The SOS/report outbox is replayed when the app starts signed in and online, when
+   it comes back online, and on resume. Dropped connection, timeout, rate limit, 5xx or 401: kept for
+   next time. Any other refusal: dropped, so nothing retries forever. An SOS older than 10 minutes is
+   dropped unsent (a late alert alarms contacts after the moment has passed). Concurrent replays share
+   one run, and a replay skips what a screen is still sending (no second SOS or complaint when the app
+   resumes mid-send). Reports leave the outbox once the server has answered; a delivered SOS leaves it
+   even if the passenger already left the screen. The outbox covers an app killed mid-send. "I'm safe"
+   after a failed SOS removes the queued alert. A second tap on Submit while the first is queued does
+   nothing.
+4. **Sign-out empties the outbox,** so one person's queued SOS or report never goes out under the next
+   account (audit 10-mobile-security #10); a replay already running stops before its next send.
+5. Old entries queued with an empty trip id (the earlier bug) are sent as complaints.
+6. Backend follow-ups already in the audit's backend message (item 11): honour `Idempotency-Key` on SOS
+   and incidents. `/complaints` takes no key either.
+
+## 50. Wallet shows its balance; top-ups can be retried and never look failed while MoMo is still pending (audit 04, 21 Dec 2026)
+
+The Dec 20 audit (`audit-dec20/details/04`) found the wallet hid its balance, a failed top-up could
+never be retried, and a slow MoMo approval was shown as "failed", inviting a second charge.
+
+1. **Balance card (P-17, Design: derived).** Under the navy header, a card styled exactly as the
+   driver's D4 earnings card (`TroskyGradients.walletCard`, `TroskyShadows.walletCard`, r24, amber
+   `heading38ExtraBoldH100` amount, green 48 dp "Top up" pill). "Top up" uses the default MoMo number,
+   or opens Add payment method first when none is saved. Failed load: "Couldn't load your balance." +
+   Retry. Pull down refreshes balance, methods and transactions. Screen readers hear "Wallet
+   balance, ₵42.50" once. Golden: `design/P-17/derived/wallet_balance_390.png`.
+2. **Idempotency key per attempt (P-18).** The key is kept only to resend a request whose answer
+   never arrived (network, timeout, 5xx, 429, unknown), so the server can't charge twice. After a
+   refused request (4xx), a failed or cancelled payment, or a change of amount, the next tap is a new
+   attempt with a new key. Amounts are parsed as integer pesewas (`toPesewas`), never `double`.
+3. **Still waiting (P-18, Design: derived).** When MoMo hasn't answered after ~90 s of polling, the
+   screen says "Still waiting for MoMo approval… No need to pay again." with a single "Done" (no
+   Retry, which could charge twice); Done refreshes the wallet. Golden:
+   `design/P-18/derived/top_up_still_waiting_390.png`.
+4. **Right network.** P-18's method card shows the saved method's own logo and name
+   (`PaymentMethodLogo`, shared with P-17), not always MTN. Preset chips use brand green
+   (`greenLight` / `greenDark`) instead of Material purple, and the screen's text uses TroSky type.
+5. **View trip.** A trip payment's `reference_id` is the payment, so "View trip" calls
+   `GET /payments/{id}` (owner-scoped on the server) and opens Booking details with its `booking_id`;
+   without one it says "We couldn't find the trip for this payment."
+6. **Remove asks first.** Removing a saved number opens a confirm sheet ("Remove this number?",
+   Remove / Keep it), as Favourites does.
+7. **Analytics:** `wallet_topup_tapped {from}`, `wallet_topup_submitted {amount, new_attempt}`,
+   `wallet_topup_pending`, `wallet_topup_done`, `wallet_view_trip_tapped`. No phone numbers.
+
+## 51. Saved places are one-tap destinations; Search can swap; Subscribe banner reads as a TroSky feature (audit 02/04, 21 Dec 2026)
+
+1. **Favourites (P-26).** Tapping a saved place on a stop opens Search (P-02) to that stop from the
+   current location (`SearchPrefill.to`), and searches at once when location is on; with location
+   off, From is focused to choose. A section that fails to load says "Couldn't load these. Check
+   your connection." with Retry (it used to say "Couldn't remove."). Screen-reader labels are
+   localised.
+2. **Saved places in Search (P-02).** Under the fields, "Saved places" lists Home, Work, then other
+   places on a stop (same icons as P-26); a tap fills the field being edited. Places without a stop
+   are left out until addresses/pins can be searched (backend gap: search by coordinates).
+3. **Swap (P-02).** A round header button (the back button's style) swaps From and To. "Current
+   location" can't be a destination, so swapping it leaves From empty and focused. The icon is
+   lucide `arrow-down-up` (`TroskyIcons.swapVertical`): **new, not in Figma**, flagged for approval.
+4. **Subscribe banner.** The audit flagged Home's "Subscribe your commute" banner because it opens
+   a screen whose live button still says subscriptions are coming (E3/G14). The owner wants it on
+   Home anyway (21 Dec 2026), so it stays in every build, under the favourite routes. Its label
+   reads "TROSKY COMMUTE" instead of "NEW FEATURE", and its button "See plans" instead of "Try it",
+   so it reads as a TroSky feature rather than something new.
+5. **Notification settings (P-23).** The deprecated "Promotional messages" channel toggle is gone:
+   the backend treats it as the same switch as "Promotions" (`schemas/user.py`), so two toggles
+   controlled one value.
+6. **Analytics:** `search_swapped`, `search_saved_place_tapped {kind, field}`,
+   `favourite_place_search {kind}`.
+
+## 52. Devices & sessions: see signed-in phones and sign them out (audit 04, 21 Dec 2026)
+
+The backend already had `GET /auth/sessions` and `DELETE /auth/sessions/{id}` but the app never used
+them, so a lost or shared phone could not be signed out (audit 04, P1 #18).
+
+1. **Screen (P-21d, Design: derived from P-21c Trusted contacts).** Privacy & security → "Devices &
+   sessions". One card lists this phone first ("This phone" green chip, "Active now"), then other
+   devices by last activity ("Last active 19 Dec 2026, 18:30"), each with a red 48 dp "Sign out".
+   With two or more other devices, an outline button "Sign out of all other devices". Both ask
+   first in a bottom sheet (as P-21c's remove). This phone never shows Sign out here: Profile's own
+   Sign out does that. Loading, error + Retry, offline banner and pull to refresh as on P-21c.
+   Golden: `design/P-21d/derived/devices_390.png`.
+2. **Signing out others** calls `DELETE /auth/sessions/{id}` for each other session (never
+   `/auth/logout-all`, which would also sign out this phone). A 404 (already gone) counts as signed
+   out. The server only revokes this account's own sessions.
+3. **Device names.** Sign-in now sends `device: {device_name}` with only the kind of device
+   ("Android phone", "iPhone", "Web browser"), from `thisDevice()` in `trosky_auth`. No model,
+   device ID or push token, so the backend doesn't register push from it. Sessions from before this
+   build have no name; the app falls back to the user agent, then "Unknown device". The IP address
+   the API returns is neither shown nor kept.
+4. **Analytics:** `devices_opened`, `devices_signed_out {count, all, failed}`. No device names.
+
+## 53. App lock: fingerprint, face or phone PIN to open TroSky (audit H3, 21 Dec 2026)
+
+The lock's controller shipped in Nov (H3) but nothing used it: no setting, no lock screen, and its
+timer locked the app 30 s after unlocking even while it was in use.
+
+1. **Setting.** Off by default. Passenger and driver: Profile → Privacy & security → "App lock"
+   switch (the driver's moved there from its own card in decision 54). Turning it on or off
+   asks for the fingerprint, face or phone PIN first, so someone holding an unlocked phone can't
+   switch it off. The phone's PIN/pattern counts (not biometrics only), so phones without a
+   fingerprint reader can use it. A phone with no screen lock greys the switch out with "Set a
+   screen lock on your phone first". Saved per user on the phone; never an "unlocked" flag.
+2. **When it locks.** Opening the app with a saved session, and coming back after 30 s or more in
+   the background. Not after a sign-in the person just did, and not when the phone's own prompt
+   (the PIN screen is another activity) sends the app to the background.
+3. **Lock screen (S-13, Design: derived from S-11 crash screen).** White, centred lucide lock
+   (existing `TroskyIcons.lock`, 48 px, green), "TroSky is locked" (heading20Bold), subline
+   (body14Regular textSecondary), primary "Unlock", text "Sign out" (the way out if the phone's
+   screen lock was removed). It asks once on its own; after a cancel it waits for Unlock. The app
+   underneath keeps its state but is not painted, tappable or read out. Goldens:
+   `design/S-13/derived/app_lock_390.png`, `app_lock_no_sos_390.png`.
+4. **SOS never waits for the lock.** A red "SOS: get help now" (danger button) opens the SOS
+   screen (off-trip SOS, with location) in the lock's own Navigator, over the lock screen: the app
+   underneath is never painted, not during the transition and not during a back swipe. Closing it
+   shows the lock screen again. The lock has its own ScaffoldMessenger, so the app's snackbars don't
+   land on it. Android back while locked closes SOS if it's open and otherwise does nothing; it
+   never pops the hidden app's screens. Hidden in builds without `SOS_ENABLED`.
+5. **New visuals flagged:** the setting row uses Material `Icons.fingerprint` (the other rows in
+   that sheet are Material icons too). Nothing else new.
+6. **Kill switch:** `APP_LOCK_ENABLED` hides the setting and never locks when false. It defaults to
+   true: PR 203 (on main since 21 Dec 2026) added the FlutterFragmentActivity Android needs for the
+   prompt and the NSFaceIDUsageDescription iOS needs for Face ID.
+   If the setting can't be read, the app opens (the server still guards every action) rather than
+   locking people out of their tickets.
+7. **What it is not:** a server-side control (the setting is a per-user boolean on the phone, so
+   root or a backup restore can turn it off), and it doesn't hide the app-switcher preview (only
+   screens with FLAG_SECURE do). A switch prompt left up for 30 s or more and then cancelled locks,
+   so leaving the phone on that prompt doesn't skip the 30 s rule. If the phone can't show the
+   check at all, the switch says so.
+8. **Analytics:** `app_lock_shown {cause: start|resume}`, `app_lock_unlocked {auto}`,
+   `app_lock_unlock_failed {auto}`, `app_lock_sos_tapped`, `app_lock_sign_out_tapped`,
+   `app_lock_toggled {enabled, from}`, `app_lock_toggle_cancelled {enabled, from}`,
+   `app_lock_toggle_unavailable {enabled, from}`.
+
+## 54. The driver Profile gets the passenger Profile's settings (21 Dec 2026)
+The owner: notifications "and all those stuffs in the passenger app" were missing from the driver
+app. The driver Profile (D5) had ratings, licence, documents, vehicle and a grey Sign out link only;
+there was no way to reach notifications, password, email, devices, app lock, language, help,
+report a problem, About or delete account (Play requires in-app account deletion for every user).
+
+1. **Layout.** D5's four cards stay first. Under them, the P11 cards from the passenger Profile,
+   same components (moved to `passenger/account/presentation/widgets/profile_menu.dart` and shared):
+   ACCOUNT (Personal information, Trusted contacts), PREFERENCES (Notifications with the unread
+   count, Privacy & security, Language), SUPPORT (Help centre, Report a problem, About TroSky),
+   then P11's red Sign out button. Not carried over: Saved addresses, Ghana Card (drivers upload it
+   under Documents) and Payments (drivers have the Earnings tab).
+2. **Privacy & security sheet** is one function for both Profiles: change password, change email,
+   app lock, Devices & sessions, delete account.
+3. **Sign out asks first** on the driver Profile too, with a driver line: "You won't get booking
+   requests until you sign back in with your phone or email."
+4. **Bell on driver Home (D1).** The passenger Home's bell with the unread badge, right of the
+   Online pill. Hidden without `NOTIFICATIONS_ENABLED`.
+5. **Notification taps in the driver app** open driver screens only: a trip link
+   (`/driver/trips/{id}`) opens Home, a booking request opens Requests, `/driver/documents` and
+   `/driver/insurance` open Documents, `/profile` opens the driver Profile. Passenger links stay
+   in the inbox. A tapped push in driver mode now does the same (it used to do nothing).
+   A tapped push never pulls a driver out of a trip, its boarding QR, receipts or incident report,
+   Requests, a document upload or a withdrawal, wherever it sits in the stack: links that would
+   switch tab (`go`) wait, and screens that open on top (Documents, the inbox) still open over
+   them (`pushDestination`, `app/open_routes.dart`). Tapping such a link in an inbox opened over
+   one of those screens goes back to it.
+6. **Delete account for a driver** says "Withdraw your earnings before you delete your account."
+   (amberTextDeep, body14SemiBold) and lists what goes for a driver.
+7. **Header photo.** The avatar shows the photo set in Personal information, else the initial.
+8. **No new visuals:** P11 components, Material icons as on P11, existing bell. The red count on
+   the Notifications row is the Home bell's badge.
+9. **Notification preferences for a driver:** "Bookings & trips" says turning it off stops new
+   request alerts (the backend still lets it switch them off; asked to make them always on).
+10. **Analytics:** `driver_profile_opened`, `driver_profile_section_tapped {section}` (passenger
+   section names), `driver_profile_signout_tapped`, `driver_bell_tapped`, `notification_held
+   {path_pattern, from}` (a push or inbox tap held so a trip or the requests stay open).
+11. **Flags in tests.** `ACCOUNT_ENABLED`, `NOTIFICATIONS_ENABLED` and `REPORT_ENABLED` are read
+   through `accountEnabledProvider`, `notificationsEnabledProvider` and `reportEnabledProvider`
+   (`app/feature_flag_providers.dart`) by the router and the driver screens, so widget tests turn
+   them on. Kill switch unchanged: build without the define.
+12. **After an email change** a driver goes back to the driver Profile (Personal information on
+   its own had no way back to the driver tabs); a passenger still lands on Personal information.
+13. **Screen readers** hear the Notifications row as "Notifications, 3 unread" (the bell's label).
+14. **Design: derived.** Goldens for the owner to approve: `design/D-10/derived/
+   driver_profile_settings_390.png` and `design/D-04/derived/driver_home_bell_390.png`.
+
+## 55. Audit round 2: driver navigation, screens kept awake, search errors, notification primer (21 Dec 2026)
+App-side items from the 20 Dec audit that need nothing from the backend.
+
+1. **Navigate in Google Maps (D3, audit 05).** The active trip shows an outline "Navigate in Google
+   Maps" button (lucide map icon, as on Search) while the trip is scheduled, boarding, in progress
+   or paused. It opens Google Maps directions to the trip's last stop with the stops still ahead as
+   waypoints (at most 9, Google's limit), from `GET /trips/{id}` (its stops). Before the trip starts
+   every stop is ahead; once started, the phone's last known position (read on the phone, never
+   sent anywhere) picks the next stop, skipping one within 150 m unless it is the last. A tap
+   waits up to 4 s for the stops, asking again if they failed; without them it searches the origin's
+   name in Ghana before the start, else the destination's. If nothing opens the link: "Couldn't open
+   Google Maps. Install it or try again." (Map display stays on flutter_map; turn-by-turn is
+   Google's, as chosen on 17 Dec.)
+2. **Screens kept awake.** The boarding QR (driver) and the ticket QR (passenger) keep the screen on
+   while open (`TroskyKeepAwake`, wakelock_plus 1.8.0, pinned: 1.8.1+ needs dbus 0.8, which
+   geolocator_linux refuses). Counted, so the screen sleeps again only when the last one closes.
+3. **Search errors (audit 02).** An error the server didn't describe says "Something went wrong.
+   Try again." with Retry, not "No vehicles on this route". Tomorrow's trips under "No more trips
+   today" say so too when that search fails, with Retry.
+4. **Search fields and the password manager.** The From and To fields take no autofill hints, so
+   the phone's password manager doesn't offer logins on a stop name.
+5. **Notification primer (audit 01 #11).** Signing in no longer shows Android's notification
+   prompt. A passenger sees a short sheet the first time they ask for a seat (P-07 opens): "Know
+   when your driver answers", "Turn on notifications" (shows the system prompt) or "Not now".
+   Once per install; not shown when notifications are already on or the build has no push.
+   Drivers are asked when the driver app opens, as before for the request alert, and push
+   registers then. The sheet copies the P-16 cancel sheet (handle, heading22ExtraBold title,
+   body13Regular, primary and outlinePill buttons): **Design: derived**, golden
+   `design/P-07/derived/notification_primer_390.png`.
+6. **More state goldens** for the derived screens of decisions 50 and 52, for the owner to approve:
+   P-17 balance failed, P-18 start and refused, P-21d error and only this phone.
+7. **Analytics:** `driver_navigate_tapped {stops, from_position}`, `push_primer_shown`,
+   `push_primer_answered {choice, granted}`. No positions or names in any of them.
+8. **Kill switches:** push is off in builds without the FIREBASE_* defines (no primer then);
+   Navigate needs no flag (it only opens a link).
+9. **From the 21 Dec phone test of main:** the whole App lock row toggles (it was only the
+   switch); a test now checks that screen readers hear only the lock screen, not the app behind it.
+   Sessions named "Unknown device" are sign-ins from before PR 206 (which sends the device name);
+   "Sign out of all other devices" clears them.

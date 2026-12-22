@@ -12,9 +12,15 @@ import 'package:mobile/driver/presentation/active_trip_screen.dart';
 import 'package:mobile/driver/presentation/awaiting_approval_screen.dart';
 import 'package:mobile/driver/presentation/boarding_qr_screen.dart';
 import 'package:mobile/driver/presentation/driver_home_screen.dart';
+import 'package:mobile/driver/presentation/driver_profile_screen.dart';
+import 'package:mobile/driver/presentation/ride_request_screen.dart';
 import 'package:mobile/driver/presentation/driver_onboarding_screen.dart';
 import 'package:mobile/driver/presentation/earnings_screen.dart';
+import 'package:mobile/app/feature_flag_providers.dart';
 import 'package:mobile/app/offline_banner.dart';
+import 'package:mobile/app/open_routes.dart';
+import 'package:mobile/app/routes.dart';
+import 'package:mobile/passenger/home/presentation/widgets/home_header.dart';
 import 'package:mobile/driver/presentation/widgets/driver_widgets.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 import 'package:mobile/entry/splash/presentation/launch_destination_provider.dart';
@@ -37,7 +43,11 @@ Future<TestWorld> openDriverHome(
       const FakeAccessibilityFeatures(disableAnimations: true);
   addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   final w = TestWorld(mode: AppMode.driver);
-  if (now != null) w.now = now;
+  // 10:00 today unless a test sets the time: the mock driver's trips are
+  // seeded around "now" and must all fall on today (CI went red at 23:27
+  // UTC on 16 Dec 2026 when they spilled into tomorrow).
+  final real = DateTime.now();
+  w.now = now ?? DateTime(real.year, real.month, real.day, 10);
   w.tokens.token = w.backend
       .login(
         const LoginRequest(
@@ -59,6 +69,26 @@ Future<void> settle(WidgetTester tester) async {
   }
 }
 
+/// Goes online. The mock backend has a booking request waiting, which
+/// opens the request screen by itself; unless [keepRequest], it is closed
+/// again, back to Home.
+Future<void> goOnline(WidgetTester tester, {bool keepRequest = false}) async {
+  await tester.tap(find.text('Go Online'));
+  await settle(tester);
+  await closeRequestScreen(tester, keep: keepRequest);
+}
+
+/// Closes the request screen if a new request opened it.
+Future<void> closeRequestScreen(
+  WidgetTester tester, {
+  bool keep = false,
+}) async {
+  final screen = find.byType(RideRequestScreen);
+  if (keep || screen.evaluate().isEmpty) return;
+  Navigator.of(tester.element(screen)).pop();
+  await settle(tester);
+}
+
 void main() {
   testWidgets('Home: offline at first; Go Online turns the switch on and '
       'shows the boarding card', (tester) async {
@@ -68,8 +98,7 @@ void main() {
     expect(find.text('Offline'), findsOneWidget);
     expect(find.text("Today's Trips"), findsOneWidget);
 
-    await tester.tap(find.text('Go Online'));
-    await settle(tester);
+    await goOnline(tester);
     expect(find.text('Online'), findsOneWidget);
     expect(find.text('Go Offline'), findsOneWidget);
     expect(find.text('QR Boarding Active'), findsOneWidget);
@@ -79,8 +108,9 @@ void main() {
     tester,
   ) async {
     await openDriverHome(tester);
-    await tester.tap(find.text('Go Online'));
-    await settle(tester);
+    await goOnline(tester);
+    await tester.ensureVisible(find.text('QR Boarding Active'));
+    await tester.pump();
     await tester.tap(find.text('QR Boarding Active'));
     await settle(tester);
 
@@ -98,8 +128,9 @@ void main() {
   testWidgets('once the trip starts, Go Offline is locked: drop off '
       'passengers first', (tester) async {
     await openDriverHome(tester);
-    await tester.tap(find.text('Go Online'));
-    await settle(tester);
+    await goOnline(tester);
+    await tester.ensureVisible(find.text('QR Boarding Active'));
+    await tester.pump();
     await tester.tap(find.text('QR Boarding Active'));
     await settle(tester);
     await tester.tap(find.textContaining('Start trip'));
@@ -117,8 +148,7 @@ void main() {
     tester,
   ) async {
     await openDriverHome(tester);
-    await tester.tap(find.text('Go Online'));
-    await settle(tester);
+    await goOnline(tester);
     await tester.tap(find.text('Open'));
     await settle(tester);
 
@@ -201,8 +231,7 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await openDriverHome(tester);
-    await tester.tap(find.text('Go Online'));
-    await settle(tester);
+    await goOnline(tester);
     expect(tester.takeException(), isNull);
   });
 
@@ -289,19 +318,141 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('help and sign out as on the passenger Profile; sign out '
+        'asks first', (tester) async {
+      final w = await openDriverHome(tester);
+      await tester.tap(find.text('Profile'));
+      await settle(tester);
+      await tester.scrollUntilVisible(find.text('Help centre'), 200);
+      expect(find.text('SUPPORT'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Sign out'), 200);
+      await tester.tap(find.text('Sign out'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining("You won't get booking requests"),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DriverProfileScreen), findsOneWidget);
+      expect(w.tokens.token, isNotNull);
+    });
+
     testWidgets('cards still loading show a progress line each', (
       tester,
     ) async {
       final never = Completer<Never>();
-      await openProfile(
+      // Tall enough that both cards are built at once.
+      await openDriverHome(
         tester,
+        size: const Size(360, 1400),
         overrides: [
           driverDocumentsProvider.overrideWith((ref) => never.future),
           driverAssignmentsProvider.overrideWith((ref) => never.future),
         ],
       );
-      await tester.scrollUntilVisible(find.text('Sign out'), 200);
+      await tester.tap(find.text('Profile'));
+      await settle(tester);
       expect(find.byType(DriverCardLoading), findsNWidgets(2));
+    });
+  });
+
+  group('Profile with Account, Notifications and Report on (decision 54)', () {
+    final flagsOn = <Object>[
+      accountEnabledProvider.overrideWithValue(true),
+      notificationsEnabledProvider.overrideWithValue(true),
+      reportEnabledProvider.overrideWithValue(true),
+    ];
+    const rows = [
+      'Personal information',
+      'Trusted contacts',
+      'Notifications',
+      'Privacy & security',
+      'Language',
+      'Report a problem',
+      'About TroSky',
+    ];
+
+    testWidgets('flags off: no bell and none of the passenger rows', (
+      tester,
+    ) async {
+      await openDriverHome(tester);
+      expect(find.byType(NotificationBell), findsNothing);
+      await tester.tap(find.text('Profile'));
+      await settle(tester);
+      await tester.scrollUntilVisible(find.text('Sign out'), 200);
+      for (final row in rows) {
+        expect(find.text(row), findsNothing, reason: row);
+      }
+    });
+
+    testWidgets('the bell on Home; Account, Preferences and Support rows', (
+      tester,
+    ) async {
+      await openDriverHome(tester, overrides: flagsOn);
+      expect(find.byType(NotificationBell), findsOneWidget);
+      await tester.tap(find.text('Profile'));
+      await settle(tester);
+      for (final row in rows) {
+        await tester.scrollUntilVisible(find.text(row), 200);
+        expect(find.text(row), findsOneWidget, reason: row);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the bell opens the inbox; Preferences warns about requests', (
+      tester,
+    ) async {
+      await openDriverHome(tester, overrides: flagsOn);
+      await tester.tap(find.byType(NotificationBell));
+      await settle(tester);
+      await tester.tap(find.text('Preferences'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining("you won't be told about new requests"),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the trip stays in the stack under the inbox', (tester) async {
+      await openDriverHome(tester, overrides: flagsOn);
+      await goOnline(tester);
+      await tester.tap(find.text('Open'));
+      await settle(tester);
+      final router =
+          tester.widget<MaterialApp>(find.byType(MaterialApp)).routerConfig!
+              as GoRouter;
+      unawaited(router.pushNamed(AppRoute.notifications.name));
+      await settle(tester);
+      final open = openRouteNames(router.routerDelegate.currentConfiguration);
+      expect(open, contains(AppRoute.driverTrip.name));
+      expect(open, contains(AppRoute.notifications.name));
+      expect(driverBusy(open), isTrue);
+    });
+
+    testWidgets('Delete account asks a driver to withdraw earnings first', (
+      tester,
+    ) async {
+      await openDriverHome(
+        tester,
+        size: const Size(360, 1400),
+        overrides: flagsOn,
+      );
+      await tester.tap(find.text('Profile'));
+      await settle(tester);
+      await tester.scrollUntilVisible(find.text('Privacy & security'), 200);
+      await tester.tap(find.text('Privacy & security'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete account'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Withdraw your earnings before you delete your account.'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Your driver profile, so this account'),
+        findsOneWidget,
+      );
     });
   });
 
@@ -384,8 +535,9 @@ void main() {
           ),
         ],
       );
-      await tester.tap(find.text('Go Online'));
-      await settle(tester);
+      await goOnline(tester);
+      await tester.ensureVisible(find.text('QR Boarding Active'));
+      await tester.pump();
       await tester.tap(find.text('QR Boarding Active'));
       await settle(tester);
       expect(find.text('Retry'), findsOneWidget);

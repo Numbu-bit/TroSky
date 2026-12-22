@@ -12,6 +12,12 @@ Usage:
     .venv\\Scripts\\python -m scripts.smoke_test
     .venv\\Scripts\\python -m scripts.smoke_test --base-url http://127.0.0.1:8000
     .venv\\Scripts\\python -m scripts.smoke_test --passenger 0245550101:Passenger@2026
+    .venv\\Scripts\\python -m scripts.smoke_test --base-url https://trosky-api.onrender.com \\
+        --admin +233200000000:<password>
+
+Against a server that isn't on this computer, the admin checks need --admin:
+the local seed's password must NOT work there, and the run checks that it
+is refused.
 """
 
 from __future__ import annotations
@@ -21,13 +27,16 @@ import json
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from typing import Any
 
 DEFAULT_BASE_URL = "http://127.0.0.1:8000"
-DEFAULT_INBOX = "troskynoreply@gmail.com"
+DEFAULT_INBOX = "troskiconnectgh@gmail.com"
 ADMIN_PHONE = "+233200000000"
 ADMIN_PASSWORD = "TroSkyDevAdmin!2026"  # noqa: S105 - local dev seed credential
+# Passengers sign up only where TroSky runs: the phone sends its location.
+ACCRA = {"latitude": 5.6037, "longitude": -0.187}
 
 _passed = 0
 _failed = 0
@@ -94,8 +103,15 @@ def main() -> int:
         help="A verified passenger for the signed-in checks. A brand-new account "
         "cannot log in until it enters its emailed code, so without this they are skipped.",
     )
+    parser.add_argument(
+        "--admin",
+        metavar="IDENTIFIER:PASSWORD",
+        help="An administrator for the admin checks. Defaults to the local seed's "
+        "account, but only against localhost.",
+    )
     args = parser.parse_args()
     base = args.base_url.rstrip("/")
+    local = urllib.parse.urlsplit(base).hostname in ("localhost", "127.0.0.1")
 
     print(f"\nTroSky API smoke test -> {base}\n" + "=" * 70)
 
@@ -137,7 +153,13 @@ def main() -> int:
         base,
         "POST",
         "/api/v1/auth/register",
-        {"phone_number": phone, "email": email, "password": password, "full_name": "Smoke Test"},
+        {
+            "phone_number": phone,
+            "email": email,
+            "password": password,
+            "full_name": "Smoke Test",
+            **ACCRA,
+        },
     )
     check("POST /api/v1/auth/register", status, 201, email)
 
@@ -182,19 +204,31 @@ def main() -> int:
             check(f"GET  {path}", status, 200)
 
     # --- admin surface (RBAC) ------------------------------------------
-    print("\n[5/5] Admin endpoints (seeded administrator)")
-    status, body = call(
-        base, "POST", "/api/v1/auth/login", {"identifier": ADMIN_PHONE, "password": ADMIN_PASSWORD}
-    )
-    check("POST /api/v1/auth/login (admin)", status, 200)
-    admin_token = body.get("access_token")
+    print("\n[5/5] Admin endpoints (administrator)")
+    admin_token = None
+    seed_admin = {"identifier": ADMIN_PHONE, "password": ADMIN_PASSWORD}
+    if args.admin:
+        identifier, _, admin_password = args.admin.partition(":")
+        admin = {"identifier": identifier, "password": admin_password}
+        status, body = call(base, "POST", "/api/v1/auth/login", admin)
+        check("POST /api/v1/auth/login (admin)", status, 200)
+        admin_token = body.get("access_token")
+    elif local:
+        status, body = call(base, "POST", "/api/v1/auth/login", seed_admin)
+        check("POST /api/v1/auth/login (seeded admin)", status, 200)
+        admin_token = body.get("access_token")
+    else:
+        # The seed's password is in this public repository: a deployed server
+        # must refuse it.
+        status, _ = call(base, "POST", "/api/v1/auth/login", seed_admin)
+        check("POST /api/v1/auth/login (seed password)", status, 401, "refused, as it must be")
 
     if token:
         status, _ = call(base, "GET", "/api/v1/admin/users", token=token)
         check("GET  /api/v1/admin/users (as passenger)", status, 403, "RBAC denied")
 
     if not admin_token:
-        print("  SKIP  admin login failed")
+        print("  SKIP  no signed-in admin -- pass --admin IDENTIFIER:PASSWORD")
     else:
         for path in (
             "/api/v1/admin/users",

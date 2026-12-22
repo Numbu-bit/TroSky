@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_core/trosky_core.dart';
@@ -135,7 +136,11 @@ class SessionController extends _$SessionController {
     DeviceContext? device,
   }) async => _start(
     await _auth.login(
-      LoginRequest(identifier: identifier, password: password, device: device),
+      LoginRequest(
+        identifier: identifier,
+        password: password,
+        device: device ?? thisDevice(),
+      ),
     ),
   );
 
@@ -157,7 +162,11 @@ class SessionController extends _$SessionController {
     DeviceContext? device,
   }) async => _start(
     await _auth.otpLogin(
-      OtpLoginRequest(target: target, code: code, device: device),
+      OtpLoginRequest(
+        target: target,
+        code: code,
+        device: device ?? thisDevice(),
+      ),
     ),
   );
 
@@ -223,10 +232,22 @@ class SessionController extends _$SessionController {
   /// The saved refresh token is deleted first: once the backend has
   /// revoked the session it would treat that token as stolen if it were
   /// ever used, and revoke every session of the account. The logout call
-  /// is best-effort; offline, the session simply expires on the server.
+  /// is best-effort and bounded by [logoutTimeout]: offline, or with the
+  /// server still waking, the session simply expires on the server and
+  /// the phone signs out anyway.
   Future<void> signOut() async {
+    for (final hook in ref.read(signOutHooksProvider)) {
+      try {
+        await hook().timeout(logoutTimeout);
+      } on Object {
+        // Best-effort: signing out never waits on, or fails for, a hook.
+      }
+    }
     await _tokens.forgetRefreshToken();
-    await _auth.logout();
+    await _auth.logout().timeout(
+      logoutTimeout,
+      onTimeout: () => const Ok<void>(null),
+    );
     await _tokens.clear();
     await _cache.clear();
     state = const AsyncData(SessionUnauthenticated());
@@ -246,3 +267,19 @@ class SessionController extends _$SessionController {
     return me;
   }
 }
+
+/// A plain name for this kind of device, sent at sign-in so Devices &
+/// sessions can tell the account's phones apart ("Android phone",
+/// "iPhone"). Only the platform: no model, ID or other identifier, and no
+/// push token, so the backend doesn't register the device for push here.
+DeviceContext thisDevice() => DeviceContext(
+  deviceName: kIsWeb
+      ? 'Web browser'
+      : switch (defaultTargetPlatform) {
+          TargetPlatform.android => 'Android phone',
+          TargetPlatform.iOS => 'iPhone',
+          TargetPlatform.macOS => 'Mac',
+          TargetPlatform.windows => 'Windows PC',
+          TargetPlatform.linux || TargetPlatform.fuchsia => 'Computer',
+        },
+);

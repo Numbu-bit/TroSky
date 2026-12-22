@@ -15,7 +15,7 @@ _LiveLocationResponse _$LiveLocationResponseFromJson(
   speedKmh: decimalOrNull(json['speed_kmh']),
   headingDegrees: decimalOrNull(json['heading_degrees']),
   recordedAt: DateTime.parse(json['recorded_at'] as String),
-  isStale: json['is_stale'] as bool,
+  isStale: json['is_stale'] as bool? ?? false,
   tripStatus: $enumDecodeNullable(_$TripStatusEnumMap, json['trip_status']),
   liveFarePerSeat: decimalOrNull(json['live_fare_per_seat']),
   ridersCount: (json['riders_count'] as num?)?.toInt(),

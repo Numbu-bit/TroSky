@@ -5,9 +5,11 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:trosky_api/trosky_api.dart';
 
 import '../debug/design_gallery.dart';
+import '../driver/application/driver_documents.dart';
 import '../driver/presentation/active_trip_screen.dart';
 import '../driver/presentation/awaiting_approval_screen.dart';
 import '../driver/presentation/boarding_qr_screen.dart';
+import '../driver/presentation/driver_documents_screen.dart';
 import '../driver/presentation/driver_home_screen.dart';
 import '../driver/presentation/driver_onboarding_screen.dart';
 import '../driver/presentation/driver_profile_screen.dart';
@@ -42,15 +44,19 @@ import '../passenger/trips/presentation/ticket_screen.dart';
 import '../passenger/trips/presentation/trip_details_screen.dart';
 import '../passenger/trips/presentation/trips_screen.dart';
 import '../passenger/account/domain/account_args.dart';
+import '../passenger/account/presentation/devices_screen.dart';
 import '../passenger/account/presentation/about_screen.dart';
 import '../passenger/account/presentation/change_email_screen.dart';
 import '../passenger/account/presentation/change_password_screen.dart';
 import '../passenger/account/presentation/delete_account_screen.dart';
+import '../passenger/account/presentation/ghana_card_screen.dart';
 import '../passenger/account/presentation/language_screen.dart';
 import '../passenger/account/presentation/personal_info_screen.dart';
 import '../passenger/account/presentation/profile_screen.dart';
 import '../passenger/account/presentation/reset_password_screen.dart';
+import '../passenger/account/presentation/trusted_contacts_screen.dart';
 import '../passenger/favourites/presentation/favourites_screen.dart';
+import '../passenger/subscribe/presentation/subscribe_screen.dart';
 import '../passenger/notifications/presentation/notifications_screen.dart';
 import '../passenger/safety/domain/safety_args.dart';
 import '../passenger/safety/presentation/rate_screen.dart';
@@ -59,6 +65,11 @@ import '../passenger/safety/presentation/sos_screen.dart';
 import '../passenger/wallet/domain/wallet_args.dart';
 import '../passenger/wallet/presentation/top_up_screen.dart';
 import '../passenger/wallet/presentation/wallet_screen.dart';
+import '../driver/presentation/incident_report_screen.dart';
+import '../driver/presentation/ride_request_screen.dart';
+import '../driver/presentation/trip_receipts_screen.dart';
+import '../driver/presentation/withdraw_screen.dart';
+import 'feature_flag_providers.dart';
 import 'placeholder_screen.dart';
 
 part 'routes.g.dart';
@@ -158,6 +169,18 @@ enum AppRoute {
   /// `ACCOUNT_ENABLED`.
   deleteAccount('/profile/delete'),
 
+  /// Devices & sessions (P-21d): signed-in phones, sign out others.
+  /// Gated by `ACCOUNT_ENABLED`.
+  devices('/profile/devices'),
+
+  /// Ghana Card verification (P-21b, derived): optional. Gated by
+  /// `ACCOUNT_ENABLED` and `GHANA_CARD_ENABLED`.
+  ghanaCard('/profile/ghana-card'),
+
+  /// Trusted contacts (P-21c, derived): who an SOS is texted to. Gated
+  /// by `ACCOUNT_ENABLED`.
+  trustedContacts('/profile/trusted-contacts'),
+
   /// Reset password step A (S-09a): enter the identifier the code goes
   /// to. Public; no `ACCOUNT_ENABLED` gate.
   resetPassword('/reset-password'),
@@ -200,6 +223,23 @@ enum AppRoute {
   /// D6, the rotating boarding QR passengers scan.
   driverBoardingQr('/driver/trip/:tripId/boarding-qr'),
 
+  /// D7, what one trip's passengers paid.
+  driverReceipts('/driver/trip/:tripId/receipts'),
+
+  /// D8, report an incident on a trip. Gated by `REPORT_ENABLED`.
+  driverIncident('/driver/trip/:tripId/incident'),
+
+  /// D2 (D-13), booking requests to accept or decline.
+  driverRequests('/driver/requests'),
+
+  /// D-02, the papers an admin checks (decision 45), and one paper's
+  /// upload page (`:kind` is a [DriverDocumentKind] slug).
+  driverDocuments('/driver/documents'),
+  driverDocumentUpload('/driver/documents/:kind'),
+
+  /// D9, pay earnings out to mobile money. Gated by `WALLET_ENABLED`.
+  driverWithdraw('/driver/withdraw'),
+
   /// Debug builds only: every trosky_ui token and component. Open it with
   /// `flutter run --route /_gallery`.
   gallery('/_gallery');
@@ -217,10 +257,19 @@ final RegExp _uuid = RegExp(
 
 @Riverpod(keepAlive: true)
 GoRouter router(Ref ref) {
+  final accountOn = ref.read(accountEnabledProvider);
+  final notificationsOn = ref.read(notificationsEnabledProvider);
+  final reportOn = ref.read(reportEnabledProvider);
   GoRoute route(AppRoute route, GoRouterWidgetBuilder builder) =>
       GoRoute(path: route.path, name: route.name, builder: builder);
 
   final router = GoRouter(
+    // In a browser a reload, or a #/ address opened in a new tab, would
+    // otherwise build that screen straight away, before the splash restores
+    // the session: its first calls go out without a token (WEB.md). The
+    // web always starts at the splash, like the phone.
+    initialLocation: AppRoute.splash.path,
+    overridePlatformDefaultLocation: kIsWeb,
     routes: [
       route(AppRoute.splash, (context, state) => const SplashScreen()),
       route(AppRoute.onboarding, (context, state) => const OnboardingScreen()),
@@ -277,7 +326,7 @@ GoRouter router(Ref ref) {
             routes: [
               route(
                 AppRoute.profile,
-                (context, state) => accountEnabled
+                (context, state) => accountOn
                     ? const ProfileScreen()
                     : SignedInPlaceholder(routeName: AppRoute.profile.name),
               ),
@@ -387,7 +436,7 @@ GoRouter router(Ref ref) {
         path: AppRoute.report.path,
         name: AppRoute.report.name,
         redirect: (context, state) => state.extra is ReportArgs
-            ? (reportEnabled ? null : AppRoute.trips.path)
+            ? (reportOn ? null : AppRoute.trips.path)
             : AppRoute.trips.path,
         builder: (context, state) =>
             ReportScreen(args: state.extra! as ReportArgs),
@@ -403,29 +452,32 @@ GoRouter router(Ref ref) {
       GoRoute(
         path: AppRoute.personalInfo.path,
         name: AppRoute.personalInfo.name,
-        redirect: (context, state) =>
-            accountEnabled ? null : AppRoute.profile.path,
+        redirect: (context, state) => accountOn ? null : AppRoute.profile.path,
         builder: (context, state) => const PersonalInfoScreen(),
+      ),
+      GoRoute(
+        path: AppRoute.devices.path,
+        name: AppRoute.devices.name,
+        redirect: (context, state) => accountOn ? null : AppRoute.profile.path,
+        builder: (context, state) => const DevicesScreen(),
       ),
       GoRoute(
         path: AppRoute.changePassword.path,
         name: AppRoute.changePassword.name,
-        redirect: (context, state) =>
-            accountEnabled ? null : AppRoute.profile.path,
+        redirect: (context, state) => accountOn ? null : AppRoute.profile.path,
         builder: (context, state) => const ChangePasswordScreen(),
       ),
       GoRoute(
         path: AppRoute.changeEmail.path,
         name: AppRoute.changeEmail.name,
-        redirect: (context, state) =>
-            accountEnabled ? null : AppRoute.profile.path,
+        redirect: (context, state) => accountOn ? null : AppRoute.profile.path,
         builder: (context, state) => const ChangeEmailRequestScreen(),
       ),
       GoRoute(
         path: AppRoute.changeEmailVerify.path,
         name: AppRoute.changeEmailVerify.name,
         redirect: (context, state) {
-          if (!accountEnabled) return AppRoute.profile.path;
+          if (!accountOn) return AppRoute.profile.path;
           return state.extra is ChangeEmailVerifyArgs
               ? null
               : AppRoute.changeEmail.path;
@@ -437,9 +489,21 @@ GoRouter router(Ref ref) {
       GoRoute(
         path: AppRoute.deleteAccount.path,
         name: AppRoute.deleteAccount.name,
-        redirect: (context, state) =>
-            accountEnabled ? null : AppRoute.profile.path,
+        redirect: (context, state) => accountOn ? null : AppRoute.profile.path,
         builder: (context, state) => const DeleteAccountScreen(),
+      ),
+      GoRoute(
+        path: AppRoute.ghanaCard.path,
+        name: AppRoute.ghanaCard.name,
+        redirect: (context, state) =>
+            accountOn && ghanaCardEnabled ? null : AppRoute.profile.path,
+        builder: (context, state) => const GhanaCardScreen(),
+      ),
+      GoRoute(
+        path: AppRoute.trustedContacts.path,
+        name: AppRoute.trustedContacts.name,
+        redirect: (context, state) => accountOn ? null : AppRoute.profile.path,
+        builder: (context, state) => const TrustedContactsScreen(),
       ),
       route(
         AppRoute.resetPassword,
@@ -456,7 +520,7 @@ GoRouter router(Ref ref) {
       ),
       route(
         AppRoute.notifications,
-        (context, state) => notificationsEnabled
+        (context, state) => notificationsOn
             ? const NotificationsScreen(from: 'profile')
             : PushedPlaceholder(
                 title: AppLocalizations.of(context).placeholderNotifications,
@@ -473,33 +537,29 @@ GoRouter router(Ref ref) {
       GoRoute(
         path: AppRoute.language.path,
         name: AppRoute.language.name,
-        redirect: (context, state) =>
-            accountEnabled ? null : AppRoute.profile.path,
+        redirect: (context, state) => accountOn ? null : AppRoute.profile.path,
         builder: (context, state) => const LanguageScreen(),
       ),
       GoRoute(
         path: AppRoute.about.path,
         name: AppRoute.about.name,
-        redirect: (context, state) =>
-            accountEnabled ? null : AppRoute.profile.path,
+        redirect: (context, state) => accountOn ? null : AppRoute.profile.path,
         builder: (context, state) => const AboutScreen(),
       ),
       GoRoute(
         path: AppRoute.reportGeneral.path,
         name: AppRoute.reportGeneral.name,
-        redirect: (context, state) =>
-            reportEnabled ? null : AppRoute.profile.path,
+        redirect: (context, state) => reportOn ? null : AppRoute.profile.path,
         builder: (context, state) => const ReportScreen(args: ReportArgs()),
       ),
-      // AppRoute.sos and AppRoute.subscribe are retained as defensive
-      // placeholders: no UI in this build pushes to either (Home SOS
-      // now pushes AppRoute.sosAlert; the Subscribe promo banner was
-      // removed in step 21/B2). A persistent deep link from an older
+      // Subscribe your commute (P10, decision 38): the Home banner opens it.
+      route(AppRoute.subscribe, (context, state) => const SubscribeScreen()),
+      // AppRoute.sos is retained as a defensive placeholder: Home SOS now
+      // pushes AppRoute.sosAlert. A persistent deep link from an older
       // version still lands here instead of 404.
       for (final (pushed, title)
           in <(AppRoute, String Function(AppLocalizations))>[
             (AppRoute.sos, (l10n) => l10n.placeholderSos),
-            (AppRoute.subscribe, (l10n) => l10n.placeholderSubscribe),
           ])
         route(
           pushed,
@@ -550,6 +610,46 @@ GoRouter router(Ref ref) {
         builder: (context, state) =>
             BoardingQrScreen(tripId: state.pathParameters['tripId']!),
       ),
+      for (final (route, screen) in <(AppRoute, Widget Function(String))>[
+        (AppRoute.driverReceipts, (id) => TripReceiptsScreen(tripId: id)),
+        if (reportOn)
+          (AppRoute.driverIncident, (id) => IncidentReportScreen(tripId: id)),
+      ])
+        GoRoute(
+          path: route.path,
+          name: route.name,
+          // Only a trip id the server sent; anything else goes home.
+          redirect: (context, state) =>
+              _uuid.hasMatch(state.pathParameters['tripId'] ?? '')
+              ? null
+              : AppRoute.driverHome.path,
+          builder: (context, state) => screen(state.pathParameters['tripId']!),
+        ),
+      route(
+        AppRoute.driverDocuments,
+        (context, state) => const DriverDocumentsScreen(),
+      ),
+      GoRoute(
+        path: AppRoute.driverDocumentUpload.path,
+        name: AppRoute.driverDocumentUpload.name,
+        // Only a paper the app knows; anything else goes to the list.
+        redirect: (context, state) =>
+            DriverDocumentKind.fromSlug(state.pathParameters['kind']) == null
+            ? AppRoute.driverDocuments.path
+            : null,
+        builder: (context, state) => DriverDocumentUploadScreen(
+          kind: DriverDocumentKind.fromSlug(state.pathParameters['kind'])!,
+        ),
+      ),
+      route(
+        AppRoute.driverRequests,
+        (context, state) => const RideRequestScreen(),
+      ),
+      if (walletEnabled)
+        route(
+          AppRoute.driverWithdraw,
+          (context, state) => const WithdrawScreen(),
+        ),
       if (kDebugMode)
         route(AppRoute.gallery, (context, state) => const DesignGallery()),
     ],

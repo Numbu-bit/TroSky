@@ -13,7 +13,7 @@ metadata:
     nginx.ingress.kubernetes.io/ssl-redirect: "true"
     nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
     nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
-    nginx.ingress.kubernetes.io/proxy-body-size: "10m" # matches MAX_REQUEST_BODY_BYTES headroom
+    nginx.ingress.kubernetes.io/proxy-body-size: "11m" # two 5 MB photos (POST /users/me/ghana-card); the app caps everything else at MAX_REQUEST_BODY_BYTES
 spec:
   ingressClassName: nginx
   tls:

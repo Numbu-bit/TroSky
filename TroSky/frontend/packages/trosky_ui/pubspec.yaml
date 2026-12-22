@@ -56,3 +56,6 @@ flutter:
   assets:
     - assets/logo/trosky_logo_bright.png
     - assets/logo/trosky_logo_small.jpg
+    - assets/brands/mtn_momo.png
+    - assets/brands/telecel.png
+    - assets/brands/visa.svg

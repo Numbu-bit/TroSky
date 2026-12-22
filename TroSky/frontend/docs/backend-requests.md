@@ -43,7 +43,7 @@
 | E1 | Boarding | **Decided**: the driver scans the passenger's ticket | As built |
 | E2 | Driver trips | **Decided**: scheduled by admins and fleet owners; Go Online/Offline is availability only, no ride requests | As built |
 | E3 | Subscriptions (G14) | **Decided**: out of the MVP | — |
-| E4 | Ghana Card verification (G17) | **Decided**: out of the MVP | — |
+| E4 | Ghana Card verification (G17) | **Decided**: out of the MVP; **reopened 19 Dec 2026**: the owner wants it as optional verification on the profile (see G17 below) | — |
 | E5 | Wallet "Send", driver chat | **Decided**: out of the MVP | — |
 | E6 | Withdrawals | **Decided**: paid after admin approval | As built |
 
@@ -192,7 +192,7 @@ Also add `?reference_type=` as a filter on `GET /wallet/transactions`.
 | G18 | Sign up with **phone → OTP only** (no password; email optional) | Requires phone + Gmail address + name + password. **Decided 1 Oct 2026: the backend stays as it is.** The app adds a "Your details" screen for name, email and password (frontend `docs/design-decisions.md`, decision 6) |
 | G14 | **Subscribe your commute** (monthly plan, "save up to 40%") | No subscriptions. **Decided: out of the MVP** (E3) |
 | G15 | **Fare splitting**: price drops as more riders board | **Built** (0.13.0): fare sharing, the fare fixed at booking |
-| G17 | Optional Ghana Card verification | Fields exist, but there's no verification endpoint. **Decided: out of the MVP** (E4) |
+| G17 | Optional Ghana Card verification | Fields exist, but there's no verification endpoint. **Decided: out of the MVP** (E4); reopened 19 Dec 2026, see G17 under New requests |
 
 Mubarik will confirm these with the team and update this file.
 
@@ -210,6 +210,25 @@ Proposal: `POST /sos` · any signed-in user
 { "latitude": 5.6037, "longitude": -0.1870, "trip_id": null, "note": null }
 ```
 → `SosAlertResponse` with `trip_id` nullable. Admins see it in the existing SOS queue (`GET /admin/sos-alerts`). `trip_id` stays optional, so the app can send it when there is an active trip.
+
+### G17 — Optional Ghana Card verification (19 Dec 2026)
+The P11 profile lets a passenger verify their Ghana Card (optional, never required). The app is built and treats a 404 as "not available yet". A reference patch with tests is in the project files (`patches/ghana-card/`); the backend teammate owns it.
+
+- `GET /users/me/ghana-card` → `{ "status": "unverified|pending|verified|rejected", "card_number": "GHA-•••••6789-0" (always masked), "rejection_reason": null, "submitted_at": null, "verified_at": null }`
+- `POST /users/me/ghana-card` (multipart): `card_number` (`GHA-\d{9}-\d`), `card_front` and `selfie` (JPEG/PNG, ≤ 5 MB each) → same body with `pending`. 409 while one is pending, already verified, or after three tries in a day; 429 past 5 requests a day. The app sends an `Idempotency-Key`.
+- Admin: `GET /admin/ghana-card-verifications?status=pending`, `GET …/{id}` (photos as short-lived links), `POST …/{id}/review {approve, reason}` behind a new `identity:verify` permission, audited. Photos are deleted after review; a verified number can belong to one account only. The passenger gets a `ghana_card_reviewed` notification linking to `/profile/ghana-card`.
+
+### G42–G46 — Driver documents (20 Dec 2026)
+The driver app now uploads documents (D-02, decision 45) with the existing `POST/GET /drivers/me/documents`; nothing blocks it. Sent to the backend teammate (`patches/driver-documents/MESSAGE_FOR_BACKEND.md` in the project files):
+
+- **G42** `POST /admin/drivers/{driver_id}/approve` fails with a clear message unless the driver has an approved, in-date `driver_license`, `ghana_card` and `profile_photo`.
+- **G43** a rate limit on `POST /drivers/me/documents` (about 10 per hour per driver).
+- **G44** an optional `side` form field (`front` | `back`) on the upload, returned in `DriverDocumentResponse`.
+- **G46** accept `Idempotency-Key` on `POST /drivers/me/documents` (and the vehicle one), so a retry after a lost answer doesn't store a side twice.
+- **G45** a notification to the driver when a document is approved or rejected (with the reason), deep link `/driver/documents`.
+
+### G48 — Staleness and trip status in live tracking frames (21 Dec 2026)
+The driver app now sends trip GPS (decision 47), and the WebSocket's frames carry no `is_stale`, so the app now treats every pushed frame as fresh. Asked of the backend (in the audit's backend message): add `is_stale` and `trip_status` to the tracking frames, so the passenger app can tell a bus that has stopped reporting, or a trip that has ended. Nothing blocks the app meanwhile.
 
 ---
 
@@ -375,6 +394,30 @@ Response: `HTTP/1.1 500 INTERNAL_SERVER_ERROR`, body `{"error":{"code":"INTERNAL
 **Suggested fix:** validate `origin_stop_id` / `destination_stop_id` exist in `stops` before writing the `search_events` row (or write the row without stop IDs when they don't exist), and return `404 STOP_NOT_FOUND` with `details.stop_id` so the app knows which id to drop.
 
 **Frontend impact:** small today (handled as a generic "try again"), gets cleaner the moment the typed error lands — the app can self-heal saved searches and favourites that point at removed stops.
+
+### G39 — Browsers can't read `Retry-After`
+
+**Needed by:** the passenger app on the web (`apps/mobile/WEB.md`). After a 429 the app waits as long as `Retry-After` says (`interceptors.dart`), but a browser only shows a cross-origin response header to the page when CORS exposes it, so the web app always waits its default time.
+
+**Expected:** add `Retry-After` to `expose_headers` in the API's CORS settings (`backend/app/main.py`, next to `X-Request-ID`). No other change; phones already read it.
+
+### G40 — Withdrawals have no idempotency key
+
+**Needed by:** Withdraw earnings (D9, `withdraw_screen.dart`). `POST /wallet/withdrawals` takes no `Idempotency-Key`, so a request whose answer is lost (a dropped connection, a timeout) can't be retried safely: a retry could file a second payout, and the admin review is the only guard. The app doesn't retry; after a network error or timeout it reloads Recent withdrawals and asks the driver to look there before asking again.
+
+**Expected:** accept `Idempotency-Key` on `POST /wallet/withdrawals` the way `/wallet/topups` does (same key and body returns the first answer). The app will then send one per confirmed request.
+
+### G47 — Search sorted by when the vehicle reaches the passenger
+
+**Needed by:** the Soonest pill on Search Results (decision 46, `trip_view.dart`). The app works out
+when a vehicle that hasn't set off reaches the pickup from `estimated_duration_minutes −
+ride_minutes`, and orders only the pages it has loaded.
+
+**Expected:** on `GET /trips/search`, add `reaches_pickup_at` to each result (live ETA for a
+vehicle on the road; departure plus the scheduled minutes to the pickup stop otherwise; null when
+passed), a `sort=soonest` that ranks by it across all pages, and an optional
+`max_wait_minutes` that leaves out vehicles reaching the pickup later than that. The app will then
+use the server's time and sort.
 
 ### B5 — WebSocket auth via header or ticket, not `?token=`
 

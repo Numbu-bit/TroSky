@@ -32,6 +32,7 @@ type Entry = Schemas['AuditLogResponse']
 const ENTITY_TYPES: Record<string, string> = {
   drivers: 'Drivers',
   vehicles: 'Vehicles',
+  ghana_card_verifications: 'Ghana Cards',
   trips: 'Trips',
   routes: 'Routes',
   stops: 'Stops',

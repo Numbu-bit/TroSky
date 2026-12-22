@@ -16,6 +16,7 @@ import 'package:trosky_ui/trosky_ui.dart';
 
 import 'package:go_router/go_router.dart';
 
+import '../../../app/open_routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../tracking/domain/track_trip_args.dart' show tripTrackingEnabled;
@@ -171,6 +172,7 @@ class _NotificationRow extends ConsumerWidget {
           final route = NotificationRouter.resolve(
             notif,
             trackingEnabled: tripTrackingEnabled,
+            driver: ref.read(appModeControllerProvider).value == AppMode.driver,
           );
           ref
               .read(telemetryProvider)
@@ -213,6 +215,27 @@ class _NotificationRow extends ConsumerWidget {
             return;
           }
           if (!context.mounted) return;
+          if (route.useGo &&
+              driverBusy(
+                openRouteNames(
+                  GoRouter.of(context).routerDelegate.currentConfiguration,
+                ),
+              )) {
+            // A driver opened the inbox over a trip or the requests: going
+            // to a tab would close them, so back to that screen instead.
+            ref
+                .read(telemetryProvider)
+                .emit(
+                  TelemetryEvent('notification_held', {
+                    'path_pattern': NotificationRouter.patternOf(
+                      notif.deepLink,
+                    ),
+                    'from': 'inbox',
+                  }),
+                );
+            context.pop();
+            return;
+          }
           if (route.useGo) {
             context.goNamed(
               route.routeName,
@@ -383,6 +406,7 @@ class _PreferencesTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final async = ref.watch(notificationPreferencesProvider);
+    final driver = ref.watch(appModeControllerProvider).value == AppMode.driver;
     return async.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (_, _) => _CenteredRetry(
@@ -419,19 +443,17 @@ class _PreferencesTab extends ConsumerWidget {
               apply: (v) =>
                   NotificationPreferencesUpdateRequest(emailEnabled: v),
             ),
-            _PrefToggle(
-              label: l10n.notifPrefsPromotionalOptIn,
-              description: l10n.notifPrefsPromotionalOptInDesc,
-              value: value.promotionalOptIn,
-              category: 'promotional',
-              apply: (v) =>
-                  NotificationPreferencesUpdateRequest(promotionalOptIn: v),
-            ),
+            // No "Promotional messages" here: the backend treats it as the
+            // same switch as Promotions below (audit 04, P1 #19).
             const SizedBox(height: TroskySpacing.s16),
             _SectionHeader(label: l10n.notifPrefsCategoriesHeader),
             _PrefToggle(
               label: l10n.notifPrefsBookingUpdates,
-              description: l10n.notifPrefsBookingUpdatesDesc,
+              // A driver who turns this off stops hearing about new
+              // booking requests, so say so.
+              description: driver
+                  ? l10n.notifPrefsBookingUpdatesDescDriver
+                  : l10n.notifPrefsBookingUpdatesDesc,
               value: value.bookingUpdatesEnabled,
               category: 'booking_updates',
               apply: (v) => NotificationPreferencesUpdateRequest(

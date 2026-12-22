@@ -143,7 +143,9 @@ class Settings(BaseSettings):
 
     # --- Email -----------------------------------------------------------
     EMAIL_PROVIDER: EmailProviderName = EmailProviderName.CONSOLE
-    EMAIL_FROM_ADDRESS: str = "no-reply@trosky.africa"
+    # TroSky's contact address (team decision, 2026-12-17): it has no domain
+    # of its own yet. Set the address verified with the email service.
+    EMAIL_FROM_ADDRESS: str = "troskiconnectgh@gmail.com"
     EMAIL_SMTP_HOST: str = "localhost"
     EMAIL_SMTP_PORT: int = 1025
     EMAIL_SMTP_USERNAME: str = ""
@@ -252,6 +254,12 @@ class Settings(BaseSettings):
     # everyone, and the counters are still kept.
     METRICS_TOKEN: SecretStr = SecretStr("")
     EXPOSE_HEALTH_DETAILS: bool = True
+    # Alerts (app/core/alerts.py, docs/deploy-render.md "Alerts"): the ping
+    # key of the Healthchecks.io project that emails someone when something
+    # breaks. Anyone holding it can ping the checks, so it is a secret.
+    # Empty: no alerts, and requests aren't counted for them.
+    HEALTHCHECKS_PING_KEY: SecretStr = SecretStr("")
+    HEALTHCHECKS_PING_URL: str = "https://hc-ping.com"
 
     # --- Earnings / withdrawals -------------------------------------------
     DRIVER_EARNINGS_SHARE_PERCENT: Decimal = Field(default=Decimal("80.00"), ge=0, le=100)
@@ -314,6 +322,10 @@ class Settings(BaseSettings):
     # served through signed URLs valid for this long.
     AVATAR_MAX_SIZE_BYTES: int = Field(default=5 * 1024 * 1024, gt=0)
     AVATAR_URL_TTL_SECONDS: int = Field(default=3600, gt=0, le=604800)
+    # Ghana Card check (POST /users/me/ghana-card): each of its two photos
+    # up to this size, and how many times a person may send it in 24 hours.
+    GHANA_CARD_PHOTO_MAX_SIZE_BYTES: int = Field(default=5 * 1024 * 1024, gt=0)
+    GHANA_CARD_TRIES_PER_DAY: int = Field(default=3, gt=0)
     FAVOURITE_ROUTES_MAX_PER_USER: int = Field(default=20, gt=0)
     # Home and work count towards it.
     FAVOURITE_PLACES_MAX_PER_USER: int = Field(default=20, gt=0)
@@ -381,7 +393,8 @@ class Settings(BaseSettings):
     TRIP_ARRIVAL_SILENCE_MINUTES: int = Field(default=10, gt=0)
     # A trip not started this long after its departure time raises an alert
     # for the operations team, and is cancelled later still (0: never) if
-    # nothing has been heard from its vehicle.
+    # nothing has been heard from its vehicle. From the alert on, trip search
+    # no longer says when it will reach a pickup (reaches_pickup_at: null).
     TRIP_NOT_STARTED_ALERT_MINUTES: int = Field(default=15, gt=0)
     TRIP_NOT_STARTED_CANCEL_MINUTES: int = Field(default=120, ge=0)
 

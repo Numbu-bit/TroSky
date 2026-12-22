@@ -4,19 +4,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mobile/app/routes.dart';
 import 'package:mobile/l10n/app_localizations.dart';
+import 'package:mobile/passenger/search/search_prefill.dart';
 import 'package:mobile/passenger/favourites/presentation/favourites_screen.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 
 class _FakeUser implements UserRepository {
-  _FakeUser({this.places = const []});
+  _FakeUser({this.places = const [], this.fail = false});
   List<FavouritePlaceResponse> places;
+  bool fail;
 
   @override
   Future<Result<List<FavouritePlaceResponse>>> listFavouritePlaces() async =>
-      Ok(places);
+      fail ? const Err(NetworkFailure()) : Ok(places);
 
   @override
   Future<Result<List<FavouriteRouteResponse>>> listFavouriteRoutes() async =>
@@ -105,5 +109,74 @@ void main() {
       greaterThan(placesY),
       reason: 'Saved routes section should be below Places',
     );
+  });
+
+  testWidgets('a place that fails to load says so, with Retry '
+      '(audit 04, P1 #16)', (tester) async {
+    tester.view.physicalSize = const Size(400, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repo = _FakeUser(
+      places: [_place(kind: FavouritePlaceKind.home)],
+      fail: true,
+    );
+    await tester.pumpWidget(_host(repo));
+    await tester.pumpAndSettle();
+    expect(find.text("Couldn't remove."), findsNothing);
+    expect(
+      find.text("Couldn't load these. Check your connection."),
+      findsWidgets,
+    );
+    repo.fail = false;
+    await tester.tap(find.text('Retry').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Madina'), findsOneWidget);
+  });
+
+  testWidgets('tapping a saved place searches for trips to it '
+      '(audit 04, P1 #16)', (tester) async {
+    tester.view.physicalSize = const Size(400, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Object? opened;
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const FavouritesScreen()),
+        GoRoute(
+          path: AppRoute.search.path,
+          name: AppRoute.search.name,
+          builder: (_, state) {
+            opened = state.extra;
+            return const SizedBox();
+          },
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          userRepositoryProvider.overrideWithValue(
+            _FakeUser(places: [_place(kind: FavouritePlaceKind.home)]),
+          ),
+        ],
+        child: MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: const [Locale('en')],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('favourite-place-p1')));
+    await tester.pumpAndSettle();
+    final prefill = opened! as SearchPrefill;
+    expect(prefill.originStopId, isNull);
+    expect(prefill.destinationStopId, 's1');
+    expect(prefill.destinationStopName, 'Madina');
   });
 }
