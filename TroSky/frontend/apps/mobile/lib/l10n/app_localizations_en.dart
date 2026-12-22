@@ -3086,6 +3086,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String notifPrefsOnSemantics(String label) {
+    return '$label, enabled';
+  }
+
+  @override
+  String notifPrefsOffSemantics(String label) {
+    return '$label, disabled';
+  }
+
+  @override
   String get notifPrefsPushEnabled => 'Push notifications';
 
   @override

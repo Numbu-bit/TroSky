@@ -199,6 +199,17 @@ void main() {
     final repo = _FakeRepo();
     await tester.pumpWidget(_host(repo: repo, locale: const Locale('fr')));
     await tester.pumpAndSettle();
+    // Read as 1.000: refused, never sent as another sum.
+    await tester.enterText(find.byType(TextField), '1,000');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TroskyButton, 'Recharger ₵0.00'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Saisissez un montant entre ₵1 et ₵1000.'),
+      findsOneWidget,
+    );
+    expect(repo.topupCalls, isEmpty);
+
     await tester.enterText(find.byType(TextField), '10,50');
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TroskyButton, 'Recharger ₵10.50'));

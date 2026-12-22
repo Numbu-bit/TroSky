@@ -167,3 +167,7 @@ The owner asked for French right after English, then Twi, Ga and Ewe, all in one
    `design/fr/derived/`.
 8. **The translators' sheet** has a French column too, until a French speaker has checked it. A space at
    the end of a line is put back if a cell loses it.
+9. **The emergency text message** ("Send a text instead") is in English and French, as whoever gets it may
+   not read French.
+10. **Later:** the crash screen follows the phone's language, not the one picked in the app; "1h 30m" on
+   Trip details; and the iOS project must list French before an iOS release.

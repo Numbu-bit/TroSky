@@ -3312,6 +3312,16 @@
     "description": "Screen reader: a notification category that is always on.",
     "placeholders": { "label": { "type": "String" } }
   },
+  "notifPrefsOnSemantics": "{label}, enabled",
+  "@notifPrefsOnSemantics": {
+    "description": "Screen reader: a notification category that is switched on.",
+    "placeholders": { "label": { "type": "String" } }
+  },
+  "notifPrefsOffSemantics": "{label}, disabled",
+  "@notifPrefsOffSemantics": {
+    "description": "Screen reader: a notification category that is switched off.",
+    "placeholders": { "label": { "type": "String" } }
+  },
   "notifPrefsPushEnabled": "Push notifications",
   "@notifPrefsPushEnabled": { "description": "Preference toggle." },
   "notifPrefsSmsEnabled": "SMS notifications",

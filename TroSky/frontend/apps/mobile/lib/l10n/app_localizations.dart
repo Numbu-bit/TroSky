@@ -5368,6 +5368,18 @@ abstract class AppLocalizations {
   /// **'{label}, on, cannot be turned off'**
   String notifPrefsAlwaysOnSemantics(String label);
 
+  /// Screen reader: a notification category that is switched on.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, enabled'**
+  String notifPrefsOnSemantics(String label);
+
+  /// Screen reader: a notification category that is switched off.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, disabled'**
+  String notifPrefsOffSemantics(String label);
+
   /// Preference toggle.
   ///
   /// In en, this message translates to:

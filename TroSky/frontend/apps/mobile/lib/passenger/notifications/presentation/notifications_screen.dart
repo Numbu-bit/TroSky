@@ -572,7 +572,9 @@ class _PrefToggleState extends ConsumerState<_PrefToggle> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Semantics(
-      label: '${widget.label}, ${_on ? "enabled" : "disabled"}',
+      label: _on
+          ? l10n.notifPrefsOnSemantics(widget.label)
+          : l10n.notifPrefsOffSemantics(widget.label),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(

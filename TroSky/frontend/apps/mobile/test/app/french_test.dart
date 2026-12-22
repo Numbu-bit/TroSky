@@ -181,6 +181,19 @@ void main() {
     });
   }
 
+  test('the emergency text is in English too: its reader may not know '
+      'French', () {
+    final fr = lookupAppLocalizations(const Locale('fr'));
+    for (final body in [
+      fr.sosTextBody,
+      fr.sosTextBodyWithPlace('L'),
+      fr.sosTextBodyWithOldPlace('08:30', 'L'),
+    ]) {
+      expect(body, startsWith('I need help. Please call me now.'));
+      expect(body, contains('J’ai besoin d’aide.'));
+    }
+  });
+
   test('zero and one are singular', () {
     final l10n = lookupAppLocalizations(const Locale('fr'));
     expect(l10n.resultsSeats(0), '0 place');

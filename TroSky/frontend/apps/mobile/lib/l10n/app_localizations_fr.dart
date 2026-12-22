@@ -761,7 +761,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get filterSoonest => 'Plus tôt';
+  String get filterSoonest => 'Arrive en premier';
 
   @override
   String resultsBoardAtStop(String stop) {
@@ -884,7 +884,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String seatsBookedLabel(int booked, int total) {
-    return '$booked places réservées sur $total';
+    return 'Places réservées : $booked sur $total';
   }
 
   @override
@@ -2076,7 +2076,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get walletTopUpAmountError =>
-      'Saisissez un montant entre ₵1 et ₵1,000.';
+      'Saisissez un montant entre ₵1 et ₵1000.';
 
   @override
   String get walletTopUpAmountLocked =>
@@ -2220,16 +2220,17 @@ class AppLocalizationsFr extends AppLocalizations {
   String get sosTextInstead => 'Envoyer plutôt un SMS';
 
   @override
-  String get sosTextBody => 'J’ai besoin d’aide. Appelez-moi maintenant.';
+  String get sosTextBody =>
+      'I need help. Please call me now. / J’ai besoin d’aide. Appelez-moi maintenant.';
 
   @override
   String sosTextBodyWithOldPlace(String time, String link) {
-    return 'J’ai besoin d’aide. Appelez-moi maintenant. J’étais ici à $time : $link';
+    return 'I need help. Please call me now. I was here at $time. / J’ai besoin d’aide. Appelez-moi maintenant. J’étais ici à $time : $link';
   }
 
   @override
   String sosTextBodyWithPlace(String link) {
-    return 'J’ai besoin d’aide. Appelez-moi maintenant. Je suis ici : $link';
+    return 'I need help. Please call me now. I am here. / J’ai besoin d’aide. Appelez-moi maintenant. Je suis ici : $link';
   }
 
   @override
@@ -3122,6 +3123,16 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String notifPrefsOnSemantics(String label) {
+    return '$label, activé';
+  }
+
+  @override
+  String notifPrefsOffSemantics(String label) {
+    return '$label, désactivé';
+  }
+
+  @override
   String get notifPrefsPushEnabled => 'Notifications push';
 
   @override
@@ -3606,7 +3617,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String driverTimeSeats(String time, int booked, int total) {
-    return '$time · $booked places réservées sur $total';
+    return '$time · Places réservées : $booked sur $total';
   }
 
   @override
@@ -3884,7 +3895,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String driverInsuranceRenewBy(String date, String renewBy) {
-    return 'Votre assurance a expiré le $date. Renouvelez-la avant le $renewBy, sinon vous ne pourrez plus prendre de trajets.';
+    return 'Votre assurance a expiré le $date. Renouvelez-la au plus tard le $renewBy, sinon vous ne pourrez plus prendre de trajets.';
   }
 
   @override
@@ -3931,7 +3942,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get driverGoalAmount => 'Montant en cedis';
 
   @override
-  String get driverGoalInvalid => 'Saisissez un montant supérieur à zéro.';
+  String get driverGoalInvalid =>
+      'Saisissez un montant supérieur à zéro, comme 150 ou 150.50.';
 
   @override
   String get driverGoalSave => 'Enregistrer';
@@ -5186,7 +5198,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get searchTimePassed =>
-      'Cette heure est passée. Choisissez-en une plus tard.';
+      'Cette heure est passée. Choisissez une heure plus tardive.';
 
   @override
   String get passengersTitle => 'Combien de passagers ?';
