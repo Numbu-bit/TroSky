@@ -52,6 +52,8 @@ const SCREENS = [
   '/bookings/refunds',
   '/bookings/cancellations',
   '/payouts',
+  '/held-pay',
+  '/second-approvals',
   '/revenue',
   '/wallets',
   '/complaints',

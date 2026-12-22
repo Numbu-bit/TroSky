@@ -1639,3 +1639,16 @@ passenger's Home has, and for passengers to be able to turn their maps too.
    screen: the raised panel would cover it on the map. A long name is shortened to make room.
 7. **New:** `TroskyCompassButton` (my-location's disc) with lucide "navigation-2" in red; the string
    `mapFaceNorth`; the events `map_north_tapped` {map} and `driver_map_locate_tapped`.
+
+## 95. Payout numbers confirmed by code, and pay on hold (22 Dec 2026)
+**Status:** derived from S-07 (code input), the trusted contact sheet and D9; waiting for the owner's approval.
+
+1. **Withdraw (D9) asks the server first.** When it answers `PAYOUT_NUMBER_NOT_CONFIRMED`, a sheet texts
+   a code to the number and checks it, then the same payout is sent again. The account's own number needs
+   no code. The server asks for this once it sends real texts, so nothing changes on staging until then (G69).
+2. **One `Idempotency-Key` per payout**, kept while the answer is unknown or the number is being
+   confirmed, so asking again can't pay twice (G40).
+3. **"₵X on hold"** under the balance: pay for passengers whose ticket wasn't scanned, with why and how to
+   avoid it. Hidden when there is none or it can't be read.
+4. **New refusals have words:** too many unpaid bookings, too many trusted contacts, and an account that
+   can't be deleted yet because of a trip, a refund, wallet money or pay on hold.

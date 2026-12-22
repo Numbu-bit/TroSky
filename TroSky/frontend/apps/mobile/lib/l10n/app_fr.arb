@@ -1462,5 +1462,16 @@
   "ridersPhoneLabel": "Téléphone, place {number}, facultatif",
   "ridersPhoneHint": "Numéro de téléphone (facultatif)",
   "ridersSave": "Enregistrer",
-  "paymentFareChanged": "Le prix est passé de {before} à {after} pendant votre réservation."
+  "paymentFareChanged": "Le prix est passé de {before} à {after} pendant votre réservation.",
+  "driverHeldTitle": "{amount} en attente",
+  "driverHeldBody": "{count, plural, =1{Le billet de 1 passager n’a pas été scanné.} other{Les billets de {count} passagers n’ont pas été scannés.}} L’équipe TroSky vérifie le trajet avant de payer cette somme. Scannez chaque billet pour être payé tout de suite.",
+  "payoutCodeTitle": "Confirmez ce numéro",
+  "payoutCodeBody": "Nous n’envoyons de l’argent qu’à un numéro que vous avez confirmé. Saisissez le code envoyé par SMS au {number}.",
+  "payoutCodeSending": "Envoi d’un code au {number}…",
+  "payoutCodeConfirm": "Confirmer et retirer",
+  "errorTooManyUnpaidBookings": "Vous avez déjà des réservations en attente de paiement. Payez-en une ou annulez-la, puis réservez à nouveau.",
+  "trustedContactsLimit": "Vous ne pouvez plus enregistrer de contact. Supprimez-en un d’abord.",
+  "deleteAccountOpenBookings": "Vous avez un trajet qui n’est pas terminé, ou un remboursement en cours. Faites le trajet ou annulez-le, et attendez tout remboursement, avant de supprimer votre compte.",
+  "deleteAccountWalletBalance": "Il vous reste {amount} dans votre portefeuille. Utilisez-les pour un trajet, ou demandez à l’équipe TroSky de vous les rendre, avant de supprimer votre compte.",
+  "deleteAccountDriverHeld": "L’équipe TroSky vérifie encore une partie de vos gains. Vous pourrez supprimer votre compte une fois que ce sera réglé."
 }

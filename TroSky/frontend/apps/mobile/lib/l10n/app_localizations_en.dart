@@ -5253,4 +5253,57 @@ class AppLocalizationsEn extends AppLocalizations {
   String paymentFareChanged(String before, String after) {
     return 'The fare changed from $before to $after while you were booking.';
   }
+
+  @override
+  String driverHeldTitle(String amount) {
+    return '$amount on hold';
+  }
+
+  @override
+  String driverHeldBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The tickets of $count passengers weren\'t scanned.',
+      one: 'The ticket of 1 passenger wasn\'t scanned.',
+    );
+    return '$_temp0 The TroSky team checks the trip before this is paid. Scan every ticket to be paid at once.';
+  }
+
+  @override
+  String get payoutCodeTitle => 'Confirm this number';
+
+  @override
+  String payoutCodeBody(String number) {
+    return 'We send money only to a number you have confirmed. Enter the code we texted to $number.';
+  }
+
+  @override
+  String payoutCodeSending(String number) {
+    return 'Sending a code to $number…';
+  }
+
+  @override
+  String get payoutCodeConfirm => 'Confirm and withdraw';
+
+  @override
+  String get errorTooManyUnpaidBookings =>
+      'You already have bookings waiting to be paid. Pay for one or cancel it, then book again.';
+
+  @override
+  String get trustedContactsLimit =>
+      'You can\'t save any more contacts. Remove one first.';
+
+  @override
+  String get deleteAccountOpenBookings =>
+      'You have a trip that isn\'t over, or a refund on its way. Take the trip or cancel it, and wait for any refund, before you delete your account.';
+
+  @override
+  String deleteAccountWalletBalance(String amount) {
+    return 'You still have $amount in your wallet. Spend it on a trip, or ask the TroSky team to return it, before you delete your account.';
+  }
+
+  @override
+  String get deleteAccountDriverHeld =>
+      'The TroSky team is still checking some of your pay. You can delete your account once that is settled.';
 }

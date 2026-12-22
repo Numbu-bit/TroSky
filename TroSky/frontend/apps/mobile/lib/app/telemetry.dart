@@ -232,6 +232,7 @@ const Map<String, Set<String>> _telemetrySchema = {
   'driver_sos_tapped': {'from'},
   'driver_withdraw_opened': {},
   'driver_withdraw_max': {},
+  'driver_payout_number_confirm': {'ok', 'reason'},
   'driver_withdraw_requested': {'channel', 'ok', 'reason'},
   'driver_onboarding_opened': {},
   'driver_onboarding_submitted': {'ok'},

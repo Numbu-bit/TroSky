@@ -182,6 +182,8 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                       'INVALID_CREDENTIALS' => l10n.changePasswordWrongCurrent,
                       'DRIVER_HAS_BALANCE' => _driverMoney(l10n, failure),
                       'DRIVER_ON_TRIP' => l10n.deleteAccountDriverTrip,
+                      'ACCOUNT_HAS_BOOKINGS' => l10n.deleteAccountOpenBookings,
+                      'ACCOUNT_HAS_BALANCE' => _walletMoney(l10n, failure),
                       _ when failure is ServerFailure =>
                         l10n.deleteAccountFailure,
                       _ => failureMessage(context, failure),
@@ -225,11 +227,23 @@ String? _driverBalance(AppLocalizations l10n, String? balance) {
 String _driverMoney(AppLocalizations l10n, AppFailure failure) {
   final balance = _driverBalance(l10n, failure.details['balance']?.toString());
   if (balance != null) return balance;
-  final pending = failure.details['pending_withdrawals']?.toString() ?? '';
-  return (toPesewas(pending) ?? 0) > 0
-      ? l10n.deleteAccountDriverPending
+  if (_above0(failure.details['pending_withdrawals'])) {
+    return l10n.deleteAccountDriverPending;
+  }
+  return _above0(failure.details['held_earnings'])
+      ? l10n.deleteAccountDriverHeld
       : l10n.deleteAccountDriverBalance;
 }
+
+/// Why `ACCOUNT_HAS_BALANCE` refused, from the amounts it sends.
+String _walletMoney(AppLocalizations l10n, AppFailure failure) =>
+    _above0(failure.details['balance'])
+    ? l10n.deleteAccountWalletBalance(
+        formatCurrencyGhs('${failure.details['balance']}'),
+      )
+    : l10n.deleteAccountDriverPending;
+
+bool _above0(Object? amount) => (toPesewas('${amount ?? ''}') ?? 0) > 0;
 
 /// Money or trips the person would lose sight of. The backend refuses only
 /// drivers with earnings or a trip (audit 01 #12), so the app says so before

@@ -13,6 +13,7 @@ import 'package:mobile/driver/presentation/earnings_screen.dart';
 import 'package:mobile/driver/presentation/withdraw_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trosky_api/trosky_api.dart';
+import 'package:trosky_ui/trosky_ui.dart' show TroskyOtpInput;
 
 import 'driver_money_requests_test.dart' show push, reveal;
 import 'driver_screens_test.dart' show openDriverHome, settle;
@@ -35,16 +36,27 @@ class _Authenticator implements AppLockAuthenticator {
 }
 
 /// Asks to withdraw ₵100 of ₵250, up to and including the confirmation.
-Future<void> _withdraw(WidgetTester tester, _Authenticator phone) async {
+Future<void> _withdraw(
+  WidgetTester tester,
+  _Authenticator phone, {
+  void Function(MockBackend backend)? prepare,
+  String? number,
+}) async {
   final w = await openDriverHome(
     tester,
     overrides: [appLockAuthenticatorProvider.overrideWithValue(phone)],
   );
+  prepare?.call(w.backend);
   w.backend.setWalletBalance(MockBackend.driverPhone, 250);
   await push(tester, const WithdrawScreen());
   await reveal(tester, find.text('₵100'), WithdrawScreen);
   await tester.tap(find.text('₵100'));
   await settle(tester);
+  if (number != null) {
+    await reveal(tester, find.byType(TextField).last, WithdrawScreen);
+    await tester.enterText(find.byType(TextField).last, number);
+    await tester.pump();
+  }
   await _ask(tester);
 }
 
@@ -101,6 +113,60 @@ void main() {
       await _withdraw(tester, phone);
       expect(phone.reasons, isEmpty);
       expect(_sent, findsOneWidget);
+    });
+
+    testWidgets('a new number is confirmed with a code first (decision 95)', (
+      tester,
+    ) async {
+      await _withdraw(
+        tester,
+        _Authenticator(AppLockAuthResult.matched),
+        prepare: (backend) => backend.payoutNumberMustBeConfirmed = true,
+        number: '0241112223',
+      );
+      expect(find.text('Confirm this number'), findsOneWidget);
+      expect(find.textContaining('texted to 0241112223'), findsOneWidget);
+      expect(_sent, findsNothing);
+
+      final code = find.descendant(
+        of: find.byType(TroskyOtpInput),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(code, '000000');
+      await settle(tester);
+      expect(find.text('Confirm this number'), findsOneWidget);
+      expect(_sent, findsNothing);
+
+      await tester.enterText(code, MockBackend.otpCode);
+      await settle(tester);
+      expect(find.text('Confirm this number'), findsNothing);
+      expect(_sent, findsOneWidget);
+    });
+
+    testWidgets('closing the code sheet sends nothing', (tester) async {
+      await _withdraw(
+        tester,
+        _Authenticator(AppLockAuthResult.matched),
+        prepare: (backend) => backend.payoutNumberMustBeConfirmed = true,
+        number: '0241112223',
+      );
+      Navigator.of(tester.element(find.text('Confirm this number'))).pop();
+      await settle(tester);
+      expect(_sent, findsNothing);
+      expect(find.text('Withdraw ₵100.00'), findsOneWidget);
+    });
+
+    testWidgets('pay on hold is shown, with why', (tester) async {
+      final w = await openDriverHome(tester);
+      w.backend
+        ..holdEarnings(MockBackend.driverPhone, '8.50')
+        ..holdEarnings(MockBackend.driverPhone, '4.00', passengers: 2);
+      await push(tester, const WithdrawScreen());
+      expect(find.text('₵12.50 on hold'), findsOneWidget);
+      expect(
+        find.textContaining("The tickets of 3 passengers weren't scanned."),
+        findsOneWidget,
+      );
     });
   });
 

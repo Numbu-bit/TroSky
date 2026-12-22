@@ -254,3 +254,16 @@ Notable changes to the TroSky admin dashboard, newest last. The dashboard as fir
   idle minutes, counted from that time, so background refreshes and polling no longer keep an
   unattended session open. Nothing is sent before a first touch or when signed out; the backend
   then counts from the request itself.
+
+## 2026-12-22 - Driver pay on hold, and second approvals
+
+- **"Driver pay on hold"** (Money, `withdrawals:review`): a driver's pay for passengers whose ticket
+  was never scanned waits here. Open the trip, then pay it or refuse it with a reason. Refusing does
+  not refund the passenger.
+- **"Second approvals"** (Money): payouts and wallet changes of GH₵1,000 or more, and changes to the
+  fees or the drivers' share, need a second admin since backend PR 218. The dashboard had no screen
+  for it and said "Approved" or failed when the backend answered "waiting". It now says that another
+  admin has to approve, and that admin does it here. The one who asked can only withdraw it.
+- Both show on the overview and in the notifications while something waits.
+- `openapi.json` is up to date with the backend: website messages asking to delete an account show as
+  "Delete an account".

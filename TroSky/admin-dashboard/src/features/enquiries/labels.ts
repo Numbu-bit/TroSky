@@ -10,6 +10,7 @@ export const ENQUIRY_KIND: Record<EnquiryKind, string> = {
   partner: 'Fleet owner',
   city_request: 'City request',
   driver: 'Driver',
+  account_deletion: 'Delete an account',
 }
 
 export const ENQUIRY_STATUS: Record<

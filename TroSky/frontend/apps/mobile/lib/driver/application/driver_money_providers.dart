@@ -32,6 +32,13 @@ final driverWithdrawalsProvider =
       return ref.read(paymentRepositoryProvider).withdrawals(limit: 10);
     }, retry: noRetry);
 
+/// The driver's pay waiting for the team, as a ticket wasn't scanned (D9).
+final driverHeldEarningsProvider =
+    FutureProvider.autoDispose<Result<Paginated<HeldEarningResponse>>>((ref) {
+      ref.watch(driverAccountProvider);
+      return ref.read(paymentRepositoryProvider).heldEarnings();
+    }, retry: noRetry);
+
 /// The driver's saved mobile money numbers: the default one is offered as
 /// the payout number (D9).
 final driverPayoutMethodsProvider =

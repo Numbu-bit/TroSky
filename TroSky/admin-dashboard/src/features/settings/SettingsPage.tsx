@@ -16,6 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { needsSecondAdmin, SENT_FOR_SECOND_APPROVAL } from '@/features/shared/second-approval'
 import { formatDateTime } from '@/lib/format'
 import { isModuleEnabled } from '@/lib/modules'
 
@@ -249,6 +250,10 @@ function SettingEditor({ setting }: { setting: Setting }) {
   async function persist(value: unknown, reason: string) {
     try {
       const settings = await save.mutateAsync({ [setting.key]: value, reason: reason || null })
+      if (needsSecondAdmin(settings)) {
+        toast.info(SENT_FOR_SECOND_APPROVAL)
+        return
+      }
       const saved = settings.find((item) => item.key === setting.key)
       setDraft(saved?.value ?? value)
       toast.success(

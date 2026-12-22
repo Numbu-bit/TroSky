@@ -281,8 +281,31 @@ class RecordedPayments implements PaymentRepository {
   );
   @override
   Future<Result<WithdrawalResponse>> requestWithdrawal(
-    RequestWithdrawalRequest request,
-  ) => _inner.requestWithdrawal(request);
+    RequestWithdrawalRequest request, {
+    required String idempotencyKey,
+  }) => _inner.requestWithdrawal(request, idempotencyKey: idempotencyKey);
+
+  @override
+  Future<Result<PayoutNumberCodeResponse>> sendPayoutNumberCode({
+    required PaymentChannel channel,
+    required String phoneNumber,
+  }) => _inner.sendPayoutNumberCode(channel: channel, phoneNumber: phoneNumber);
+
+  @override
+  Future<Result<PaymentMethodResponse>> confirmPayoutNumber({
+    required PaymentChannel channel,
+    required String phoneNumber,
+    required String code,
+  }) => _inner.confirmPayoutNumber(
+    channel: channel,
+    phoneNumber: phoneNumber,
+    code: code,
+  );
+
+  @override
+  Future<Result<Paginated<HeldEarningResponse>>> heldEarnings({
+    int limit = 50,
+  }) => _inner.heldEarnings(limit: limit);
 
   @override
   Future<Result<Paginated<WithdrawalResponse>>> withdrawals({

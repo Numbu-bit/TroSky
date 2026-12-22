@@ -22,6 +22,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useAccounts } from '@/features/accounts/api'
+import { needsSecondAdmin, SENT_FOR_SECOND_APPROVAL } from '@/features/shared/second-approval'
 import { formatDateTime, formatMoney, maskPhone } from '@/lib/format'
 import { largeAmountCheck } from '@/lib/large-amount'
 import { usePage } from '@/lib/url-state'
@@ -176,7 +177,8 @@ function Adjust({ wallet }: { wallet: Schemas['AdminWalletResponse'] }) {
               reason: reason.trim(),
               reference: reference.trim() || null,
             })
-            toast.success(`Done. The balance is now ${formatMoney(result.balance)}.`)
+            if (needsSecondAdmin(result)) toast.info(SENT_FOR_SECOND_APPROVAL)
+            else toast.success(`Done. The balance is now ${formatMoney(result.balance)}.`)
             setAmount('')
             setReason('')
             setReference('')

@@ -7,6 +7,7 @@ import { fleetsHandlers } from './fleets'
 import { fraudHandlers } from './fraud'
 import { identityHandlers } from './identity'
 import { liveHandlers } from './live'
+import { moneyCheckHandlers } from './money-checks'
 import { networkHandlers } from './network'
 import { overviewHandlers } from './overview'
 import { platformHandlers } from './platform'
@@ -27,6 +28,7 @@ export const handlers = [
   ...liveHandlers,
   ...safetyHandlers,
   ...queueHandlers,
+  ...moneyCheckHandlers,
   ...identityHandlers,
   ...networkHandlers,
   ...websiteHandlers,

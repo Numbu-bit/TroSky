@@ -91,8 +91,27 @@ class _FakeRepo implements PaymentRepository {
 
   @override
   Future<Result<WithdrawalResponse>> requestWithdrawal(
-    RequestWithdrawalRequest request,
-  ) async => const Err(NetworkFailure());
+    RequestWithdrawalRequest request, {
+    required String idempotencyKey,
+  }) async => const Err(NetworkFailure());
+
+  @override
+  Future<Result<PayoutNumberCodeResponse>> sendPayoutNumberCode({
+    required PaymentChannel channel,
+    required String phoneNumber,
+  }) async => const Err(NetworkFailure());
+
+  @override
+  Future<Result<PaymentMethodResponse>> confirmPayoutNumber({
+    required PaymentChannel channel,
+    required String phoneNumber,
+    required String code,
+  }) async => const Err(NetworkFailure());
+
+  @override
+  Future<Result<Paginated<HeldEarningResponse>>> heldEarnings({
+    int limit = 50,
+  }) async => const Err(NetworkFailure());
 
   @override
   Future<Result<Paginated<WithdrawalResponse>>> withdrawals({

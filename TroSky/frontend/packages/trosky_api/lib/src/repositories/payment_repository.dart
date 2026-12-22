@@ -4,6 +4,7 @@ import 'package:trosky_core/trosky_core.dart';
 import '../client/api_client.dart';
 import '../dto/paginated.dart';
 import '../dto/payment_dto.dart';
+import '../dto/payout_dto.dart';
 
 /// Paying for bookings, the wallet and saved mobile money numbers
 /// (backend/app/api/v1/bookings.py `pay`, payments.py, users.py).
@@ -81,14 +82,38 @@ abstract interface class PaymentRepository {
 
   /// `POST /wallet/withdrawals`: asks for a payout of the caller's own
   /// wallet to a mobile money number. Nothing leaves the wallet until an
-  /// admin approves it. The backend takes no Idempotency-Key here, so
-  /// callers must not retry it on their own (backend-gaps.md, G40).
+  /// admin approves it. [idempotencyKey] makes a retry of the same ask
+  /// return the same payout (G40).
+  ///
+  /// 409 `PAYOUT_NUMBER_NOT_CONFIRMED`: prove the number with
+  /// [sendPayoutNumberCode] and [confirmPayoutNumber], then send the same
+  /// request again with the same key (G69).
   ///
   /// 409 `WITHDRAWAL_BELOW_MINIMUM`, `WITHDRAWAL_EXCEEDS_BALANCE`,
   /// `INVALID_WITHDRAWAL_CHANNEL`; 403 `WALLET_FROZEN`; 422.
   Future<Result<WithdrawalResponse>> requestWithdrawal(
-    RequestWithdrawalRequest request,
-  );
+    RequestWithdrawalRequest request, {
+    required String idempotencyKey,
+  });
+
+  /// `POST /wallet/payout-number/send-code`: texts a code to the number, to
+  /// prove it is the caller's. 429 within the cooldown.
+  Future<Result<PayoutNumberCodeResponse>> sendPayoutNumberCode({
+    required PaymentChannel channel,
+    required String phoneNumber,
+  });
+
+  /// `POST /wallet/payout-number/confirm`: the number is saved as confirmed.
+  /// 400 `OTP_INVALID` and the other code errors of `/auth/verify-otp`.
+  Future<Result<PaymentMethodResponse>> confirmPayoutNumber({
+    required PaymentChannel channel,
+    required String phoneNumber,
+    required String code,
+  });
+
+  /// `GET /wallet/held-earnings?status=held`: the driver's pay waiting for
+  /// the team because a ticket wasn't scanned.
+  Future<Result<Paginated<HeldEarningResponse>>> heldEarnings({int limit = 50});
 
   /// `GET /wallet/withdrawals`: the caller's payouts, newest first.
   Future<Result<Paginated<WithdrawalResponse>>> withdrawals({
@@ -219,10 +244,56 @@ class LivePaymentRepository implements PaymentRepository {
 
   @override
   Future<Result<WithdrawalResponse>> requestWithdrawal(
-    RequestWithdrawalRequest request,
-  ) => apiCall(
-    () => _dio.post<Object?>('/wallet/withdrawals', data: request.toJson()),
+    RequestWithdrawalRequest request, {
+    required String idempotencyKey,
+  }) => apiCall(
+    () => _dio.post<Object?>(
+      '/wallet/withdrawals',
+      data: request.toJson(),
+      options: Options(headers: {'Idempotency-Key': idempotencyKey}),
+    ),
     (data) => WithdrawalResponse.fromJson(jsonObject(data)),
+  );
+
+  @override
+  Future<Result<PayoutNumberCodeResponse>> sendPayoutNumberCode({
+    required PaymentChannel channel,
+    required String phoneNumber,
+  }) => apiCall(
+    () => _dio.post<Object?>(
+      '/wallet/payout-number/send-code',
+      data: {'channel': _channelParam(channel), 'phone_number': phoneNumber},
+    ),
+    (data) => PayoutNumberCodeResponse.fromJson(jsonObject(data)),
+  );
+
+  @override
+  Future<Result<PaymentMethodResponse>> confirmPayoutNumber({
+    required PaymentChannel channel,
+    required String phoneNumber,
+    required String code,
+  }) => apiCall(
+    () => _dio.post<Object?>(
+      '/wallet/payout-number/confirm',
+      data: {
+        'channel': _channelParam(channel),
+        'phone_number': phoneNumber,
+        'code': code,
+      },
+    ),
+    (data) => PaymentMethodResponse.fromJson(jsonObject(data)),
+  );
+
+  @override
+  Future<Result<Paginated<HeldEarningResponse>>> heldEarnings({
+    int limit = 50,
+  }) => apiCall(
+    () => _dio.get<Object?>(
+      '/wallet/held-earnings',
+      queryParameters: {'status': 'held', 'limit': limit},
+    ),
+    (data) =>
+        Paginated.fromJson(jsonObject(data), HeldEarningResponse.fromJson),
   );
 
   @override
@@ -237,6 +308,15 @@ class LivePaymentRepository implements PaymentRepository {
     (data) => Paginated.fromJson(jsonObject(data), WithdrawalResponse.fromJson),
   );
 }
+
+/// Snake-case value of a payment channel, as the backend spells it.
+String _channelParam(PaymentChannel channel) => switch (channel) {
+  PaymentChannel.mtnMomo => 'mtn_momo',
+  PaymentChannel.telecelCash => 'telecel_cash',
+  PaymentChannel.airteltigoMoney => 'airteltigo_money',
+  PaymentChannel.card => 'card',
+  PaymentChannel.wallet => 'wallet',
+};
 
 /// Snake-case value for `reference_type` query param. Keeps the DTO's
 /// enum map internal; the backend expects the literal snake_case value.

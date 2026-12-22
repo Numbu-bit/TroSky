@@ -45,6 +45,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { useQueueCounts } from '@/features/overview/api'
 import { CHANNEL_LABELS, PAYOUT_STATUS } from '@/features/shared/money'
+import { needsSecondAdmin, SENT_FOR_SECOND_APPROVAL } from '@/features/shared/second-approval'
 import { formatDateTime, formatMoney, formatPhone, formatRelative, maskPhone } from '@/lib/format'
 import { largeAmountCheck } from '@/lib/large-amount'
 import { isModuleEnabled } from '@/lib/modules'
@@ -157,7 +158,11 @@ function Actions({ payout, owner }: { payout: Payout; owner: Owner }) {
           typedAmount={largeAmountCheck(payout.amount)}
           reason={{ label: 'Note for the record', maxLength: 1000 }}
           onConfirm={async (notes) => {
-            await act.mutateAsync({ id: payout.id, action: 'approve', notes })
+            const answer = await act.mutateAsync({ id: payout.id, action: 'approve', notes })
+            if (needsSecondAdmin(answer)) {
+              toast.info(SENT_FOR_SECOND_APPROVAL)
+              return
+            }
             toast.success(
               `Approved. Send ${formatMoney(payout.amount)} by ${method}, then mark it sent.`,
             )

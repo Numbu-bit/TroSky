@@ -191,6 +191,7 @@ export function sosAlert(alert: SosRec): Schemas['SosAlertResponse'] {
     id: alert.id,
     trip_id: alert.trip_id,
     triggered_by: alert.triggered_by,
+    reason: null,
     status: alert.status,
     acknowledged_by: alert.acknowledged_by,
     acknowledged_at: alert.acknowledged_at,
@@ -305,6 +306,7 @@ export function vehicleResponse(vehicle: VehicleRec): Schemas['VehicleResponse']
     year: vehicle.year,
     capacity: vehicle.capacity,
     status: vehicle.status,
+    is_active: true,
     created_at: vehicle.created_at,
   }
 }

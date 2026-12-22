@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "TroSky Backend",
-  "description": "TroSky: Smart Public Transport Platform for Ghana \u2014 backend API. Monetary values are GHS minor units (pesewas). All timestamps are UTC unless explicitly documented otherwise.",
+  "description": "TroSky: Smart Public Transport Platform for Ghana — backend API. Monetary values are GHS minor units (pesewas). All timestamps are UTC unless explicitly documented otherwise.",
   "version": "0.1.0"
  },
  "paths": {
@@ -78,7 +78,7 @@
      "health"
     ],
     "summary": "Health Details",
-    "description": "Verbose health/version info. Restricted: disabled entirely in\nproduction (``EXPOSE_HEALTH_DETAILS=false``) and never returns secrets,\ncredentials, or infrastructure internals \u2014 only booleans and version\nmetadata already visible on the public OpenAPI schema.",
+    "description": "Verbose health/version info. Restricted: disabled entirely in\nproduction (``EXPOSE_HEALTH_DETAILS=false``) and never returns secrets,\ncredentials, or infrastructure internals — only booleans and version\nmetadata already visible on the public OpenAPI schema.",
     "operationId": "health_details_health_details_get",
     "responses": {
      "200": {
@@ -100,7 +100,7 @@
      "auth"
     ],
     "summary": "Register",
-    "description": "Register a passenger, driver, or fleet-owner account. Never creates\nan administrator account \u2014 see README security notes.",
+    "description": "Register a passenger, driver, or fleet-owner account. Never creates\nan administrator account — see README security notes.",
     "operationId": "register_api_v1_auth_register_post",
     "requestBody": {
      "content": {
@@ -352,7 +352,7 @@
      "auth"
     ],
     "summary": "Logout",
-    "description": "Log out the current device (revokes the current session only).",
+    "description": "Log out the current device (revokes the current session only). A\ndriver signed in nowhere else goes offline, unless a trip of theirs is\nunder way.",
     "operationId": "logout_api_v1_auth_logout_post",
     "responses": {
      "204": {
@@ -372,7 +372,7 @@
      "auth"
     ],
     "summary": "Logout All",
-    "description": "Log out every device (revokes all sessions for this account).",
+    "description": "Log out every device (revokes all sessions for this account). A driver\ngoes offline, unless a trip of theirs is under way.",
     "operationId": "logout_all_api_v1_auth_logout_all_post",
     "responses": {
      "204": {
@@ -476,7 +476,7 @@
      "auth"
     ],
     "summary": "List Sessions",
-    "description": "List this account's active device sessions.",
+    "description": "List the devices that can still act on this account, most recently\nused first. Sessions that were signed out, or whose refresh token expired\n(unused for ``REFRESH_TOKEN_TTL_SECONDS``, 30 days), are left out.\n``user_agent`` is the sign-in's ``User-Agent`` header (up to 255\ncharacters), for naming a session that has no ``device_name``.",
     "operationId": "list_sessions_api_v1_auth_sessions_get",
     "responses": {
      "200": {
@@ -507,7 +507,7 @@
      "auth"
     ],
     "summary": "Revoke Session",
-    "description": "Revoke a specific device session (e.g. remote sign-out of a lost phone).",
+    "description": "Revoke a specific device session (e.g. remote sign-out of a lost phone).\nA driver left signed in nowhere goes offline, unless a trip of theirs is\nunder way.",
     "operationId": "revoke_session_api_v1_auth_sessions__session_id__delete",
     "security": [
      {
@@ -549,7 +549,7 @@
      "auth"
     ],
     "summary": "Issue Websocket Ticket",
-    "description": "A one-time ticket for opening a WebSocket without putting the access\ntoken in its URL: ``wss://\u2026/api/v1/ws/trips/{id}/track?ticket=<ticket>``.\n\nIt opens one socket and is used up by it (a second socket with the same\nticket is closed with 1008 \"Invalid or expired ticket\"), and dies unused\nafter ``expires_in`` seconds (60). Ask for a new one for every\nconnection, reconnects included. The socket then stays open for as long\nas this session is signed in and allowed to watch the trip.\n\nThe admin dashboard opens its live stream the same way:\n``GET /admin/stream?ticket=<ticket>``.",
+    "description": "A one-time ticket for opening a WebSocket without putting the access\ntoken in its URL: ``wss://…/api/v1/ws/trips/{id}/track?ticket=<ticket>``.\n\nIt opens one socket and is used up by it (a second socket with the same\nticket is closed with 1008 \"Invalid or expired ticket\"), and dies unused\nafter ``expires_in`` seconds (60). Ask for a new one for every\nconnection, reconnects included. The socket then stays open for as long\nas this session is signed in and allowed to watch the trip.\n\nThe admin dashboard opens its live stream the same way:\n``GET /admin/stream?ticket=<ticket>``.",
     "operationId": "issue_websocket_ticket_api_v1_auth_ws_ticket_post",
     "responses": {
      "201": {
@@ -600,7 +600,7 @@
      "users"
     ],
     "summary": "Delete Me",
-    "description": "Soft-deletes the account (data-minimization/retention rules apply\nserver-side; see docs/data-retention-notes.md, Phase 11).",
+    "description": "Soft-deletes the account (data-minimization/retention rules apply\nserver-side; see docs/data-retention-notes.md, Phase 11). Every session\nends and the account's phones get no more pushes. Emergency contacts,\nsaved mobile money numbers and favourites are deleted at once, the\nprofile photo within the hour.\n\nRefused with 409 ``ACCOUNT_HAS_BOOKINGS`` (``details.\nbooking_references``) while a booking's trip isn't over or a refund is on\nits way, and 409 ``ACCOUNT_HAS_BALANCE`` while the wallet has money in it\nor a withdrawal is not paid out yet.\n\nA driver's account is refused with 409 ``DRIVER_HAS_BALANCE`` while their\nwallet has money in it or a withdrawal is not paid out yet, and 409\n``DRIVER_ON_TRIP`` while a trip of theirs is under way, someone aboard\nhasn't got off, or they accepted a trip that hasn't run yet (``details.\ntrip_ids``). The message says what to do. Otherwise the driver goes\noffline, trips put to them and not accepted are declined, their booking\nrequests move to other vehicles, and their vehicle assignments end.",
     "operationId": "delete_me_api_v1_users_me_delete",
     "requestBody": {
      "content": {
@@ -1075,7 +1075,7 @@
      "users"
     ],
     "summary": "Register Device",
-    "description": "Registers (or refreshes) this device's push token. Idempotent per\n``(user, device_id)`` \u2014 calling it again just updates the token.",
+    "description": "Registers (or refreshes) this device's push token. Idempotent per\n``(user, device_id)`` — calling it again just updates the token.",
     "operationId": "register_device_api_v1_users_me_devices_post",
     "requestBody": {
      "content": {
@@ -1748,7 +1748,7 @@
      "drivers"
     ],
     "summary": "Register Driver",
-    "description": "Create this account's driver verification profile and grant it the\n``driver`` role (status starts ``pending``; see\n``/api/v1/admin/drivers/pending`` for the review flow).\n\nAny signed-in account may call this \u2014 that is what lets one TroSky\nlogin be a passenger and a driver at once. The role takes effect\nimmediately: ``get_current_principal`` reloads roles from the database\non every request, so the existing access token keeps working.",
+    "description": "Create this account's driver verification profile and grant it the\n``driver`` role (status starts ``pending``; see\n``/api/v1/admin/drivers/pending`` for the review flow).\n\nAny signed-in account may call this — that is what lets one TroSky\nlogin be a passenger and a driver at once. The role takes effect\nimmediately: ``get_current_principal`` reloads roles from the database\non every request, so the existing access token keeps working.",
     "operationId": "register_driver_api_v1_drivers_me_post",
     "requestBody": {
      "content": {
@@ -3511,6 +3511,7 @@
      "routes"
     ],
     "summary": "List Stops",
+    "description": "Stops by name. Passengers and visitors get only stops an active route\nuses; admins and staff get every active stop.",
     "operationId": "list_stops_api_v1_stops_get",
     "parameters": [
      {
@@ -3528,10 +3529,10 @@
          "type": "null"
         }
        ],
-       "description": "Search stops by name: how a passenger picks a pickup by hand.",
+       "description": "Search stops by name or another spelling of it (``other_names``): how a passenger picks a pickup by hand.",
        "title": "Q"
       },
-      "description": "Search stops by name: how a passenger picks a pickup by hand."
+      "description": "Search stops by name or another spelling of it (``other_names``): how a passenger picks a pickup by hand."
      },
      {
       "name": "limit",
@@ -3587,7 +3588,7 @@
      "routes"
     ],
     "summary": "List Nearby Stops",
-    "description": "Stops near the passenger, nearest first.\n\nThe app calls this with the device's GPS position to show a default\npickup point the moment it opens. An empty list is a normal answer\nhere (the passenger is simply far from any stop), and the app should\nthen offer name search via ``GET /stops?q=``.",
+    "description": "Stops near the passenger, nearest first.\n\nThe app calls this with the device's GPS position to show a default\npickup point the moment it opens. An empty list is a normal answer\nhere (the passenger is simply far from any stop), and the app should\nthen offer name search via ``GET /stops?q=``. Like ``GET /stops``, it\nleaves out stops no active route uses, except for admins and staff.",
     "operationId": "list_nearby_stops_api_v1_stops_nearby_get",
     "parameters": [
      {
@@ -4913,7 +4914,7 @@
      "driver-trips"
     ],
     "summary": "Validate Ticket",
-    "description": "Boards a passenger: verifies the scanned QR code's signature, that\nit actually belongs to this trip, and that it hasn't already been used,\nexpired, or been revoked \u2014 then marks it validated. Restricted to the\ntrip's actively assigned driver, same guard as start/pause/resume/end.\n\nWhen the code can't be scanned, send the ``ticket_reference`` shown\nunder it instead of ``qr_token``: the same checks follow.",
+    "description": "Boards a passenger: verifies the scanned QR code's signature, that\nit actually belongs to this trip, and that it hasn't already been used,\nexpired, or been revoked — then marks it validated. Restricted to the\ntrip's actively assigned driver, same guard as start/pause/resume/end.\n\nWhen the code can't be scanned, send the ``ticket_reference`` shown\nunder it instead of ``qr_token``: the same checks follow.",
     "operationId": "validate_ticket_api_v1_driver_trips__trip_id__tickets_validate_post",
     "security": [
      {
@@ -5565,7 +5566,7 @@
      "bookings"
     ],
     "summary": "Cancel Booking",
-    "description": "Cancels a booking. If the trip hasn't started yet, this is decided\nimmediately (refund-eligible if the booking was already paid); once\nboarding/departure has begun it's queued for admin review instead.\n\nA refund-eligible cancellation only opens a ``RefundRequest`` here \u2014\nactually releasing money still needs a separate admin approval\n(``POST /admin/refund-requests/{id}/approve``), never happens\nautomatically as a side effect of the passenger's own cancel call.",
+    "description": "Cancels a booking. If the trip hasn't started yet, this is decided\nimmediately (refund-eligible if the booking was already paid); once\nboarding/departure has begun it's queued for admin review instead.\n\nA refund-eligible cancellation only opens a ``RefundRequest`` here —\nactually releasing money still needs a separate admin approval\n(``POST /admin/refund-requests/{id}/approve``), never happens\nautomatically as a side effect of the passenger's own cancel call.",
     "operationId": "cancel_booking_api_v1_bookings__booking_id__cancel_post",
     "security": [
      {
@@ -5624,7 +5625,7 @@
      "bookings"
     ],
     "summary": "Pay For Booking",
-    "description": "Initiates payment for a held booking. Wallet payments are debited\nand confirmed synchronously; every other channel returns a\n``processing`` payment that is later confirmed by that channel's\nwebhook (``POST /payments/webhooks/{channel}``) \u2014 never by this\nresponse.",
+    "description": "Initiates payment for a held booking. Wallet payments are debited\nand confirmed synchronously; every other channel returns a\n``processing`` payment that is later confirmed by that channel's\nwebhook (``POST /payments/webhooks/{channel}``) — never by this\nresponse.",
     "operationId": "pay_for_booking_api_v1_bookings__booking_id__pay_post",
     "security": [
      {
@@ -5763,7 +5764,7 @@
      "bookings"
     ],
     "summary": "List Booking Tickets",
-    "description": "One ticket per booked seat, issued automatically once the booking is\nconfirmed (see ``BookingService.confirm_booking``) \u2014 empty until then.",
+    "description": "One ticket per booked seat, issued automatically once the booking is\nconfirmed (see ``BookingService.confirm_booking``) — empty until then.",
     "operationId": "list_booking_tickets_api_v1_bookings__booking_id__tickets_get",
     "security": [
      {
@@ -5816,7 +5817,7 @@
      "bookings"
     ],
     "summary": "Rate Booking",
-    "description": "Rates the trip once the booking has completed \u2014 see\n``TripService.end_trip``, the only thing that ever moves a booking to\n``COMPLETED``. ``score`` is the overall rating; ``safety``,\n``cleanliness``, ``professionalism`` and ``timeliness`` are optional.",
+    "description": "Rates the trip once the booking has completed — see\n``TripService.end_trip``, the only thing that ever moves a booking to\n``COMPLETED``. ``score`` is the overall rating; ``safety``,\n``cleanliness``, ``professionalism`` and ``timeliness`` are optional.",
     "operationId": "rate_booking_api_v1_bookings__booking_id__rating_post",
     "security": [
      {
@@ -6072,7 +6073,7 @@
      "payments"
     ],
     "summary": "Sync Payment",
-    "description": "Manually re-polls the provider for a payment stuck pending \u2014 the\npassenger-facing fallback for a delayed webhook (ownership-checked via\n``get_payment`` first; the sync call itself trusts the id after that).",
+    "description": "Manually re-polls the provider for a payment stuck pending — the\npassenger-facing fallback for a delayed webhook (ownership-checked via\n``get_payment`` first; the sync call itself trusts the id after that).",
     "operationId": "sync_payment_api_v1_payments__payment_id__sync_post",
     "security": [
      {
@@ -6284,17 +6285,130 @@
     }
    }
   },
+  "/api/v1/wallet/payout-number/send-code": {
+   "post": {
+    "tags": [
+     "payments"
+    ],
+    "summary": "Send Payout Number Code",
+    "description": "Text a code to a Ghana mobile money number, to prove it is the\ncaller's before payouts go to it. Call again to resend: 429 within the\ncooldown, or after 10 codes to one number in a day. 409\n``PAYMENT_METHODS_LIMIT_REACHED`` when no more numbers can be saved.",
+    "operationId": "send_payout_number_code_api_v1_wallet_payout_number_send_code_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PayoutNumberRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PayoutNumberCodeResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/wallet/payout-number/confirm": {
+   "post": {
+    "tags": [
+     "payments"
+    ],
+    "summary": "Confirm Payout Number",
+    "description": "Confirm the number with the code. It is saved among the caller's\npayment methods with ``is_confirmed`` true. Wrong, expired or used-up\ncodes answer as ``POST /auth/verify-otp`` does.",
+    "operationId": "confirm_payout_number_api_v1_wallet_payout_number_confirm_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ConfirmPayoutNumberRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaymentMethodResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
   "/api/v1/wallet/withdrawals": {
    "post": {
     "tags": [
      "payments"
     ],
     "summary": "Request Withdrawal",
-    "description": "Requests a payout of the caller's own wallet balance to a mobile\nmoney number. The wallet is not debited yet \u2014 only once an admin\napproves the request (``POST /admin/withdrawals/{id}/approve``).",
+    "description": "Requests a payout of the caller's own wallet balance to a mobile\nmoney number. The wallet is not debited yet — only once an admin\napproves the request (``POST /admin/withdrawals/{id}/approve``).\n\nSend an ``Idempotency-Key``: a resend after a lost answer then returns\nthe first request, never a second payout (409 with the same key and\nanother amount, network or number). Requests waiting for approval count\nagainst the balance: 409 ``WITHDRAWAL_EXCEEDS_BALANCE``, with\n``details.awaiting_approval``, when they'd ask for more than it holds.\n\n409 ``PAYOUT_NUMBER_NOT_CONFIRMED`` when the number is neither the\naccount's own proven one nor confirmed with a code: send one with\n``POST /wallet/payout-number/send-code``, confirm it, then send this\nrequest again.",
     "operationId": "request_withdrawal_api_v1_wallet_withdrawals_post",
     "security": [
      {
       "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
      }
     ],
     "requestBody": {
@@ -6373,6 +6487,84 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/PaginatedResponse_WithdrawalResponse_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/wallet/held-earnings": {
+   "get": {
+    "tags": [
+     "payments"
+    ],
+    "summary": "List My Held Earnings",
+    "description": "The calling driver's pay for passengers whose ticket was not scanned,\nnewest first: ``held`` until the team releases it to the wallet or\nrefuses it.",
+    "operationId": "list_my_held_earnings_api_v1_wallet_held_earnings_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "earning_status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/HeldEarningStatus"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Earning Status"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 20,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedResponse_HeldEarningResponse_"
         }
        }
       }
@@ -6983,7 +7175,7 @@
      "safety"
     ],
     "summary": "Report Incident",
-    "description": "Report an incident on a trip the caller is part of. Add a photo\nafterwards with ``POST /incidents/{incident_id}/photo``.",
+    "description": "Report an incident on a trip the caller is part of. Add a photo\nafterwards with ``POST /incidents/{incident_id}/photo``.\n\nSend an ``Idempotency-Key``: a resend after a lost answer then returns\nthe first report, with any edits saved while nobody has reviewed it.",
     "operationId": "report_incident_api_v1_trips__trip_id__incidents_post",
     "security": [
      {
@@ -6999,6 +7191,23 @@
        "type": "string",
        "format": "uuid",
        "title": "Trip Id"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
       }
      }
     ],
@@ -7149,7 +7358,7 @@
      "safety"
     ],
     "summary": "Trigger Sos",
-    "description": "Triggers an emergency alert for the caller's own participation in\nthis trip and immediately SMSes every registered emergency contact \u2014\nnever gated by notification preferences (see\n``SafetyService._notify_emergency_contacts``).",
+    "description": "Triggers an emergency alert for the caller's own participation in\nthis trip, also for a week after getting off. Every emergency contact is\ntexted at once, whatever the notification preferences say: who it is, the\nvehicle's plate, the position and, on a paid booking, a link that follows\nthe trip live. TroSky's on-call phones are texted and the vehicle's fleet\nowner is notified.\n\nSend an ``Idempotency-Key``: a resend after a lost answer then returns\nthe first alert, and the contacts aren't texted twice.",
     "operationId": "trigger_sos_api_v1_trips__trip_id__sos_post",
     "security": [
      {
@@ -7165,6 +7374,23 @@
        "type": "string",
        "format": "uuid",
        "title": "Trip Id"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
       }
      }
     ],
@@ -7208,17 +7434,41 @@
      "safety"
     ],
     "summary": "Trigger Sos Without Trip",
-    "description": "Emergency alert when the caller is not on a trip (the Home screen's\nSOS button). Send the phone's position: with no trip it is the only\nclue to where they are. Emergency contacts are texted straight away,\nexactly as for an SOS during a trip.",
+    "description": "Emergency alert when the caller is not on a trip (the Home screen's\nSOS button). Send the phone's position: with no trip it is the only\nclue to where they are. Emergency contacts are texted straight away,\nexactly as for an SOS during a trip, ``Idempotency-Key`` included.",
     "operationId": "trigger_sos_without_trip_api_v1_sos_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
     "requestBody": {
+     "required": true,
      "content": {
       "application/json": {
        "schema": {
         "$ref": "#/components/schemas/TriggerSosRequest"
        }
       }
-     },
-     "required": true
+     }
     },
     "responses": {
      "201": {
@@ -7237,6 +7487,36 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/sos/active": {
+   "get": {
+    "tags": [
+     "safety"
+    ],
+    "summary": "Get My Open Sos",
+    "description": "The caller's own alert that is still open (``active`` or\n``acknowledged``), or null. Lets the app offer \"I'm safe now\" after the\nperson left the screen that sent it.",
+    "operationId": "get_my_open_sos_api_v1_sos_active_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/SosAlertResponse"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "title": "Response Get My Open Sos Api V1 Sos Active Get"
         }
        }
       }
@@ -7591,6 +7871,7 @@
      "admin"
     ],
     "summary": "Approve Vehicle",
+    "description": "Let a vehicle take trips. 409 ``VEHICLE_DOCUMENTS_INCOMPLETE`` until\nits registration, insurance and roadworthiness certificate are each\napproved and in date; ``details.documents`` lists what is missing,\nwaiting, sent back or expired.",
     "operationId": "approve_vehicle_api_v1_admin_vehicles__vehicle_id__approve_post",
     "security": [
      {
@@ -8858,7 +9139,7 @@
      "admin"
     ],
     "summary": "Approve Refund Request",
-    "description": "Approving immediately processes the payout (wallet credit, or a call\nto the payment provider's refund endpoint) \u2014 there is no separate\n\"process\" step for the MVP.",
+    "description": "Approving immediately processes the payout (wallet credit, or a call\nto the payment provider's refund endpoint) — there is no separate\n\"process\" step for the MVP.",
     "operationId": "approve_refund_request_api_v1_admin_refund_requests__refund_id__approve_post",
     "security": [
      {
@@ -9458,6 +9739,219 @@
     }
    }
   },
+  "/api/v1/admin/held-earnings": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "List Held Earnings",
+    "description": "Drivers' pay for passengers whose ticket was never scanned, newest\nfirst.",
+    "operationId": "list_held_earnings_api_v1_admin_held_earnings_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "earning_status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/HeldEarningStatus"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Earning Status"
+      }
+     },
+     {
+      "name": "driver_user_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Driver User Id"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 20,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedResponse_AdminHeldEarningResponse_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/held-earnings/{held_id}/release": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Release Held Earning",
+    "description": "The passengers did travel: credit the driver's wallet. 409\n``HELD_EARNING_DECIDED`` once decided; 403 ``OWN_WALLET`` on the admin's\nown earnings.",
+    "operationId": "release_held_earning_api_v1_admin_held_earnings__held_id__release_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "held_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Held Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WithdrawalDecisionRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AdminHeldEarningResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/held-earnings/{held_id}/refuse": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Refuse Held Earning",
+    "description": "Nobody travelled: the driver isn't paid. The passenger's fare is not\nrefunded by this. Answers as releasing does.",
+    "operationId": "refuse_held_earning_api_v1_admin_held_earnings__held_id__refuse_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "held_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Held Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WithdrawalDecisionRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AdminHeldEarningResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/admin/withdrawals": {
    "get": {
     "tags": [
@@ -9558,7 +10052,7 @@
      "admin"
     ],
     "summary": "Approve Withdrawal",
-    "description": "Approving debits the requester's wallet immediately \u2014 see\n``WithdrawalService`` for why that happens at approval, not request or\ncompletion, time.",
+    "description": "Approving debits the requester's wallet immediately — see\n``WithdrawalService`` for why that happens at approval, not request or\ncompletion, time.\n\nA payout of ``SECOND_APPROVAL_FROM_AMOUNT`` (GH₵1,000) or more needs two\nadmins: the first gets **202** with the second approval it waits for\n(the payout stays ``pending``); a different admin sending this request,\nor approving it in ``/admin/second-approvals``, approves it. The same\nadmin twice: 403 ``SECOND_ADMIN_REQUIRED``. 403 ``OWN_WITHDRAWAL`` on the\nadmin's own withdrawal, here and on reject, complete and fail: another\nadmin has to act.",
     "operationId": "approve_withdrawal_api_v1_admin_withdrawals__withdrawal_id__approve_post",
     "security": [
      {
@@ -9598,6 +10092,16 @@
        }
       }
      },
+     "202": {
+      "description": "First approval given; waiting for a second admin.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SecondApprovalResponse"
+        }
+       }
+      }
+     },
      "422": {
       "description": "Validation Error",
       "content": {
@@ -9617,6 +10121,7 @@
      "admin"
     ],
     "summary": "Reject Withdrawal",
+    "description": "A second approval the payout was waiting for is cancelled with it.",
     "operationId": "reject_withdrawal_api_v1_admin_withdrawals__withdrawal_id__reject_post",
     "security": [
      {
@@ -9675,7 +10180,7 @@
      "admin"
     ],
     "summary": "Complete Withdrawal",
-    "description": "Confirms the payout was actually sent by some other means \u2014 this\ncodebase has no automated mobile-money disbursement to call (see the\n``WithdrawalRequest`` model docstring).",
+    "description": "Confirms the payout was actually sent by some other means — this\ncodebase has no automated mobile-money disbursement to call (see the\n``WithdrawalRequest`` model docstring).",
     "operationId": "complete_withdrawal_api_v1_admin_withdrawals__withdrawal_id__complete_post",
     "security": [
      {
@@ -9734,7 +10239,7 @@
      "admin"
     ],
     "summary": "Fail Withdrawal",
-    "description": "The approved payout could not be completed \u2014 reverses the debit.",
+    "description": "The approved payout could not be completed — reverses the debit.",
     "operationId": "fail_withdrawal_api_v1_admin_withdrawals__withdrawal_id__fail_post",
     "security": [
      {
@@ -11138,7 +11643,7 @@
      "admin"
     ],
     "summary": "Update System Settings",
-    "description": "Change any settings at once (``null`` restores a default). They are\nchecked together; nothing is saved if one is invalid. Fees, the payment\nhold, the driver's share and the live-update interval apply to new\nbookings and trips within 30 seconds.",
+    "description": "Change any settings at once (``null`` restores a default). They are\nchecked together; nothing is saved if one is invalid. Fees, the payment\nhold, the driver's share and the live-update interval apply to new\nbookings and trips within 30 seconds.\n\nA change that includes a fee or the drivers' share\n(``platform_fee_flat_per_seat``, ``platform_fee_percent``,\n``driver_earnings_share_percent``) is checked, then waits for a second\nadmin: **202** with the request, and nothing in it is saved until it is\napproved.",
     "operationId": "update_system_settings_api_v1_admin_settings_patch",
     "requestBody": {
      "content": {
@@ -11161,6 +11666,16 @@
          },
          "type": "array",
          "title": "Response Update System Settings Api V1 Admin Settings Patch"
+        }
+       }
+      }
+     },
+     "202": {
+      "description": "Waiting for a second admin (`/admin/second-approvals`).",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SecondApprovalResponse"
         }
        }
       }
@@ -11349,7 +11864,7 @@
      "admin"
     ],
     "summary": "Adjust User Wallet",
-    "description": "Credit or debit a wallet by hand, with a reason (shown to the user as\nthe transaction's description, and kept in the audit log). A debit may\nnot take the balance below zero. Send an ``Idempotency-Key`` so a retry\ndoes not adjust twice.",
+    "description": "Credit or debit a wallet by hand, with a reason (shown to the user as\nthe transaction's description, and kept in the audit log). A debit may\nnot take the balance below zero. Send an ``Idempotency-Key`` so a retry\ndoes not adjust twice. 403 ``OWN_WALLET`` on the admin's own wallet:\nanother admin has to make it.\n\nFrom ``SECOND_APPROVAL_FROM_AMOUNT`` (GH₵1,000) the adjustment waits for\na second admin: **202** with the request; the wallet changes when it is\napproved (``/admin/second-approvals``).",
     "operationId": "adjust_user_wallet_api_v1_admin_wallets__user_id__adjustments_post",
     "security": [
      {
@@ -11402,6 +11917,279 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/WalletAdjustmentResponse"
+        }
+       }
+      }
+     },
+     "202": {
+      "description": "Waiting for a second admin (`/admin/second-approvals`).",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SecondApprovalResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/second-approvals": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "List Second Approvals",
+    "description": "Money actions that need a second admin, newest first: wallet\nadjustments and payouts from GH₵1,000, and changes to fees or the\ndrivers' share. Only the kinds this admin may decide (``wallet:adjust``,\n``withdrawals:review``, ``system_settings:manage``).",
+    "operationId": "list_second_approvals_api_v1_admin_second_approvals_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/SecondApprovalStatus"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "examples": [
+        "pending"
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "kind",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/SecondApprovalKind"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Kind"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 20,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedResponse_SecondApprovalResponse_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/second-approvals/{approval_id}": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Get Second Approval",
+    "operationId": "get_second_approval_api_v1_admin_second_approvals__approval_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "approval_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Approval Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SecondApprovalResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/second-approvals/{approval_id}/approve": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Approve Second Approval",
+    "description": "Approve and carry it out now: the wallet is adjusted, the payout\napproved (its wallet debited) or the settings saved. Only a different\nadmin from the one who asked (403 ``SECOND_ADMIN_REQUIRED``); 409\n``SECOND_APPROVAL_DECIDED`` once it was decided.",
+    "operationId": "approve_second_approval_api_v1_admin_second_approvals__approval_id__approve_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "approval_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Approval Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SecondApprovalDecisionRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SecondApprovalResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/second-approvals/{approval_id}/reject": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Reject Second Approval",
+    "description": "Stop it: ``cancelled`` when the admin who asked does it, ``rejected``\nwhen another does. Nothing was done, so nothing is undone. A payout\nstays pending, to be approved again or rejected.",
+    "operationId": "reject_second_approval_api_v1_admin_second_approvals__approval_id__reject_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "approval_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Approval Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SecondApprovalDecisionRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SecondApprovalResponse"
         }
        }
       }
@@ -15830,6 +16618,9 @@
          },
          {
           "$ref": "#/components/schemas/DriverEnquiry"
+         },
+         {
+          "$ref": "#/components/schemas/AccountDeletionEnquiry"
          }
         ],
         "title": "Body",
@@ -15839,7 +16630,8 @@
           "general": "#/components/schemas/GeneralEnquiry",
           "partner": "#/components/schemas/PartnerEnquiry",
           "city_request": "#/components/schemas/CityRequestEnquiry",
-          "driver": "#/components/schemas/DriverEnquiry"
+          "driver": "#/components/schemas/DriverEnquiry",
+          "account_deletion": "#/components/schemas/AccountDeletionEnquiry"
          }
         }
        }
@@ -16324,6 +17116,104 @@
  },
  "components": {
   "schemas": {
+   "AccountDeletionEnquiry": {
+    "properties": {
+     "full_name": {
+      "type": "string",
+      "maxLength": 150,
+      "minLength": 2,
+      "title": "Full Name"
+     },
+     "phone_number": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 32
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone Number",
+      "description": "Any Ghana format; stored as +233..."
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "email"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
+     "source_page": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200,
+        "pattern": "^/([A-Za-z0-9\\-._~?=&%#][A-Za-z0-9\\-._~/?=&%#]*)?$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Page"
+     },
+     "consent": {
+      "type": "boolean",
+      "const": true,
+      "title": "Consent",
+      "description": "Agreed to be contacted. Must be true."
+     },
+     "website": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Website",
+      "description": "Honeypot: hidden on the website, so only bots fill it. Send it empty."
+     },
+     "kind": {
+      "type": "string",
+      "const": "account_deletion",
+      "title": "Kind"
+     },
+     "account_type": {
+      "$ref": "#/components/schemas/EnquiryAccountType",
+      "description": "Which account: passenger, driver or fleet_owner."
+     },
+     "message": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 2000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Message"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "full_name",
+     "consent",
+     "kind",
+     "account_type"
+    ],
+    "title": "AccountDeletionEnquiry",
+    "description": "Someone asking for their account to be deleted, from the website. It\ndeletes nothing: the team checks the account is theirs, then deletes it.\nThe app deletes an account at once (``DELETE /users/me``)."
+   },
    "AccountDeletionRequest": {
     "properties": {
      "password": {
@@ -17371,6 +18261,96 @@
     ],
     "title": "AdminFleetResponse"
    },
+   "AdminHeldEarningResponse": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "booking_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Booking Id"
+     },
+     "trip_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Trip Id"
+     },
+     "amount": {
+      "type": "string",
+      "title": "Amount"
+     },
+     "passengers_not_scanned": {
+      "type": "integer",
+      "title": "Passengers Not Scanned"
+     },
+     "status": {
+      "$ref": "#/components/schemas/HeldEarningStatus"
+     },
+     "decided_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided At"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "driver_user_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Driver User Id"
+     },
+     "decided_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided By"
+     },
+     "decision_note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decision Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "booking_id",
+     "trip_id",
+     "amount",
+     "passengers_not_scanned",
+     "status",
+     "decided_at",
+     "created_at",
+     "driver_user_id",
+     "decided_by",
+     "decision_note"
+    ],
+    "title": "AdminHeldEarningResponse"
+   },
    "AdminMeResponse": {
     "properties": {
      "id": {
@@ -17663,6 +18643,16 @@
       "format": "uuid",
       "title": "Triggered By"
      },
+     "reason": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SosReason"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "status": {
       "$ref": "#/components/schemas/SosAlertStatus"
      },
@@ -17798,6 +18788,7 @@
      "id",
      "trip_id",
      "triggered_by",
+     "reason",
      "status",
      "acknowledged_by",
      "acknowledged_at",
@@ -21079,6 +22070,39 @@
     "type": "object",
     "title": "CompleteWithdrawalRequest"
    },
+   "ConfirmPayoutNumberRequest": {
+    "properties": {
+     "channel": {
+      "$ref": "#/components/schemas/PaymentChannel"
+     },
+     "phone_number": {
+      "type": "string",
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Phone Number",
+      "examples": [
+       "0241234567"
+      ]
+     },
+     "code": {
+      "type": "string",
+      "maxLength": 10,
+      "minLength": 4,
+      "title": "Code",
+      "examples": [
+       "482913"
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "channel",
+     "phone_number",
+     "code"
+    ],
+    "title": "ConfirmPayoutNumberRequest"
+   },
    "CountFigure": {
     "properties": {
      "value": {
@@ -22437,7 +23461,7 @@
      "phone_number": {
       "type": "string",
       "title": "Phone Number",
-      "description": "Masked, e.g. +23324\u2022\u2022\u20224567."
+      "description": "Masked, e.g. +23324•••4567."
      },
      "approval_status": {
       "$ref": "#/components/schemas/ApprovalStatus"
@@ -23369,13 +24393,24 @@
     "type": "object",
     "title": "EndTripRequest"
    },
+   "EnquiryAccountType": {
+    "type": "string",
+    "enum": [
+     "passenger",
+     "driver",
+     "fleet_owner"
+    ],
+    "title": "EnquiryAccountType",
+    "description": "An account deletion enquiry: which account it is about."
+   },
    "EnquiryKind": {
     "type": "string",
     "enum": [
      "general",
      "partner",
      "city_request",
-     "driver"
+     "driver",
+     "account_deletion"
     ],
     "title": "EnquiryKind"
    },
@@ -25721,7 +26756,7 @@
        }
       ],
       "title": "Card Number",
-      "description": "Masked: GHA-\u2022\u2022\u2022\u2022\u20226789-0. Null before a card is sent."
+      "description": "Masked: GHA-•••••6789-0. Null before a card is sent."
      },
      "rejection_reason": {
       "anyOf": [
@@ -25862,6 +26897,75 @@
      "redis"
     ],
     "title": "HealthDetailResponse"
+   },
+   "HeldEarningResponse": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "booking_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Booking Id"
+     },
+     "trip_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Trip Id"
+     },
+     "amount": {
+      "type": "string",
+      "title": "Amount"
+     },
+     "passengers_not_scanned": {
+      "type": "integer",
+      "title": "Passengers Not Scanned"
+     },
+     "status": {
+      "$ref": "#/components/schemas/HeldEarningStatus"
+     },
+     "decided_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided At"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "booking_id",
+     "trip_id",
+     "amount",
+     "passengers_not_scanned",
+     "status",
+     "decided_at",
+     "created_at"
+    ],
+    "title": "HeldEarningResponse",
+    "description": "Driver pay waiting for the team, as no ticket was scanned."
+   },
+   "HeldEarningStatus": {
+    "type": "string",
+    "enum": [
+     "held",
+     "released",
+     "refused"
+    ],
+    "title": "HeldEarningStatus"
    },
    "IncidentDecisionRequest": {
     "properties": {
@@ -26770,7 +27874,7 @@
      "phone_number": {
       "type": "string",
       "title": "Phone Number",
-      "description": "Masked, e.g. +23324\u2022\u2022\u20224567."
+      "description": "Masked, e.g. +23324•••4567."
      },
      "pickup_stop_name": {
       "type": "string",
@@ -26856,7 +27960,7 @@
       "type": "string",
       "title": "Number",
       "examples": [
-       "+23324\u2022\u2022\u20220201"
+       "+23324•••0201"
       ]
      },
      "label": {
@@ -27088,6 +28192,14 @@
       ],
       "title": "Slug",
       "description": "The stop's page address on the public website."
+     },
+     "other_names": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Other Names",
+      "description": "Other spellings and names people use."
      },
      "distance_m": {
       "type": "number",
@@ -27517,7 +28629,7 @@
      },
      "topic": {
       "$ref": "#/components/schemas/NotificationTopic",
-      "description": "What it is about, and so which switch in the notification preferences silences it. `safety` and `account` have no switch."
+      "description": "What it is about, and so which switch in the notification preferences silences it. `safety` and `account` have no switch; `driver_jobs` (a driver's booking requests and trips) has none either and always goes by push."
      },
      "category": {
       "$ref": "#/components/schemas/NotificationCategory",
@@ -27601,7 +28713,8 @@
      "payment",
      "promotions",
      "safety",
-     "account"
+     "account",
+     "driver_jobs"
     ],
     "title": "NotificationTopic",
     "description": "What a notification is about, and so which switch silences it."
@@ -27653,7 +28766,8 @@
      "password_reset",
      "phone_verification",
      "email_verification",
-     "email_change"
+     "email_change",
+     "payout_number"
     ],
     "title": "OtpPurpose"
    },
@@ -27848,6 +28962,37 @@
      "offset"
     ],
     "title": "PaginatedResponse[AdminFleetResponse]"
+   },
+   "PaginatedResponse_AdminHeldEarningResponse_": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/AdminHeldEarningResponse"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "offset": {
+      "type": "integer",
+      "title": "Offset"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "limit",
+     "offset"
+    ],
+    "title": "PaginatedResponse[AdminHeldEarningResponse]"
    },
    "PaginatedResponse_AdminPaymentResponse_": {
     "properties": {
@@ -28314,6 +29459,37 @@
     ],
     "title": "PaginatedResponse[GhanaCardRequestResponse]"
    },
+   "PaginatedResponse_HeldEarningResponse_": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/HeldEarningResponse"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "offset": {
+      "type": "integer",
+      "title": "Offset"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "limit",
+     "offset"
+    ],
+    "title": "PaginatedResponse[HeldEarningResponse]"
+   },
    "PaginatedResponse_IncidentResponse_": {
     "properties": {
      "items": {
@@ -28468,6 +29644,37 @@
      "offset"
     ],
     "title": "PaginatedResponse[RouteResponse]"
+   },
+   "PaginatedResponse_SecondApprovalResponse_": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/SecondApprovalResponse"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "offset": {
+      "type": "integer",
+      "title": "Offset"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "limit",
+     "offset"
+    ],
+    "title": "PaginatedResponse[SecondApprovalResponse]"
    },
    "PaginatedResponse_SosAlertResponse_": {
     "properties": {
@@ -29055,7 +30262,7 @@
       "type": "string",
       "title": "Masked Number",
       "examples": [
-       "+23324\u2022\u2022\u20224567"
+       "+23324•••4567"
       ]
      },
      "label": {
@@ -29073,6 +30280,11 @@
       "type": "boolean",
       "title": "Is Default"
      },
+     "is_confirmed": {
+      "type": "boolean",
+      "title": "Is Confirmed",
+      "description": "The person entered a code sent to it, so payouts may go to it."
+     },
      "created_at": {
       "type": "string",
       "format": "date-time",
@@ -29086,6 +30298,7 @@
      "masked_number",
      "label",
      "is_default",
+     "is_confirmed",
      "created_at"
     ],
     "title": "PaymentMethodResponse"
@@ -29251,6 +30464,50 @@
      "partially_refunded"
     ],
     "title": "PaymentStatus"
+   },
+   "PayoutNumberCodeResponse": {
+    "properties": {
+     "masked_number": {
+      "type": "string",
+      "title": "Masked Number",
+      "examples": [
+       "+23324•••4567"
+      ]
+     },
+     "expires_in_seconds": {
+      "type": "integer",
+      "title": "Expires In Seconds"
+     }
+    },
+    "type": "object",
+    "required": [
+     "masked_number",
+     "expires_in_seconds"
+    ],
+    "title": "PayoutNumberCodeResponse"
+   },
+   "PayoutNumberRequest": {
+    "properties": {
+     "channel": {
+      "$ref": "#/components/schemas/PaymentChannel"
+     },
+     "phone_number": {
+      "type": "string",
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Phone Number",
+      "examples": [
+       "0241234567"
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "channel",
+     "phone_number"
+    ],
+    "title": "PayoutNumberRequest"
    },
    "PendingWithdrawals": {
     "properties": {
@@ -31488,6 +32745,205 @@
     "title": "SeatZone",
     "description": "The part of a vehicle a seat is in (app/services/seat_zones.py)."
    },
+   "SecondApprovalDecisionRequest": {
+    "properties": {
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "SecondApprovalDecisionRequest"
+   },
+   "SecondApprovalKind": {
+    "type": "string",
+    "enum": [
+     "wallet_adjustment",
+     "withdrawal",
+     "money_settings"
+    ],
+    "title": "SecondApprovalKind",
+    "description": "The money actions one admin can't do alone."
+   },
+   "SecondApprovalResponse": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/SecondApprovalKind"
+     },
+     "status": {
+      "$ref": "#/components/schemas/SecondApprovalStatus"
+     },
+     "subject_user_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Subject User Id",
+      "description": "Whose wallet or payout."
+     },
+     "withdrawal_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Withdrawal Id"
+     },
+     "amount": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Amount",
+      "description": "GHS moved; none for settings."
+     },
+     "payload": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Payload",
+      "description": "What will be done: a wallet adjustment's direction, amount, reason and reference; a payout's notes; or the settings `changes`.",
+      "examples": [
+       {
+        "changes": {
+         "platform_fee_flat_per_seat": "0.60"
+        }
+       }
+      ]
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "requested_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Requested By"
+     },
+     "decided_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided By"
+     },
+     "decided_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided At"
+     },
+     "decision_note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decision Note"
+     },
+     "result": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Result",
+      "description": "What doing it produced, e.g. the wallet transaction's id."
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "kind",
+     "status",
+     "subject_user_id",
+     "withdrawal_id",
+     "amount",
+     "payload",
+     "reason",
+     "requested_by",
+     "decided_by",
+     "decided_at",
+     "decision_note",
+     "result",
+     "created_at"
+    ],
+    "title": "SecondApprovalResponse",
+    "description": "A money action waiting for (or decided by) a second admin."
+   },
+   "SecondApprovalStatus": {
+    "type": "string",
+    "enum": [
+     "pending",
+     "approved",
+     "rejected",
+     "cancelled"
+    ],
+    "title": "SecondApprovalStatus"
+   },
    "SessionResponse": {
     "properties": {
      "id": {
@@ -31951,6 +33407,16 @@
       "format": "uuid",
       "title": "Triggered By"
      },
+     "reason": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SosReason"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "status": {
       "$ref": "#/components/schemas/SosAlertStatus"
      },
@@ -32024,6 +33490,7 @@
      "id",
      "trip_id",
      "triggered_by",
+     "reason",
      "status",
      "acknowledged_by",
      "acknowledged_at",
@@ -32229,6 +33696,17 @@
     ],
     "title": "SosEscalationResponse"
    },
+   "SosReason": {
+    "type": "string",
+    "enum": [
+     "driver_danger",
+     "accident",
+     "medical",
+     "other"
+    ],
+    "title": "SosReason",
+    "description": "What the person says is wrong, in the app's own words for it."
+   },
    "SosTripResponse": {
     "properties": {
      "trip_id": {
@@ -32397,6 +33875,17 @@
        }
       ],
       "title": "Region"
+     },
+     "other_names": {
+      "items": {
+       "type": "string",
+       "maxLength": 100,
+       "minLength": 2
+      },
+      "type": "array",
+      "maxItems": 10,
+      "title": "Other Names",
+      "description": "Other spellings and names; name search matches them."
      }
     },
     "additionalProperties": false,
@@ -32482,6 +33971,14 @@
       ],
       "title": "Slug",
       "description": "The stop's page address on the public website."
+     },
+     "other_names": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Other Names",
+      "description": "Other spellings and names people use."
      }
     },
     "type": "object",
@@ -32615,6 +34112,24 @@
        }
       ],
       "title": "Region"
+     },
+     "other_names": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string",
+         "maxLength": 100,
+         "minLength": 2
+        },
+        "type": "array",
+        "maxItems": 10,
+        "description": "Other spellings and names; name search matches them."
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Other Names"
      }
     },
     "additionalProperties": false,
@@ -33162,6 +34677,17 @@
        }
       ],
       "title": "Longitude"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SosReason"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What is wrong, when the person said. Shown to the team."
      }
     },
     "additionalProperties": false,
@@ -34951,6 +36477,11 @@
      "status": {
       "$ref": "#/components/schemas/ApprovalStatus"
      },
+     "is_active": {
+      "type": "boolean",
+      "title": "Is Active",
+      "description": "False: switched off by the owner."
+     },
      "created_at": {
       "type": "string",
       "format": "date-time",
@@ -34968,6 +36499,7 @@
      "year",
      "capacity",
      "status",
+     "is_active",
      "created_at"
     ],
     "title": "VehicleResponse"
@@ -35034,11 +36566,23 @@
        }
       ],
       "title": "Capacity"
+     },
+     "is_active": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Is Active"
      }
     },
     "additionalProperties": false,
     "type": "object",
-    "title": "VehicleUpdateRequest"
+    "title": "VehicleUpdateRequest",
+    "description": "Only the fields sent change. ``null`` (or an empty text) empties make,\nmodel or year. A new seat count sends an approved vehicle back for\nreview. ``is_active: false`` switches it off: no new trips or bookings."
    },
    "VerificationStatus": {
     "type": "string",
@@ -35431,6 +36975,17 @@
        }
       ],
       "description": "Driver enquiries: whether they have a vehicle to drive."
+     },
+     "account_type": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EnquiryAccountType"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Account deletion enquiries: which account."
      },
      "source_page": {
       "anyOf": [

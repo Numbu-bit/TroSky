@@ -10,6 +10,7 @@ import '../dto/fleet_dto.dart'
     show DocumentSide, DocumentStatus, DocumentType, VehicleDocumentResponse;
 import '../dto/paginated.dart';
 import '../dto/payment_dto.dart';
+import '../dto/payout_dto.dart';
 import '../dto/route_dto.dart';
 import '../dto/ticket_dto.dart';
 import '../dto/tracking_dto.dart';
@@ -169,6 +170,19 @@ class MockBackend {
 
   /// Payout requests, newest first, by user id.
   final Map<String, List<WithdrawalResponse>> _withdrawals = {};
+
+  /// Payouts by the user and Idempotency-Key that asked for them.
+  final Map<String, WithdrawalResponse> _withdrawalsByKey = {};
+
+  /// The backend's `PAYOUT_NUMBER_MUST_BE_CONFIRMED`: on where real texts
+  /// are sent.
+  bool payoutNumberMustBeConfirmed = false;
+
+  /// Numbers proven by a code, as "user id/channel/number".
+  final Set<String> _confirmedPayoutNumbers = {};
+
+  /// Driver pay waiting for the team, by user id.
+  final Map<String, List<HeldEarningResponse>> _heldEarnings = {};
 
   /// The backend's `MIN_WITHDRAWAL_AMOUNT_GHS` default.
   static const double minWithdrawalGhs = 10;
@@ -2089,11 +2103,15 @@ class MockBackend {
   /// debited only once an admin approves, so the mock leaves it as is.
   Result<WithdrawalResponse> requestWithdrawal(
     String? accessToken,
-    RequestWithdrawalRequest request,
-  ) {
+    RequestWithdrawalRequest request, {
+    String? idempotencyKey,
+  }) {
     final auth = _authenticate(accessToken);
     if (auth case Err(:final failure)) return Err(failure);
     final userId = auth.valueOrNull!.userId;
+    if (_withdrawalsByKey['$userId/$idempotencyKey'] case final done?) {
+      return Ok(done);
+    }
     const momo = {
       PaymentChannel.mtnMomo,
       PaymentChannel.telecelCash,
@@ -2139,6 +2157,19 @@ class MockBackend {
         {'field': 'destination_phone_number'},
       );
     }
+    final own = _users.firstWhere((u) => u.id == userId).phone;
+    if (payoutNumberMustBeConfirmed &&
+        number != own &&
+        !_confirmedPayoutNumbers.contains(
+          '$userId/${request.channel.name}/$number',
+        )) {
+      return _error(
+        409,
+        'PAYOUT_NUMBER_NOT_CONFIRMED',
+        'Confirm this number with a code before money is sent to it.',
+        {'masked_number': number.replaceRange(6, 9, '•••')},
+      );
+    }
     final withdrawal = WithdrawalResponse(
       id: _uuid(),
       userId: userId,
@@ -2149,7 +2180,89 @@ class MockBackend {
       createdAt: _now().toUtc(),
     );
     _withdrawals.putIfAbsent(userId, () => []).insert(0, withdrawal);
+    if (idempotencyKey != null) {
+      _withdrawalsByKey['$userId/$idempotencyKey'] = withdrawal;
+    }
     return Ok(withdrawal);
+  }
+
+  /// `POST /wallet/payout-number/send-code`: [otpCode] is always the code.
+  Result<PayoutNumberCodeResponse> sendPayoutNumberCode(
+    String? accessToken,
+    String phoneNumber,
+  ) {
+    final auth = _authenticate(accessToken);
+    if (auth case Err(:final failure)) return Err(failure);
+    return Ok(
+      PayoutNumberCodeResponse(
+        maskedNumber: normalizePhoneNumber(
+          phoneNumber,
+        ).replaceRange(6, 9, '•••'),
+        expiresInSeconds: 300,
+      ),
+    );
+  }
+
+  /// `POST /wallet/payout-number/confirm`.
+  Result<PaymentMethodResponse> confirmPayoutNumber(
+    String? accessToken,
+    PaymentChannel channel,
+    String phoneNumber,
+    String code,
+  ) {
+    final auth = _authenticate(accessToken);
+    if (auth case Err(:final failure)) return Err(failure);
+    if (code != otpCode) {
+      return _error(400, 'OTP_INVALID', 'The OTP code is incorrect.');
+    }
+    final number = normalizePhoneNumber(phoneNumber);
+    final userId = auth.valueOrNull!.userId;
+    _confirmedPayoutNumbers.add('$userId/${channel.name}/$number');
+    for (final method in _methods[userId] ?? const <_MockMethod>[]) {
+      if (method.channel == channel && method.number == number) {
+        return Ok(method.toResponse());
+      }
+    }
+    return addPaymentMethod(
+      accessToken,
+      PaymentMethodCreateRequest(channel: channel, phoneNumber: number),
+    );
+  }
+
+  /// `GET /wallet/held-earnings?status=held`.
+  Result<Paginated<HeldEarningResponse>> listHeldEarnings(
+    String? accessToken, {
+    int limit = 50,
+  }) {
+    final auth = _authenticate(accessToken);
+    if (auth case Err(:final failure)) return Err(failure);
+    final all = _heldEarnings[auth.valueOrNull!.userId] ?? const [];
+    return Ok(
+      Paginated(
+        items: all.take(limit).toList(),
+        total: all.length,
+        limit: limit,
+        offset: 0,
+      ),
+    );
+  }
+
+  /// Holds [amount] of [phone]'s pay for [passengers] not scanned (tests).
+  void holdEarnings(String phone, String amount, {int passengers = 1}) {
+    final user = _users.firstWhere(
+      (u) => u.phone == normalizePhoneNumber(phone),
+    );
+    _heldEarnings
+        .putIfAbsent(user.id, () => [])
+        .add(
+          HeldEarningResponse(
+            id: _uuid(),
+            tripId: _uuid(),
+            amount: amount,
+            passengersNotScanned: passengers,
+            createdAt: _now().toUtc(),
+          ),
+        );
   }
 
   /// `GET /wallet/withdrawals`: the caller's payouts, newest first.

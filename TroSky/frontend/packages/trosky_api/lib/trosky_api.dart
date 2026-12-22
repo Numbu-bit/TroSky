@@ -17,6 +17,7 @@ export 'src/dto/identity_dto.dart';
 export 'src/dto/notification_dto.dart';
 export 'src/dto/paginated.dart';
 export 'src/dto/payment_dto.dart';
+export 'src/dto/payout_dto.dart';
 export 'src/dto/route_dto.dart';
 export 'src/dto/safety_dto.dart';
 export 'src/dto/ticket_dto.dart';

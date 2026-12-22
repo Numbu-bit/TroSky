@@ -10,6 +10,7 @@ import '../dto/fleet_dto.dart';
 import '../dto/notification_dto.dart';
 import '../dto/paginated.dart';
 import '../dto/payment_dto.dart';
+import '../dto/payout_dto.dart';
 import '../dto/route_dto.dart';
 import '../dto/safety_dto.dart';
 import '../dto/ticket_dto.dart';
@@ -826,11 +827,46 @@ class MockPaymentRepository implements PaymentRepository {
 
   @override
   Future<Result<WithdrawalResponse>> requestWithdrawal(
-    RequestWithdrawalRequest request,
-  ) => _authenticated(
+    RequestWithdrawalRequest request, {
+    required String idempotencyKey,
+  }) => _authenticated(
     _tokens(),
     latency,
-    (token) => _backend.requestWithdrawal(token, request),
+    (token) => _backend.requestWithdrawal(
+      token,
+      request,
+      idempotencyKey: idempotencyKey,
+    ),
+  );
+
+  @override
+  Future<Result<PayoutNumberCodeResponse>> sendPayoutNumberCode({
+    required PaymentChannel channel,
+    required String phoneNumber,
+  }) => _authenticated(
+    _tokens(),
+    latency,
+    (token) => _backend.sendPayoutNumberCode(token, phoneNumber),
+  );
+
+  @override
+  Future<Result<PaymentMethodResponse>> confirmPayoutNumber({
+    required PaymentChannel channel,
+    required String phoneNumber,
+    required String code,
+  }) => _authenticated(
+    _tokens(),
+    latency,
+    (token) => _backend.confirmPayoutNumber(token, channel, phoneNumber, code),
+  );
+
+  @override
+  Future<Result<Paginated<HeldEarningResponse>>> heldEarnings({
+    int limit = 50,
+  }) => _authenticated(
+    _tokens(),
+    latency,
+    (token) => _backend.listHeldEarnings(token, limit: limit),
   );
 
   @override

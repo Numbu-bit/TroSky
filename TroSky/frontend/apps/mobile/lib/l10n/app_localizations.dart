@@ -8889,6 +8889,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The fare changed from {before} to {after} while you were booking.'**
   String paymentFareChanged(String before, String after);
+
+  /// Driver Withdraw (D9): pay held because a ticket wasn't scanned.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} on hold'**
+  String driverHeldTitle(String amount);
+
+  /// Driver Withdraw (D9): why pay is held and how to avoid it.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The ticket of 1 passenger wasn\'t scanned.} other{The tickets of {count} passengers weren\'t scanned.}} The TroSky team checks the trip before this is paid. Scan every ticket to be paid at once.'**
+  String driverHeldBody(int count);
+
+  /// Driver Withdraw: title of the sheet that proves the payout number.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm this number'**
+  String get payoutCodeTitle;
+
+  /// Driver Withdraw: under the title, once the code is sent.
+  ///
+  /// In en, this message translates to:
+  /// **'We send money only to a number you have confirmed. Enter the code we texted to {number}.'**
+  String payoutCodeBody(String number);
+
+  /// Driver Withdraw: while the code is being sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending a code to {number}…'**
+  String payoutCodeSending(String number);
+
+  /// Driver Withdraw: button that checks the code, then asks for the payout.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm and withdraw'**
+  String get payoutCodeConfirm;
+
+  /// Seat selection: the server refuses more unpaid bookings.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have bookings waiting to be paid. Pay for one or cancel it, then book again.'**
+  String get errorTooManyUnpaidBookings;
+
+  /// Trusted contacts: the server's limit is reached.
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t save any more contacts. Remove one first.'**
+  String get trustedContactsLimit;
+
+  /// P-25: the server refused because of open bookings.
+  ///
+  /// In en, this message translates to:
+  /// **'You have a trip that isn\'t over, or a refund on its way. Take the trip or cancel it, and wait for any refund, before you delete your account.'**
+  String get deleteAccountOpenBookings;
+
+  /// P-25: the server refused because the wallet isn't empty.
+  ///
+  /// In en, this message translates to:
+  /// **'You still have {amount} in your wallet. Spend it on a trip, or ask the TroSky team to return it, before you delete your account.'**
+  String deleteAccountWalletBalance(String amount);
+
+  /// P-25: the server refused because some driver pay is on hold.
+  ///
+  /// In en, this message translates to:
+  /// **'The TroSky team is still checking some of your pay. You can delete your account once that is settled.'**
+  String get deleteAccountDriverHeld;
 }
 
 class _AppLocalizationsDelegate

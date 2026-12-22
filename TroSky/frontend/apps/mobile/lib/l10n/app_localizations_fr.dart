@@ -5326,4 +5326,57 @@ class AppLocalizationsFr extends AppLocalizations {
   String paymentFareChanged(String before, String after) {
     return 'Le prix est passé de $before à $after pendant votre réservation.';
   }
+
+  @override
+  String driverHeldTitle(String amount) {
+    return '$amount en attente';
+  }
+
+  @override
+  String driverHeldBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Les billets de $count passagers n’ont pas été scannés.',
+      one: 'Le billet de 1 passager n’a pas été scanné.',
+    );
+    return '$_temp0 L’équipe TroSky vérifie le trajet avant de payer cette somme. Scannez chaque billet pour être payé tout de suite.';
+  }
+
+  @override
+  String get payoutCodeTitle => 'Confirmez ce numéro';
+
+  @override
+  String payoutCodeBody(String number) {
+    return 'Nous n’envoyons de l’argent qu’à un numéro que vous avez confirmé. Saisissez le code envoyé par SMS au $number.';
+  }
+
+  @override
+  String payoutCodeSending(String number) {
+    return 'Envoi d’un code au $number…';
+  }
+
+  @override
+  String get payoutCodeConfirm => 'Confirmer et retirer';
+
+  @override
+  String get errorTooManyUnpaidBookings =>
+      'Vous avez déjà des réservations en attente de paiement. Payez-en une ou annulez-la, puis réservez à nouveau.';
+
+  @override
+  String get trustedContactsLimit =>
+      'Vous ne pouvez plus enregistrer de contact. Supprimez-en un d’abord.';
+
+  @override
+  String get deleteAccountOpenBookings =>
+      'Vous avez un trajet qui n’est pas terminé, ou un remboursement en cours. Faites le trajet ou annulez-le, et attendez tout remboursement, avant de supprimer votre compte.';
+
+  @override
+  String deleteAccountWalletBalance(String amount) {
+    return 'Il vous reste $amount dans votre portefeuille. Utilisez-les pour un trajet, ou demandez à l’équipe TroSky de vous les rendre, avant de supprimer votre compte.';
+  }
+
+  @override
+  String get deleteAccountDriverHeld =>
+      'L’équipe TroSky vérifie encore une partie de vos gains. Vous pourrez supprimer votre compte une fois que ce sera réglé.';
 }
