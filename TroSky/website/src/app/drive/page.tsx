@@ -142,7 +142,7 @@ export default function DrivePage() {
           />
           <p className="no-js-only rounded-2xl border border-(--border) bg-(--surface) p-5 text-[16px] text-(--text)">
             The calculator requires JavaScript. Without it: multiply the average fare by the seats booked, then take{" "}
-            {fig.driverShare}.
+            {fig.driverShare}. Leave out the booking fee.
           </p>
         </div>
       </section>

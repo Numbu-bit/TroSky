@@ -20,8 +20,8 @@ export function parseCount(text: string): number | null {
 
 /**
  * The driver's share of the fares, in pesewas, rounded down to a pesewa for
- * each trip. TroSky rounds each booking down, so the real amount can be a few
- * pesewas less. Arithmetic only:
+ * each trip. TroSky rounds each booking to the nearest pesewa, so the real
+ * amount can be a few pesewas more or less. Arithmetic only:
  * TroSky promises no fares and no number of passengers.
  */
 export function driverEarnings({ farePesewas, seats, trips, days }: EarningsInput) {

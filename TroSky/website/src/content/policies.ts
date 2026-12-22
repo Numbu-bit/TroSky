@@ -45,6 +45,7 @@ export const deleteAccount = {
       "Your emergency contacts, saved mobile money numbers, favourite routes and notifications",
       "The list of devices you used for TroSky",
       "If you drive, your driver’s licence details and documents",
+      "If you own vehicles, their details and documents",
     ],
     why: "TroSky keeps records of trips, payments and safety reports so that it can handle disputes, prevent fraud and meet its legal duties. You can use the same phone number and email address to open a new account.",
     more: "Would you like TroSky to erase your profile details as well? Please say so in the form. The TroSky team reviews each request and tells you if the law requires a record to be kept.",
