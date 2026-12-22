@@ -1,5 +1,5 @@
 """Responses and requests for platform administration: the audit log,
-system settings, feature flags and wallet adjustments."""
+system settings, feature flags, wallet adjustments and second approvals."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from typing import Any, Literal
 
 from pydantic import Field
 
+from app.models.admin import SecondApprovalKind, SecondApprovalStatus
 from app.schemas.common import ApiModel, RequestModel
 from app.schemas.payment import WalletTransactionResponse
 
@@ -110,3 +111,35 @@ class WalletAdjustmentRequest(RequestModel):
 class WalletAdjustmentResponse(ApiModel):
     transaction: WalletTransactionResponse
     balance: Decimal
+
+
+class SecondApprovalResponse(ApiModel):
+    """A money action waiting for (or decided by) a second admin."""
+
+    id: uuid.UUID
+    kind: SecondApprovalKind
+    status: SecondApprovalStatus
+    subject_user_id: uuid.UUID | None = Field(..., description="Whose wallet or payout.")
+    withdrawal_id: uuid.UUID | None
+    amount: Decimal | None = Field(..., description="GHS moved; none for settings.")
+    payload: dict[str, Any] = Field(
+        ...,
+        description=(
+            "What will be done: a wallet adjustment's direction, amount, reason and "
+            "reference; a payout's notes; or the settings `changes`."
+        ),
+        examples=[{"changes": {"platform_fee_flat_per_seat": "0.60"}}],
+    )
+    reason: str | None
+    requested_by: uuid.UUID | None
+    decided_by: uuid.UUID | None
+    decided_at: datetime | None
+    decision_note: str | None
+    result: dict[str, Any] | None = Field(
+        ..., description="What doing it produced, e.g. the wallet transaction's id."
+    )
+    created_at: datetime
+
+
+class SecondApprovalDecisionRequest(RequestModel):
+    note: str | None = Field(default=None, max_length=500)

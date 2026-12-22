@@ -351,6 +351,11 @@ class Settings(BaseSettings):
     LOGIN_MAX_FAILED_ATTEMPTS: int = Field(default=5, gt=0)
     LOGIN_ACCOUNT_MAX_FAILED_ATTEMPTS: int = Field(default=50, gt=0)
     LOGIN_LOCKOUT_SECONDS: int = Field(default=900, gt=0)
+    # A wallet adjustment or payout of this many cedis or more, and any
+    # change to fees or the drivers' share, waits for a second admin
+    # (app.services.second_approval_service).
+    SECOND_APPROVAL_FROM_AMOUNT: Decimal = Field(default=Decimal("1000.00"), gt=0)
+
     # A team member's session (admin, staff) ends after this long without
     # activity, and this long after sign-in at most (app.services.session_limits).
     ADMIN_SESSION_IDLE_SECONDS: int = Field(default=1800, ge=60)

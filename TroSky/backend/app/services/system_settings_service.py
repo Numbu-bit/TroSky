@@ -276,9 +276,33 @@ class SystemSettingsService:
             for key, value in values.items()
         ]
 
+    async def check_settings(self, changes: dict[str, Any]) -> None:
+        """Raise what ``update_settings`` would, without saving anything."""
+        await self._validated(changes)
+
     async def update_settings(self, changes: dict[str, Any], *, by: uuid.UUID) -> None:
         """Validate the changed settings together with the rest, then store
         them. ``None`` for a key puts it back to its environment default."""
+        stored, resets, validated = await self._validated(changes)
+        now = datetime.now(UTC)
+        for key in changes:
+            row = stored.get(key)
+            if key in resets:
+                if row is not None:
+                    await self._session.delete(row)
+                continue
+            if row is None:
+                self._session.add(
+                    SystemSetting(key=key, value=validated[key], updated_by=by, updated_at=now)
+                )
+            else:
+                row.value, row.updated_by, row.updated_at = validated[key], by, now
+        await self._session.flush()
+        clear_cache()
+
+    async def _validated(
+        self, changes: dict[str, Any]
+    ) -> tuple[dict[str, SystemSetting], set[str], dict[str, Any]]:
         unknown = set(changes) - set(SettingsValues.model_fields)
         if unknown:
             raise ValidationAppError("Unknown settings.", details={"unknown": sorted(unknown)})
@@ -301,21 +325,7 @@ class SystemSettingsService:
                     "errors": [{"loc": list(e["loc"]), "msg": e["msg"]} for e in exc.errors()]
                 },
             ) from exc
-        now = datetime.now(UTC)
-        for key in changes:
-            row = stored.get(key)
-            if key in resets:
-                if row is not None:
-                    await self._session.delete(row)
-                continue
-            if row is None:
-                self._session.add(
-                    SystemSetting(key=key, value=validated[key], updated_by=by, updated_at=now)
-                )
-            else:
-                row.value, row.updated_by, row.updated_at = validated[key], by, now
-        await self._session.flush()
-        clear_cache()
+        return stored, resets, validated
 
     async def list_flags(self) -> list[FeatureFlag]:
         await self.ensure_flags()

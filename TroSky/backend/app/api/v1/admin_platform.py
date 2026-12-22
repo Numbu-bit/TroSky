@@ -1,16 +1,18 @@
-"""Platform administration: the audit log, system settings, feature flags
-and wallet adjustments. Mounted under ``/admin``; the permissions
-(``audit_logs:view``, ``system_settings:manage``, ``feature_flags:manage``,
-``wallet:adjust``) existed before these endpoints did.
+"""Platform administration: the audit log, system settings, feature flags,
+wallet adjustments and second approvals. Mounted under ``/admin``; the
+permissions (``audit_logs:view``, ``system_settings:manage``,
+``feature_flags:manage``, ``wallet:adjust``) existed before these endpoints
+did.
 """
 
 from __future__ import annotations
 
 import uuid
 from datetime import UTC, date, datetime, time, timedelta
-from typing import Annotated
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi.responses import JSONResponse
 from sqlalchemy import ColumnElement, func, select
 
 from app.api.auth_dependencies import CurrentPrincipal
@@ -24,8 +26,14 @@ from app.api.v1.listing import (
 )
 from app.core.config import from_minor_units, get_settings
 from app.core.exceptions import ForbiddenError, NotFoundError
-from app.core.permissions import Permission, require_permissions
-from app.models.admin import AuditLog
+from app.core.permissions import (
+    Permission,
+    Principal,
+    SystemRole,
+    require_permissions,
+    require_roles,
+)
+from app.models.admin import AuditLog, SecondApproval, SecondApprovalKind, SecondApprovalStatus
 from app.models.identity import User, UserProfile
 from app.models.payments import WalletReferenceType, WalletTransaction
 from app.repositories.wallet_repository import WalletRepository
@@ -34,6 +42,8 @@ from app.schemas.admin_platform import (
     AuditLogResponse,
     FeatureFlagResponse,
     FeatureFlagUpdateRequest,
+    SecondApprovalDecisionRequest,
+    SecondApprovalResponse,
     SettingResponse,
     SettingsUpdateRequest,
     WalletAdjustmentRequest,
@@ -42,10 +52,31 @@ from app.schemas.admin_platform import (
 )
 from app.schemas.common import PaginatedResponse
 from app.schemas.payment import WalletTransactionResponse
+from app.services.second_approval_service import (
+    KIND_PERMISSIONS,
+    MONEY_SETTINGS,
+    SecondApprovalService,
+    adjustment_description,
+)
 from app.services.system_settings_service import SystemSettingsService
 from app.services.wallet_service import WalletService
 
 router = APIRouter()
+
+_WAITS: dict[int | str, dict[str, Any]] = {
+    status.HTTP_202_ACCEPTED: {
+        "model": SecondApprovalResponse,
+        "description": "Waiting for a second admin (`/admin/second-approvals`).",
+    }
+}
+
+
+def _waiting(approval: SecondApproval) -> JSONResponse:
+    """202: asked for, not done yet."""
+    return JSONResponse(
+        status_code=status.HTTP_202_ACCEPTED,
+        content=SecondApprovalResponse.model_validate(approval).model_dump(mode="json"),
+    )
 
 
 def _transaction(t: WalletTransaction) -> WalletTransactionResponse:
@@ -148,15 +179,32 @@ async def get_system_settings(db: DbSession) -> list[SettingResponse]:
     return [SettingResponse.model_validate(entry) for entry in entries]
 
 
-@router.patch("/settings", response_model=list[SettingResponse], dependencies=[Depends(_SETTINGS)])
+@router.patch(
+    "/settings",
+    response_model=list[SettingResponse],
+    responses=_WAITS,
+    dependencies=[Depends(_SETTINGS)],
+)
 async def update_system_settings(
     body: SettingsUpdateRequest, db: DbSession, principal: CurrentPrincipal
-) -> list[SettingResponse]:
+) -> list[SettingResponse] | JSONResponse:
     """Change any settings at once (``null`` restores a default). They are
     checked together; nothing is saved if one is invalid. Fees, the payment
     hold, the driver's share and the live-update interval apply to new
-    bookings and trips within 30 seconds."""
+    bookings and trips within 30 seconds.
+
+    A change that includes a fee or the drivers' share
+    (``platform_fee_flat_per_seat``, ``platform_fee_percent``,
+    ``driver_earnings_share_percent``) is checked, then waits for a second
+    admin: **202** with the request, and nothing in it is saved until it is
+    approved."""
     changes = body.model_dump(exclude_unset=True, exclude={"reason"})
+    if MONEY_SETTINGS & set(changes):
+        return _waiting(
+            await SecondApprovalService(db).ask_settings_change(
+                changes, reason=body.reason, by=principal.user_id
+            )
+        )
     service = SystemSettingsService(db)
     await service.update_settings(changes, by=principal.user_id)
     return [SettingResponse.model_validate(entry) for entry in await service.list_settings()]
@@ -244,6 +292,7 @@ async def get_user_wallet(
     "/wallets/{user_id}/adjustments",
     response_model=WalletAdjustmentResponse,
     status_code=201,
+    responses=_WAITS,
     dependencies=[Depends(_WALLETS)],
 )
 async def adjust_user_wallet(
@@ -252,30 +301,144 @@ async def adjust_user_wallet(
     db: DbSession,
     principal: CurrentPrincipal,
     idempotency_key: OptionalIdempotencyKey,
-) -> WalletAdjustmentResponse:
+) -> WalletAdjustmentResponse | JSONResponse:
     """Credit or debit a wallet by hand, with a reason (shown to the user as
     the transaction's description, and kept in the audit log). A debit may
     not take the balance below zero. Send an ``Idempotency-Key`` so a retry
     does not adjust twice. 403 ``OWN_WALLET`` on the admin's own wallet:
-    another admin has to make it."""
+    another admin has to make it.
+
+    From ``SECOND_APPROVAL_FROM_AMOUNT`` (GH₵1,000) the adjustment waits for
+    a second admin: **202** with the request; the wallet changes when it is
+    approved (``/admin/second-approvals``)."""
     if user_id == principal.user_id:
         raise ForbiddenError(
             "You can't adjust your own wallet. Another admin has to.", code="OWN_WALLET"
         )
     await _owner(db, user_id)
+    second = SecondApprovalService(db)
+    if second.needs_second(body.amount):
+        return _waiting(
+            await second.ask_wallet_adjustment(
+                user_id,
+                direction=body.direction,
+                amount=body.amount,
+                reason=body.reason,
+                reference=body.reference,
+                by=principal.user_id,
+                idempotency_key=str(idempotency_key) if idempotency_key else None,
+            )
+        )
     wallets = WalletService(db)
-    description = f"Adjustment by TroSky: {body.reason}"
-    if body.reference:
-        description = f"{description} (ref {body.reference})"
+    description = adjustment_description(body.reason, body.reference)
     adjust = wallets.credit if body.direction == "credit" else wallets.debit
     transaction = await adjust(
         user_id,
         amount=body.amount,
         reference_type=WalletReferenceType.ADMIN_ADJUSTMENT,
         reference_id=principal.user_id,
-        description=description[:255],
+        description=description,
         idempotency_key=f"admin-adjustment-{idempotency_key}" if idempotency_key else None,
     )
     return WalletAdjustmentResponse(
         transaction=_transaction(transaction), balance=await wallets.get_balance(user_id)
     )
+
+
+# -------------------------------------------------------- second approvals
+_MONEY_TEAM = require_roles(SystemRole.SUPER_ADMIN, SystemRole.ADMIN, SystemRole.STAFF)
+
+
+def _kinds_for(principal: Principal) -> list[SecondApprovalKind]:
+    return [kind for kind, needed in KIND_PERMISSIONS.items() if principal.has_permission(needed)]
+
+
+async def _visible(db: DbSession, principal: Principal, approval_id: uuid.UUID) -> SecondApproval:
+    """A request of a kind this admin may decide; any other is not found."""
+    approval = await SecondApprovalService(db).get(approval_id)
+    if approval.kind not in _kinds_for(principal):
+        raise NotFoundError("Request not found.")
+    return approval
+
+
+@router.get(
+    "/second-approvals",
+    response_model=PaginatedResponse[SecondApprovalResponse],
+    dependencies=[Depends(_MONEY_TEAM)],
+)
+async def list_second_approvals(
+    db: DbSession,
+    principal: CurrentPrincipal,
+    pagination: Pagination,
+    status_: Annotated[
+        SecondApprovalStatus | None, Query(alias="status", examples=["pending"])
+    ] = None,
+    kind: SecondApprovalKind | None = None,
+) -> PaginatedResponse[SecondApprovalResponse]:
+    """Money actions that need a second admin, newest first: wallet
+    adjustments and payouts from GH₵1,000, and changes to fees or the
+    drivers' share. Only the kinds this admin may decide (``wallet:adjust``,
+    ``withdrawals:review``, ``system_settings:manage``)."""
+    kinds = [k for k in _kinds_for(principal) if kind is None or k == kind]
+    items, total = await SecondApprovalService(db).list(
+        kinds=kinds, status=status_, limit=pagination.limit, offset=pagination.offset
+    )
+    return PaginatedResponse(
+        items=[SecondApprovalResponse.model_validate(item) for item in items],
+        total=total,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )
+
+
+@router.get(
+    "/second-approvals/{approval_id}",
+    response_model=SecondApprovalResponse,
+    dependencies=[Depends(_MONEY_TEAM)],
+)
+async def get_second_approval(
+    approval_id: uuid.UUID, db: DbSession, principal: CurrentPrincipal
+) -> SecondApprovalResponse:
+    return SecondApprovalResponse.model_validate(await _visible(db, principal, approval_id))
+
+
+@router.post(
+    "/second-approvals/{approval_id}/approve",
+    response_model=SecondApprovalResponse,
+    dependencies=[Depends(_MONEY_TEAM)],
+)
+async def approve_second_approval(
+    approval_id: uuid.UUID,
+    body: SecondApprovalDecisionRequest,
+    db: DbSession,
+    principal: CurrentPrincipal,
+) -> SecondApprovalResponse:
+    """Approve and carry it out now: the wallet is adjusted, the payout
+    approved (its wallet debited) or the settings saved. Only a different
+    admin from the one who asked (403 ``SECOND_ADMIN_REQUIRED``); 409
+    ``SECOND_APPROVAL_DECIDED`` once it was decided."""
+    await _visible(db, principal, approval_id)
+    service = SecondApprovalService(db)
+    await service.decide(approval_id, by=principal.user_id, approve=True, note=body.note)
+    return SecondApprovalResponse.model_validate(await service.get(approval_id))
+
+
+@router.post(
+    "/second-approvals/{approval_id}/reject",
+    response_model=SecondApprovalResponse,
+    dependencies=[Depends(_MONEY_TEAM)],
+)
+async def reject_second_approval(
+    approval_id: uuid.UUID,
+    body: SecondApprovalDecisionRequest,
+    db: DbSession,
+    principal: CurrentPrincipal,
+) -> SecondApprovalResponse:
+    """Stop it: ``cancelled`` when the admin who asked does it, ``rejected``
+    when another does. Nothing was done, so nothing is undone. A payout
+    stays pending, to be approved again or rejected."""
+    await _visible(db, principal, approval_id)
+    approval = await SecondApprovalService(db).decide(
+        approval_id, by=principal.user_id, approve=False, note=body.note
+    )
+    return SecondApprovalResponse.model_validate(approval)

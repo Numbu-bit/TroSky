@@ -72,6 +72,8 @@ from app.core.logging import get_logger
 from app.core.permissions import Permission, Principal, bearer_scheme
 from app.core.redis import close_pubsub, get_redis_client
 from app.core.ws_tickets import TicketHolder, redeem_ticket
+from app.models.admin import SecondApprovalKind
+from app.services.second_approval_service import KIND_PERMISSIONS
 
 logger = get_logger(__name__)
 
@@ -90,6 +92,11 @@ TOPICS: dict[str, tuple[Permission, ...]] = {
     "accounts": (Permission.USERS_MANAGE, Permission.USERS_SUSPEND),
     "incidents": (Permission.INCIDENTS_MANAGE,),
     "ratings": (Permission.DRIVERS_APPROVE,),
+    "money": (
+        Permission.WALLET_ADJUST,
+        Permission.WITHDRAWALS_REVIEW,
+        Permission.SYSTEM_SETTINGS_MANAGE,
+    ),
 }
 # The part of an event's type before the dot decides who may see it: anyone
 # following one of these topics.
@@ -108,6 +115,8 @@ _EVENT_TOPICS: dict[str, tuple[str, ...]] = {
     "rating": ("ratings",),
     # A message from the public website's forms: support's queue, like complaints.
     "enquiry": ("complaints",),
+    # A money action waiting for a second admin, or decided.
+    "second_approval": ("money",),
 }
 _APPROVAL_PERMISSIONS = {
     "driver": Permission.DRIVERS_APPROVE,
@@ -132,6 +141,11 @@ def permitted_topics(principal: Principal) -> frozenset[str]:
 
 def _may_see(principal: Principal, topics: frozenset[str], event: dict[str, Any]) -> bool:
     wanted = _EVENT_TOPICS.get(str(event.get("type", "")).split(".", 1)[0], ())
+    if "money" in wanted:
+        # Only the kinds this admin may decide.
+        kind = _kind(event)
+        needed = KIND_PERMISSIONS.get(kind) if kind is not None else None
+        return "money" in topics and needed is not None and principal.has_permission(needed)
     if "approvals" in wanted:
         # A driver for drivers:approve, a vehicle for vehicles:approve.
         permission = _APPROVAL_PERMISSIONS.get(str(event.get("data", {}).get("kind")))
@@ -141,6 +155,13 @@ def _may_see(principal: Principal, topics: frozenset[str], event: dict[str, Any]
             and principal.has_permission(permission)
         )
     return any(topic in topics for topic in wanted)
+
+
+def _kind(event: dict[str, Any]) -> SecondApprovalKind | None:
+    try:
+        return SecondApprovalKind(str(event.get("data", {}).get("kind")))
+    except ValueError:
+        return None
 
 
 def sse(event: str, data: str, *, event_id: str | None = None) -> str:
