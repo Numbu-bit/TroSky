@@ -2,6 +2,8 @@
 // done, sent by themselves later, also after the app was killed, and only
 // ever from the account that made them.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -380,7 +382,26 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Trips'));
     await settle(tester);
-    expect(find.text('Done'), findsWidgets);
+    // The day already has one completed trip.
+    expect(find.text('Done'), findsNWidgets(2));
+  });
+
+  testWidgets('a confirmed Complete is sent even if the driver goes Back while '
+      'the phone looks for its position', (tester) async {
+    final w = await _openTrip(tester);
+    await _tap(tester, find.text('Start Trip'));
+    w.location
+      ..permission = LocationPermissionStatus.granted
+      ..looking = Completer();
+    await _tap(tester, find.text('Complete Trip'));
+    await tester.tap(find.text('Complete Trip').last);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(flaky.reached, ['start']);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pump(const Duration(seconds: 5));
+    await settle(tester);
+    expect(find.byType(ActiveTripScreen), findsNothing);
+    expect(flaky.reached, ['start', 'end']);
   });
 
   test('a saved action survives JSON', () {

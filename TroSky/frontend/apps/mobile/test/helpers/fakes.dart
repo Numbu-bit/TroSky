@@ -132,8 +132,11 @@ class FakeLocationService implements LocationService {
   @override
   Future<LatLng?> lastKnownPosition() async => position;
 
+  /// While set, the phone is still looking for its position.
+  Completer<LatLng?>? looking;
+
   @override
-  Future<LatLng?> currentPosition() async => position;
+  Future<LatLng?> currentPosition() async => looking?.future ?? position;
 
   /// Push a fix with `moves.add(...)`, as the phone does while moving.
   final StreamController<LatLng> moves = StreamController<LatLng>.broadcast();

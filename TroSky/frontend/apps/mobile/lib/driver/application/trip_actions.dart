@@ -431,7 +431,13 @@ class TripActions extends Notifier<TripActionsState> {
       // request now would only be answered 401.
       final tokens = ref.read(tokenManagerProvider);
       if (tokens.accessToken == null) {
-        final refreshed = await tokens.refresh();
+        Result<String> refreshed;
+        try {
+          refreshed = await tokens.refresh();
+        } on Object {
+          // Secure storage unavailable: keep the actions and try later.
+          refreshed = const Err(NetworkFailure());
+        }
         if (!_current(account)) return;
         if (refreshed.failureOrNull case final failure?) {
           _retryLater(account, failure);
