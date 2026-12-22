@@ -16,6 +16,7 @@ import 'package:trosky_ui/trosky_ui.dart';
 
 import 'package:go_router/go_router.dart';
 
+import '../../../app/push/notifications_off_card.dart';
 import '../../../app/open_routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
@@ -419,6 +420,7 @@ class _PreferencesTab extends ConsumerWidget {
         Ok(:final value) => ListView(
           padding: const EdgeInsets.all(TroskySpacing.s12),
           children: [
+            const NotificationsOffCard(),
             _SectionHeader(label: l10n.notifPrefsChannelsHeader),
             _PrefToggle(
               label: l10n.notifPrefsPushEnabled,

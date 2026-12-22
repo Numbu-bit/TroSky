@@ -5154,6 +5154,36 @@ abstract class AppLocalizations {
   /// **'Per-category toggles are coming. For now, choose which channels we use.'**
   String get notifPrefsBannerChannelOnly;
 
+  /// Notifications > Preferences: card shown when the phone's permission is off.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone is blocking our notifications'**
+  String get notifOffTitle;
+
+  /// Body of the notifications-off card, before asking.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn them on to hear when your driver answers and when your trip changes.'**
+  String get notifOffBody;
+
+  /// Body of the notifications-off card once the phone refused.
+  ///
+  /// In en, this message translates to:
+  /// **'To turn them on, open your phone\'s settings for TroSky, then Notifications.'**
+  String get notifOffSettingsBody;
+
+  /// Button that shows the system prompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on notifications'**
+  String get notifOffTurnOn;
+
+  /// Button that opens the phone's settings for the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Open phone settings'**
+  String get notifOffOpenSettings;
+
   /// Preferences — section header for push/SMS/email/promos.
   ///
   /// In en, this message translates to:

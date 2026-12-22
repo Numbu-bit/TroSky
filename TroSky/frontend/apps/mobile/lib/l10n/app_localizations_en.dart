@@ -2956,6 +2956,23 @@ class AppLocalizationsEn extends AppLocalizations {
       'Per-category toggles are coming. For now, choose which channels we use.';
 
   @override
+  String get notifOffTitle => 'This phone is blocking our notifications';
+
+  @override
+  String get notifOffBody =>
+      'Turn them on to hear when your driver answers and when your trip changes.';
+
+  @override
+  String get notifOffSettingsBody =>
+      'To turn them on, open your phone\'s settings for TroSky, then Notifications.';
+
+  @override
+  String get notifOffTurnOn => 'Turn on notifications';
+
+  @override
+  String get notifOffOpenSettings => 'Open phone settings';
+
+  @override
   String get notifPrefsChannelsHeader => 'CHANNELS';
 
   @override

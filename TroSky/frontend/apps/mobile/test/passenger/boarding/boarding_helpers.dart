@@ -14,6 +14,18 @@ class MemoryTicketCache implements TicketCache {
   Future<void> write(String bookingId, List<TicketResponse> tickets) async =>
       _saved[bookingId] = tickets;
 
+  final _numbers = <String, Map<String, String>>{};
+
+  @override
+  Future<Map<String, String>> readSeatNumbers(String bookingId) async =>
+      _numbers[bookingId] ?? const {};
+
+  @override
+  Future<void> writeSeatNumbers(
+    String bookingId,
+    Map<String, String> numbers,
+  ) async => _numbers[bookingId] = {...?_numbers[bookingId], ...numbers};
+
   @override
   Future<void> wipeAndRotate() async => _saved.clear();
 

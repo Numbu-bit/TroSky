@@ -39,7 +39,7 @@ final notificationPrimerStoreProvider = Provider<NotificationPrimerStore>(
 /// driver's answer (audit 01 #11; decision 55). Shown once per install,
 /// and only when this build has push and notifications are still off.
 /// "Turn on" shows the system prompt; after "Not now" they can still be
-/// turned on in the phone's settings (the app has no link there yet).
+/// turned on from Notifications > Preferences (`NotificationsOffCard`).
 Future<void> maybeShowNotificationPrimer(
   BuildContext context,
   WidgetRef ref,
