@@ -127,7 +127,8 @@ void main() {
       find.text("Can't get the bus's location right now. Trying again."),
       findsOneWidget,
     );
-    service.push(busAt(5.645, -0.175));
+    // Answering again, with no position yet.
+    service.fail(const NotFoundFailure(code: 'NOT_FOUND', message: ''));
     await tester.pump();
     await tester.pump();
     expect(find.textContaining("Can't get the bus"), findsNothing);

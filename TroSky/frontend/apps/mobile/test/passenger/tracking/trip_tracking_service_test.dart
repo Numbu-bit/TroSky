@@ -186,16 +186,16 @@ void main() {
     });
   });
 
-  test('says when a poll got no answer, but not when there is no position', () {
+  test('says why a poll brought no position', () {
     fakeAsync((async) {
       nextTicket = () => null;
       repo.failure = const NotFoundFailure(code: 'NOT_FOUND', message: '');
       final service = start();
       async.flushMicrotasks();
-      expect(failures, isEmpty);
+      expect(failures.single, isA<NotFoundFailure>());
       repo.failure = const NetworkFailure(code: 'NETWORK_ERROR', message: '');
       async.elapse(const Duration(seconds: 6));
-      expect(failures, isNotEmpty);
+      expect(failures.last, isA<NetworkFailure>());
       expect(updates, isEmpty);
       service.dispose();
     });

@@ -274,11 +274,9 @@ class LiveTripTrackingService implements TripTrackingService {
             ? TripTrackingSource.pollFallback
             : TripTrackingSource.webSocket,
       );
-    } else if (result case Err(
-      :final failure,
-    ) when failure is! NotFoundFailure && !_out.isClosed) {
-      // "Not found" is a bus that hasn't shared a position yet; anything
-      // else is a question that got no answer.
+    } else if (result case Err(:final failure) when !_out.isClosed) {
+      // The screen tells a bus that hasn't shared a position yet (not
+      // found) from a question that got no answer.
       _out.addError(failure);
     }
   }

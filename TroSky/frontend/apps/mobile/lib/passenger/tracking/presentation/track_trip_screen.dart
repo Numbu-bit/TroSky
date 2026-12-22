@@ -134,9 +134,12 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
         .listen(_onUpdate, onError: _onNoAnswer);
   }
 
-  void _onNoAnswer(Object _) {
-    if (!mounted || _noAnswer || _location != null) return;
-    setState(() => _noAnswer = true);
+  /// No position from the server: because the bus hasn't shared one yet
+  /// (not found), or because the question got no answer.
+  void _onNoAnswer(Object failure) {
+    final noAnswer = failure is! NotFoundFailure;
+    if (!mounted || _noAnswer == noAnswer || _location != null) return;
+    setState(() => _noAnswer = noAnswer);
   }
 
   /// The trip ended for this rider: stop the live updates.
@@ -188,8 +191,10 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
   void _frame() {
     final bus = _busPosition;
     if (bus == null || !_mapReady) return;
-    _framed = true;
     final stop = ref.read(_progressProvider).targetStop?.position;
+    // Before the stops have loaded there is only the bus to show; the next
+    // position frames it together with the stop.
+    _framed = stop != null;
     if (stop == null || metersBetween(bus, stop) < atStopMeters) {
       _map.move(bus, 15);
       return;
