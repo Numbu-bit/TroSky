@@ -184,10 +184,10 @@ abstract final class TroskyMapStyle {
     0, 0, 0, 1, 0, //
   ]);
 
-  /// Pass as a `TileLayer`'s `tileBuilder` (its third argument, the tile,
-  /// is unused).
-  static Widget tileBuilder(BuildContext context, Widget tile, Object _) =>
-      ColorFiltered(colorFilter: mutedTiles, child: tile);
+  /// Wrap the whole `TileLayer`: one filter for the layer is cheaper than
+  /// one per tile while the map moves.
+  static Widget muted(Widget tileLayer) =>
+      ColorFiltered(colorFilter: mutedTiles, child: tileLayer);
 }
 
 /// The passenger's position: `AcraMap`'s overlay in Shared.tsx. A 7 px

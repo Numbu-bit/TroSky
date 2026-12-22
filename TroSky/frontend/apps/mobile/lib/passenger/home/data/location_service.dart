@@ -33,8 +33,9 @@ abstract interface class LocationService {
   Future<LatLng?> currentPosition();
 
   /// Fixes while the passenger moves, for the map to follow them live.
-  /// A new one comes every few metres; errors end nothing, they are
-  /// skipped. Cancel the subscription to stop the GPS.
+  /// A new one comes every few metres. An error (location switched off,
+  /// permission lost) means no more fixes: cancel and open a new stream.
+  /// Cancel the subscription to stop the GPS.
   Stream<LatLng> positionUpdates();
 
   Future<void> openAppSettings();
@@ -102,7 +103,7 @@ class GeolocatorLocationService implements LocationService {
       accuracy: LocationAccuracy.high,
       distanceFilter: followDistanceM,
     ),
-  ).map((p) => LatLng(p.latitude, p.longitude)).handleError((Object _) {});
+  ).map((p) => LatLng(p.latitude, p.longitude));
 
   // A page can't open the browser's or the phone's settings, so on the web
   // these do nothing. The screens don't explain that yet (WEB.md, "Not done").

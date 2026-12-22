@@ -31,6 +31,15 @@ const int vehiclesRadiusM = 4000;
 /// still costs no data.
 const double nearbyStopReuseMeters = 200;
 
+/// While the map follows a moving passenger, the nearest stop is looked up
+/// again only this far from the last lookup, whether that one worked or
+/// not: their position must not go to the server on every fix.
+const double nearestStopRequeryMeters = 500;
+
+/// A tapped my-location keeps the live fix unless the new, coarser one is
+/// further away than this.
+const double liveFixTrustMeters = 100;
+
 /// A saved stop answers for a day; after that it is asked again.
 const Duration nearbyStopMaxAge = Duration(days: 1);
 
@@ -78,12 +87,22 @@ enum LocateOutcome { located, notFound, denied, blocked, serviceOff }
 
 @immutable
 class LocationState {
-  const LocationState(this.access, {this.position, this.locating = false});
+  const LocationState(
+    this.access, {
+    this.position,
+    this.area,
+    this.locating = false,
+  });
 
   final LocationAccess access;
 
   /// The passenger's position, once known.
   final LatLng? position;
+
+  /// Roughly where the passenger is: [position] when they last moved more
+  /// than [nearestStopRequeryMeters]. For lookups on the server, so that
+  /// live fixes don't each cause a request.
+  final LatLng? area;
 
   /// Waiting for a fix.
   final bool locating;
@@ -110,42 +129,81 @@ class LocationController extends _$LocationController {
   /// Whether a map on screen wants live fixes.
   bool _following = false;
 
+  /// Checking the phone's location switch before opening [_moves].
+  bool _starting = false;
+
+  /// Whether [_moves] has sent a fix: the position is then a precise one.
+  bool _live = false;
+
+  LatLng? _area;
+
+  LocationState _at(LatLng? position, {bool locating = false}) {
+    final area = _area;
+    if (position != null &&
+        (area == null ||
+            const Distance()(area, position) > nearestStopRequeryMeters)) {
+      _area = position;
+    }
+    return LocationState(
+      LocationAccess.granted,
+      position: position,
+      area: _area,
+      locating: locating,
+    );
+  }
+
   /// A map came on screen (or the app came back): keep [LocationState.position]
   /// up to date as the passenger moves, like Bolt and Uber do, so nobody
   /// has to tap my-location in a moving car. Starts once location is
   /// allowed; does nothing before that.
   void startFollowing() {
     _following = true;
-    _listen();
+    unawaited(_listen());
   }
 
   /// The map left the screen or the app went to the background: stop the
   /// GPS to save battery and data.
   void stopFollowing() {
     _following = false;
-    unawaited(_moves?.cancel());
-    _moves = null;
+    _stopMoves();
   }
 
-  void _listen() {
-    if (!_following || _moves != null) return;
-    if (state.access != LocationAccess.granted) return;
+  void _stopMoves() {
+    unawaited(_moves?.cancel());
+    _moves = null;
+    _live = false;
+  }
+
+  bool get _mayListen =>
+      _following && _moves == null && state.access == LocationAccess.granted;
+
+  Future<void> _listen() async {
+    if (_starting || !_mayListen) return;
+    // With the phone's location off, opening the stream makes Android show
+    // its "turn on location" dialog, on every return to Home. Only a tap
+    // on my-location should ask.
+    _starting = true;
+    final bool enabled;
+    try {
+      enabled = await _service.serviceEnabled();
+    } finally {
+      _starting = false;
+    }
+    if (!ref.mounted || !enabled || !_mayListen) return;
     _moves = _service.positionUpdates().listen(
       (position) {
         if (state.access != LocationAccess.granted) {
           // Access was lost while following: stop the GPS until it is back.
-          unawaited(_moves?.cancel());
-          _moves = null;
+          _stopMoves();
           return;
         }
-        state = LocationState(
-          LocationAccess.granted,
-          position: position,
-          locating: state.locating,
-        );
+        _live = true;
+        state = _at(position, locating: state.locating);
       },
-      // A closed stream must not block the next startFollowing().
-      onDone: () => _moves = null,
+      // A failed or closed stream must not block the next startFollowing()
+      // or my-location, which open a new one.
+      onError: (Object _) => _stopMoves(),
+      onDone: _stopMoves,
     );
   }
 
@@ -215,23 +273,21 @@ class LocationController extends _$LocationController {
       return LocateOutcome.serviceOff;
     }
     final before = state.position;
-    state = LocationState(
-      LocationAccess.granted,
-      position: before,
-      locating: true,
-    );
+    state = _at(before, locating: true);
     final last = await _service.lastKnownPosition();
     if (last != null && before == null) {
-      state = LocationState(
-        LocationAccess.granted,
-        position: last,
-        locating: true,
-      );
+      state = _at(last, locating: true);
     }
     final current = await _service.currentPosition();
-    final position = current ?? state.position;
-    state = LocationState(LocationAccess.granted, position: position);
-    _listen();
+    final shown = state.position;
+    // While following, the live fix is more precise than this one.
+    final keepLive =
+        _live &&
+        shown != null &&
+        (current == null ||
+            const Distance()(shown, current) <= liveFixTrustMeters);
+    state = _at(keepLive ? shown : current ?? shown);
+    unawaited(_listen());
     return current != null || last != null
         ? LocateOutcome.located
         : LocateOutcome.notFound;
@@ -245,9 +301,7 @@ class LocationController extends _$LocationController {
 /// request, and it covers for a failed one.
 @Riverpod(retry: noRetry)
 Future<NearbyStopResponse?> nearestStop(Ref ref) async {
-  final position = ref.watch(
-    locationControllerProvider.select((s) => s.position),
-  );
+  final position = ref.watch(locationControllerProvider.select((s) => s.area));
   if (position == null) return null;
   final store = ref.read(homeStoreProvider);
   final now = ref.read(clockProvider)();

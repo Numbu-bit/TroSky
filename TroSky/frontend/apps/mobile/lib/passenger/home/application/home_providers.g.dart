@@ -205,7 +205,7 @@ final class LocationControllerProvider
 }
 
 String _$locationControllerHash() =>
-    r'9d2170661ce4dcf8bf4424600d6d7aeb05d4104b';
+    r'8ad06964b4fb14f3b375898505bb69bd8fc27bab';
 
 /// The passenger's location for Home. It never blocks the screen: until
 /// it settles, and whenever it is refused, Home centres on [accra].
@@ -284,7 +284,7 @@ final class NearestStopProvider
   }
 }
 
-String _$nearestStopHash() => r'1f61dc7a7aecbf720db4a82159c703a33ab7070c';
+String _$nearestStopHash() => r'bc0a149bceb15dd2445111fd2fcae2121cc5a560';
 
 /// The signed-in passenger's favourite routes (backend gap G4). After a
 /// failure it falls back to the last list saved on the phone; with none

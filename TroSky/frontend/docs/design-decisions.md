@@ -1225,11 +1225,14 @@ Maps" was dropped: decision 55's version is the one in the app.
 - **Live follow:** while Home is on screen, the passenger's dot and the camera glide to each GPS fix
   (5 m filter), as in Bolt, Uber and Yango. The GPS stops on another tab and in the background.
   Dragging the map pauses following and greys the my-location button; tapping it resumes. A jump
-  over 500 m snaps instead of gliding. A closed GPS stream is reopened.
-- **API load:** nearby vehicles are asked for again only after a move of more than 1 km (plus the
-  existing 30 s refresh), so following adds no requests.
+  over 500 m snaps instead of gliding. A failed or closed GPS stream is reopened. With the phone's
+  location off, the stream isn't opened, so Android doesn't ask on every return to Home.
+- **API load and privacy:** live fixes stay on the phone. While Home is open, the passenger's
+  position goes to the server only after a move: more than 1 km for nearby vehicles (plus the
+  existing 30 s refresh) and more than 500 m for the nearest stop in the header, whether or not the
+  last request worked. The stop in the header can therefore lag by up to 500 m.
 - **Deviation: muted tiles.** The home, driver and tracking maps draw OpenStreetMap tiles through a
-  colour matrix (`TroskyMapStyle.mutedTiles`) that lowers saturation so the green and amber pins
+  colour matrix (`TroskyMapStyle.muted`, one filter for the whole tile layer) that lowers saturation so the green and amber pins
   stand out. This is a new colour treatment, not a token.
 - **Deviation: bus pin.** `TroskyBusPin` is redrawn: a white rim, the lucide bus glyph, an arrow
   for the bus's heading (when the backend sends one) and a bordered seat badge. Its sizes (60 x 52

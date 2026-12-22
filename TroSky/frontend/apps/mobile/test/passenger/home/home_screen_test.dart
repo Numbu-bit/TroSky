@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter/material.dart' show MaterialApp, Text;
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_map/flutter_map.dart';
@@ -324,6 +325,97 @@ void main() {
       await tester.pumpAndSettle();
       await tapLabel(tester, 'My location');
       expect(world.location.followers, 2);
+    });
+
+    testWidgets('the GPS stream fails: my-location starts following again', (
+      tester,
+    ) async {
+      final world = TestWorld();
+      world.location
+        ..permission = LocationPermissionStatus.granted
+        ..position = nearMadina;
+      await openHome(tester, world: world);
+
+      world.location.moves.addError(Exception('location switched off'));
+      await tester.pumpAndSettle();
+      expect(world.location.moves.hasListener, isFalse);
+      await tapLabel(tester, 'My location');
+      expect(world.location.followers, 2);
+      expect(world.location.moves.hasListener, isTrue);
+    });
+
+    testWidgets('the GPS stops on another tab and in the background', (
+      tester,
+    ) async {
+      final world = TestWorld();
+      world.location
+        ..permission = LocationPermissionStatus.granted
+        ..position = nearMadina;
+      await openHome(tester, world: world);
+      expect(world.location.moves.hasListener, isTrue);
+
+      await tester.tap(find.text('Wallet'));
+      await tester.pumpAndSettle();
+      expect(world.location.moves.hasListener, isFalse);
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      expect(world.location.moves.hasListener, isTrue);
+
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pump();
+      expect(world.location.moves.hasListener, isFalse);
+      for (final state in [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+      expect(world.location.moves.hasListener, isTrue);
+    });
+
+    testWidgets('phone location off: coming back to Home opens no stream', (
+      tester,
+    ) async {
+      final world = TestWorld();
+      world.location
+        ..permission = LocationPermissionStatus.granted
+        ..position = nearMadina;
+      await openHome(tester, world: world);
+      await tester.tap(find.text('Wallet'));
+      await tester.pumpAndSettle();
+      world.location.enabled = false;
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      expect(world.location.followers, 1);
+    });
+
+    testWidgets('double-tap zoom stops following', (tester) async {
+      final world = TestWorld();
+      world.location
+        ..permission = LocationPermissionStatus.granted
+        ..position = nearMadina;
+      await openHome(tester, world: world);
+
+      final at =
+          tester.getTopLeft(find.byType(FlutterMap)) + const Offset(60, 60);
+      await tester.tapAt(at);
+      await tester.pump(const Duration(milliseconds: 80));
+      await tester.tapAt(at);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TroskyMyLocationButton>(find.byType(TroskyMyLocationButton))
+            .following,
+        isFalse,
+      );
     });
 
     testWidgets('refused for good: my-location points to Settings', (

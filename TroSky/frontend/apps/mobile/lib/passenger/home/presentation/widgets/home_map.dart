@@ -80,9 +80,12 @@ class _HomeMapState extends ConsumerState<HomeMap>
   late final AnimationController _glide;
 
   /// Where nearby vehicles were last asked for. It moves only once the
-  /// passenger is [HomeMap.vehiclesRequeryM] away, so following them live
-  /// costs no extra requests.
+  /// passenger is [HomeMap.vehiclesRequeryM] away, so live fixes don't each
+  /// cause a request.
   LatLng? _vehiclesCentre;
+
+  /// The last vehicles, shown while the ones around a new centre load.
+  List<NearbyVehicleResponse> _vehicles = const [];
 
   @override
   void initState() {
@@ -186,7 +189,8 @@ class _HomeMapState extends ConsumerState<HomeMap>
       MapEventSource.onDrag ||
       MapEventSource.multiFingerGestureStart ||
       MapEventSource.onMultiFinger ||
-      MapEventSource.doubleTap => true,
+      MapEventSource.doubleTap ||
+      MapEventSource.doubleTapZoomAnimationController => true,
       _ => false,
     };
     if (byHand && _following) setState(() => _following = false);
@@ -261,6 +265,7 @@ class _HomeMapState extends ConsumerState<HomeMap>
     final vehicles = location.settled
         ? ref.watch(nearbyVehiclesProvider(vehiclesCentre))
         : null;
+    _vehicles = vehicles?.value ?? _vehicles;
 
     // The parent sizes us (fixed 220 px by default; grows up to full
     // stack when the Home sheet drags down past its rest point).
@@ -291,16 +296,16 @@ class _HomeMapState extends ConsumerState<HomeMap>
               },
             ),
             children: [
-              TileLayer(
-                urlTemplate: env.mapTileUrl,
-                userAgentPackageName: 'com.trosky.app',
-                tileBuilder: TroskyMapStyle.tileBuilder,
-                tileProvider: _tiles,
+              TroskyMapStyle.muted(
+                TileLayer(
+                  urlTemplate: env.mapTileUrl,
+                  userAgentPackageName: 'com.trosky.app',
+                  tileProvider: _tiles,
+                ),
               ),
               MarkerLayer(
                 markers: [
-                  for (final vehicle
-                      in vehicles?.value ?? const <NearbyVehicleResponse>[])
+                  for (final vehicle in _vehicles)
                     _vehicleMarker(l10n, vehicle),
                   if (_shown ?? location.position case final position?)
                     Marker(
