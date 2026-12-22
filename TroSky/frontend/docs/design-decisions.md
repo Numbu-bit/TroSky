@@ -1225,8 +1225,10 @@ Maps" was dropped: decision 55's version is the one in the app.
 - **Live follow:** while Home is on screen, the passenger's dot and the camera glide to each GPS fix
   (5 m filter), as in Bolt, Uber and Yango. The GPS stops on another tab and in the background.
   Dragging the map pauses following and greys the my-location button; tapping it resumes. A jump
-  over 500 m snaps instead of gliding. A failed or closed GPS stream is reopened. With the phone's
-  location off, the stream isn't opened, so Android doesn't ask on every return to Home.
+  over 500 m snaps instead of gliding. A closed GPS stream is reopened. With the phone's
+  location off, the stream isn't opened, so Android doesn't ask on every return to Home. If the
+  stream fails with location on (Android's location-accuracy dialog refused), only a tap on
+  my-location tries again.
 - **API load and privacy:** live fixes stay on the phone. While Home is open, the passenger's
   position goes to the server only after a move: more than 1 km for nearby vehicles (plus the
   existing 30 s refresh) and more than 500 m for the nearest stop in the header, whether or not the

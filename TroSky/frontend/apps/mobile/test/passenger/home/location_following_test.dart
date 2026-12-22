@@ -73,6 +73,22 @@ void main() {
     expect(routes.nearbyStopRequests - before, 2);
   });
 
+  test('the nearest stop is asked for again when back online', () async {
+    final session =
+        container.read(sessionControllerProvider.notifier)
+            as FakeSessionController;
+    final user =
+        (container.read(sessionControllerProvider).value!
+                as SessionAuthenticated)
+            .user;
+    session.state = AsyncData(SessionAuthenticated(user, offline: true));
+    await settle();
+    final before = routes.nearbyStopRequests;
+    session.state = AsyncData(SessionAuthenticated(user));
+    await settle();
+    expect(routes.nearbyStopRequests - before, 1);
+  });
+
   test('my-location keeps a live fix over a coarser one close by', () async {
     final live = metres.offset(start, 60, 0);
     location.moves.add(live);

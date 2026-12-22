@@ -328,26 +328,53 @@ void main() {
       expect(world.location.followers, 2);
     });
 
-    testWidgets('the GPS stream fails: my-location starts following again', (
-      tester,
-    ) async {
+    testWidgets('the GPS stream fails with location on: only my-location '
+        'starts it again, so Android asks once', (tester) async {
       final world = TestWorld();
       world.location
         ..permission = LocationPermissionStatus.granted
         ..position = nearMadina;
       await openHome(tester, world: world);
 
-      world.location.moves.addError(Exception('location switched off'));
+      world.location.moves.addError(Exception('said no to the dialog'));
       await tester.pumpAndSettle();
       expect(world.location.moves.hasListener, isFalse);
+      await tester.pump(HomeMap.refreshEvery);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Wallet'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+      expect(world.location.followers, 1);
+
       await tapLabel(tester, 'My location');
       expect(world.location.followers, 2);
       expect(world.location.moves.hasListener, isTrue);
+    });
 
-      // Without a tap, the next vehicle refresh reopens it.
+    testWidgets('location switched off, then on: following starts again by '
+        'itself', (tester) async {
+      final world = TestWorld();
+      world.location
+        ..permission = LocationPermissionStatus.granted
+        ..position = nearMadina;
+      await openHome(tester, world: world);
+
+      world.location.enabled = false;
       world.location.moves.addError(Exception('location switched off'));
       await tester.pumpAndSettle();
-      expect(world.location.moves.hasListener, isFalse);
+      await tester.pump(HomeMap.refreshEvery);
+      await tester.pumpAndSettle();
+      expect(world.location.followers, 1);
+
+      world.location.enabled = true;
       await tester.pump(HomeMap.refreshEvery);
       await tester.pumpAndSettle();
       expect(world.location.moves.hasListener, isTrue);

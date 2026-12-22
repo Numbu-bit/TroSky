@@ -142,7 +142,8 @@ class _HomeMapState extends ConsumerState<HomeMap>
 
   void _refreshVehicles() {
     if (!mounted || !_visible) return;
-    // Reopens a GPS stream that failed since; does nothing while one is open.
+    // Follows again once the phone's location is back on; does nothing while
+    // a stream is open.
     _syncFollowing();
     final location = ref.read(locationControllerProvider);
     if (!location.settled) return;
@@ -224,7 +225,8 @@ class _HomeMapState extends ConsumerState<HomeMap>
     if (outcome == LocateOutcome.located) {
       // The header still has no stop, maybe after a failed request: this tap
       // is the passenger asking again.
-      if (ref.read(nearestStopProvider).value == null) {
+      final stop = ref.read(nearestStopProvider);
+      if (!stop.isLoading && stop.value == null) {
         ref.invalidate(nearestStopProvider);
       }
       _moveTo(ref.read(locationControllerProvider).position);

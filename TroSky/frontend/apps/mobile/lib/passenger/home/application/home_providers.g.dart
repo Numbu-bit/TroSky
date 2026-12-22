@@ -205,7 +205,7 @@ final class LocationControllerProvider
 }
 
 String _$locationControllerHash() =>
-    r'0accdf657cd5134b9af2cf3da41f672b5d93166a';
+    r'15079280d0027742dd85afb0dc2d280325455811';
 
 /// The passenger's location for Home. It never blocks the screen: until
 /// it settles, and whenever it is refused, Home centres on [accra].

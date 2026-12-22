@@ -174,8 +174,32 @@ class LocationController extends _$LocationController {
     _live = false;
   }
 
+  /// The stream failed although location is on: most likely the passenger
+  /// said no to Android's location-accuracy dialog, which opening the
+  /// stream shows. Only my-location may ask again, never a timer or resume.
+  bool _askedInVain = false;
+
   bool get _mayListen =>
-      _following && _moves == null && state.access == LocationAccess.granted;
+      _following &&
+      !_askedInVain &&
+      _moves == null &&
+      state.access == LocationAccess.granted;
+
+  Future<bool> _serviceOn() async {
+    try {
+      return await _service.serviceEnabled();
+    } on Exception {
+      return false; // Unknown counts as off; the next try asks again.
+    }
+  }
+
+  Future<void> _onStreamError() async {
+    // Set before waiting: the app may resume (from the dialog) meanwhile.
+    _askedInVain = true;
+    _stopMoves();
+    // Switched off instead: follow again by itself once it is back on.
+    if (!await _serviceOn()) _askedInVain = false;
+  }
 
   Future<void> _listen() async {
     if (_starting || !_mayListen) return;
@@ -183,14 +207,8 @@ class LocationController extends _$LocationController {
     // its "turn on location" dialog, on every return to Home. Only a tap
     // on my-location should ask.
     _starting = true;
-    var enabled = false;
-    try {
-      enabled = await _service.serviceEnabled();
-    } on Exception {
-      // Unknown counts as off; the next try asks again.
-    } finally {
-      _starting = false;
-    }
+    final enabled = await _serviceOn();
+    _starting = false;
     if (!ref.mounted || !enabled || !_mayListen) return;
     _moves = _service.positionUpdates().listen(
       (position) {
@@ -202,9 +220,9 @@ class LocationController extends _$LocationController {
         _live = true;
         state = _at(position, locating: state.locating);
       },
-      // A failed or closed stream must not block the next startFollowing()
-      // or my-location, which open a new one.
-      onError: (Object _) => _stopMoves(),
+      // A failed or closed stream must not block my-location (or, where it
+      // is safe, the next startFollowing()), which opens a new one.
+      onError: (Object _) => unawaited(_onStreamError()),
       onDone: _stopMoves,
     );
   }
@@ -289,6 +307,7 @@ class LocationController extends _$LocationController {
         (current == null ||
             const Distance()(shown, current) <= liveFixTrustMeters);
     state = _at(keepLive ? shown : current ?? shown);
+    _askedInVain = false;
     unawaited(_listen());
     return current != null || last != null
         ? LocateOutcome.located
