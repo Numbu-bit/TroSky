@@ -11,6 +11,7 @@ import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../../app/money_text.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../entry/auth/domain/auth_inputs.dart';
@@ -894,6 +895,7 @@ class _FarePanel extends StatelessWidget {
                 const SizedBox(height: TroskySpacing.s3),
                 Text(
                   l10n.seatsAsMoreJoin,
+                  textAlign: large ? TextAlign.start : TextAlign.end,
                   style: TroskyTypography.body11Regular.copyWith(
                     color: TroskyColors.textSecondary,
                   ),
@@ -941,7 +943,14 @@ class _FarePanel extends StatelessWidget {
               children: [
                 Expanded(child: price),
                 const SizedBox(width: TroskySpacing.s8),
-                ?drop,
+                // The price keeps its room: a long translation wraps.
+                if (drop != null)
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: MediaQuery.sizeOf(context).width * 0.42,
+                    ),
+                    child: drop,
+                  ),
               ],
             ),
           const SizedBox(height: TroskySpacing.s10),
@@ -1084,5 +1093,7 @@ class _StripAction extends StatelessWidget {
 }
 
 /// "₵14.00": the seat screen shows pesewas, as the design does.
-String _cedis2(AppLocalizations l10n, double amount) =>
-    l10n.priceCedis(amount.toStringAsFixed(2));
+String _cedis2(AppLocalizations l10n, double amount) => moneyText(
+  l10n.priceCedis(amount.toStringAsFixed(2)),
+  language: l10n.localeName,
+);

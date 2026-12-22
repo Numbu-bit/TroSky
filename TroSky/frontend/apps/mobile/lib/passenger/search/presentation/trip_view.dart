@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../../app/money_text.dart';
 import '../../../l10n/app_localizations.dart';
 
 /// [trips] arranged for the screen, in the backend's order (decision 22:
@@ -68,8 +69,11 @@ String clockTime(DateTime time) => DateFormat('HH:mm').format(time.toLocal());
 String formatPrice(AppLocalizations l10n, String amount) {
   final value = double.parse(amount);
   final whole = value == value.roundToDouble();
-  return l10n.priceCedis(
-    whole ? value.round().toString() : value.toStringAsFixed(2),
+  return moneyText(
+    l10n.priceCedis(
+      whole ? value.round().toString() : value.toStringAsFixed(2),
+    ),
+    language: l10n.localeName,
   );
 }
 

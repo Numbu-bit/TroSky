@@ -14,6 +14,7 @@ import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../../app/money_text.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
@@ -796,7 +797,7 @@ final NumberFormat _currencyGhs = NumberFormat.currency(
 /// Public so unit tests can import and assert the output.
 String formatCurrencyGhs(String amountDecimalString) {
   final v = double.tryParse(amountDecimalString) ?? 0;
-  return _currencyGhs.format(v);
+  return moneyText(_currencyGhs.format(v));
 }
 
 String _timeLabel(AppLocalizations l10n, DateTime at) {

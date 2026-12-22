@@ -14,6 +14,7 @@ import 'package:trosky_ui/trosky_ui.dart';
 import '../../../app/app_language.dart';
 import '../../../app/app_providers.dart';
 import '../../../app/keep_awake.dart';
+import '../../../app/money_text.dart';
 import '../../../app/secure_window.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
@@ -530,7 +531,10 @@ class _Card extends StatelessWidget {
                 child: _StripItem(label: l10n.ticketDeparts, value: departs),
               ),
               Expanded(
-                child: _StripItem(label: l10n.ticketFare, value: '₵$fare'),
+                child: _StripItem(
+                  label: l10n.ticketFare,
+                  value: moneyText('₵$fare'),
+                ),
               ),
             ],
           ),

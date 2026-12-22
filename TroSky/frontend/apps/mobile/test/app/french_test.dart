@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:mobile/app/amount_input.dart';
 import 'package:mobile/app/app_language.dart';
+import 'package:mobile/app/money_text.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 import 'package:mobile/passenger/account/presentation/language_screen.dart';
 
@@ -194,6 +195,18 @@ void main() {
       // Outside the basic SMS alphabet: one of these triples the parts sent.
       expect(body, isNot(matches(RegExp('[’\u00a0\u202f]'))));
     }
+  });
+
+  test('amounts are shown the French way, and only in French', () {
+    String fr(String text) => moneyText(text, language: 'fr');
+    expect(fr('₵1,000.50'), '1\u00A0000,50\u00A0₵');
+    expect(fr('₵1234567.00'), '1\u00A0234\u00A0567,00\u00A0₵');
+    expect(fr('-₵14'), '-14\u00A0₵');
+    expect(fr('…'), '…');
+    expect(moneyText('₵1,000.50', language: 'en'), '₵1,000.50');
+    final l10n = lookupAppLocalizations(const Locale('fr'));
+    expect(l10n.walletTopUpAmountError, contains(fr('₵1,000')));
+    expect(l10n.driverWithdrawNote, contains(fr('₵0.00')));
   });
 
   test('zero and one are singular', () {

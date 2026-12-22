@@ -155,12 +155,14 @@ The owner asked for French right after English, then Twi, Ga and Ewe, all in one
 1. **English, then French**, in Profile > Language. It takes over at once and is remembered. A phone set
    to French opens in French; one in a language we lack opens in English.
 2. **Written by a machine** and marked `needs-native-speaker-check`. The safety, payment and legal texts
-   should be checked by a French speaker before launch.
+   (237 lines) were reviewed for the owner on 22 Dec 2026 and corrected; the rest should still be checked
+   by a French speaker before launch.
 3. **Twi, Ga and Ewe are not in the list.** They have no real translations, and English under their
    names would mislead. They follow French once a native speaker has done them (decision 86).
 4. **Dates** follow the app's language, also where a screen names none (`DateLanguageDelegate`).
 5. **Amounts:** a comma typed in French is the decimal sign. It was dropped, so 10,50 became 1050
-   (`amount_input.dart`). Amounts are still shown as in Ghana: ₵1,000.50.
+   (`amount_input.dart`). Amounts are shown the French way, 1 000,50 ₵ (`money_text.dart`), as ₵1,000
+   could be read as one cedi. The amount fields and the API keep the point.
 6. **Still English:** messages the server writes, the small labels in the onboarding drawings, Android's
    name for the booking alert channel, the map credit, and the columns of the driver's earnings file.
 7. **Checked on screen:** 13 screens at 390 x 844, none cut off. Four are kept as pictures in
