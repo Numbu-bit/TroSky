@@ -59,7 +59,7 @@ export function PartnerForm() {
 
   return (
     <>
-      <form noValidate onSubmit={submit} aria-labelledby="partner-form-title" className={formClass}>
+      <form method="post" noValidate onSubmit={submit} aria-labelledby="partner-form-title" className={formClass}>
         <h2 id="partner-form-title" className="text-xl font-bold text-(--heading)">
           Tell us about your vehicles
         </h2>

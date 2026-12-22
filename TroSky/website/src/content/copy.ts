@@ -286,7 +286,7 @@ export const drive = {
     intro: `Enter your own figures to see your ${fig.driverShare} share of the fares.`,
     labels: ["For each trip", "For each day", "For each week"],
     empty: "Complete the four boxes to see your share.",
-    note: "This is only an estimate from the figures you enter. TroSky does not promise a number of passengers or an amount. Fares fall as more seats are booked, so use the average fare. Fuel, repairs and any payment to a fleet owner are not included.",
+    note: "This is only an estimate from the figures you enter. TroSky does not promise a number of passengers or an amount. Fares fall as more seats are booked, so use the average fare. Leave out the booking fee that passengers pay on top of the fare: it is not shared. Fuel, repairs and any payment to a fleet owner are not included.",
   },
   vehicleTypes: `TroSky accepts ${fig.vehicleTypes}.`,
   steps: [

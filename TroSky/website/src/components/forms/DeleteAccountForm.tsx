@@ -18,7 +18,7 @@ import {
 const accountTypes = ["Passenger", "Driver", "Fleet owner"] as const;
 
 /** Leaves room for the lines this form adds before the visitor's own words (the API allows 2000). */
-const DETAILS_MAX = 1800;
+const DETAILS_MAX = 1700;
 
 /**
  * Asks the TroSky team to delete an account, for people who cannot do it in
@@ -50,6 +50,7 @@ export function DeleteAccountForm({ title, lead, next }: { title: string; lead: 
       email: get("email") || null,
       message: [
         "ACCOUNT DELETION REQUEST",
+        "Not verified. Confirm it only on the phone number or email address stored with the account, not on the ones given here.",
         `Account type: ${type}`,
         `Also erase profile details: ${f.get("erase") ? "yes" : "no"}`,
         ...(get("message") ? [`Details: ${get("message").slice(0, DETAILS_MAX)}`] : []),
@@ -62,7 +63,7 @@ export function DeleteAccountForm({ title, lead, next }: { title: string; lead: 
 
   return (
     <>
-      <form noValidate onSubmit={submit} aria-labelledby="delete-form-title" className={formClass}>
+      <form method="post" noValidate onSubmit={submit} aria-labelledby="delete-form-title" className={formClass}>
         <h2 id="delete-form-title" className="type-h3 text-(--heading)">
           {title}
         </h2>

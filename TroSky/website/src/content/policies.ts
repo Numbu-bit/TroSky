@@ -42,6 +42,8 @@ export const deleteAccount = {
       "Your bookings, tickets, payments and refunds",
       "Your ratings, complaints, and safety and SOS reports",
       "Your name, phone number, email address and other profile details, with the closed account",
+      "Your emergency contacts, saved mobile money numbers, favourite routes and notifications",
+      "The list of devices you used for TroSky",
       "If you drive, your driver’s licence details and documents",
     ],
     why: "TroSky keeps records of trips, payments and safety reports so that it can handle disputes, prevent fraud and meet its legal duties. You can use the same phone number and email address to open a new account.",

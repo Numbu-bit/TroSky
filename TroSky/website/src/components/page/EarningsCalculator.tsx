@@ -26,7 +26,8 @@ export function EarningsCalculator({ labels, empty, note }: { labels: string[]; 
   const days = parseCount(values.days);
 
   const wrong: Errors = {};
-  if (values.fare && !fare) wrong.fare = "Please enter an amount in cedis, using numbers only.";
+  if (fare === 0) wrong.fare = "Please enter an amount above zero.";
+  else if (values.fare && fare === null) wrong.fare = "Please enter an amount in cedis, using numbers only.";
   else if (fare && fare > earningsLimits.farePesewas) wrong.fare = limitError(cedis(earningsLimits.farePesewas));
   for (const [name, n] of [
     ["seats", seats],

@@ -99,7 +99,8 @@ test("the account-deletion form checks its fields, then sends a request that nam
     expect.objectContaining({
       kind: "general",
       phone_number: "024 123 4567",
-      message: "ACCOUNT DELETION REQUEST\nAccount type: Driver\nAlso erase profile details: yes",
+      message:
+        "ACCOUNT DELETION REQUEST\nNot verified. Confirm it only on the phone number or email address stored with the account, not on the ones given here.\nAccount type: Driver\nAlso erase profile details: yes",
       consent: true,
       source_page: "/delete-account",
     }),

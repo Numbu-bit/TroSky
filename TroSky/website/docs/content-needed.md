@@ -289,7 +289,9 @@ These pages are live and say only what is true today. TroSky still has to decide
   asks that people know what to expect, so agree **how soon the team handles a request** and **how long
   trip, payment and safety records are kept**, then add both to `deleteAccount` in
   `src/content/policies.ts`. Requests arrive in the Enquiries inbox as general enquiries that begin
-  "ACCOUNT DELETION REQUEST" (G75). Someone has to confirm each one with the account's holder and act on it.
+  "ACCOUNT DELETION REQUEST" (G75). Someone has to confirm each one with the account's holder, only on the
+  phone number or email address stored with the account, and act on it. The dashboard can't close or erase
+  an account yet: it takes a change in the database, so name who does it before giving Google the address.
 - **`/community-guidelines`**: written for the site from ordinary road-safety and respect rules. Please
   approve the rules and "When someone breaks these guidelines".
 - **`/security`**: says TroSky has no reward programme and promises no reply time. Whether to promise
