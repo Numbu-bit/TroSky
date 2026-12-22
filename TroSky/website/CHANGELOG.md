@@ -209,3 +209,16 @@ From four designs the owner chose; two of them suit this site.
   the lighter footer with three columns (the same idea with less room for the site's pages).
 - **New end-to-end tests** for the messages, the sign-up pages on a short laptop screen, and the footer's
   links beside the back-to-top button.
+
+## 2026-12-22 - A light footer in the light theme, sign-up pages closer to the reference
+
+- **The footer follows the theme.** In the light theme it is a light grey card with dark text and white
+  buttons for email and phone, like the reference's light footer. The dark theme keeps the navy card.
+- **On desktop the photo fills its half of the sign-up card** and stays in view while the visitor fills in
+  the form. A label sits at its top ("TroSky for drivers", "TroSky for fleet owners") and the heading at its
+  bottom, still in view on a short laptop screen.
+- **The form side has a larger heading with one line under it**, and under the Send button "Or talk to the
+  TroSky team" with Call us and Email us buttons (where a log-in screen has Google and Apple), then a link
+  to the other sign-up page ("Do you drive? Sign up to drive").
+- **Still not used:** "Remember me", "Forgot password" and the slide dots: the website has no accounts and
+  no slideshow.
