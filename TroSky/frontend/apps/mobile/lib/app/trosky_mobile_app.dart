@@ -7,10 +7,10 @@ import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 import '../driver/presentation/widgets/trip_location_host.dart';
-import '../l10n/app_localizations.dart';
 import '../passenger/safety/application/safety_providers.dart';
 import '../passenger/trips/application/ticket_providers.dart';
 import 'appearance.dart';
+import 'app_language.dart';
 import 'app_lock_gate.dart';
 import 'crash_reporting.dart';
 import 'push/push_service.dart';
@@ -132,8 +132,9 @@ class _TroskyMobileAppState extends ConsumerState<TroskyMobileApp> {
         title: 'TroSky',
         debugShowCheckedModeBanner: false,
         theme: TroskyTheme.current(),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
+        locale: ref.watch(languageProvider),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: ref.watch(appLocalesProvider),
         routerConfig: ref.watch(routerProvider),
         // Dark status bar icons unless the screen on top declares its own
         // style; the innermost AnnotatedRegion wins. While the server wakes,

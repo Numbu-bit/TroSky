@@ -2780,6 +2780,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appearanceDark => 'Dark';
 
   @override
+  String favouriteRouteSemantics(String route) {
+    return 'Favourite route, $route';
+  }
+
+  @override
   String get languageTitle => 'Language';
 
   @override

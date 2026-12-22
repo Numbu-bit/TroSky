@@ -565,7 +565,7 @@ class _RouteRow extends StatelessWidget {
         ? l10n.favouriteRow(fav.originStopName, fav.destinationStopName)
         : null;
     return Semantics(
-      label: 'Favourite route, $title',
+      label: l10n.favouriteRouteSemantics(title),
       child: Container(
         padding: const EdgeInsets.all(TroskySpacing.s12),
         decoration: BoxDecoration(

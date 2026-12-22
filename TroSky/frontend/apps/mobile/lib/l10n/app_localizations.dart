@@ -4812,6 +4812,12 @@ abstract class AppLocalizations {
   /// **'Dark'**
   String get appearanceDark;
 
+  /// Screen reader label for a favourite route; route is its name or 'A → B'.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite route, {route}'**
+  String favouriteRouteSemantics(String route);
+
   /// P-28 Language screen app-bar title.
   ///
   /// In en, this message translates to:

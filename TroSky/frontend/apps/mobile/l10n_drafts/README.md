@@ -1,0 +1,25 @@
+# Draft translations
+
+Twi (`app_tw.arb`), Ga (`app_gaa.arb`) and Ewe (`app_ee.arb`). **None of this is in the app.** The
+Twi lines were written by a machine as a starting point and may be wrong; Ga and Ewe are empty.
+
+## Translate
+
+1. From `apps/mobile`, make the sheet: `dart run tool/l10n_sheet.dart export l10n_drafts/l10n_sheet.csv`.
+   It has every line of English, what it is for, and a column per language.
+2. A native speaker fills in or corrects a column. Keep everything in `{braces}` exactly as it is.
+   An empty cell shows English in the app.
+3. Bring it back: `dart run tool/l10n_sheet.dart import l10n_drafts/l10n_sheet.csv`. It refuses a line
+   whose `{braces}` differ from the English, and names it.
+
+Start with the safety text (keys that begin with `sos`), then payments, then booking.
+
+## Switch a language on
+
+1. A native speaker has checked every line: set `"@@x-status"` to `"checked by <name>, <date>"`.
+2. Move the file to `lib/l10n/` and run `flutter gen-l10n`.
+
+3. Take the language out of `draftArbs` in `tool/l10n_sheet.dart`, and add it to the "only English"
+   test in `test/app/app_language_test.dart`.
+
+That is all: the Language screen turns into a picker, and phones set to that language open in it.

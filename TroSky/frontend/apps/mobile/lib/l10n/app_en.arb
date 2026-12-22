@@ -3120,6 +3120,8 @@
   "@appearanceLight": { "description": "Appearance sheet: always light." },
   "appearanceDark": "Dark",
   "@appearanceDark": { "description": "Appearance sheet: always dark." },
+  "favouriteRouteSemantics": "Favourite route, {route}",
+  "@favouriteRouteSemantics": { "description": "Screen reader label for a favourite route; route is its name or 'A → B'.", "placeholders": { "route": { "type": "String" } } },
   "languageTitle": "Language",
   "@languageTitle": { "description": "P-28 Language screen app-bar title." },
   "languageEnglishName": "English",

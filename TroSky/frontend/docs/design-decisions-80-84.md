@@ -119,3 +119,16 @@ it keeps today's green, red and gold, and every golden screen matches pixel for 
 5. **Stays light on purpose:** the QR code's white card, so scanners read it. The map tiles also
    stay light, because our map source has no dark version (G82).
 6. `packages/trosky_ui/test/appearance_test.dart` holds the dark text pairs at 4.5:1.
+
+## 86. Ready for Twi, Ga and Ewe, with only English on (22 Dec 2026)
+1. **Only English is in the build.** Nothing changes for people using the app.
+2. **Drafts** are in `apps/mobile/l10n_drafts/`, outside the build. About 30 common Twi words are
+   there, written by a machine and marked `needs-native-speaker-check`; Ga and Ewe are empty, as a
+   made-up word in a safety app is worse than an English one.
+3. **Translators** work in one sheet of every line with what it is for (`tool/l10n_sheet.dart`). A
+   line that loses a `{placeholder}` is refused on the way back.
+4. **Switching one on** is moving its file to `lib/l10n` and running `flutter gen-l10n`; the
+   Language screen turns into a picker by itself. Lines not translated show in English, as do
+   Flutter's own dates and dialog buttons, which exist in none of the three.
+5. **Still English only:** the two small labels inside the onboarding drawings, Android's name for
+   the booking alert channel, and messages the server writes (G83).
