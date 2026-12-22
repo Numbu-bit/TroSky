@@ -18,6 +18,7 @@ void main() {
       }),
       TelemetryEvent('sos_send_failed', {'reason': 'timeout'}),
       TelemetryEvent('sos_marked_safe'),
+      TelemetryEvent('sos_safe_failed', {'reason': 'network'}),
       TelemetryEvent('sos_call_911_tapped'),
       TelemetryEvent('report_opened'),
       TelemetryEvent('report_category_picked', {'category': 'safety_concern'}),

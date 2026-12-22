@@ -915,6 +915,18 @@ class MockSafetyRepository implements SafetyRepository {
   }
 
   @override
+  Future<Result<SosAlertResponse>> markSosSafe(String alertId) async {
+    if (latency > Duration.zero) await Future<void>.delayed(latency);
+    return Ok(
+      _fakeAlert().copyWith(
+        id: alertId,
+        status: SosAlertStatus.resolved,
+        resolvedAt: DateTime.now().toUtc(),
+      ),
+    );
+  }
+
+  @override
   Future<Result<IncidentResponse>> reportIncident(
     String tripId,
     ReportIncidentRequest request, {

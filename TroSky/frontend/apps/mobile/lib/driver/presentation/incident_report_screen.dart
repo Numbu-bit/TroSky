@@ -144,7 +144,9 @@ class _IncidentReportScreenState extends ConsumerState<IncidentReportScreen> {
       latitude: position?.latitude,
       longitude: position?.longitude,
     );
+    // Read before the first wait: the driver may leave the screen.
     final outbox = ref.read(safetyOutboxProvider);
+    final repository = ref.read(safetyRepositoryProvider);
     // Kept first, so the report survives the app being killed mid-send.
     final report = SafetyOutboxEntry(
       id: _key,
@@ -155,9 +157,11 @@ class _IncidentReportScreenState extends ConsumerState<IncidentReportScreen> {
       photo: photo,
     );
     await outbox.enqueue(report);
-    final result = await ref
-        .read(safetyRepositoryProvider)
-        .reportIncident(widget.tripId, request, idempotencyKey: _key);
+    final result = await repository.reportIncident(
+      report.tripId!,
+      request,
+      idempotencyKey: _key,
+    );
     final failure = result.failureOrNull;
     // Only promise to send it later when it really is on the phone.
     final waiting =
@@ -194,7 +198,7 @@ class _IncidentReportScreenState extends ConsumerState<IncidentReportScreen> {
         );
     if (filed != null && photo != null) {
       _filed = (report: report, id: filed.id);
-      return _sendPhoto();
+      return _sendPhoto(photo);
     }
     setState(() => _sending = false);
     if (failure == null || waiting) {
@@ -219,10 +223,9 @@ class _IncidentReportScreenState extends ConsumerState<IncidentReportScreen> {
   /// waits on the phone and goes by itself, like the report. The screen
   /// stays only when the server refuses the photo, or the phone can't keep
   /// it.
-  Future<void> _sendPhoto() async {
+  Future<void> _sendPhoto(UploadPhoto photo) async {
     final l10n = AppLocalizations.of(context);
     final filed = _filed!;
-    final photo = _photo!;
     setState(() {
       _sending = true;
       _photoRefused = false;
@@ -287,7 +290,7 @@ class _IncidentReportScreenState extends ConsumerState<IncidentReportScreen> {
       ),
     );
     if (!mounted) return outbox.release(_photoKey);
-    await _sendPhoto();
+    await _sendPhoto(photo);
   }
 
   void _skipPhoto() {
@@ -309,7 +312,8 @@ class _IncidentReportScreenState extends ConsumerState<IncidentReportScreen> {
     final result = await ref
         .read(photoPickerProvider)
         .pick(camera: camera, stem: 'incident');
-    if (!mounted) return;
+    // Submitted while the picker was open: that report has its photo.
+    if (!mounted || _sending) return;
     final photo = result.photo;
     if (photo != null && photo.bytes.length > maxIncidentPhotoBytes) {
       setState(() => _photoError = l10n.ghanaCardPhotoFailed);
@@ -358,7 +362,9 @@ class _IncidentReportScreenState extends ConsumerState<IncidentReportScreen> {
                   sending: _sending,
                   refused: _photoRefused,
                   error: _photoError,
-                  onRetry: _photoRefused ? _replacePhoto : _sendPhoto,
+                  onRetry: _photoRefused
+                      ? _replacePhoto
+                      : () => _sendPhoto(_photo!),
                   onSkip: _skipPhoto,
                 ),
               )
@@ -415,14 +421,18 @@ class _IncidentReportScreenState extends ConsumerState<IncidentReportScreen> {
                       ),
                     ),
                     const SizedBox(height: TroskySpacing.s8),
-                    DriverPhotoSlot(
-                      key: const Key('driverIncidentPhoto'),
-                      title: l10n.driverIncidentPhoto,
-                      icon: Icons.photo_camera_outlined,
-                      photo: _photo,
-                      onCamera: () => _pickPhoto(camera: true),
-                      onGallery: () => _pickPhoto(camera: false),
-                      onRemove: () => setState(() => _photo = null),
+                    // The report being sent has its photo already.
+                    IgnorePointer(
+                      ignoring: _sending,
+                      child: DriverPhotoSlot(
+                        key: const Key('driverIncidentPhoto'),
+                        title: l10n.driverIncidentPhoto,
+                        icon: Icons.photo_camera_outlined,
+                        photo: _photo,
+                        onCamera: () => _pickPhoto(camera: true),
+                        onGallery: () => _pickPhoto(camera: false),
+                        onRemove: () => setState(() => _photo = null),
+                      ),
                     ),
                     if (_photoError case final error?) ...[
                       const SizedBox(height: TroskySpacing.s6),

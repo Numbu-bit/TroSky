@@ -218,7 +218,7 @@ const Map<String, Set<String>> _telemetrySchema = {
     'reason',
   },
   'driver_incident_photo_added': {'source'},
-  'driver_incident_photo_sent': {'ok', 'reason'},
+  'driver_incident_photo_sent': {'ok', 'waiting', 'reason'},
   // Decision 66. `from` is `home` or `trip`.
   'driver_sos_tapped': {'from'},
   'driver_withdraw_opened': {},
@@ -330,6 +330,7 @@ const Map<String, Set<String>> _telemetrySchema = {
   'sos_sent': {'category', 'location_attached'},
   'sos_send_failed': {'reason'},
   'sos_marked_safe': {},
+  'sos_safe_failed': {'reason'},
   'sos_call_911_tapped': {},
 
   // Search

@@ -30,13 +30,15 @@ import '../../../app/encrypted_box.dart';
 /// Which kind of safety action is queued. `incident` also carries
 /// `tripId` for the URL; `complaint` is a report away from a trip
 /// (`POST /complaints`); `incidentPhoto` is the photo of an incident
-/// already filed (`POST /incidents/{id}/photo`).
+/// already filed (`POST /incidents/{id}/photo`); `sosSafe` is "I'm safe
+/// now" for an alert that was sent (`POST /sos/{id}/resolved`).
 enum SafetyOutboxKind {
   sosTrip,
   sosOffTrip,
   incident,
   complaint,
   incidentPhoto,
+  sosSafe,
 }
 
 /// One queued request. Opaque to the outbox; the sender rebuilds the
@@ -215,6 +217,8 @@ class SafetyOutbox {
   /// failure, or storage slower than [storageTimeout], never blocks the
   /// send: the live repository call still fires and the UI sees its result.
   Future<void> enqueue(SafetyOutboxEntry entry) async {
+    // Read now: whoever is signed in after the wait below didn't make it.
+    final owner = account?.call();
     _inFlight.add(entry.id);
     _done.remove(entry.id);
     try {
@@ -222,12 +226,20 @@ class SafetyOutbox {
         final box = await _open();
         await box.put(
           entry.id,
-          jsonEncode({...entry.toJson(), 'owner': ?account?.call()}),
+          jsonEncode({...entry.toJson(), 'owner': ?owner}),
         );
       }().timeout(storageTimeout);
     } on Object {
       // Outbox is best-effort; never fail the SOS because persistence did.
     }
+  }
+
+  /// Keeps replays off [id] while a screen sends it (again), until [ack] or
+  /// [release]. When a replay is sending it at this moment, returns that
+  /// send: join it instead of sending a second one.
+  Future<Result<Object>>? claim(String id) {
+    _inFlight.add(id);
+    return sending(id);
   }
 
   /// Drops a sent entry. Like [enqueue], it waits on storage at most
@@ -255,11 +267,9 @@ class SafetyOutbox {
 
   static const int _photoSized = 50 * 1024;
 
-  Future<List<SafetyOutboxEntry>> pending() => _read();
-
-  /// The entries, oldest first: only SOS alerts or only the rest when [sos]
-  /// is given, without decoding the others (a photo is a megabyte or so).
-  Future<List<SafetyOutboxEntry>> _read({
+  /// The entries, oldest first: only what belongs to an SOS (the alert, or
+  /// "I'm safe now") or only the rest when [sos] is given, without decoding the others (a photo is a megabyte or so).
+  Future<List<SafetyOutboxEntry>> pending({
     bool? sos,
     bool Function(String id)? skip,
   }) async {
@@ -289,7 +299,7 @@ class SafetyOutbox {
   /// timeout, a busy or failing server leave the entry for the next replay;
   /// any other refusal (the trip is over, the request is invalid) drops it,
   /// so it can't retry forever. An SOS older than [sosMaxAge] is dropped
-  /// unsent. Calls that arrive during a replay share it, so nothing is sent
+  /// unsent; "I'm safe now" has no such limit. Calls that arrive during a replay share it, so nothing is sent
   /// twice.
   ///
   /// SOS alerts have a lane of their own, so none waits behind a report or
@@ -328,7 +338,7 @@ class SafetyOutbox {
     if (this.account != null && account == null) return; // Nobody signed in.
     final List<SafetyOutboxEntry> queue;
     try {
-      queue = await _read(
+      queue = await pending(
         sos: sos,
         skip: (id) => !sos && _resting(id, clock(), timed: timed),
       );
@@ -352,7 +362,9 @@ class SafetyOutbox {
         await ack(entry.id);
         continue;
       }
-      if (sos && clock().difference(entry.enqueuedAt) > sosMaxAge) {
+      if (sos &&
+          entry.kind != SafetyOutboxKind.sosSafe &&
+          clock().difference(entry.enqueuedAt) > sosMaxAge) {
         await ack(entry.id);
         continue;
       }
@@ -473,6 +485,8 @@ class SafetyOutbox {
         );
       case SafetyOutboxKind.complaint:
         return repo.fileComplaint(FileComplaintRequest.fromJson(entry.payload));
+      case SafetyOutboxKind.sosSafe:
+        return repo.markSosSafe(entry.payload['alert_id'] as String);
       case SafetyOutboxKind.incidentPhoto:
         final photo = entry.photo!;
         return repo.uploadIncidentPhoto(

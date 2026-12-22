@@ -26,6 +26,11 @@ abstract interface class SafetyRepository {
     required String idempotencyKey,
   });
 
+  /// `POST /sos/{id}/resolved`: "I'm safe now", from the person who raised
+  /// the alert. Staff see it closed and the contacts who were texted are
+  /// told. Safe to send twice: an alert already closed comes back as it is.
+  Future<Result<SosAlertResponse>> markSosSafe(String alertId);
+
   /// `POST /trips/{trip_id}/incidents`: file a report on a trip the
   /// caller is part of.
   Future<Result<IncidentResponse>> reportIncident(
@@ -76,6 +81,12 @@ class LiveSafetyRepository implements SafetyRepository {
       data: request.toJson(),
       options: Options(headers: {'Idempotency-Key': idempotencyKey}),
     ),
+    (data) => SosAlertResponse.fromJson(jsonObject(data)),
+  );
+
+  @override
+  Future<Result<SosAlertResponse>> markSosSafe(String alertId) => apiCall(
+    () => _dio.post<Object?>('/sos/$alertId/resolved'),
     (data) => SosAlertResponse.fromJson(jsonObject(data)),
   );
 

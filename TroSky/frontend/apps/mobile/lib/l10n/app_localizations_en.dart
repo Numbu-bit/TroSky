@@ -2154,6 +2154,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sosSendFailed => 'Couldn\'t send the alert.';
 
   @override
+  String get sosSendWaiting =>
+      'Couldn\'t send the alert yet. We\'ll keep trying for 10 minutes while the app is open.';
+
+  @override
   String get sosRetry => 'Retry';
 
   @override
@@ -2186,6 +2190,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sosMarkSafe => 'I\'m safe now';
+
+  @override
+  String get sosSafeTelling => 'Telling our team…';
+
+  @override
+  String get sosSafeTitle => 'You\'re marked as safe';
+
+  @override
+  String get sosSafeBody =>
+      'Our team knows you\'re safe and your alert is closed. If we texted your emergency contacts, we\'ve told them too.';
+
+  @override
+  String get sosSafeQueued =>
+      'We couldn\'t reach our team, so your alert is still open. We\'ll keep trying to tell them you\'re safe.';
+
+  @override
+  String get sosSafeRefused =>
+      'We couldn\'t close your alert, so our team may still contact you. Try again.';
+
+  @override
+  String get sosSafeRetry => 'Tell them again';
+
+  @override
+  String get sosSafeDone => 'Done';
 
   @override
   String get reportTitle => 'Report an issue';

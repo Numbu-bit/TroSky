@@ -51,6 +51,21 @@ Future<(double?, double?)> _defaultCoordsProbe() async {
   }
 }
 
+/// Where "I'm safe now" has got to.
+enum _Safe {
+  notYet,
+  telling,
+
+  /// Staff know: the alert is closed.
+  told,
+
+  /// No connection or a failing server: queued, and tried again.
+  queued,
+
+  /// The server refused it.
+  refused,
+}
+
 class SosScreen extends ConsumerStatefulWidget {
   const SosScreen({
     super.key,
@@ -78,8 +93,16 @@ class _SosScreenState extends ConsumerState<SosScreen>
   SosReason _reason = SosReason.other;
   String? _idempotencyKey;
 
-  /// Whether the alert last queued carried the position.
-  bool _queuedWithCoords = false;
+  /// Whether the alert waits on the phone and is sent again by itself.
+  bool _waiting = false;
+
+  /// The position the alert last queued carried, kept for a Retry that
+  /// can't read it again.
+  (double?, double?) _coords = (null, null);
+  bool get _queuedWithCoords => _coords.$1 != null && _coords.$2 != null;
+
+  _Safe _safe = _Safe.notYet;
+  String? _safeKey;
   StreamSubscription<({String id, Object value})>? _delivered;
 
   @override
@@ -88,6 +111,7 @@ class _SosScreenState extends ConsumerState<SosScreen>
     // A failed alert is sent again by itself: show it when it gets through,
     // so nobody taps Retry and alerts their contacts twice.
     _delivered = ref.read(safetyOutboxProvider).delivered.listen((sent) {
+      if (sent.id == _safeKey) return _showSafe(_Safe.told);
       if (sent.id != _idempotencyKey) return;
       if (sent.value case final SosAlertResponse alert) _showSent(alert);
     });
@@ -164,89 +188,155 @@ class _SosScreenState extends ConsumerState<SosScreen>
     setState(() {
       _submitting = false;
       _failure = failure.code;
+      _waiting = SafetyOutbox.worthRetrying(failure);
     });
   }
 
+  /// Sends the alert. From here on it goes out even if the screen is closed:
+  /// everything it needs is read before the first wait, and nothing before
+  /// the send looks at whether the screen is still there.
   Future<void> _submit() async {
     if (_submitting || _sent != null) return;
     setState(() {
       _submitting = true;
       _failure = null;
     });
-    HapticFeedback.heavyImpact();
-    // Whatever the phone's location service does, the alert goes out.
-    final (lat, lng) = await widget.coordsProbe().timeout(
-      _coordsLimit,
-      onTimeout: () => (null, null),
-    );
-    // Sent by itself while the position was read: already on screen.
-    if (!mounted || _sent != null) return;
-    final key = _idempotencyKey ??= uuidV4();
-    final request = TriggerSosRequest(latitude: lat, longitude: lng);
+    unawaited(HapticFeedback.heavyImpact());
     final outbox = ref.read(safetyOutboxProvider);
+    final repo = ref.read(safetyRepositoryProvider);
+    final retry = ref.read(sosRetryProvider);
+    final args = widget.args;
+    final probe = widget.coordsProbe;
+    final key = _idempotencyKey ??= uuidV4();
     // The outbox is sending this alert right now: wait for its answer.
-    if (outbox.sending(key) case final sending?) {
-      Result<Object>? answer;
-      try {
-        answer = await sending;
-      } on Object {
-        answer = null; // Couldn't be rebuilt: send it from here.
-      }
-      switch (answer) {
+    if (outbox.claim(key) case final sending?) {
+      switch (await _answerOf(sending)) {
         case Ok(value: final SosAlertResponse alert):
           return _showSent(alert);
         case Err(:final failure):
+          outbox.release(key);
           return _showFailed(failure);
         case _:
-          break;
+          break; // Couldn't be rebuilt: send it from here.
       }
-      if (!mounted) return;
     }
-    _queuedWithCoords = lat != null && lng != null;
-    await outbox.enqueue(
-      SafetyOutboxEntry(
-        id: key,
-        kind: widget.args.inTrip
-            ? SafetyOutboxKind.sosTrip
-            : SafetyOutboxKind.sosOffTrip,
-        tripId: widget.args.tripId,
-        payload: request.toJson(),
-        enqueuedAt: DateTime.now().toUtc(),
-      ),
+    Future<TriggerSosRequest> keep() async {
+      final request = TriggerSosRequest(
+        latitude: _coords.$1,
+        longitude: _coords.$2,
+      );
+      await outbox.enqueue(
+        SafetyOutboxEntry(
+          id: key,
+          kind: args.inTrip
+              ? SafetyOutboxKind.sosTrip
+              : SafetyOutboxKind.sosOffTrip,
+          tripId: args.tripId,
+          payload: request.toJson(),
+          enqueuedAt: DateTime.now().toUtc(),
+        ),
+      );
+      return request;
+    }
+
+    // Kept while the position is read, in case the app is killed meanwhile.
+    final kept = keep();
+    // Whatever the phone's location service does, the alert goes out.
+    Future<(double?, double?)> position() async {
+      try {
+        return await probe();
+      } on Object {
+        return (null, null);
+      }
+    }
+
+    final found = await position().timeout(
+      _coordsLimit,
+      onTimeout: () => (null, null),
     );
-    final repo = ref.read(safetyRepositoryProvider);
-    final result = widget.args.inTrip
-        ? await repo.triggerTripSos(
-            widget.args.tripId!,
-            request,
-            idempotencyKey: key,
-          )
-        : await repo.triggerSos(request, idempotencyKey: key);
-    // Settle the outbox before the mounted check: a passenger who leaves
-    // mid-send must not have a delivered alert replayed later.
-    if (result is Ok) {
-      await outbox.ack(key);
-    } else {
-      outbox.release(key);
+    var request = await kept;
+    if (found.$1 != null && found.$2 != null) {
+      _coords = found;
+      request = await keep();
     }
+    final result = args.inTrip
+        ? await repo.triggerTripSos(args.tripId!, request, idempotencyKey: key)
+        : await repo.triggerSos(request, idempotencyKey: key);
+    // Settled whether or not the screen is there: a delivered alert must
+    // not be replayed later.
     switch (result) {
       case Ok(:final value):
+        await outbox.ack(key);
         _showSent(value);
       case Err(:final failure):
+        if (SafetyOutbox.worthRetrying(failure)) {
+          outbox.release(key);
+          retry.start();
+        } else {
+          await outbox.ack(key);
+        }
         _showFailed(failure);
     }
   }
 
-  void _markSafe() {
-    ref.read(telemetryProvider).emit(TelemetryEvent('sos_marked_safe'));
-    // Safe after a send that failed: the queued alert must not go out
-    // later when the connection comes back.
-    final key = _idempotencyKey;
-    if (_sent == null && key != null) {
-      unawaited(ref.read(safetyOutboxProvider).ack(key));
+  /// What came of a send the outbox has under way; null when the entry
+  /// couldn't be rebuilt.
+  Future<Result<Object>?> _answerOf(Future<Result<Object>> sending) async {
+    try {
+      return await sending;
+    } on Object {
+      return null;
     }
-    if (mounted) Navigator.of(context).maybePop();
   }
+
+  void _showSafe(_Safe safe) {
+    if (mounted) setState(() => _safe = safe);
+  }
+
+  /// Tells staff the alert is over. Queued first, like the SOS: with no
+  /// connection, or after an app kill, it still reaches them later. The
+  /// screen says the alert is closed only once the server has answered.
+  Future<void> _markSafe() async {
+    final alert = _sent;
+    if (alert == null || _safe == _Safe.telling || _safe == _Safe.told) return;
+    _showSafe(_Safe.telling);
+    final telemetry = ref.read(telemetryProvider)
+      ..emit(TelemetryEvent('sos_marked_safe'));
+    final outbox = ref.read(safetyOutboxProvider);
+    final repo = ref.read(safetyRepositoryProvider);
+    final retry = ref.read(sosRetryProvider);
+    final key = _safeKey ??= 'safe-${alert.id}';
+    if (outbox.claim(key) case final sending?) {
+      if (await _answerOf(sending) is Ok) return _showSafe(_Safe.told);
+    }
+    await outbox.enqueue(
+      SafetyOutboxEntry(
+        id: key,
+        kind: SafetyOutboxKind.sosSafe,
+        payload: {'alert_id': alert.id},
+        enqueuedAt: DateTime.now().toUtc(),
+      ),
+    );
+    switch (await repo.markSosSafe(alert.id)) {
+      case Ok():
+        await outbox.ack(key);
+        _showSafe(_Safe.told);
+      case Err(:final failure):
+        telemetry.emit(
+          TelemetryEvent('sos_safe_failed', {'reason': failure.code}),
+        );
+        if (SafetyOutbox.worthRetrying(failure)) {
+          outbox.release(key);
+          retry.start();
+          _showSafe(_Safe.queued);
+        } else {
+          await outbox.ack(key);
+          _showSafe(_Safe.refused);
+        }
+    }
+  }
+
+  void _close() => unawaited(Navigator.of(context).maybePop());
 
   Future<void> _call191() async {
     ref.read(telemetryProvider).emit(TelemetryEvent('sos_call_911_tapped'));
@@ -267,13 +357,16 @@ class _SosScreenState extends ConsumerState<SosScreen>
                   coordsAttached: _coordsAttached,
                   booking: widget.args.booking,
                   driver: widget.args.driver,
+                  safe: _safe,
                   onMarkSafe: _markSafe,
+                  onClose: _close,
                   onCall191: _call191,
                 )
               : _HoldView(
                   hold: _hold,
                   submitting: _submitting,
                   failure: _failure,
+                  waiting: _waiting,
                   reason: _reason,
                   driver: widget.args.driver,
                   onReasonChanged: (r) => setState(() => _reason = r),
@@ -294,6 +387,7 @@ class _HoldView extends StatelessWidget {
     required this.hold,
     required this.submitting,
     required this.failure,
+    required this.waiting,
     required this.reason,
     required this.driver,
     required this.onReasonChanged,
@@ -307,6 +401,7 @@ class _HoldView extends StatelessWidget {
   final AnimationController hold;
   final bool submitting;
   final String? failure;
+  final bool waiting;
   final SosReason reason;
   final bool driver;
   final ValueChanged<SosReason> onReasonChanged;
@@ -375,10 +470,14 @@ class _HoldView extends StatelessWidget {
           ),
           if (failure != null) ...[
             const SizedBox(height: TroskySpacing.s8),
-            Text(
-              l10n.sosSendFailed,
-              style: TroskyTypography.body14SemiBold.copyWith(
-                color: TroskyColors.red,
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                waiting ? l10n.sosSendWaiting : l10n.sosSendFailed,
+                textAlign: TextAlign.center,
+                style: TroskyTypography.body14SemiBold.copyWith(
+                  color: TroskyColors.surface,
+                ),
               ),
             ),
             const SizedBox(height: TroskySpacing.s8),
@@ -486,7 +585,9 @@ class _ConfirmationView extends StatelessWidget {
     required this.coordsAttached,
     required this.booking,
     required this.driver,
+    required this.safe,
     required this.onMarkSafe,
+    required this.onClose,
     required this.onCall191,
   });
 
@@ -494,12 +595,20 @@ class _ConfirmationView extends StatelessWidget {
   final bool coordsAttached;
   final BookingResponse? booking;
   final bool driver;
+  final _Safe safe;
   final VoidCallback onMarkSafe;
+  final VoidCallback onClose;
   final VoidCallback onCall191;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final told = safe == _Safe.told;
+    final problem = switch (safe) {
+      _Safe.queued => l10n.sosSafeQueued,
+      _Safe.refused => l10n.sosSafeRefused,
+      _ => null,
+    };
     return Padding(
       padding: const EdgeInsets.all(TroskySpacing.s20),
       child: Column(
@@ -509,7 +618,11 @@ class _ConfirmationView extends StatelessWidget {
           Icon(Icons.verified_outlined, color: TroskyColors.surface, size: 64),
           const SizedBox(height: TroskySpacing.s16),
           Text(
-            driver ? l10n.sosDriverSentTitle : l10n.sosConfirmationTitle,
+            told
+                ? l10n.sosSafeTitle
+                : driver
+                ? l10n.sosDriverSentTitle
+                : l10n.sosConfirmationTitle,
             textAlign: TextAlign.center,
             style: TroskyTypography.heading22ExtraBold.copyWith(
               color: TroskyColors.surface,
@@ -517,13 +630,17 @@ class _ConfirmationView extends StatelessWidget {
           ),
           const SizedBox(height: TroskySpacing.s8),
           Text(
-            driver ? l10n.sosDriverSentBody : l10n.sosConfirmationBody,
+            told
+                ? l10n.sosSafeBody
+                : driver
+                ? l10n.sosDriverSentBody
+                : l10n.sosConfirmationBody,
             textAlign: TextAlign.center,
             style: TroskyTypography.body14Regular.copyWith(
               color: TroskyColors.whiteA75,
             ),
           ),
-          if (!coordsAttached) ...[
+          if (!coordsAttached && !told) ...[
             const SizedBox(height: TroskySpacing.s8),
             Text(
               l10n.sosLocationNotShared,
@@ -544,15 +661,52 @@ class _ConfirmationView extends StatelessWidget {
             child: Text(l10n.sosCall191),
           ),
           const SizedBox(height: TroskySpacing.s8),
-          TextButton(
-            onPressed: onMarkSafe,
-            child: Text(
-              l10n.sosMarkSafe,
-              style: TroskyTypography.body14SemiBold.copyWith(
-                color: TroskyColors.whiteA90,
+          if (problem != null) ...[
+            const SizedBox(height: TroskySpacing.s8),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                problem,
+                textAlign: TextAlign.center,
+                style: TroskyTypography.body14SemiBold.copyWith(
+                  color: TroskyColors.surface,
+                ),
               ),
             ),
-          ),
+            const SizedBox(height: TroskySpacing.s16),
+          ],
+          if (told)
+            TroskyButton(
+              label: l10n.sosSafeDone,
+              variant: TroskyButtonVariant.primary,
+              onPressed: onClose,
+            )
+          else
+            TextButton(
+              onPressed: safe == _Safe.telling ? null : onMarkSafe,
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+              child: Text(
+                switch (safe) {
+                  _Safe.telling => l10n.sosSafeTelling,
+                  _Safe.queued || _Safe.refused => l10n.sosSafeRetry,
+                  _ => l10n.sosMarkSafe,
+                },
+                style: TroskyTypography.body14SemiBold.copyWith(
+                  color: TroskyColors.whiteA90,
+                ),
+              ),
+            ),
+          if (problem != null)
+            TextButton(
+              onPressed: onClose,
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+              child: Text(
+                l10n.sosClose,
+                style: TroskyTypography.body14SemiBold.copyWith(
+                  color: TroskyColors.whiteA90,
+                ),
+              ),
+            ),
         ],
       ),
     );

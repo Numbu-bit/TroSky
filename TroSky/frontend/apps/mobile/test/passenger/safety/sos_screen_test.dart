@@ -55,6 +55,10 @@ class _FakeSafety implements SafetyRepository {
   }
 
   @override
+  Future<Result<SosAlertResponse>> markSosSafe(String alertId) async =>
+      const Err(NetworkFailure());
+
+  @override
   Future<Result<IncidentResponse>> reportIncident(
     String tripId,
     ReportIncidentRequest request, {
@@ -99,7 +103,10 @@ class _NoopOutbox extends SafetyOutbox {
   @override
   Future<void> ack(String id) async {}
   @override
-  Future<List<SafetyOutboxEntry>> pending() async => [];
+  Future<List<SafetyOutboxEntry>> pending({
+    bool? sos,
+    bool Function(String id)? skip,
+  }) async => [];
   @override
   Future<void> replay(
     SafetyRepository repository, {

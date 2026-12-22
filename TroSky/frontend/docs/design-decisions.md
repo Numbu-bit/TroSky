@@ -1279,6 +1279,30 @@ Audit 03, passenger side, on today's backend.
    `apps/mobile/test/passenger/tracking/goldens/`: `track_on_board_390`,
    `track_to_pickup_stale_390`, `track_cancelled_390`.
 
+## 63. "I'm safe now" reaches staff (safety fix, Dec 2026)
+
+**Status: derived, waiting for the owner's approval.** The button on the SOS screen (P-12, passenger
+and driver) only closed the screen: `POST /sos/{id}/resolved` was never called, so staff went on
+seeing an open alert.
+
+- **Told:** the button now closes the alert on the server. Only when the server has answered does
+  the screen say "You're marked as safe", with a Done button.
+- **Not told:** with no connection or a failing server, the screen says the alert is still open and
+  that the app keeps trying. "I'm safe now" is queued in the encrypted safety outbox before it is
+  sent, so it also survives closing the screen or an app kill. It has no 10-minute limit (an SOS
+  does). Signing out still empties the outbox; the alert then stays open for staff to follow up.
+- **Refused** (any other answer): said, with the same button to try again; not queued.
+- **Retries every 30 s** while something is waiting and the app is open, for passengers too; the
+  driver app already did so (decision 66).
+- **An SOS that failed and went out later:** the open screen now changes to the sent state, so it
+  can be marked safe. Tapping Retry while the app is sending it by itself no longer sends a second
+  alert. The failed state says that the app keeps trying (for 10 minutes).
+- **Known limit:** an alert can only be marked safe from the screen that sent it. After leaving
+  that screen, or when the alert went out after it was closed, only staff can close it. Doing it
+  later needs an endpoint that returns the caller's open alert.
+- **Goldens:** `test/passenger/safety/goldens/sos_sent_390.png`, `sos_safe_queued_390.png`,
+  `sos_safe_told_390.png`.
+
 ## 65. Driver trip actions survive a bad connection (22 Dec 2026)
 
 **Status: derived, waiting for the owner's approval.** No Figma frame shows a trip action without
@@ -1317,7 +1341,10 @@ incident (Figma D8).
   while the app is open. An alert never waits behind a report or a photo. An alert the outbox is already
   sending is not sent again by "Retry". After a server error the pause grows from 30 s to 8 min, and
   `Retry-After` is honoured.
-- **Whose they are:** each entry carries its account. Another account never sends them.
+- **Leaving the screen** after the 3-second hold doesn't stop the alert. It is on the phone before the
+  position is read, and goes out whether or not the screen is still open.
+- **Whose they are:** each entry carries its account. Another account never sends them. An entry left
+  over from an app version before this one has no account, so it is dropped unsent.
 - **Privacy:** GPS position, camera and date are removed from every photo the shared picker returns, and
   the picker's copies are deleted from the phone's cache.
 - **Known limit, for the backend (G66):** the server can't recognise a repeat, so an answer lost on the

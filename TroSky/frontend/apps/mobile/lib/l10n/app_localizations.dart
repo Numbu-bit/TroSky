@@ -3720,6 +3720,12 @@ abstract class AppLocalizations {
   /// **'Couldn\'t send the alert.'**
   String get sosSendFailed;
 
+  /// P-12: the alert failed for lack of connection and is sent again by itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send the alert yet. We\'ll keep trying for 10 minutes while the app is open.'**
+  String get sosSendWaiting;
+
   /// Retry action after a failed SOS send.
   ///
   /// In en, this message translates to:
@@ -3785,6 +3791,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'I\'m safe now'**
   String get sosMarkSafe;
+
+  /// P-12: the I'm safe now button while the app tells the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Telling our team…'**
+  String get sosSafeTelling;
+
+  /// P-12: title once the server has closed the alert.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re marked as safe'**
+  String get sosSafeTitle;
+
+  /// P-12: body once the server has closed the alert.
+  ///
+  /// In en, this message translates to:
+  /// **'Our team knows you\'re safe and your alert is closed. If we texted your emergency contacts, we\'ve told them too.'**
+  String get sosSafeBody;
+
+  /// P-12: I'm safe now failed for lack of connection; it is queued.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t reach our team, so your alert is still open. We\'ll keep trying to tell them you\'re safe.'**
+  String get sosSafeQueued;
+
+  /// P-12: the server refused I'm safe now.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t close your alert, so our team may still contact you. Try again.'**
+  String get sosSafeRefused;
+
+  /// P-12: sends I'm safe now again.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell them again'**
+  String get sosSafeRetry;
+
+  /// P-12: leaves the screen once the alert is closed.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get sosSafeDone;
 
   /// P-13 header.
   ///

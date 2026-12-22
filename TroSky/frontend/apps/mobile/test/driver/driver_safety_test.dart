@@ -355,6 +355,48 @@ void main() {
       expect(left.photo, isNotNull);
     });
 
+    testWidgets('the photo cannot be removed or changed while the report is '
+        'being sent', (tester) async {
+      final hold = Completer<void>();
+      safety.holdReport = hold.future;
+      await openDriverHome(tester, overrides: overrides);
+      await openFilledReport(tester);
+      final slot = find.byKey(const Key('driverIncidentPhoto'));
+      final buttons = find.descendant(
+        of: slot,
+        matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+      );
+      expect(buttons, findsWidgets);
+      for (final button in buttons.evaluate().toList()) {
+        await tester.tap(find.byWidget(button.widget), warnIfMissed: false);
+        await tester.pump();
+      }
+      hold.complete();
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(safety.photos, ['incident-1:incident.png']);
+      expect(find.byType(IncidentReportScreen), findsNothing);
+      expect(outboxOf(tester).entries, isEmpty);
+    });
+
+    testWidgets('left while the report is being kept: still sent', (
+      tester,
+    ) async {
+      final hold = Completer<void>();
+      await openDriverHome(tester, overrides: overrides);
+      outboxOf(tester).slow = hold.future;
+      await openFilledReport(tester);
+      final outbox = outboxOf(tester);
+      Navigator.of(tester.element(find.byType(IncidentReportScreen))).pop();
+      await settle(tester);
+      expect(safety.reports, isEmpty);
+      hold.complete();
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(safety.reports, hasLength(1));
+      expect(outbox.entries.values.single.kind, SafetyOutboxKind.incidentPhoto);
+    });
+
     testWidgets('left while the photo is being sent: kept until it is in', (
       tester,
     ) async {

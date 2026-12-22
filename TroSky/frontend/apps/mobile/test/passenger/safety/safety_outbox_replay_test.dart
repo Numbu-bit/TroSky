@@ -51,6 +51,10 @@ class _Safety implements SafetyRepository {
   }) async => _answer('sos:$idempotencyKey', _alert);
 
   @override
+  Future<Result<SosAlertResponse>> markSosSafe(String alertId) async =>
+      _answer('safe:$alertId', _alert);
+
+  @override
   Future<Result<IncidentResponse>> reportIncident(
     String tripId,
     ReportIncidentRequest request, {
@@ -156,6 +160,51 @@ void main() {
     await outbox.replay(safety, now: _now);
     expect(safety.sent, ['sos:key-1']);
     expect(await outbox.pending(), isEmpty);
+  });
+
+  SafetyOutboxEntry safe({Duration age = Duration.zero}) => SafetyOutboxEntry(
+    id: 'safe-a1',
+    kind: SafetyOutboxKind.sosSafe,
+    payload: const {'alert_id': 'a1'},
+    enqueuedAt: _now.subtract(age),
+  );
+
+  test(
+    '"I\'m safe now" is sent even hours later, and kept while offline',
+    () async {
+      await queued(safe(age: const Duration(hours: 5)));
+      final safety = _Safety()..failure = const NetworkFailure();
+      await outbox.replay(safety, now: _now);
+      expect(await outbox.pending(), hasLength(1));
+      safety.failure = null;
+      await outbox.replay(safety, now: _now);
+      expect(safety.sent, ['safe:a1', 'safe:a1']);
+      expect(await outbox.pending(), isEmpty);
+    },
+  );
+
+  test('a delivered SOS is announced with the server\'s answer', () async {
+    final delivered = <({String id, Object value})>[];
+    final sub = outbox.delivered.listen(delivered.add);
+    addTearDown(sub.cancel);
+    await queued(sos('key-1'));
+    await outbox.replay(_Safety(), now: _now);
+    expect(delivered.single.id, 'key-1');
+    expect(delivered.single.value, isA<SosAlertResponse>());
+  });
+
+  test('Retry during a replay of the same SOS takes its answer instead of '
+      'sending a second alert', () async {
+    await queued(sos('key-1'));
+    Future<Result<Object>>? joined;
+    final safety = _Safety();
+    safety.whileSending = () async {
+      await null;
+      joined = outbox.claim('key-1');
+    };
+    await outbox.replay(safety, now: _now);
+    expect((await joined!).valueOrNull, isA<SosAlertResponse>());
+    expect(safety.sent, hasLength(1));
   });
 
   test('an SOS older than 10 minutes is dropped, not sent', () async {

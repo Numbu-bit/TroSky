@@ -126,7 +126,7 @@ Use the **Screen ID** as the screenshot filename (e.g. `S-04.png`). "Figma" is t
 | P-09 | **Payment success / failed**. **Design: derived** (decision 32). Built 29 Oct 2026: paid (booking reference, Go to Trips; "View ticket" waits for Step 16), failed (the reason, Try again, Change method), time ran out (Search again) | `GET /bookings/{id}` | ✅ |
 | P-10 | Ticket (QR) | `GET /bookings/{id}/tickets`, `GET /tickets/{id}` | ✅ |
 | P-11 | Live bus tracking (map + ETA). The rider's own stops, the old-position, cancelled and completed states (decision 60) are **Design: derived** | WS track, `GET /trips/{id}/location`, `/eta` | ✅ |
-| P-12 | SOS (confirm + sent) | `POST /trips/{id}/sos`, `GET /sos/{id}` | ✅ |
+| P-12 | SOS (confirm + sent) | `POST /trips/{id}/sos`, `POST /sos`, `POST /sos/{id}/resolved` ("I'm safe now", decision 63) | ✅ |
 | P-13 | Report incident | `POST /trips/{id}/incidents` | ✅ |
 | P-14 | Rate driver (single 1–5 score + comment) | `POST /bookings/{id}/rating` | ✅ (categories: G13 done) |
 | P-15 | **Trip History** (Figma P13). Built 28 Oct 2026 (decision 30): this month's card, Upcoming / Past tabs (in place of the design's All / This Month / Last Month), 20 a page, pull to refresh. "Export" isn't built | `GET /bookings?status=&upcoming=` (departure time included), `GET /bookings/summary` (G25) | ✅ (G12 done; G35 open) |

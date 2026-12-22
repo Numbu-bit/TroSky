@@ -179,15 +179,23 @@ class MemorySafetyOutbox extends SafetyOutbox {
     _sent.add((id: id, value: value));
   }
 
+  /// Holds [enqueue], like slow storage, until completed.
+  Future<void>? slow;
+
   @override
-  Future<void> enqueue(SafetyOutboxEntry entry) async =>
-      entries[entry.id] = entry;
+  Future<void> enqueue(SafetyOutboxEntry entry) async {
+    await slow;
+    entries[entry.id] = entry;
+  }
 
   @override
   Future<void> ack(String id) async => entries.remove(id);
 
   @override
-  Future<List<SafetyOutboxEntry>> pending() async => [...entries.values];
+  Future<List<SafetyOutboxEntry>> pending({
+    bool? sos,
+    bool Function(String id)? skip,
+  }) async => [...entries.values];
 
   @override
   Future<void> clear() async => entries.clear();
