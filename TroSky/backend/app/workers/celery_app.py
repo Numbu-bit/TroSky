@@ -68,6 +68,14 @@ celery_app.conf.beat_schedule = {
         "task": "app.workers.tasks.bookings.move_unanswered_bookings",
         "schedule": 15.0,  # seconds — the passenger is waiting for an answer
     },
+    "find-next-vehicles": {
+        "task": "app.workers.tasks.bookings.find_next_vehicles",
+        "schedule": 60.0,  # seconds -- they missed one vehicle already
+    },
+    "take-silent-drivers-offline": {
+        "task": "app.workers.tasks.trips.take_silent_drivers_offline",
+        "schedule": 120.0,  # seconds -- against a limit of half an hour
+    },
     "reconcile-pending-payments": {
         "task": "app.workers.tasks.payments.reconcile_pending_payments",
         "schedule": 120.0,  # seconds — a fallback path, not the primary one

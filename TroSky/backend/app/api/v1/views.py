@@ -6,7 +6,7 @@ import uuid
 from collections.abc import Sequence
 
 from app.core.config import get_settings
-from app.models.bookings import Booking
+from app.models.bookings import Booking, BookingStatus
 from app.models.drivers import Driver
 from app.models.identity import UserProfile
 from app.models.payments import PaymentMethod
@@ -147,6 +147,10 @@ def booking_response(view: BookingView) -> BookingResponse:
         ),
         boarding_stop_name=view.boarding_stop_name,
         alighting_stop_name=view.alighting_stop_name,
+        no_show_count=booking.no_show_count,
+        awaiting_next_vehicle=(
+            booking.next_vehicle_since is not None and booking.status == BookingStatus.CONFIRMED
+        ),
     )
 
 

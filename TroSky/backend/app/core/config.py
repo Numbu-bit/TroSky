@@ -302,6 +302,15 @@ class Settings(BaseSettings):
     BOOKING_ACCEPT_TIMEOUT_SECONDS: int = Field(default=120, ge=15, le=3600)
     BOOKING_MAX_MOVES: int = Field(default=3, ge=0, le=10)
     BOOKING_MOVE_WINDOW_MINUTES: int = Field(default=60, ge=0, le=24 * 60)
+    # A paid booking whose passengers weren't there when the vehicle came is
+    # moved to the next vehicle on the same stretch, not refunded. Its ticket
+    # ends with miss number NO_SHOW_MAX_MISSES (0: never). The next vehicle is
+    # one reaching the pickup NO_SHOW_MIN_GAP_MINUTES from now or later, so
+    # they have time to get there. With none in sight the booking waits, for
+    # NO_SHOW_WAIT_HOURS at most; the team then decides about the money.
+    NO_SHOW_MAX_MISSES: int = Field(default=2, ge=0, le=10)
+    NO_SHOW_MIN_GAP_MINUTES: int = Field(default=10, ge=0, le=240)
+    NO_SHOW_WAIT_HOURS: int = Field(default=72, ge=1, le=24 * 14)
     # Trips offered to a passenger who has reached their stop: those leaving
     # from it within this many minutes.
     ONWARD_TRIPS_WINDOW_MINUTES: int = Field(default=120, ge=5, le=24 * 60)
@@ -468,6 +477,10 @@ class Settings(BaseSettings):
     # booking requests ignore the switch, as before. A driver can never go
     # offline with a trip under way or passengers aboard either way.
     DRIVER_ONLINE_REQUIRED_FOR_REQUESTS: bool = False
+    # An online driver whose app hasn't called for this long (a dead phone, no
+    # signal) is taken offline, unless they have a trip under way or anyone
+    # aboard. 0: never.
+    DRIVER_SILENT_OFFLINE_MINUTES: int = Field(default=30, ge=0, le=24 * 60)
 
     # --- Request limits --------------------------------------------------
     MAX_REQUEST_BODY_BYTES: int = Field(default=5 * 1024 * 1024, gt=0)

@@ -54,6 +54,17 @@ class TicketRepository:
         )
         return result.scalar_one_or_none()
 
+    async def get_for_passenger(self, booking_passenger_id: uuid.UUID) -> Ticket | None:
+        """This passenger's ticket, locked: a scan and a no-show can't both
+        win."""
+        result = await self._session.execute(
+            select(Ticket)
+            .where(Ticket.booking_passenger_id == booking_passenger_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return result.scalar_one_or_none()
+
     async def list_for_booking(self, booking_id: uuid.UUID) -> list[Ticket]:
         result = await self._session.execute(select(Ticket).where(Ticket.booking_id == booking_id))
         return list(result.scalars().all())

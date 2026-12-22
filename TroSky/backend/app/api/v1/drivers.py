@@ -40,6 +40,7 @@ from app.schemas.driver import (
     DriverAvailabilityRequest,
     DriverAvailabilityResponse,
     DriverDocumentResponse,
+    DriverPerformanceResponse,
     DriverRegisterRequest,
     DriverResponse,
     DriverUpdateRequest,
@@ -215,6 +216,22 @@ async def get_my_rating_summary(
     return await rating_summary(driver.id, ratings)
 
 
+@router.get("/me/performance", response_model=DriverPerformanceResponse)
+async def get_my_performance(
+    principal: CurrentPrincipal,
+    drivers: DriverServiceDep,
+    days: Annotated[int, Query(ge=1, le=365, description="How far back to look.")] = 30,
+) -> DriverPerformanceResponse:
+    """How you answer booking requests and keep the trips you take.
+    ``acceptance_rate`` is the share of requests you accepted: declined and
+    unanswered ones count against it. ``cancellation_rate`` is the share of
+    trips you took on and then gave back. Both are per cent, and null with
+    nothing to go by."""
+    return DriverPerformanceResponse.model_validate(
+        await drivers.performance(principal.user_id, days=days)
+    )
+
+
 @router.get("/me/trips", response_model=PaginatedResponse[TripSummaryResponse])
 async def list_my_trips(
     principal: CurrentPrincipal,
@@ -231,14 +248,30 @@ async def list_my_trips(
         date | None,
         Query(alias="date", description="Only trips departing on this day (YYYY-MM-DD)."),
     ] = None,
+    from_date: Annotated[
+        date | None, Query(alias="from", description="Trips departing on this day or later.")
+    ] = None,
+    to_date: Annotated[
+        date | None, Query(alias="to", description="Trips departing on this day or earlier.")
+    ] = None,
+    order: Annotated[
+        Literal["asc", "desc"],
+        Query(description="By departure: asc is soonest first, desc latest first."),
+    ] = "asc",
 ) -> PaginatedResponse[TripSummaryResponse]:
-    """Trips this driver is assigned to, soonest departure first.
+    """Trips this driver is assigned to, soonest departure first unless
+    ``order=desc``. ``date`` is short for the same ``from`` and ``to``.
     ``seats_booked`` counts paid seats (the manifest); ``boarded_count`` the
     tickets scanned so far."""
+    first_day, last_day = on_date or from_date, on_date or to_date
+    if first_day is not None and last_day is not None and first_day > last_day:
+        raise ValidationAppError("'from' must not be after 'to'.")
     summaries, total = await drivers.list_own_trips(
         principal.user_id,
         statuses=parse_enum_list(status_filter, TripStatus, param="status"),
-        on_date=on_date,
+        first_day=first_day,
+        last_day=last_day,
+        latest_first=order == "desc",
         limit=pagination.limit,
         offset=pagination.offset,
     )

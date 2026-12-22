@@ -81,6 +81,10 @@ class BookingRequestResponse(ApiModel):
     duration_minutes: int | None = Field(
         ..., description="How long that takes on the timetable, else the whole route's time."
     )
+    passenger_rating: Decimal | None = Field(
+        ..., description="How drivers rated whoever booked, on average. None: not rated yet."
+    )
+    passenger_rating_count: int
 
 
 class AlightRequest(RequestModel):
@@ -98,6 +102,20 @@ class AlightResponse(ApiModel):
     alighted_how: AlightedHow | None
     booking_status: BookingStatus = Field(
         ..., description="completed once everyone on the booking is off."
+    )
+
+
+class NoShowResponse(ApiModel):
+    booking_passenger_id: uuid.UUID
+    booking_id: uuid.UUID
+    booking_status: BookingStatus = Field(
+        ..., description="cancelled: that was their last chance and the ticket ended."
+    )
+    moved_to_next_vehicle: bool = Field(
+        ..., description="They ride on another vehicle now. No refund either way."
+    )
+    awaiting_next_vehicle: bool = Field(
+        ..., description="They will be put on the next vehicle with room."
     )
 
 

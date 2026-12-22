@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Collection
 from datetime import UTC, datetime
 from decimal import Decimal
 
@@ -15,6 +16,7 @@ from app.models.feedback import (
     ComplaintCategory,
     ComplaintPriority,
     ComplaintStatus,
+    PassengerRating,
     Rating,
 )
 
@@ -83,6 +85,59 @@ class RatingRepository:
         average, count = result.one()
         rounded = Decimal(str(average)).quantize(Decimal("0.01")) if average is not None else None
         return rounded, int(count)
+
+
+class PassengerRatingRepository:
+    """Drivers' ratings of the people who booked with them."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def create(
+        self,
+        *,
+        booking_id: uuid.UUID,
+        trip_id: uuid.UUID,
+        passenger_id: uuid.UUID,
+        driver_id: uuid.UUID,
+        score: int,
+        comment: str | None,
+    ) -> PassengerRating:
+        rating = PassengerRating(
+            booking_id=booking_id,
+            trip_id=trip_id,
+            passenger_id=passenger_id,
+            driver_id=driver_id,
+            score=score,
+            comment=comment,
+        )
+        try:
+            async with self._session.begin_nested():
+                self._session.add(rating)
+                await self._session.flush()
+        except IntegrityError as exc:
+            raise RatingAlreadyExistsError(str(booking_id)) from exc
+        return rating
+
+    async def averages(
+        self, passenger_ids: Collection[uuid.UUID]
+    ) -> dict[uuid.UUID, tuple[Decimal, int]]:
+        """``(average, how many)`` per passenger; nobody rated is left out."""
+        if not passenger_ids:
+            return {}
+        rows = await self._session.execute(
+            select(
+                PassengerRating.passenger_id,
+                func.avg(PassengerRating.score),
+                func.count(PassengerRating.id),
+            )
+            .where(PassengerRating.passenger_id.in_(list(passenger_ids)))
+            .group_by(PassengerRating.passenger_id)
+        )
+        return {
+            passenger_id: (Decimal(str(average)).quantize(Decimal("0.1")), int(count))
+            for passenger_id, average, count in rows
+        }
 
 
 class ComplaintRepository:

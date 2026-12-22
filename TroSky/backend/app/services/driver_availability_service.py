@@ -4,15 +4,17 @@ Going online needs an approved, unblocked driver. Going offline is refused
 while a trip of theirs is boarding, under way or paused, or while anyone
 boarded on one of their trips hasn't got off: the server enforces this, so
 it holds whatever the app does. Starting a trip turns the switch on, and
-signing out of the last device turns it off (``offline_if_signed_out``).
+signing out of the last device turns it off (``offline_if_signed_out``). So
+does silence: a phone that died says nothing, and work must not go to it
+(``offline_if_silent``).
 """
 
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import (
@@ -24,15 +26,19 @@ from app.core.exceptions import (
 from app.core.logging import get_logger
 from app.models.bookings import BookingPassenger
 from app.models.drivers import ApprovalStatus, Driver
+from app.models.notifications import NotificationTopic
 from app.models.tickets import Ticket, TicketStatus
 from app.models.trips import Trip, TripDriverAssignment, TripStatus
 from app.repositories.driver_repository import DriverRepository
 from app.repositories.session_repository import SessionRepository
+from app.services.notification_service import NotificationService
 
 logger = get_logger(__name__)
 
 # A trip in one of these has its driver at work.
 _UNDER_WAY = (TripStatus.BOARDING, TripStatus.IN_PROGRESS, TripStatus.PAUSED)
+# ``last_seen_at`` is written at most this often, not on every call.
+_SEEN_STEP = timedelta(minutes=1)
 _OVER = (TripStatus.COMPLETED, TripStatus.CANCELLED)
 
 
@@ -55,6 +61,7 @@ class DriverAvailabilityService:
         if driver.is_online != online:
             driver.is_online = online
             driver.online_changed_at = datetime.now(UTC)
+            driver.last_seen_at = driver.online_changed_at
             await self._session.flush()
             logger.info("driver_availability_changed", driver_id=str(driver.id), online=online)
         return driver
@@ -97,6 +104,65 @@ class DriverAvailabilityService:
         await self._session.flush()
         logger.info("driver_offline_after_sign_out", driver_id=str(driver.id))
         return True
+
+    async def seen(self, user_id: uuid.UUID) -> None:
+        """The driver's app called: it is alive. Written once a minute at
+        most, and never waiting for a lock: a later call will do."""
+        now = datetime.now(UTC)
+        due = (
+            select(Driver.id)
+            .where(
+                Driver.user_id == user_id,
+                Driver.is_online.is_(True),
+                or_(Driver.last_seen_at.is_(None), Driver.last_seen_at < now - _SEEN_STEP),
+            )
+            .with_for_update(skip_locked=True)
+        )
+        driver_id = await self._session.scalar(due)
+        if driver_id is not None:
+            await self._session.execute(
+                update(Driver).where(Driver.id == driver_id).values(last_seen_at=now)
+            )
+
+    async def offline_if_silent(self, *, minutes: int, batch_size: int = 500) -> int:
+        """Take drivers offline whose app hasn't called for ``minutes`` (0:
+        never), and tell them. Not one with a trip under way or anyone
+        aboard: a trip has its own rules for a silent vehicle. Returns how
+        many."""
+        if not minutes:
+            return 0
+        now = datetime.now(UTC)
+        last_heard = func.coalesce(Driver.last_seen_at, Driver.online_changed_at)
+        silent = await self._session.scalars(
+            select(Driver)
+            .where(
+                Driver.is_online.is_(True),
+                or_(last_heard.is_(None), last_heard < now - timedelta(minutes=minutes)),
+            )
+            .order_by(last_heard.nulls_first())
+            .limit(batch_size)
+            .with_for_update(skip_locked=True)
+        )
+        count = 0
+        for driver in silent.all():
+            if await self.has_work_in_hand(driver.id):
+                continue
+            driver.is_online = False
+            driver.online_changed_at = now
+            await self._session.flush()
+            await NotificationService(self._session).notify(
+                driver.user_id,
+                topic=NotificationTopic.DRIVER_JOBS,
+                title="You're offline",
+                body=(
+                    "We hadn't heard from your phone for a while, so we stopped sending you "
+                    "requests. Go online again when you're ready."
+                ),
+                data={"action": "taken_offline"},
+            )
+            logger.info("driver_offline_after_silence", driver_id=str(driver.id))
+            count += 1
+        return count
 
     async def has_work_in_hand(self, driver_id: uuid.UUID) -> bool:
         """A trip of theirs under way, or someone boarded and not off yet."""

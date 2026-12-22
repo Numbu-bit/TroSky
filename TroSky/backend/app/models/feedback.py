@@ -90,6 +90,34 @@ class Rating(UUIDAuditBase):
     )
 
 
+class PassengerRating(UUIDAuditBase):
+    """The driver's rating of whoever booked, one per booking. The passenger
+    is never told who gave it or what was written."""
+
+    __tablename__ = "passenger_ratings"
+
+    booking_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("bookings.id", ondelete="RESTRICT"), nullable=False
+    )
+    trip_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("trips.id", ondelete="RESTRICT"), nullable=False
+    )
+    passenger_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    driver_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("drivers.id", ondelete="SET NULL"), nullable=True
+    )
+    score: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    comment: Mapped[str | None] = mapped_column(String(500), nullable=True)
+
+    __table_args__ = (
+        UniqueConstraint("booking_id", name="uq_passenger_ratings_booking_id"),
+        CheckConstraint("score >= 1 AND score <= 5", name="score_between_1_and_5"),
+        Index("ix_passenger_ratings_passenger_id", "passenger_id"),
+    )
+
+
 class Complaint(UUIDAuditBase):
     __tablename__ = "complaints"
 

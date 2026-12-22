@@ -357,6 +357,7 @@ class ManifestEntryResponse(ApiModel):
     booking_passenger_id: uuid.UUID = Field(
         ..., description="Who to mark off: POST .../passengers/{booking_passenger_id}/alight."
     )
+    booking_id: uuid.UUID
     booking_reference: str
     seat_id: uuid.UUID
     seat_label: str
@@ -369,3 +370,9 @@ class ManifestEntryResponse(ApiModel):
     alighted_at: datetime | None = Field(
         ..., description="When they got off; their seat is free from then on. None: aboard."
     )
+    can_rate: bool = Field(
+        ...,
+        description="Their ride is over and nobody rated them for it yet: "
+        "POST .../bookings/{booking_id}/passenger-rating.",
+    )
+    rated: bool

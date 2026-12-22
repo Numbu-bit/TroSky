@@ -91,6 +91,8 @@ DEFAULT_RULES: dict[str, RateLimitRule] = {
     "bookings:share": RateLimitRule("bookings:share", limit=20, window_seconds=3600),
     # Each builds a PDF.
     "bookings:receipt": RateLimitRule("bookings:receipt", limit=20, window_seconds=3600),
+    # A driver rating the passengers of a full trip, with room for more.
+    "passengers:rate": RateLimitRule("passengers:rate", limit=60, window_seconds=3600),
     # Writing back to support on a report.
     "complaints:reply": RateLimitRule("complaints:reply", limit=20, window_seconds=3600),
     # Phone number -> driver name: slow enough that it cannot be used to

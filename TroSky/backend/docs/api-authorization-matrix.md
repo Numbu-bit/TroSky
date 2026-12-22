@@ -57,7 +57,9 @@ require the caller to be *this specific trip's* actively assigned driver
 (`TripService.assert_is_assigned_driver` / `_resolve_assigned_driver_id`)
 — the role alone is necessary but not sufficient. `location` rate-limited
 (`tracking:location_publish`), `tickets/validate` rate-limited
-(`tickets:validate`).
+(`tickets:validate`). `passengers/{id}/no-show` and
+`bookings/{id}/passenger-rating` (rate-limited, `passengers:rate`) also
+check that the passenger or booking belongs to that trip.
 
 ## `fleet_owner` role required (router-level, `app/api/v1/fleets.py`)
 

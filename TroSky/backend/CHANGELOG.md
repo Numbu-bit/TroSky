@@ -192,6 +192,23 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
     in-progress ones are kept whatever their age (G76).
   - Migration `20261222_0037` adds the kind and `website_enquiries.account_type`.
 
+- **No-shows.** `POST /driver-trips/{trip_id}/passengers/{booking_passenger_id}/no-show` (and the same under
+  `/admin/dispatch/trips/…`, `trips:manage`): the vehicle came and the passenger wasn't there. 409
+  `TRIP_NOT_ON_THE_ROAD`, `NOT_AT_PICKUP_YET`, `PASSENGER_BOARDED`, `BOOKING_NOT_PAID`. There is no refund:
+  once everyone on the booking is marked, it moves with the same ticket and price to the next vehicle on the
+  same stretch that has room and reaches the pickup at least `NO_SHOW_MIN_GAP_MINUTES` (10) later, and the
+  passenger is told which one. Without one it waits and a job looks every minute; after `NO_SHOW_WAIT_HOURS`
+  (72) a cancellation request is filed for the team to decide. Missing it `NO_SHOW_MAX_MISSES` times (2; 0:
+  never) ends the ticket. When only some of a group miss it, those lose their seats and the rest ride on. A
+  trip cancelled by the driver or TroSky is still refunded. Bookings have `no_show_count` and
+  `awaiting_next_vehicle`.
+- **Drivers rate passengers.** `POST /driver-trips/{trip_id}/bookings/{booking_id}/passenger-rating` once the
+  ride is over, once per booking. The manifest has `booking_id`, `can_rate` and `rated`; booking requests show
+  `passenger_rating` and `passenger_rating_count`.
+- **How a driver is doing.** `GET /drivers/me/performance?days=30`: acceptance and cancellation rates.
+- **Trip history filters.** `GET /drivers/me/trips` takes `from`, `to` and `order=desc`.
+- **Silent drivers go offline.** An online driver whose app hasn't asked for anything for
+  `DRIVER_SILENT_OFFLINE_MINUTES` (30; 0: never), with no trip under way, is taken offline and told.
 - **PDF receipts.** `GET /bookings/{id}/receipt` gives the passenger a numbered PDF (`TSR-YYYY-000123`) for
   a booking they paid for: fare, fee, how it was paid and any refund. The number is given the first time and
   never changes. 409 `BOOKING_NOT_PAID` before payment. `RECEIPT_ISSUER_NAME`, `RECEIPT_ISSUER_ADDRESS` and

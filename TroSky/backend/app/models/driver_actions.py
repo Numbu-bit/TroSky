@@ -1,6 +1,7 @@
 """What drivers did on their trips, for the operations team to see: each
 trip and booking accepted or declined, the trip started, paused, resumed and
-ended, tickets scanned and passengers marked off. An admin acting for a
+ended, tickets scanned, passengers marked off and passengers who weren't
+there. An admin acting for a
 driver, and the system acting when nobody answered, are recorded the same
 way with ``acted_as`` saying who it really was.
 """
@@ -32,6 +33,7 @@ class DriverActionKind(StrEnum):
     BOOKING_UNANSWERED = "booking_unanswered"
     TICKET_SCANNED = "ticket_scanned"
     PASSENGER_ALIGHTED = "passenger_alighted"
+    PASSENGER_NO_SHOW = "passenger_no_show"
 
 
 class ActedAs(StrEnum):

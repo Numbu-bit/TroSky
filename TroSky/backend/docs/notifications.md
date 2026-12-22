@@ -57,6 +57,10 @@ switch and the topic's switch are both on**:
 | --- | --- | --- | --- |
 | Booking accepted | The driver accepted; pay now | `booking_id`, `action: "pay"` | `/bookings/{booking_id}` |
 | Moved to another vehicle | The booking was moved to another trip | `booking_id`, `trip_id`, `action: "moved"` | `/bookings/{booking_id}` |
+| You're on the next vehicle | They missed their vehicle and were moved to the next one, named in the body; no refund | `booking_id`, `trip_id`, `action: "moved"` | `/bookings/{booking_id}` |
+| You missed your vehicle | The same, but none has room yet | `booking_id`, `action: "awaiting_next_vehicle"` | `/bookings/{booking_id}` |
+| No other vehicle yet | None was found in `NO_SHOW_WAIT_HOURS`; the team decides | `booking_id`, `action: "awaiting_next_vehicle"` | `/bookings/{booking_id}` |
+| Your ticket has ended | They missed their last vehicle; no refund | `booking_id`, `action: "ticket_ended"` | `/bookings/{booking_id}` |
 | Booking not accepted | No trip could take it | `booking_id`, `action: "search_again"`, `origin_stop_id`, `origin_stop_name`, `destination_stop_id`, `destination_stop_name` | `/search?origin_stop_id=…&origin_stop_name=…&destination_stop_id=…&destination_stop_name=…` |
 | Booking confirmed | Payment went through | `booking_id` | `/bookings/{booking_id}` |
 | Trip cancelled | The trip was cancelled | `booking_id`, `trip_id` | `/bookings/{booking_id}` |
@@ -72,6 +76,8 @@ The two Search links carry each stop's name beside its id, percent-encoded (a sp
 | Title | When | `data` | `deep_link` |
 | --- | --- | --- | --- |
 | New booking request | A passenger asked for a seat | `booking_id`, `trip_id`, `action: "booking_request"` | `/driver/trips/{trip_id}` |
+| Passenger added to your trip | Someone who missed another vehicle was put on this trip, already paid | `trip_id`, `action: "passenger_added"` | `/driver/trips/{trip_id}` |
+| You're offline | Their phone was silent for `DRIVER_SILENT_OFFLINE_MINUTES` | `action: "taken_offline"` | null |
 | New trip assigned | A trip was given to them | `trip_id`, `action: "trip_assignment"` | `/driver/trips/{trip_id}` |
 | Trip accepted for you / Trip taken off you | An admin answered for them | `trip_id`, `action: "trip_assignment"` | `/driver/trips/{trip_id}` |
 | Trip cancelled | A trip of theirs was cancelled | `trip_id`, `action: "trip_cancelled"` | `/driver/trips/{trip_id}` |

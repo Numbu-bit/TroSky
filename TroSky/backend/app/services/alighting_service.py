@@ -85,6 +85,8 @@ class AlightingService:
             await self._assert_assigned_driver(trip_id, actor_id)
         if passenger.alighted_at is not None:
             return passenger, booking  # already off
+        if passenger.no_show_at is not None:
+            raise ConflictError("This passenger was marked as not there.", code="PASSENGER_NO_SHOW")
         if trip.status not in _ON_THE_ROAD:
             raise ConflictError(
                 "Passengers can only be marked off while the trip is on the road.",
@@ -127,7 +129,9 @@ class AlightingService:
             if booking is None or booking.status != BookingStatus.CONFIRMED:
                 continue  # it changed meanwhile
             aboard = [
-                p for p in await self._bookings.list_passengers(booking.id) if p.alighted_at is None
+                p
+                for p in await self._bookings.list_passengers(booking.id)
+                if p.alighted_at is None and p.no_show_at is None
             ]
             if not aboard:
                 continue
@@ -211,7 +215,7 @@ class AlightingService:
             },
         )
         everyone = await self._bookings.list_passengers(booking.id)
-        if all(p.alighted_at is not None for p in everyone):
+        if all(p.alighted_at is not None or p.no_show_at is not None for p in everyone):
             await self.complete(
                 booking,
                 changed_by=actor_id,

@@ -43,6 +43,20 @@ class RatingResponse(ApiModel):
     created_at: datetime
 
 
+class RatePassengerRequest(RequestModel):
+    score: int = Field(..., ge=1, le=5)
+    comment: str | None = Field(default=None, max_length=500)
+
+
+class PassengerRatingResponse(ApiModel):
+    id: uuid.UUID
+    booking_id: uuid.UUID
+    trip_id: uuid.UUID
+    score: int
+    comment: str | None
+    created_at: datetime
+
+
 class DriverRatingSummaryResponse(ApiModel):
     driver_id: uuid.UUID
     average_score: Decimal | None

@@ -108,6 +108,17 @@ class BookingResponse(ApiModel):
         default=None,
         description="Where this booking gets off: its destination stop, or the route's end.",
     )
+    no_show_count: int = Field(
+        default=0,
+        description=(
+            "Times the vehicle came and nobody was there. Above 0, the booking isn't refunded "
+            "when cancelled; it was moved to the next vehicle, or ended (cancelled)."
+        ),
+    )
+    awaiting_next_vehicle: bool = Field(
+        default=False,
+        description="Missed its vehicle; ``trip`` is the one missed until a next one has room.",
+    )
 
 
 class CancelBookingRequest(RequestModel):

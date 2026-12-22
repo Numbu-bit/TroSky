@@ -8,6 +8,8 @@
 * ``move_unanswered_bookings`` -- a booking its driver did not answer in
   time is moved to another vehicle going the same way, or ends (see
   ``BookingAcceptanceService.expire_unanswered``).
+* ``find_next_vehicles`` -- a paid booking whose passengers missed their
+  vehicle is put on the next one with room (see ``NoShowService``).
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ from app.core.logging import get_logger
 from app.core.redis import get_redis_client
 from app.services.booking_acceptance_service import BookingAcceptanceService
 from app.services.booking_service import BookingService
+from app.services.no_show_service import NoShowService
 from app.workers.celery_app import celery_app
 from app.workers.loop import run_task
 
@@ -52,3 +55,16 @@ def move_unanswered_bookings() -> int:
     count = run_task(_move_unanswered_bookings_async())
     logger.info("move_unanswered_bookings_task_complete", handled_count=count)
     return count
+
+
+async def _find_next_vehicles_async() -> dict[str, int]:
+    redis = get_redis_client()
+    async with transactional_session() as session:
+        return await NoShowService(session, redis).find_next_vehicles()
+
+
+@celery_app.task(name="app.workers.tasks.bookings.find_next_vehicles")
+def find_next_vehicles() -> dict[str, int]:
+    counts = run_task(_find_next_vehicles_async())
+    logger.info("find_next_vehicles_task_complete", **counts)
+    return counts

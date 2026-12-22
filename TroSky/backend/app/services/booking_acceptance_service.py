@@ -495,35 +495,17 @@ class BookingAcceptanceService:
         actor_id: uuid.UUID | None,
         why: str,
     ) -> bool:
-        """Move the booking onto ``trip`` if it can take it: a driver, seats
-        free for everyone on the booking, and the pickup still ahead."""
-        if await self._trips.get_active_driver_assignment(trip.id) is None:
-            return False
-        if trip.status == TripStatus.IN_PROGRESS:
-            geometry = (await self._geometries.for_routes([trip.route_id]))[trip.route_id]
-            where = await latest_position(self._session, self._redis, self._settings, trip.id)
-            if pickup_passed(trip, geometry, boards_at, where):
-                return False
-        passengers = await self._bookings.list_passengers(booking.id)
-        seat_ids = await self._free_seats(trip, len(passengers))
-        if seat_ids is None:
-            return False
-        claimed = await self._claim(trip, seat_ids, booking.id)
-        if claimed is None:
-            return False
-
+        """Move the booking onto ``trip`` if it can take it, and put it to
+        that trip's driver."""
         from_trip_id = booking.trip_id
-        booking.trip_id = trip.id
-        booking.origin_stop_id = boards_at
-        booking.destination_stop_id = alights_at
-        await self._seat(passengers, claimed)
+        if not await self.seat_on(booking, trip, boards_at, alights_at):
+            return False
         await self._bookings.set_status(
             booking,
             new_status=BookingStatus.AWAITING_ACCEPTANCE,
             changed_by=actor_id,
             reason=f"Moved to another vehicle: {why}",
         )
-        await self._forget_held_seats(trip.id)
         leaves = (
             "already on its way"
             if trip.status == TripStatus.IN_PROGRESS
@@ -555,6 +537,36 @@ class BookingAcceptanceService:
             from_trip_id=str(from_trip_id),
             to_trip_id=str(trip.id),
         )
+        return True
+
+    async def seat_on(
+        self, booking: Booking, trip: Trip, boards_at: uuid.UUID, alights_at: uuid.UUID
+    ) -> bool:
+        """Give everyone on the booking a seat on ``trip`` and make it the
+        booking's trip. False, with nothing changed, when it can't take them:
+        no driver, too few seats free, or the pickup already behind it. The
+        booking must hold no seats any more; the new ones are held, not yet
+        confirmed."""
+        if await self._trips.get_active_driver_assignment(trip.id) is None:
+            return False
+        if trip.status == TripStatus.IN_PROGRESS:
+            geometry = (await self._geometries.for_routes([trip.route_id]))[trip.route_id]
+            where = await latest_position(self._session, self._redis, self._settings, trip.id)
+            if pickup_passed(trip, geometry, boards_at, where):
+                return False
+        passengers = await self._bookings.list_passengers(booking.id)
+        seat_ids = await self._free_seats(trip, len(passengers))
+        if seat_ids is None:
+            return False
+        claimed = await self._claim(trip, seat_ids, booking.id)
+        if claimed is None:
+            return False
+
+        booking.trip_id = trip.id
+        booking.origin_stop_id = boards_at
+        booking.destination_stop_id = alights_at
+        await self._seat(passengers, claimed)
+        await self._forget_held_seats(trip.id)
         return True
 
     async def _free_seats(self, trip: Trip, count: int) -> list[uuid.UUID] | None:

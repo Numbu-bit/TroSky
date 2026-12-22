@@ -611,7 +611,9 @@ class BookingService:
         trip = await self._trips.get_by_id(booking.trip_id)
         trip_not_started = trip is not None and trip.status == TripStatus.SCHEDULED
         was_paid = booking.status == BookingStatus.CONFIRMED
-        refund_eligible = was_paid and trip_not_started
+        # One moved here because nobody was there for its first vehicle was
+        # not refunded then, and cancelling now doesn't change that.
+        refund_eligible = was_paid and trip_not_started and not booking.no_show_count
 
         # MVP cancellation policy: auto-approve while the trip hasn't
         # started; anything after boarding/departure needs admin review --

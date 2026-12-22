@@ -29,6 +29,7 @@ from app.models.bookings import (
     SeatReservation,
 )
 from app.models.drivers import Driver
+from app.models.feedback import PassengerRating
 from app.models.identity import User, UserProfile
 from app.models.payments import Payment, PaymentStatus
 from app.models.routes import Route, RouteStop, Stop
@@ -97,6 +98,7 @@ class TripSummary:
 class ManifestEntry:
     ticket_id: uuid.UUID
     booking_passenger_id: uuid.UUID
+    booking_id: uuid.UUID
     booking_reference: str
     seat_id: uuid.UUID
     seat_label: str
@@ -109,6 +111,9 @@ class ManifestEntry:
     boarded: bool
     boarded_at: datetime | None
     alighted_at: datetime | None
+    # The ride is over, and whether the driver has rated whoever booked.
+    can_rate: bool
+    rated: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -282,10 +287,12 @@ class TripViewRepository:
         statuses: Collection[TripStatus] | None = None,
         departure_from: datetime | None = None,
         departure_before: datetime | None = None,
+        latest_first: bool = False,
         limit: int,
         offset: int,
     ) -> tuple[list[TripSummary], int]:
-        """Trips matching every given filter, soonest departure first."""
+        """Trips matching every given filter, soonest departure first (or
+        ``latest_first``)."""
         conditions: list[ColumnElement[bool]] = []
         if driver_id is not None:
             conditions.append(TripDriverAssignment.driver_id == driver_id)
@@ -307,7 +314,12 @@ class TripViewRepository:
             await self._session.execute(
                 _joined(*_summary_columns())
                 .where(*conditions)
-                .order_by(Trip.scheduled_departure_at, Trip.id)
+                .order_by(
+                    Trip.scheduled_departure_at.desc()
+                    if latest_first
+                    else Trip.scheduled_departure_at,
+                    Trip.id,
+                )
                 .limit(limit)
                 .offset(offset)
             )
@@ -380,7 +392,9 @@ class TripViewRepository:
                 select(
                     Ticket.id,
                     BookingPassenger.id.label("booking_passenger_id"),
+                    Booking.id.label("booking_id"),
                     Booking.booking_reference,
+                    Booking.status.label("booking_status"),
                     BookingPassenger.seat_id,
                     VehicleSeat.seat_number,
                     BookingPassenger.full_name,
@@ -392,6 +406,10 @@ class TripViewRepository:
                     Ticket.status,
                     Ticket.validated_at,
                     BookingPassenger.alighted_at,
+                    select(PassengerRating.id)
+                    .where(PassengerRating.booking_id == Booking.id)
+                    .exists()
+                    .label("rated"),
                 )
                 .select_from(Ticket)
                 .join(Booking, Booking.id == Ticket.booking_id)
@@ -426,6 +444,7 @@ class TripViewRepository:
             ManifestEntry(
                 ticket_id=row.id,
                 booking_passenger_id=row.booking_passenger_id,
+                booking_id=row.booking_id,
                 booking_reference=row.booking_reference,
                 seat_id=row.seat_id,
                 seat_label=row.seat_number,
@@ -436,6 +455,8 @@ class TripViewRepository:
                 boarded=row.status == TicketStatus.VALIDATED,
                 boarded_at=row.validated_at,
                 alighted_at=row.alighted_at,
+                can_rate=row.booking_status == BookingStatus.COMPLETED and not row.rated,
+                rated=row.rated,
             )
             for row in rows
         ]

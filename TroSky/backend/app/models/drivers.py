@@ -144,6 +144,9 @@ class Driver(UUIDAuditBase):
     online_changed_at: Mapped[datetime | None] = mapped_column(
         TIMESTAMP(timezone=True), nullable=True
     )
+    # When the driver's app last called, to the minute: online and silent for
+    # DRIVER_SILENT_OFFLINE_MINUTES, they are taken offline.
+    last_seen_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
 
     __table_args__ = (
         UniqueConstraint("user_id", name="uq_drivers_user_id"),

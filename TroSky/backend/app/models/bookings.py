@@ -27,7 +27,7 @@ from enum import StrEnum
 from sqlalchemy import CheckConstraint, ForeignKey, Index, UniqueConstraint
 from sqlalchemy import Enum as PgEnum
 from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy.types import TIMESTAMP, Integer, Numeric, String
+from sqlalchemy.types import TIMESTAMP, Integer, Numeric, SmallInteger, String
 
 from app.models.base import UUIDAuditBase, enum_values
 
@@ -120,6 +120,16 @@ class Booking(UUIDAuditBase):
     share_links_revoked_at: Mapped[datetime | None] = mapped_column(
         TIMESTAMP(timezone=True), nullable=True
     )
+    # Times the vehicle came and nobody on the booking was there: it is then
+    # moved to the next vehicle, not refunded (see ``NoShowService``).
+    no_show_count: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, default=0, server_default="0"
+    )
+    # Set while such a booking waits for a next vehicle with room; it still
+    # points at the trip that was missed.
+    next_vehicle_since: Mapped[datetime | None] = mapped_column(
+        TIMESTAMP(timezone=True), nullable=True
+    )
     version: Mapped[int] = mapped_column(nullable=False, default=1, server_default="1")
 
     __table_args__ = (
@@ -137,6 +147,12 @@ class Booking(UUIDAuditBase):
         Index("ix_bookings_trip_segment", "trip_id", "origin_stop_id", "destination_stop_id"),
         Index("ix_bookings_status", "status"),
         Index("ix_bookings_status_expires_at", "status", "expires_at"),
+        CheckConstraint("no_show_count >= 0", name="no_show_count_non_negative"),
+        Index(
+            "ix_bookings_next_vehicle_since",
+            "next_vehicle_since",
+            postgresql_where=next_vehicle_since.is_not(None),
+        ),
     )
 
     __mapper_args__ = {"version_id_col": version}  # noqa: RUF012 - SQLAlchemy special attribute
@@ -165,6 +181,12 @@ class BookingPassenger(UUIDAuditBase):
         nullable=True,
     )
     alighted_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    # The vehicle came and they weren't there: never set with ``alighted_at``.
+    # Cleared when the booking is moved to the next vehicle.
+    no_show_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+    no_show_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
 

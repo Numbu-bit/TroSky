@@ -18,6 +18,7 @@ from app.services.booking_service import BookingService
 from app.services.ticket_service import TicketService
 from app.services.trip_service import TripService
 from tests.integration.scenarios import (
+    another_trip,
     approved_driver,
     book,
     build_trip_scenario,
@@ -49,7 +50,7 @@ class TestDriverTrips:
         await book(db_session, (await make_user()).id, s, seat=1, confirm=False)  # held
 
         trips, total = await driver_service(db_session).list_own_trips(
-            s.driver_user_id, statuses=None, on_date=None, limit=20, offset=0
+            s.driver_user_id, statuses=None, limit=20, offset=0
         )
 
         assert total == 1
@@ -74,9 +75,29 @@ class TestDriverTrips:
             _, total = await drivers.list_own_trips(s.driver_user_id, limit=20, offset=0, **filters)
             return total
 
-        assert await count(statuses=[TripStatus.SCHEDULED], on_date=DEPARTURE.date()) == 1
-        assert await count(statuses=[TripStatus.COMPLETED], on_date=None) == 0
-        assert await count(statuses=None, on_date=DEPARTURE.date() + timedelta(days=1)) == 0
+        day = DEPARTURE.date()
+        after, before = day + timedelta(days=1), day - timedelta(days=1)
+        assert await count(statuses=[TripStatus.SCHEDULED], first_day=day, last_day=day) == 1
+        assert await count(statuses=[TripStatus.COMPLETED]) == 0
+        assert await count(statuses=None, first_day=after) == 0
+        assert await count(statuses=None, last_day=before) == 0
+        assert await count(statuses=None, first_day=before, last_day=after) == 1
+
+    async def test_the_latest_first_when_asked(self, db_session: AsyncSession, make_user) -> None:
+        s = await build_trip_scenario(db_session, make_user, departure=DEPARTURE)
+        later = await another_trip(
+            db_session, make_user, s, departure=DEPARTURE + timedelta(hours=3)
+        )
+        await TripService(db_session).assign_driver(later.trip_id, s.driver_id, assigned_by=None)
+        drivers = driver_service(db_session)
+        soonest, _ = await drivers.list_own_trips(
+            s.driver_user_id, statuses=None, limit=20, offset=0
+        )
+        latest, _ = await drivers.list_own_trips(
+            s.driver_user_id, statuses=None, latest_first=True, limit=20, offset=0
+        )
+        assert [t.trip_id for t in soonest] == [s.trip_id, later.trip_id]
+        assert [t.trip_id for t in latest] == [later.trip_id, s.trip_id]
 
     async def test_a_driver_never_sees_another_drivers_trips(
         self, db_session: AsyncSession, make_user
@@ -85,7 +106,7 @@ class TestDriverTrips:
         await build_trip_scenario(db_session, make_user, departure=DEPARTURE)
 
         trips, total = await driver_service(db_session).list_own_trips(
-            mine.driver_user_id, statuses=None, on_date=None, limit=20, offset=0
+            mine.driver_user_id, statuses=None, limit=20, offset=0
         )
         assert total == 1
         assert [t.trip_id for t in trips] == [mine.trip_id]
@@ -99,7 +120,7 @@ class TestDriverTrips:
         await _board(db_session, booking.id, s, passenger.id)
 
         [trip], _ = await driver_service(db_session).list_own_trips(
-            s.driver_user_id, statuses=None, on_date=None, limit=20, offset=0
+            s.driver_user_id, statuses=None, limit=20, offset=0
         )
         assert trip.boarded_count == 1
 

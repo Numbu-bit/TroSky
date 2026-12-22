@@ -12,7 +12,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, status
 
 from app.api.auth_dependencies import get_current_principal
 from app.api.dependencies import (
@@ -23,8 +23,17 @@ from app.api.dependencies import (
     TrackingServiceDep,
     TripServiceDep,
 )
-from app.api.tracking_dependencies import BoardingServiceDep, TripAutopilotDep
-from app.api.trip_dependencies import AlightingServiceDep, BookingAcceptanceServiceDep
+from app.api.tracking_dependencies import (
+    BoardingServiceDep,
+    DriverAvailabilityServiceDep,
+    TripAutopilotDep,
+)
+from app.api.trip_dependencies import (
+    AlightingServiceDep,
+    BookingAcceptanceServiceDep,
+    NoShowServiceDep,
+    RatingServiceDep,
+)
 from app.api.v1.views import booking_responses
 from app.core.permissions import SystemRole, require_roles
 from app.core.ratelimit import rate_limit
@@ -36,6 +45,7 @@ from app.schemas.acceptance import (
     AlightResponse,
     BookingRequestResponse,
     DeclineRequest,
+    NoShowResponse,
     TripAnswerResponse,
 )
 from app.schemas.booking import BookingResponse
@@ -46,6 +56,7 @@ from app.schemas.driver import (
     SeatReceiptResponse,
     TripPaymentsResponse,
 )
+from app.schemas.feedback import PassengerRatingResponse, RatePassengerRequest
 from app.schemas.ticket import TicketResponse, ValidateTicketRequest
 from app.schemas.tracking import LiveLocationResponse, LocationPingRequest
 from app.schemas.trip import (
@@ -93,6 +104,8 @@ def booking_request(request: BookingRequest) -> BookingRequestResponse:
         driver_earning=driver_share(request.fare_amount),
         distance_km=request.distance_km,
         duration_minutes=request.duration_minutes,
+        passenger_rating=request.passenger_rating,
+        passenger_rating_count=request.passenger_rating_count,
     )
 
 
@@ -100,12 +113,17 @@ def booking_request(request: BookingRequest) -> BookingRequestResponse:
 async def list_booking_requests(
     principal: CurrentPrincipal,
     acceptance: BookingAcceptanceServiceDep,
+    availability: DriverAvailabilityServiceDep,
     pagination: Pagination,
     trip_id: uuid.UUID | None = Query(default=None, description="Only this trip's."),
 ) -> PaginatedResponse[BookingRequestResponse]:
     """Bookings waiting for this driver to accept or decline them, the
     nearest deadline first. A booking still unanswered at ``expires_at``
-    goes to another vehicle; the passenger pays only once it is accepted."""
+    goes to another vehicle; the passenger pays only once it is accepted.
+
+    Calling this also says the app is alive: an online driver whose app is
+    silent for ``DRIVER_SILENT_OFFLINE_MINUTES`` is taken offline."""
+    await availability.seen(principal.user_id)
     requests, total = await acceptance.requests_for_driver(
         principal.user_id, trip_id=trip_id, limit=pagination.limit, offset=pagination.offset
     )
@@ -198,6 +216,63 @@ async def mark_passenger_off(
     return alight_response(passenger, booking)
 
 
+@router.post("/{trip_id}/passengers/{booking_passenger_id}/no-show", response_model=NoShowResponse)
+async def mark_passenger_no_show(
+    trip_id: uuid.UUID,
+    booking_passenger_id: uuid.UUID,
+    principal: CurrentPrincipal,
+    no_shows: NoShowServiceDep,
+) -> NoShowResponse:
+    """The vehicle came and this passenger wasn't there. Their seat is free
+    from now on. They aren't refunded: once everyone on the booking is
+    marked, it moves to the next vehicle on the same stretch, or ends when
+    that was their last chance. Idempotent.
+
+    409 ``TRIP_NOT_ON_THE_ROAD``, ``NOT_AT_PICKUP_YET`` before the vehicle
+    reaches their stop, ``PASSENGER_BOARDED`` once their ticket is
+    scanned."""
+    booking = await no_shows.mark(
+        trip_id, booking_passenger_id, actor_id=principal.user_id, as_admin=False
+    )
+    return no_show_response(trip_id, booking_passenger_id, booking)
+
+
+def no_show_response(
+    trip_id: uuid.UUID, booking_passenger_id: uuid.UUID, booking: Booking
+) -> NoShowResponse:
+    return NoShowResponse(
+        booking_passenger_id=booking_passenger_id,
+        booking_id=booking.id,
+        booking_status=booking.status,
+        moved_to_next_vehicle=booking.trip_id != trip_id,
+        awaiting_next_vehicle=booking.next_vehicle_since is not None,
+    )
+
+
+@router.post(
+    "/{trip_id}/bookings/{booking_id}/passenger-rating",
+    response_model=PassengerRatingResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("passengers:rate"))],
+)
+async def rate_passenger(
+    trip_id: uuid.UUID,
+    booking_id: uuid.UUID,
+    body: RatePassengerRequest,
+    principal: CurrentPrincipal,
+    trips: TripServiceDep,
+    ratings: RatingServiceDep,
+) -> PassengerRatingResponse:
+    """Rate whoever made this booking, 1 to 5, once their ride is over. Only
+    the trip's driver, once per booking (409 ``ALREADY_RATED``). Drivers see
+    the average on booking requests; the passenger isn't told."""
+    driver_id = await trips.assert_is_assigned_driver(trip_id, principal.user_id)
+    rating = await ratings.rate_passenger(
+        trip_id, booking_id, driver_id=driver_id, score=body.score, comment=body.comment
+    )
+    return PassengerRatingResponse.model_validate(rating)
+
+
 def alight_response(passenger: BookingPassenger, booking: Booking) -> AlightResponse:
     return AlightResponse(
         booking_passenger_id=passenger.id,
@@ -266,6 +341,7 @@ async def report_location(
     tracking: TrackingServiceDep,
     alighting: AlightingServiceDep,
     autopilot: TripAutopilotDep,
+    availability: DriverAvailabilityServiceDep,
 ) -> LiveLocationResponse:
     """A driver's phone pushes a GPS ping while the trip is in progress, and
     (unless ``TRIP_AUTO_STATUS_ENABLED`` is off) also while it is paused and
@@ -274,6 +350,7 @@ async def report_location(
     trip's actively assigned driver, same guard as
     start/pause/resume/end/validate."""
     await trips.assert_is_assigned_driver(trip_id, principal.user_id)
+    await availability.seen(principal.user_id)
     recorded_at = body.recorded_at or datetime.now(UTC)
     if recorded_at.tzinfo is None:
         recorded_at = recorded_at.replace(tzinfo=UTC)  # a phone that sent no zone: UTC
