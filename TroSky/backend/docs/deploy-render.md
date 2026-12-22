@@ -34,11 +34,12 @@ Render docs: [Blueprint spec](https://render.com/docs/blueprint-spec) ·
 5. In **one Python process**: migrates the database (Alembic's API, as `alembic upgrade head`),
    adds the roles and permissions (`scripts.seed_reference_data`; idempotent, creates no users)
    and the **administrator**, only from `DEV_ADMIN_PASSWORD` (see below). With
-   `SEED_DEMO_DATA=true` it also checks the demo timetable: are fewer than 2 days of demo trips
-   left? (See "Keeping trips available".)
+   `SEED_DEMO_DATA=true` it also checks the demo timetable: does any demo route have fewer than
+   2 days of trips left, or none at all (a route just added to the seed)? (See "Keeping trips
+   available".)
 6. Starts Gunicorn with one Uvicorn worker on `0.0.0.0:$PORT` (10000), because Render's health
    check and the first request wait for it.
-7. Once `/health/live` answers, and only if step 5 found fewer than 2 days of demo trips, loads
+7. Once `/health/live` answers, and only if step 5 found a demo route running low, loads
    the **demo data** (`scripts.seed_demo_data`) while the API already answers. A failure is
    logged and the start carries on.
 8. Then starts the Celery worker with embedded beat (after the seed, not alongside it, to stay
@@ -476,9 +477,10 @@ The timetable stops 7 days after the last run of the seed: a run on 12 Oct leave
 19 Oct, 21:00. Every run fills the timetable up to 7 days ahead of *that* day.
 
 With `SEED_DEMO_DATA=true`, every start (including every wake-up from sleep) asks the database
-for the last departure on the demo routes, in the Python process that runs anyway. When it is
-less than 2 days away, the seed runs **after the API answers**, so the wake-up doesn't wait for
-it; about once in five days. The log says which:
+for the last departure on each demo route, in the Python process that runs anyway. When one is
+less than 2 days away, or a route has no trips yet (one just added to the seed), the seed runs
+**after the API answers**, so the wake-up doesn't wait for it; about once in five days. The log
+says which:
 
 - `2 days or more of demo trips left: nothing to load`, or
 - `fewer than 2 days of demo trips left: loading …`, then `demo trips loaded`.

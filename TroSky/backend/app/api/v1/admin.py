@@ -135,6 +135,7 @@ def _stop_response(stop: Stop) -> StopResponse:
         latitude=latitude,
         longitude=longitude,
         slug=stop.slug,
+        other_names=list(stop.other_names or []),
     )
 
 
@@ -274,6 +275,7 @@ async def create_stop(body: StopCreateRequest, service: RouteServiceDep) -> Stop
         address=body.address,
         city=body.city,
         region=body.region,
+        other_names=body.other_names,
     )
     return _stop_response(stop)
 

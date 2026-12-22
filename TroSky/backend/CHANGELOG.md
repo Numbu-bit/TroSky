@@ -138,6 +138,31 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Stops from Kaneshie to Kasoa, found by other spellings, and only where trips run.** The
+  passenger app searched for Kasoa, Old Barrier or Bortianor and found nothing: staging had ten demo
+  stops.
+  - `scripts/data/accra_places.csv`: 190 trotro places around Accra, Tema and Kasoa, positions from
+    a 2015 World Bank trotro survey (CC BY 4.0) and OpenStreetMap (© OpenStreetMap contributors,
+    ODbL); credits and how far to trust them in `scripts/data/README.md`.
+    `python -m scripts.import_stops --codes GA-ODORKOR,CR-KASOA` (or `--all`, `--dry-run`) adds them
+    through `RouteService.create_stop`, so each gets its website address. It skips codes in use and
+    places with a stop within 20 m.
+  - Stops have `other_names` (up to ten, 2 to 100 characters each), set by
+    `POST`/`PATCH /admin/stops` and returned on every stop. `GET /stops?q=` matches them too
+    ("Kwame Nkrumah Circle" finds Circle), and treats `%` and `_` as plain characters.
+  - `GET /stops`, `GET /stops?q=` and `GET /stops/nearby` leave out stops no active route uses,
+    for passengers and visitors. Admins and staff still get every active stop, to build routes
+    through new ones. An expired token gets the passenger view rather than 401.
+  - The demo seed adds the nine stops on the road to Kasoa and two routes, **Kaneshie → Kasoa** and
+    **Kasoa → Kaneshie** (25 km, 60 minutes, two Toyota Hiace each, every 30 minutes). The GH₵12.00
+    fare is a test-server value: the owner sets the real one.
+  - The demo seed moves five misplaced stops: Airport Junction (2.1 km off), Madina, Circle,
+    Kaneshie (about 1 km) and Tema Station (now the main station at Community 1, 3.2 km away). It
+    moves only stops still where the old seed put them, and the move re-measures their routes.
+  - `scripts/render-start.sh` runs the demo seed when any demo route runs low on trips or has none,
+    so the new routes get their timetable at the next start.
+  - Migration `20261222_0036` adds `stops.other_names`.
+
 - **`GET /sos/active`**: the caller's own SOS that is still open, or null, so the app can offer "I'm
   safe now" after they left the screen that sent it.
 - **`reason` on an SOS** (`driver_danger`, `accident`, `medical`, `other`), optional, returned with the
