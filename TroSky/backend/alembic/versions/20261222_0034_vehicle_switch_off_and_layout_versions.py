@@ -14,7 +14,7 @@ retired layout that bookings use: those bookings would lose their seats)
 and drops both columns.
 
 Revision ID: 20261222_0034
-Revises: 20261221_0032
+Revises: 20261222_0033
 Create Date: 2026-12-22 15:00:00
 """
 
@@ -27,7 +27,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "20261222_0034"
-down_revision: str | None = "20261221_0032"
+down_revision: str | None = "20261222_0033"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
