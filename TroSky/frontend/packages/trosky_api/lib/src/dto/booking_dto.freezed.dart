@@ -16,7 +16,9 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$TripSeatResponse {
 
- String get id; String get seatNumber; int get rowNumber; int get columnNumber;@JsonKey(unknownEnumValue: SeatType.standard) SeatType get seatType; bool get isAvailable;
+ String get id; String get seatNumber; int get rowNumber; int get columnNumber;@JsonKey(unknownEnumValue: SeatType.standard) SeatType get seatType; bool get isAvailable;/// Free, and in this ride's zone unless that zone is full. Null from an
+/// older backend: any free seat.
+ bool? get isSelectable;
 /// Create a copy of TripSeatResponse
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -29,12 +31,12 @@ $TripSeatResponseCopyWith<TripSeatResponse> get copyWith => _$TripSeatResponseCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TripSeatResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.seatNumber, seatNumber) || other.seatNumber == seatNumber)&&(identical(other.rowNumber, rowNumber) || other.rowNumber == rowNumber)&&(identical(other.columnNumber, columnNumber) || other.columnNumber == columnNumber)&&(identical(other.seatType, seatType) || other.seatType == seatType)&&(identical(other.isAvailable, isAvailable) || other.isAvailable == isAvailable));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TripSeatResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.seatNumber, seatNumber) || other.seatNumber == seatNumber)&&(identical(other.rowNumber, rowNumber) || other.rowNumber == rowNumber)&&(identical(other.columnNumber, columnNumber) || other.columnNumber == columnNumber)&&(identical(other.seatType, seatType) || other.seatType == seatType)&&(identical(other.isAvailable, isAvailable) || other.isAvailable == isAvailable)&&(identical(other.isSelectable, isSelectable) || other.isSelectable == isSelectable));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,seatNumber,rowNumber,columnNumber,seatType,isAvailable);
+int get hashCode => Object.hash(runtimeType,id,seatNumber,rowNumber,columnNumber,seatType,isAvailable,isSelectable);
 
 
 
@@ -45,7 +47,7 @@ abstract mixin class $TripSeatResponseCopyWith<$Res>  {
   factory $TripSeatResponseCopyWith(TripSeatResponse value, $Res Function(TripSeatResponse) _then) = _$TripSeatResponseCopyWithImpl;
 @useResult
 $Res call({
- String id, String seatNumber, int rowNumber, int columnNumber,@JsonKey(unknownEnumValue: SeatType.standard) SeatType seatType, bool isAvailable
+ String id, String seatNumber, int rowNumber, int columnNumber,@JsonKey(unknownEnumValue: SeatType.standard) SeatType seatType, bool isAvailable, bool? isSelectable
 });
 
 
@@ -62,7 +64,7 @@ class _$TripSeatResponseCopyWithImpl<$Res>
 
 /// Create a copy of TripSeatResponse
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? seatNumber = null,Object? rowNumber = null,Object? columnNumber = null,Object? seatType = null,Object? isAvailable = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? seatNumber = null,Object? rowNumber = null,Object? columnNumber = null,Object? seatType = null,Object? isAvailable = null,Object? isSelectable = freezed,}) {
   return _then(TripSeatResponse(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,seatNumber: null == seatNumber ? _self.seatNumber : seatNumber // ignore: cast_nullable_to_non_nullable
@@ -70,7 +72,8 @@ as String,rowNumber: null == rowNumber ? _self.rowNumber : rowNumber // ignore: 
 as int,columnNumber: null == columnNumber ? _self.columnNumber : columnNumber // ignore: cast_nullable_to_non_nullable
 as int,seatType: null == seatType ? _self.seatType : seatType // ignore: cast_nullable_to_non_nullable
 as SeatType,isAvailable: null == isAvailable ? _self.isAvailable : isAvailable // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,isSelectable: freezed == isSelectable ? _self.isSelectable : isSelectable // ignore: cast_nullable_to_non_nullable
+as bool?,
   ));
 }
 
@@ -155,10 +158,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String seatNumber,  int rowNumber,  int columnNumber, @JsonKey(unknownEnumValue: SeatType.standard)  SeatType seatType,  bool isAvailable)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String seatNumber,  int rowNumber,  int columnNumber, @JsonKey(unknownEnumValue: SeatType.standard)  SeatType seatType,  bool isAvailable,  bool? isSelectable)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TripSeatResponse() when $default != null:
-return $default(_that.id,_that.seatNumber,_that.rowNumber,_that.columnNumber,_that.seatType,_that.isAvailable);case _:
+return $default(_that.id,_that.seatNumber,_that.rowNumber,_that.columnNumber,_that.seatType,_that.isAvailable,_that.isSelectable);case _:
   return orElse();
 
 }
@@ -176,10 +179,10 @@ return $default(_that.id,_that.seatNumber,_that.rowNumber,_that.columnNumber,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String seatNumber,  int rowNumber,  int columnNumber, @JsonKey(unknownEnumValue: SeatType.standard)  SeatType seatType,  bool isAvailable)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String seatNumber,  int rowNumber,  int columnNumber, @JsonKey(unknownEnumValue: SeatType.standard)  SeatType seatType,  bool isAvailable,  bool? isSelectable)  $default,) {final _that = this;
 switch (_that) {
 case _TripSeatResponse():
-return $default(_that.id,_that.seatNumber,_that.rowNumber,_that.columnNumber,_that.seatType,_that.isAvailable);case _:
+return $default(_that.id,_that.seatNumber,_that.rowNumber,_that.columnNumber,_that.seatType,_that.isAvailable,_that.isSelectable);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -196,10 +199,10 @@ return $default(_that.id,_that.seatNumber,_that.rowNumber,_that.columnNumber,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String seatNumber,  int rowNumber,  int columnNumber, @JsonKey(unknownEnumValue: SeatType.standard)  SeatType seatType,  bool isAvailable)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String seatNumber,  int rowNumber,  int columnNumber, @JsonKey(unknownEnumValue: SeatType.standard)  SeatType seatType,  bool isAvailable,  bool? isSelectable)?  $default,) {final _that = this;
 switch (_that) {
 case _TripSeatResponse() when $default != null:
-return $default(_that.id,_that.seatNumber,_that.rowNumber,_that.columnNumber,_that.seatType,_that.isAvailable);case _:
+return $default(_that.id,_that.seatNumber,_that.rowNumber,_that.columnNumber,_that.seatType,_that.isAvailable,_that.isSelectable);case _:
   return null;
 
 }
@@ -211,7 +214,7 @@ return $default(_that.id,_that.seatNumber,_that.rowNumber,_that.columnNumber,_th
 @JsonSerializable()
 
 class _TripSeatResponse implements TripSeatResponse {
-  const _TripSeatResponse({required this.id, required this.seatNumber, required this.rowNumber, required this.columnNumber, @JsonKey(unknownEnumValue: SeatType.standard) required this.seatType, required this.isAvailable});
+  const _TripSeatResponse({required this.id, required this.seatNumber, required this.rowNumber, required this.columnNumber, @JsonKey(unknownEnumValue: SeatType.standard) required this.seatType, required this.isAvailable, this.isSelectable});
   factory _TripSeatResponse.fromJson(Map<String, dynamic> json) => _$TripSeatResponseFromJson(json);
 
 @override final  String id;
@@ -220,6 +223,9 @@ class _TripSeatResponse implements TripSeatResponse {
 @override final  int columnNumber;
 @override@JsonKey(unknownEnumValue: SeatType.standard) final  SeatType seatType;
 @override final  bool isAvailable;
+/// Free, and in this ride's zone unless that zone is full. Null from an
+/// older backend: any free seat.
+@override final  bool? isSelectable;
 
 /// Create a copy of TripSeatResponse
 /// with the given fields replaced by the non-null parameter values.
@@ -234,12 +240,12 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TripSeatResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.seatNumber, seatNumber) || other.seatNumber == seatNumber)&&(identical(other.rowNumber, rowNumber) || other.rowNumber == rowNumber)&&(identical(other.columnNumber, columnNumber) || other.columnNumber == columnNumber)&&(identical(other.seatType, seatType) || other.seatType == seatType)&&(identical(other.isAvailable, isAvailable) || other.isAvailable == isAvailable));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TripSeatResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.seatNumber, seatNumber) || other.seatNumber == seatNumber)&&(identical(other.rowNumber, rowNumber) || other.rowNumber == rowNumber)&&(identical(other.columnNumber, columnNumber) || other.columnNumber == columnNumber)&&(identical(other.seatType, seatType) || other.seatType == seatType)&&(identical(other.isAvailable, isAvailable) || other.isAvailable == isAvailable)&&(identical(other.isSelectable, isSelectable) || other.isSelectable == isSelectable));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,seatNumber,rowNumber,columnNumber,seatType,isAvailable);
+int get hashCode => Object.hash(runtimeType,id,seatNumber,rowNumber,columnNumber,seatType,isAvailable,isSelectable);
 
 
 
@@ -250,7 +256,7 @@ abstract mixin class _$TripSeatResponseCopyWith<$Res> implements $TripSeatRespon
   factory _$TripSeatResponseCopyWith(_TripSeatResponse value, $Res Function(_TripSeatResponse) _then) = __$TripSeatResponseCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String seatNumber, int rowNumber, int columnNumber,@JsonKey(unknownEnumValue: SeatType.standard) SeatType seatType, bool isAvailable
+ String id, String seatNumber, int rowNumber, int columnNumber,@JsonKey(unknownEnumValue: SeatType.standard) SeatType seatType, bool isAvailable, bool? isSelectable
 });
 
 
@@ -267,7 +273,7 @@ class __$TripSeatResponseCopyWithImpl<$Res>
 
 /// Create a copy of TripSeatResponse
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? seatNumber = null,Object? rowNumber = null,Object? columnNumber = null,Object? seatType = null,Object? isAvailable = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? seatNumber = null,Object? rowNumber = null,Object? columnNumber = null,Object? seatType = null,Object? isAvailable = null,Object? isSelectable = freezed,}) {
   return _then(_TripSeatResponse(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,seatNumber: null == seatNumber ? _self.seatNumber : seatNumber // ignore: cast_nullable_to_non_nullable
@@ -275,7 +281,8 @@ as String,rowNumber: null == rowNumber ? _self.rowNumber : rowNumber // ignore: 
 as int,columnNumber: null == columnNumber ? _self.columnNumber : columnNumber // ignore: cast_nullable_to_non_nullable
 as int,seatType: null == seatType ? _self.seatType : seatType // ignore: cast_nullable_to_non_nullable
 as SeatType,isAvailable: null == isAvailable ? _self.isAvailable : isAvailable // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,isSelectable: freezed == isSelectable ? _self.isSelectable : isSelectable // ignore: cast_nullable_to_non_nullable
+as bool?,
   ));
 }
 
@@ -286,7 +293,8 @@ as bool,
 /// @nodoc
 mixin _$TripSeatsResponse {
 
- String get tripId; String get vehicleId; int get totalSeats; int get availableSeats; List<TripSeatResponse> get seats;
+ String get tripId; String get vehicleId; int get totalSeats; int get availableSeats;/// Where this ride chooses from; null when the request gave no stops.
+@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) SeatZone? get passengerZone; List<TripSeatResponse> get seats;
 /// Create a copy of TripSeatsResponse
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -299,12 +307,12 @@ $TripSeatsResponseCopyWith<TripSeatsResponse> get copyWith => _$TripSeatsRespons
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TripSeatsResponse&&(identical(other.tripId, tripId) || other.tripId == tripId)&&(identical(other.vehicleId, vehicleId) || other.vehicleId == vehicleId)&&(identical(other.totalSeats, totalSeats) || other.totalSeats == totalSeats)&&(identical(other.availableSeats, availableSeats) || other.availableSeats == availableSeats)&&const DeepCollectionEquality().equals(other.seats, seats));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TripSeatsResponse&&(identical(other.tripId, tripId) || other.tripId == tripId)&&(identical(other.vehicleId, vehicleId) || other.vehicleId == vehicleId)&&(identical(other.totalSeats, totalSeats) || other.totalSeats == totalSeats)&&(identical(other.availableSeats, availableSeats) || other.availableSeats == availableSeats)&&(identical(other.passengerZone, passengerZone) || other.passengerZone == passengerZone)&&const DeepCollectionEquality().equals(other.seats, seats));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,tripId,vehicleId,totalSeats,availableSeats,const DeepCollectionEquality().hash(seats));
+int get hashCode => Object.hash(runtimeType,tripId,vehicleId,totalSeats,availableSeats,passengerZone,const DeepCollectionEquality().hash(seats));
 
 
 
@@ -315,7 +323,7 @@ abstract mixin class $TripSeatsResponseCopyWith<$Res>  {
   factory $TripSeatsResponseCopyWith(TripSeatsResponse value, $Res Function(TripSeatsResponse) _then) = _$TripSeatsResponseCopyWithImpl;
 @useResult
 $Res call({
- String tripId, String vehicleId, int totalSeats, int availableSeats, List<TripSeatResponse> seats
+ String tripId, String vehicleId, int totalSeats, int availableSeats,@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) SeatZone? passengerZone, List<TripSeatResponse> seats
 });
 
 
@@ -332,13 +340,14 @@ class _$TripSeatsResponseCopyWithImpl<$Res>
 
 /// Create a copy of TripSeatsResponse
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? tripId = null,Object? vehicleId = null,Object? totalSeats = null,Object? availableSeats = null,Object? seats = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? tripId = null,Object? vehicleId = null,Object? totalSeats = null,Object? availableSeats = null,Object? passengerZone = freezed,Object? seats = null,}) {
   return _then(TripSeatsResponse(
 tripId: null == tripId ? _self.tripId : tripId // ignore: cast_nullable_to_non_nullable
 as String,vehicleId: null == vehicleId ? _self.vehicleId : vehicleId // ignore: cast_nullable_to_non_nullable
 as String,totalSeats: null == totalSeats ? _self.totalSeats : totalSeats // ignore: cast_nullable_to_non_nullable
 as int,availableSeats: null == availableSeats ? _self.availableSeats : availableSeats // ignore: cast_nullable_to_non_nullable
-as int,seats: null == seats ? _self.seats : seats // ignore: cast_nullable_to_non_nullable
+as int,passengerZone: freezed == passengerZone ? _self.passengerZone : passengerZone // ignore: cast_nullable_to_non_nullable
+as SeatZone?,seats: null == seats ? _self.seats : seats // ignore: cast_nullable_to_non_nullable
 as List<TripSeatResponse>,
   ));
 }
@@ -424,10 +433,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String tripId,  String vehicleId,  int totalSeats,  int availableSeats,  List<TripSeatResponse> seats)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String tripId,  String vehicleId,  int totalSeats,  int availableSeats, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)  SeatZone? passengerZone,  List<TripSeatResponse> seats)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TripSeatsResponse() when $default != null:
-return $default(_that.tripId,_that.vehicleId,_that.totalSeats,_that.availableSeats,_that.seats);case _:
+return $default(_that.tripId,_that.vehicleId,_that.totalSeats,_that.availableSeats,_that.passengerZone,_that.seats);case _:
   return orElse();
 
 }
@@ -445,10 +454,10 @@ return $default(_that.tripId,_that.vehicleId,_that.totalSeats,_that.availableSea
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String tripId,  String vehicleId,  int totalSeats,  int availableSeats,  List<TripSeatResponse> seats)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String tripId,  String vehicleId,  int totalSeats,  int availableSeats, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)  SeatZone? passengerZone,  List<TripSeatResponse> seats)  $default,) {final _that = this;
 switch (_that) {
 case _TripSeatsResponse():
-return $default(_that.tripId,_that.vehicleId,_that.totalSeats,_that.availableSeats,_that.seats);case _:
+return $default(_that.tripId,_that.vehicleId,_that.totalSeats,_that.availableSeats,_that.passengerZone,_that.seats);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -465,10 +474,10 @@ return $default(_that.tripId,_that.vehicleId,_that.totalSeats,_that.availableSea
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String tripId,  String vehicleId,  int totalSeats,  int availableSeats,  List<TripSeatResponse> seats)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String tripId,  String vehicleId,  int totalSeats,  int availableSeats, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)  SeatZone? passengerZone,  List<TripSeatResponse> seats)?  $default,) {final _that = this;
 switch (_that) {
 case _TripSeatsResponse() when $default != null:
-return $default(_that.tripId,_that.vehicleId,_that.totalSeats,_that.availableSeats,_that.seats);case _:
+return $default(_that.tripId,_that.vehicleId,_that.totalSeats,_that.availableSeats,_that.passengerZone,_that.seats);case _:
   return null;
 
 }
@@ -480,13 +489,15 @@ return $default(_that.tripId,_that.vehicleId,_that.totalSeats,_that.availableSea
 @JsonSerializable()
 
 class _TripSeatsResponse implements TripSeatsResponse {
-  const _TripSeatsResponse({required this.tripId, required this.vehicleId, required this.totalSeats, required this.availableSeats, required  List<TripSeatResponse> seats}): _seats = seats;
+  const _TripSeatsResponse({required this.tripId, required this.vehicleId, required this.totalSeats, required this.availableSeats, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) this.passengerZone, required  List<TripSeatResponse> seats}): _seats = seats;
   factory _TripSeatsResponse.fromJson(Map<String, dynamic> json) => _$TripSeatsResponseFromJson(json);
 
 @override final  String tripId;
 @override final  String vehicleId;
 @override final  int totalSeats;
 @override final  int availableSeats;
+/// Where this ride chooses from; null when the request gave no stops.
+@override@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) final  SeatZone? passengerZone;
  final  List<TripSeatResponse> _seats;
 @override List<TripSeatResponse> get seats {
   if (_seats is EqualUnmodifiableListView) return _seats;
@@ -508,12 +519,12 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TripSeatsResponse&&(identical(other.tripId, tripId) || other.tripId == tripId)&&(identical(other.vehicleId, vehicleId) || other.vehicleId == vehicleId)&&(identical(other.totalSeats, totalSeats) || other.totalSeats == totalSeats)&&(identical(other.availableSeats, availableSeats) || other.availableSeats == availableSeats)&&const DeepCollectionEquality().equals(other._seats, _seats));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TripSeatsResponse&&(identical(other.tripId, tripId) || other.tripId == tripId)&&(identical(other.vehicleId, vehicleId) || other.vehicleId == vehicleId)&&(identical(other.totalSeats, totalSeats) || other.totalSeats == totalSeats)&&(identical(other.availableSeats, availableSeats) || other.availableSeats == availableSeats)&&(identical(other.passengerZone, passengerZone) || other.passengerZone == passengerZone)&&const DeepCollectionEquality().equals(other._seats, _seats));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,tripId,vehicleId,totalSeats,availableSeats,const DeepCollectionEquality().hash(_seats));
+int get hashCode => Object.hash(runtimeType,tripId,vehicleId,totalSeats,availableSeats,passengerZone,const DeepCollectionEquality().hash(_seats));
 
 
 
@@ -524,7 +535,7 @@ abstract mixin class _$TripSeatsResponseCopyWith<$Res> implements $TripSeatsResp
   factory _$TripSeatsResponseCopyWith(_TripSeatsResponse value, $Res Function(_TripSeatsResponse) _then) = __$TripSeatsResponseCopyWithImpl;
 @override @useResult
 $Res call({
- String tripId, String vehicleId, int totalSeats, int availableSeats, List<TripSeatResponse> seats
+ String tripId, String vehicleId, int totalSeats, int availableSeats,@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) SeatZone? passengerZone, List<TripSeatResponse> seats
 });
 
 
@@ -541,13 +552,14 @@ class __$TripSeatsResponseCopyWithImpl<$Res>
 
 /// Create a copy of TripSeatsResponse
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? tripId = null,Object? vehicleId = null,Object? totalSeats = null,Object? availableSeats = null,Object? seats = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? tripId = null,Object? vehicleId = null,Object? totalSeats = null,Object? availableSeats = null,Object? passengerZone = freezed,Object? seats = null,}) {
   return _then(_TripSeatsResponse(
 tripId: null == tripId ? _self.tripId : tripId // ignore: cast_nullable_to_non_nullable
 as String,vehicleId: null == vehicleId ? _self.vehicleId : vehicleId // ignore: cast_nullable_to_non_nullable
 as String,totalSeats: null == totalSeats ? _self.totalSeats : totalSeats // ignore: cast_nullable_to_non_nullable
 as int,availableSeats: null == availableSeats ? _self.availableSeats : availableSeats // ignore: cast_nullable_to_non_nullable
-as int,seats: null == seats ? _self._seats : seats // ignore: cast_nullable_to_non_nullable
+as int,passengerZone: freezed == passengerZone ? _self.passengerZone : passengerZone // ignore: cast_nullable_to_non_nullable
+as SeatZone?,seats: null == seats ? _self._seats : seats // ignore: cast_nullable_to_non_nullable
 as List<TripSeatResponse>,
   ));
 }

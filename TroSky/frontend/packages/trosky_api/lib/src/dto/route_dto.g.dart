@@ -128,6 +128,9 @@ _TripSearchResultResponse _$TripSearchResultResponseFromJson(
   rideMinutes: (json['ride_minutes'] as num?)?.toInt(),
   vehicleEtaToPickupMinutes: (json['vehicle_eta_to_pickup_minutes'] as num?)
       ?.toInt(),
+  reachesPickupAt: json['reaches_pickup_at'] == null
+      ? null
+      : DateTime.parse(json['reaches_pickup_at'] as String),
   hasPassedPickup: json['has_passed_pickup'] as bool? ?? false,
 );
 
@@ -155,6 +158,7 @@ Map<String, dynamic> _$TripSearchResultResponseToJson(
   'fare': ?instance.fare?.toJson(),
   'ride_minutes': ?instance.rideMinutes,
   'vehicle_eta_to_pickup_minutes': ?instance.vehicleEtaToPickupMinutes,
+  'reaches_pickup_at': ?instance.reachesPickupAt?.toIso8601String(),
   'has_passed_pickup': instance.hasPassedPickup,
 };
 

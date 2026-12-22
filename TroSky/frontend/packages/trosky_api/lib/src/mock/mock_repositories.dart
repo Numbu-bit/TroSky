@@ -542,7 +542,11 @@ class MockRouteRepository implements RouteRepository {
   }
 
   @override
-  Future<Result<TripSeatsResponse>> tripSeats(String tripId) async {
+  Future<Result<TripSeatsResponse>> tripSeats(
+    String tripId, {
+    String? originStopId,
+    String? destinationStopId,
+  }) async {
     if (latency > Duration.zero) await Future<void>.delayed(latency);
     return _backend.tripSeats(tripId);
   }

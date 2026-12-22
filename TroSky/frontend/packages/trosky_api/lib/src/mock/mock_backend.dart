@@ -1224,6 +1224,10 @@ class MockBackend {
         SearchSort.fastest => (a.rideMinutes ?? 0).compareTo(
           b.rideMinutes ?? 0,
         ),
+        SearchSort.soonest => switch ((a.reachesPickupAt, b.reachesPickupAt)) {
+          (final at?, final bt?) => at.compareTo(bt),
+          (final at, final bt) => (at == null ? 1 : 0) - (bt == null ? 1 : 0),
+        },
       };
       return byKey != 0
           ? byKey
@@ -1313,11 +1317,16 @@ class MockBackend {
           current: shared.toDouble(),
           solo: solo.toDouble(),
           minimum: type == VehicleType.minibus ? 6 : solo * 0.25,
-          seats: 1,
+          seats: query.seats,
           riders: 0,
         ),
         rideMinutes: minutes,
         vehicleEtaToPickupMinutes: etaMinutes,
+        reachesPickupAt: (passed ?? false)
+            ? null
+            : etaMinutes == null
+            ? departs
+            : now.add(Duration(minutes: etaMinutes)),
         hasPassedPickup: passed ?? false,
       );
     }
