@@ -20,6 +20,7 @@ from app.core.config import Settings, get_settings
 from app.core.exceptions import (
     FileValidationError,
     ForbiddenError,
+    IdempotencyConflictError,
     InvalidStateTransitionError,
     NotFoundError,
     ProviderError,
@@ -40,6 +41,7 @@ from app.models.safety import (
     SosAlert,
     SosAlertStatus,
     SosEscalation,
+    SosReason,
 )
 from app.providers.sms.factory import get_sms_provider
 from app.providers.storage.base import ObjectStorageProvider
@@ -47,10 +49,15 @@ from app.providers.storage.malware_scan import MalwareScanner
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.driver_repository import DriverRepository
 from app.repositories.profile_repository import EmergencyContactRepository
-from app.repositories.safety_repository import IncidentRepository, SosAlertRepository
+from app.repositories.safety_repository import (
+    AlreadySentError,
+    IncidentRepository,
+    SosAlertRepository,
+)
 from app.repositories.trip_repository import TripRepository
 from app.services.document_service import store_uploaded_document
 from app.services.notification_service import NotificationService
+from app.utilities.geo import latlng_to_wkt
 
 logger = get_logger(__name__)
 
@@ -124,7 +131,18 @@ class SafetyService:
         description: str,
         latitude: float | None,
         longitude: float | None,
+        idempotency_key: uuid.UUID | None = None,
     ) -> Incident:
+        """File a report. Sent again with the same ``idempotency_key`` (the
+        answer was lost), it returns the first report and tells nobody twice.
+        What the reporter changed in between is saved, as long as nobody has
+        started on the report: the app keeps one key while they edit."""
+        if idempotency_key is not None:
+            sent = await self._incidents.get_by_idempotency_key(reported_by, idempotency_key)
+            if sent is not None:
+                return await self._incident_sent_again(
+                    sent, trip_id, incident_type, severity, description, latitude, longitude
+                )
         trip = await self._trips.get_by_id(trip_id)
         if trip is None:
             raise NotFoundError("Trip not found.")
@@ -133,15 +151,26 @@ class SafetyService:
             await self._assert_trip_participant(trip_id, reported_by)
         severity = severity or DEFAULT_SEVERITY[incident_type]
 
-        incident = await self._incidents.create(
-            trip_id=trip_id,
-            reported_by=reported_by,
-            incident_type=incident_type,
-            severity=severity,
-            description=description,
-            latitude=latitude,
-            longitude=longitude,
-        )
+        try:
+            incident = await self._incidents.create(
+                trip_id=trip_id,
+                reported_by=reported_by,
+                incident_type=incident_type,
+                severity=severity,
+                description=description,
+                latitude=latitude,
+                longitude=longitude,
+                idempotency_key=idempotency_key,
+            )
+        except AlreadySentError:
+            # The same report, sent twice at once: the other one is saved.
+            assert idempotency_key is not None
+            sent = await self._incidents.get_by_idempotency_key(reported_by, idempotency_key)
+            if sent is None:
+                raise
+            return await self._incident_sent_again(
+                sent, trip_id, incident_type, severity, description, latitude, longitude
+            )
         announce(
             self._session,
             "incident.reported",
@@ -157,6 +186,27 @@ class SafetyService:
         )
         if by_driver:
             await self._tell_passengers(incident)
+        return incident
+
+    async def _incident_sent_again(
+        self,
+        incident: Incident,
+        trip_id: uuid.UUID,
+        incident_type: IncidentType,
+        severity: IncidentSeverity | None,
+        description: str,
+        latitude: float | None,
+        longitude: float | None,
+    ) -> Incident:
+        if incident.trip_id != trip_id:
+            raise IdempotencyConflictError()
+        if incident.status == IncidentStatus.REPORTED:
+            incident.incident_type = incident_type
+            incident.severity = severity or DEFAULT_SEVERITY[incident_type]
+            incident.description = description
+            if latitude is not None and longitude is not None:
+                incident.location = latlng_to_wkt(latitude, longitude)
+            await self._session.flush()
         return incident
 
     async def _tell_passengers(self, incident: Incident) -> None:
@@ -280,37 +330,118 @@ class SafetyService:
         triggered_by: uuid.UUID,
         latitude: float | None,
         longitude: float | None,
+        reason: SosReason | None = None,
+        idempotency_key: uuid.UUID | None = None,
     ) -> SosAlert:
+        """Raise an alert and text the emergency contacts. Sent again with
+        the same ``idempotency_key`` (the answer was lost), it returns the
+        first alert and texts no one a second time."""
+        sent = await self._sos_already_sent(triggered_by, idempotency_key, latitude, longitude)
+        if sent is not None:
+            return sent
         trip = await self._trips.get_by_id(trip_id)
         if trip is None:
             raise NotFoundError("Trip not found.")
         await self._assert_trip_participant(trip_id, triggered_by)
 
-        alert = await self._sos.create(
-            trip_id=trip_id, triggered_by=triggered_by, latitude=latitude, longitude=longitude
+        return await self._raise_alert(
+            trip_id,
+            triggered_by=triggered_by,
+            latitude=latitude,
+            longitude=longitude,
+            reason=reason,
+            idempotency_key=idempotency_key,
         )
-        SOS_EVENTS_TOTAL.labels(status=alert.status.value).inc()
-        logger.warning("sos_triggered", alert_id=str(alert.id), trip_id=str(trip_id))
-        self._announce(alert, "sos.created", latitude=latitude, longitude=longitude)
-        await self._notify_emergency_contacts(triggered_by, latitude=latitude, longitude=longitude)
-        return alert
 
     async def trigger_sos_without_trip(
-        self, *, triggered_by: uuid.UUID, latitude: float | None, longitude: float | None
+        self,
+        *,
+        triggered_by: uuid.UUID,
+        latitude: float | None,
+        longitude: float | None,
+        reason: SosReason | None = None,
+        idempotency_key: uuid.UUID | None = None,
     ) -> SosAlert:
         """An emergency outside any trip: the Home screen's SOS button. Same
         alert and the same messages to emergency contacts; there is just no
         trip to attach it to, so the location is the only context."""
-        alert = await self._sos.create(
-            trip_id=None, triggered_by=triggered_by, latitude=latitude, longitude=longitude
+        sent = await self._sos_already_sent(triggered_by, idempotency_key, latitude, longitude)
+        if sent is not None:
+            return sent
+        return await self._raise_alert(
+            None,
+            triggered_by=triggered_by,
+            latitude=latitude,
+            longitude=longitude,
+            reason=reason,
+            idempotency_key=idempotency_key,
         )
+
+    async def _raise_alert(
+        self,
+        trip_id: uuid.UUID | None,
+        *,
+        triggered_by: uuid.UUID,
+        latitude: float | None,
+        longitude: float | None,
+        reason: SosReason | None,
+        idempotency_key: uuid.UUID | None,
+    ) -> SosAlert:
+        try:
+            alert = await self._sos.create(
+                trip_id=trip_id,
+                triggered_by=triggered_by,
+                latitude=latitude,
+                longitude=longitude,
+                reason=reason,
+                idempotency_key=idempotency_key,
+            )
+        except AlreadySentError:
+            # The same alert, sent twice at once: the other one is saved, and
+            # its request texts the contacts.
+            sent = await self._sos_already_sent(triggered_by, idempotency_key, latitude, longitude)
+            if sent is None:
+                raise
+            return sent
         SOS_EVENTS_TOTAL.labels(status=alert.status.value).inc()
-        logger.warning("sos_triggered", alert_id=str(alert.id), trip_id=None)
-        self._announce(alert, "sos.created", latitude=latitude, longitude=longitude)
+        logger.warning(
+            "sos_triggered",
+            alert_id=str(alert.id),
+            trip_id=str(trip_id) if trip_id is not None else None,
+        )
+        self._announce(
+            alert, "sos.created", latitude=latitude, longitude=longitude, reason=alert.reason
+        )
         await self._notify_emergency_contacts(
-            triggered_by, latitude=latitude, longitude=longitude, during_trip=False
+            triggered_by, latitude=latitude, longitude=longitude, during_trip=trip_id is not None
         )
         return alert
+
+    async def _sos_already_sent(
+        self,
+        triggered_by: uuid.UUID,
+        idempotency_key: uuid.UUID | None,
+        latitude: float | None,
+        longitude: float | None,
+    ) -> SosAlert | None:
+        """The alert this key already raised, if any. Never refused for a
+        different body: an emergency must always be answered. A position the
+        first try didn't have yet is added."""
+        if idempotency_key is None:
+            return None
+        alert = await self._sos.get_by_idempotency_key(triggered_by, idempotency_key)
+        if alert is None:
+            return None
+        if alert.location is None and latitude is not None and longitude is not None:
+            alert.location = latlng_to_wkt(latitude, longitude)
+            await self._session.flush()
+            self._announce(alert, "sos.updated", latitude=latitude, longitude=longitude)
+        logger.info("sos_sent_again", alert_id=str(alert.id))
+        return alert
+
+    async def get_open_sos(self, user_id: uuid.UUID) -> SosAlert | None:
+        """The caller's own alert that nobody has closed yet, newest first."""
+        return await self._sos.latest_open_for(user_id)
 
     async def _notify_emergency_contacts(
         self,
