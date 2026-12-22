@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../app/crash_reporting.dart';
+import '../../app/push/push_service.dart';
 import '../../app/routes.dart';
 import '../../l10n/app_localizations.dart';
 import '../application/booking_requests.dart';
@@ -38,12 +40,26 @@ class _DriverShellState extends ConsumerState<DriverShell> {
   void initState() {
     super.initState();
     // The notification channel, and Android 13's permission prompt, now
-    // rather than over the first request.
-    if (bookingRequestsEnabled) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(ref.read(requestAlertProvider).prepare());
-      });
-    }
+    // rather than over the first request. A driver needs notifications to
+    // work, so they're asked here; then push registers (sign-in itself no
+    // longer prompts, audit 01 #11).
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      if (bookingRequestsEnabled) {
+        await ref.read(requestAlertProvider).prepare();
+      }
+      if (!mounted) return;
+      final push = ref.read(pushServiceProvider);
+      if (push != null) {
+        unawaited(
+          push.askPermission().then<void>(
+            (_) {},
+            onError: (Object error, StackTrace stack) =>
+                reportError(error, stack),
+          ),
+        );
+      }
+    });
   }
 
   void _onRequests(List<PendingRequest> requests) {

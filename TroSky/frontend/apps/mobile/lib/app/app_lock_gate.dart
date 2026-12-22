@@ -409,52 +409,58 @@ class _AppLockSwitchTileState extends ConsumerState<AppLockSwitchTile> {
         ? l10n.appLockUnsupported
         : l10n.appLockDescription;
     return MergeSemantics(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: TroskySpacing.s14,
-            vertical: TroskySpacing.s8,
-          ),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 22,
-                child: Icon(
-                  Icons.fingerprint,
-                  size: 20,
-                  color: TroskyColors.navySlate,
+      // The whole row toggles, as a settings row does, not only the switch
+      // (found in the 21 Dec phone test).
+      child: InkWell(
+        key: const Key('appLockRow'),
+        onTap: canToggle ? () => unawaited(_toggle(!on)) : null,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: TroskySpacing.s14,
+              vertical: TroskySpacing.s8,
+            ),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 22,
+                  child: Icon(
+                    Icons.fingerprint,
+                    size: 20,
+                    color: TroskyColors.navySlate,
+                  ),
                 ),
-              ),
-              const SizedBox(width: TroskySpacing.s10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.appLockSetting,
-                      style: TroskyTypography.body13Regular.copyWith(
-                        color: TroskyColors.textPrimary,
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(top: TroskySpacing.s2),
-                      child: Text(
-                        description,
-                        style: TroskyTypography.body12Regular.copyWith(
-                          color: TroskyColors.textSecondary,
+                const SizedBox(width: TroskySpacing.s10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.appLockSetting,
+                        style: TroskyTypography.body13Regular.copyWith(
+                          color: TroskyColors.textPrimary,
                         ),
                       ),
-                    ),
-                  ],
+                      Padding(
+                        padding: const EdgeInsets.only(top: TroskySpacing.s2),
+                        child: Text(
+                          description,
+                          style: TroskyTypography.body12Regular.copyWith(
+                            color: TroskyColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Switch(
-                key: const Key('appLockSwitch'),
-                value: on,
-                onChanged: canToggle ? (v) => unawaited(_toggle(v)) : null,
-              ),
-            ],
+                Switch(
+                  key: const Key('appLockSwitch'),
+                  value: on,
+                  onChanged: canToggle ? (v) => unawaited(_toggle(v)) : null,
+                ),
+              ],
+            ),
           ),
         ),
       ),

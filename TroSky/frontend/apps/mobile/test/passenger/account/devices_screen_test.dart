@@ -235,4 +235,26 @@ void main() {
       debugDisableShadows = true;
     }
   }, tags: ['golden']);
+
+  // The other P-21d states, for design review (decision 52 follow-up).
+  for (final (name, repo) in [
+    ('devices_error_390', _Repo(_three())..failList = true),
+    (
+      'devices_only_this_phone_390',
+      _Repo([_s('me', name: 'Android phone', current: true)]),
+    ),
+  ]) {
+    testWidgets('P-21d $name', (tester) async {
+      await _open(tester, repo);
+      debugDisableShadows = false;
+      try {
+        await expectLater(
+          find.byType(DevicesScreen),
+          matchesGoldenFile('goldens/$name.png'),
+        );
+      } finally {
+        debugDisableShadows = true;
+      }
+    }, tags: ['golden']);
+  }
 }

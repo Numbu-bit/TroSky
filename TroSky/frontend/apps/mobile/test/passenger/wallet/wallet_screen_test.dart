@@ -774,4 +774,27 @@ void main() {
       debugDisableShadows = true;
     }
   }, tags: ['golden']);
+
+  // The balance card's failed state, for design review (decision 50
+  // follow-up).
+  testWidgets('P-17 balance failed, 390 x 844', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_host(repo: _FakeRepo()));
+    await tester.pumpAndSettle();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pumpAndSettle();
+    debugDisableShadows = false;
+    try {
+      await expectLater(
+        find.byType(WalletScreen),
+        matchesGoldenFile('goldens/wallet_balance_failed_390.png'),
+      );
+    } finally {
+      debugDisableShadows = true;
+    }
+  }, tags: ['golden']);
 }

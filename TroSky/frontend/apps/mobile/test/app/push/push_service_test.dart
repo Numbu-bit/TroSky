@@ -9,6 +9,8 @@ import 'package:trosky_api/trosky_api.dart';
 
 class _FakeMessaging implements PushMessaging {
   bool allow = true;
+  bool granted = true;
+  int prompts = 0;
   String? current = 'token-1';
   String? launch;
   int starts = 0;
@@ -21,7 +23,13 @@ class _FakeMessaging implements PushMessaging {
   Future<void> start() async => starts++;
 
   @override
-  Future<bool> requestPermission() async => allow;
+  Future<bool> requestPermission() async {
+    prompts++;
+    return granted = allow;
+  }
+
+  @override
+  Future<bool> permitted() async => granted;
 
   @override
   Future<String?> token() async => current;
@@ -79,9 +87,27 @@ void main() {
     expect(push.registered, isTrue);
   });
 
-  test('a refused prompt registers nothing', () async {
-    messaging.allow = false;
+  test('signing in never shows the system prompt (audit 01 #11)', () async {
+    messaging.granted = false;
     await push.signedIn();
+    expect(messaging.prompts, 0);
+    expect(devices.tokens, isEmpty);
+    expect(push.registered, isFalse);
+  });
+
+  test('askPermission prompts, then registers when allowed', () async {
+    messaging.granted = false;
+    await push.signedIn();
+    expect(await push.askPermission(), isTrue);
+    expect(messaging.prompts, 1);
+    expect(devices.tokens, {'install-1': 'token-1'});
+  });
+
+  test('a refused prompt registers nothing', () async {
+    messaging
+      ..granted = false
+      ..allow = false;
+    expect(await push.askPermission(), isFalse);
     expect(devices.tokens, isEmpty);
     expect(push.registered, isFalse);
   });
@@ -122,7 +148,7 @@ void main() {
   });
 
   test('signing in twice starts Firebase and listens once', () async {
-    messaging.allow = false;
+    messaging.granted = false;
     await push.signedIn();
     await push.signedIn();
     messaging.opened.add('/wallet');

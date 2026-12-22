@@ -42,9 +42,13 @@ class SharedPreferencesPushDeviceIdStore implements PushDeviceIdStore {
 /// through Firebase, and this registers the phone for them while someone is
 /// signed in.
 ///
-/// - [signedIn]: starts Firebase, asks to show notifications (once; Android
-///   13+ shows its prompt), and sends the token to `POST /users/me/devices`,
-///   again whenever Firebase rotates it.
+/// - [signedIn]: starts Firebase and, if notifications are already allowed,
+///   sends the token to `POST /users/me/devices`, again whenever Firebase
+///   rotates it. It never shows the system prompt: a passenger is asked
+///   with [askPermission] after a short explanation at their first booking,
+///   a driver when the driver app opens (audit 01 #11).
+/// - [askPermission]: shows the system prompt (Android 13+), then
+///   registers if allowed.
 /// - [signingOut]: before the session ends, removes the token from the
 ///   backend and throws it away, so a shared phone doesn't get the last
 ///   person's alerts.
@@ -77,7 +81,26 @@ class PushService {
     if (_registered) return;
     await _messaging.start();
     _listen();
-    if (!await _messaging.requestPermission()) return;
+    if (!await _messaging.permitted()) return;
+    await _registerToken();
+  }
+
+  /// Whether notifications are allowed now, without asking.
+  Future<bool> permitted() async {
+    await _messaging.start();
+    return _messaging.permitted();
+  }
+
+  /// Shows the system prompt, then registers if allowed. True if allowed.
+  Future<bool> askPermission() async {
+    await _messaging.start();
+    _listen();
+    if (!await _messaging.requestPermission()) return false;
+    if (!_registered) await _registerToken();
+    return true;
+  }
+
+  Future<void> _registerToken() async {
     final token = await _messaging.token();
     if (token == null) return;
     _registered = await _register(token);

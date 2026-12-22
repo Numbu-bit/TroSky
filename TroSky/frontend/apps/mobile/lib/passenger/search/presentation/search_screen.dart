@@ -352,6 +352,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             onChanged: (text) => _typed(field, text),
             textInputAction: TextInputAction.search,
             onSubmitted: (_) => _search(),
+            // A stop name, not an account field: keeps the phone's password
+            // manager from offering logins here (seen on Android).
+            autofillHints: null,
             cursorColor: TroskyColors.white,
             style: journeyText(active: true),
             decoration: InputDecoration.collapsed(

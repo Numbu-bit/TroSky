@@ -47,6 +47,8 @@ dependencies:
   firebase_messaging: ^17.2.0
   # Booking-request ringtone. 22.x: 23.x needs compileSdk 37 and AGP 9.1.
   flutter_local_notifications: ^22.3.0
+  # Keeps the screen on while a QR is shown (decision 55).
+  wakelock_plus: 1.8.0 # 1.8.1+ needs dbus 0.8, which geolocator_linux refuses
 
 dev_dependencies:
   flutter_test:
