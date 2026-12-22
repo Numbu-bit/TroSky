@@ -388,6 +388,12 @@ class Settings(BaseSettings):
     GPS_MAX_PLAUSIBLE_SPEED_KMH: int = Field(default=140, gt=0)
     GPS_RAW_RETENTION_DAYS: int = Field(default=30, gt=0)
 
+    # --- Deleted accounts ------------------------------------------------
+    # Days after someone deletes their account until their name, phone
+    # number, email, birth date and gender are erased. Unset: kept. Erasing
+    # can't be undone, and turning it on covers accounts deleted before.
+    ACCOUNT_ERASE_AFTER_DAYS: int | None = Field(default=None, ge=0)
+
     # --- Trips changing status on their own (app.services.trip_autopilot) --
     # Off: only drivers and admins change a trip's status, as before 0.22.0.
     TRIP_AUTO_STATUS_ENABLED: bool = True

@@ -28,6 +28,7 @@ celery_app = Celery(
         "app.workers.tasks.trips",
         "app.workers.tasks.insurance",
         "app.workers.tasks.identity",
+        "app.workers.tasks.accounts",
         # Phase 9+: "app.workers.tasks.notifications",
     ],
 )
@@ -85,6 +86,10 @@ celery_app.conf.beat_schedule = {
     "purge-ghana-card-photos": {
         "task": "app.workers.tasks.identity.purge_ghana_card_photos",
         "schedule": crontab(minute=40),  # hourly: photos nobody may keep
+    },
+    "erase-deleted-accounts": {
+        "task": "app.workers.tasks.accounts.erase_deleted_accounts",
+        "schedule": crontab(minute=50),  # hourly, like the Ghana Card photos
     },
     "purge-old-trip-locations": {
         "task": "app.workers.tasks.tracking.purge_old_trip_locations",
