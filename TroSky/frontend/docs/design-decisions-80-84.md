@@ -92,6 +92,7 @@ it keeps today's green, red and gold, and every golden screen matches pixel for 
 1. **Flag:** `--dart-define=DARK_MODE_ENABLED=true`. Off (the default), the app is always light and
    there is no setting. On, Profile has an Appearance row: Same as my phone (the default), Light or
    Dark. The choice is kept on the phone. Drivers get it too; the fleet console stays light.
+   *Changed by decision 87: on in every build, and light until someone picks another look.*
 2. **How it works:** the neutral tokens (`surface`, `background`, `border`, `textPrimary`,
    `textSecondary` and a few more) are getters with a light and a dark value.
    `TroskyAppearanceScope` switches them and redraws the app without losing the screen or what was

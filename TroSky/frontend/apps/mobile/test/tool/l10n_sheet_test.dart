@@ -117,5 +117,6 @@ void main() {
     );
     expect(problemWith('Pay', '=HYPERLINK("x")'), contains('formula'));
     expect(problemWith('+ Add', '+ Fa ka ho'), isNull);
+    expect(problemWith('+ Add', '=1+1'), contains('formula'));
   });
 }

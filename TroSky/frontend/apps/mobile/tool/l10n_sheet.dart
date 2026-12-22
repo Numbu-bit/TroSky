@@ -125,7 +125,8 @@ MessageShape shapeOf(String message) {
 
 /// What is wrong with [translation] of [english], or null.
 String? problemWith(String english, String translation) {
-  if (_formulaStart.hasMatch(translation) && !_formulaStart.hasMatch(english)) {
+  if (_formulaStart.hasMatch(translation) &&
+      !english.startsWith(translation[0])) {
     return 'starts with "${translation[0]}", which a spreadsheet runs as a '
         'formula';
   }
