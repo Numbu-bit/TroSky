@@ -238,3 +238,16 @@ From the December audit (website, item 9).
 - **"Work out your earnings" on Drive with TroSky**: the driver enters their own average fare, seats, trips
   and days and sees their 80% share. The boxes start empty and there is no example amount, so the site
   promises nothing.
+
+## 2026-12-22 - A light footer in the light theme, sign-up pages closer to the reference
+
+- **The footer follows the theme.** In the light theme it is a light grey card with dark text and white
+  buttons for email and phone, like the reference's light footer. The dark theme keeps the navy card.
+- **On desktop the photo fills its half of the sign-up card** and stays in view while the visitor fills in
+  the form. A label sits at its top ("TroSky for drivers", "TroSky for fleet owners") and the heading at its
+  bottom, still in view on a short laptop screen.
+- **The form side has a larger heading with one line under it**, and under the Send button "Or talk to the
+  TroSky team" with Call us and Email us buttons (where a log-in screen has Google and Apple), then a link
+  to the other sign-up page ("Do you drive? Sign up to drive").
+- **Still not used:** "Remember me", "Forgot password" and the slide dots: the website has no accounts and
+  no slideshow.
