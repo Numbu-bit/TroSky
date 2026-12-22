@@ -241,6 +241,7 @@ Widget trackHost({
     telemetryProvider.overrideWithValue(telemetry),
   ],
   child: MaterialApp(
+    debugShowCheckedModeBanner: false,
     localizationsDelegates: const [
       AppLocalizations.delegate,
       GlobalMaterialLocalizations.delegate,
