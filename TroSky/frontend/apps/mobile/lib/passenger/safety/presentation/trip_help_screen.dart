@@ -127,12 +127,7 @@ class _TripHelpScreenState extends ConsumerState<TripHelpScreen> {
       value: TroskySystemUi.darkIcons,
       child: Scaffold(
         backgroundColor: TroskyColors.background,
-        appBar: AppBar(
-          title: Text(l10n.tripHelpTitle),
-          backgroundColor: TroskyColors.surface,
-          foregroundColor: TroskyColors.ink,
-          elevation: 0,
-        ),
+        appBar: AppBar(title: Text(l10n.tripHelpTitle)),
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(TroskySpacing.s16),
@@ -208,7 +203,6 @@ class _TripHelpScreenState extends ConsumerState<TripHelpScreen> {
                   hintText: _topic == TripHelpTopic.lostItem
                       ? l10n.tripHelpLostItemHint
                       : l10n.reportDescriptionHint,
-                  border: const OutlineInputBorder(),
                 ),
                 onChanged: (_) => setState(() {}),
               ),

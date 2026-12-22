@@ -145,6 +145,7 @@ class _GoalDialogState extends State<_GoalDialog> {
         },
         onSubmitted: (_) => _save(),
         decoration: InputDecoration(
+          enabledBorder: TroskyTheme.darkFieldLine,
           labelText: l10n.driverGoalAmount,
           prefixText: '₵ ',
           errorText: _tried && parseGoal(_amount.text) == null

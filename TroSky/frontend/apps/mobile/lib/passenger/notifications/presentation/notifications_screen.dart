@@ -19,6 +19,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/push/notifications_off_card.dart';
 import '../../../app/open_routes.dart';
 import '../../../app/telemetry.dart';
+import '../../../entry/auth/presentation/failure_messages.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../tracking/domain/track_trip_args.dart' show tripTrackingEnabled;
 import '../../shared/paged_list.dart';
@@ -136,14 +137,16 @@ class _InboxTab extends ConsumerWidget {
           itemHeight: 64,
           padding: const EdgeInsets.all(TroskySpacing.s12),
         ),
-        error: (_, _) => TroskyStateView(
-          title: l10n.errorGeneric,
+        error: (error, _) => TroskyStateView(
+          title: error is AppFailure
+              ? failureMessage(context, error)
+              : l10n.errorGeneric,
           actionLabel: l10n.offlineRetry,
           onAction: () => ref.invalidate(notificationsInboxProvider),
         ),
         data: (result) => switch (result) {
-          Err() => TroskyStateView(
-            title: l10n.errorGeneric,
+          Err(:final failure) => TroskyStateView(
+            title: failureMessage(context, failure),
             actionLabel: l10n.offlineRetry,
             onAction: () => ref.invalidate(notificationsInboxProvider),
           ),
@@ -385,14 +388,16 @@ class _PreferencesTab extends ConsumerWidget {
         itemHeight: 64,
         padding: const EdgeInsets.all(TroskySpacing.s12),
       ),
-      error: (_, _) => TroskyStateView(
-        title: l10n.errorGeneric,
+      error: (error, _) => TroskyStateView(
+        title: error is AppFailure
+            ? failureMessage(context, error)
+            : l10n.errorGeneric,
         actionLabel: l10n.offlineRetry,
         onAction: () => ref.invalidate(notificationPreferencesProvider),
       ),
       data: (result) => switch (result) {
-        Err() => TroskyStateView(
-          title: l10n.errorGeneric,
+        Err(:final failure) => TroskyStateView(
+          title: failureMessage(context, failure),
           actionLabel: l10n.offlineRetry,
           onAction: () => ref.invalidate(notificationPreferencesProvider),
         ),

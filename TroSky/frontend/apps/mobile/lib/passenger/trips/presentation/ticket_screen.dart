@@ -103,7 +103,10 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
                 return _Scaffold(
                   booking: booking,
                   child: TroskyStateView(
-                    icon: TroskyIcons.ticket(color: TroskyColors.navySlate),
+                    icon: TroskyIcons.ticket(
+                      color: TroskyColors.navySlate,
+                      size: 36,
+                    ),
                     title: l10n.ticketEmpty,
                   ),
                 );

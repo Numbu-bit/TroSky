@@ -791,6 +791,7 @@ class _NumberCard extends StatelessWidget {
               LengthLimitingTextInputFormatter(16),
             ],
             decoration: InputDecoration(
+              enabledBorder: TroskyTheme.darkFieldLine,
               labelText: l10n.driverWithdrawPhoneLabel,
               hintText: '024 123 4567',
               errorText: error,

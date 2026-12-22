@@ -232,17 +232,7 @@ class _TopUpScreenState extends ConsumerState<TopUpScreen> {
       value: TroskySystemUi.darkIcons,
       child: Scaffold(
         backgroundColor: TroskyColors.background,
-        appBar: AppBar(
-          title: Text(
-            l10n.walletTopUpTitle,
-            style: TroskyTypography.heading18Bold.copyWith(
-              color: TroskyColors.ink,
-            ),
-          ),
-          backgroundColor: TroskyColors.surface,
-          foregroundColor: TroskyColors.ink,
-          elevation: 0,
-        ),
+        appBar: AppBar(title: Text(l10n.walletTopUpTitle)),
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(TroskySpacing.s16),
@@ -312,6 +302,7 @@ class _TopUpScreenState extends ConsumerState<TopUpScreen> {
                   _failure = null;
                 }),
                 decoration: InputDecoration(
+                  enabledBorder: TroskyTheme.darkFieldLine,
                   labelText: l10n.walletTopUpCustomAmount,
                   labelStyle: TroskyTypography.body14Regular.copyWith(
                     color: TroskyColors.textSecondary,

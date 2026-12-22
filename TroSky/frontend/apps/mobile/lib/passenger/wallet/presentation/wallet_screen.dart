@@ -1307,6 +1307,7 @@ class _MomoFormState extends ConsumerState<_MomoForm> {
               }
             },
             decoration: InputDecoration(
+              enabledBorder: TroskyTheme.darkFieldLine,
               labelText: l10n.walletMomoFormPhoneLabel,
               hintText: '024 123 4567',
               errorText: _error,

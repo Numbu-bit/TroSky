@@ -152,8 +152,7 @@ class DriverOfflineBanner extends ConsumerWidget {
   }
 }
 
-/// A card body while its data loads: a short progress line, not a
-/// spinner that could hang.
+/// A card body while its data loads: two grey blocks (decision 82).
 class DriverCardLoading extends StatelessWidget {
   const DriverCardLoading({super.key, this.dark = false});
 

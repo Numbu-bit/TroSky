@@ -202,27 +202,31 @@ class _LoadingBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(TroskySpacing.s20),
-      children: const [
-        TroskySkeleton(
-          width: double.infinity,
-          height: 96,
-          radius: TroskyRadii.r20,
-        ),
-        SizedBox(height: TroskySpacing.s14),
-        TroskySkeleton(
-          width: double.infinity,
-          height: 120,
-          radius: TroskyRadii.r20,
-        ),
-        SizedBox(height: TroskySpacing.s14),
-        TroskySkeleton(
-          width: double.infinity,
-          height: 72,
-          radius: TroskyRadii.r20,
-        ),
-      ],
+    return Semantics(
+      container: true,
+      label: AppLocalizations.of(context).driverLoading,
+      child: ListView(
+        padding: const EdgeInsets.all(TroskySpacing.s20),
+        children: const [
+          TroskySkeleton(
+            width: double.infinity,
+            height: 96,
+            radius: TroskyRadii.r20,
+          ),
+          SizedBox(height: TroskySpacing.s14),
+          TroskySkeleton(
+            width: double.infinity,
+            height: 120,
+            radius: TroskyRadii.r20,
+          ),
+          SizedBox(height: TroskySpacing.s14),
+          TroskySkeleton(
+            width: double.infinity,
+            height: 72,
+            radius: TroskyRadii.r20,
+          ),
+        ],
+      ),
     );
   }
 }

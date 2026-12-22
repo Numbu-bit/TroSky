@@ -54,12 +54,12 @@ widgets once, so screens don't have to; every value is an existing token.
 | App bar | white, heading18Bold in ink, the design's back arrow, a hairline below, no tint on scroll |
 | Text button | body14Bold in green, 48 px |
 | Outlined button | `TroskyButton`'s outline: 1.5 px border, 14 px corners. No fill, as it is also used on the dark SOS screen |
-| Text field | outlined, 12 px corners (some were underlined) |
+| Text field | outlined, 12 px corners (some were underlined; those keep their darker line, `darkFieldLine`) |
 | Dialog | white, 20 px corners, heading18Bold title, body14 text |
 | Bottom sheet | white, 24 px top corners |
 | Tabs | body14Bold in green with a green line |
 | Message (snack bar) | ink with white text and an amber action |
-| Floating button | green, 16 px corners |
+| Floating button | green, 16 px corners (Favourites' stays navy) |
 
 1. **Don't restyle these in a screen.** The repeated app bar and border settings are removed.
 2. **Messages stay docked** at the bottom: a floating one covers "Reserve Seat".
@@ -72,7 +72,8 @@ The design draws no pressed or loading motion, so cards and rows felt dead under
 
 1. **Pressed:** cards, rows, pills and icon buttons dim to 70 % at once and fade back in 0.2 s
    (`TroskyPressable`, in place of a bare GestureDetector). Rows built on `InkWell` are shaded
-   lightly when pressed, and on hover in the fleet console. Buttons keep their own pressed look.
+   lightly when pressed, and on hover in the fleet console (hard to see on navy and green: a
+   follow-up). Buttons keep their own pressed look.
 2. **Skeletons** fade between full and half strength on the design's 2 s pulse. This replaces
    "no shimmer"; it is one opacity per block.
 3. **Haptics:** a light tick for choosing a seat; a bump when the driver accepts, a payment goes
