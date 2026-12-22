@@ -866,11 +866,11 @@ class _HistoryRow extends StatelessWidget {
       ),
       WithdrawalStatus.rejected => (
         l10n.driverWithdrawalRejected,
-        TroskyColors.red,
+        TroskyColors.textRed,
       ),
       WithdrawalStatus.failed => (
         l10n.driverWithdrawalFailed,
-        TroskyColors.red,
+        TroskyColors.textRed,
       ),
     };
     final network = channelName(l10n, withdrawal.channel);

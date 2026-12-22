@@ -11,6 +11,7 @@ import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../../app/app_language.dart';
 import '../../../app/offline_banner.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
@@ -289,7 +290,7 @@ class _StatusChip extends StatelessWidget {
 }
 
 String _date(AppLocalizations l10n, DateTime at) =>
-    DateFormat('d MMM y, HH:mm', l10n.localeName).format(at.toLocal());
+    DateFormat('d MMM y, HH:mm', dateLocale(l10n)).format(at.toLocal());
 
 class _Page extends StatelessWidget {
   const _Page({

@@ -11,6 +11,7 @@ import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../../app/app_language.dart';
 import '../../../app/app_providers.dart';
 import '../../../app/keep_awake.dart';
 import '../../../app/secure_window.dart';
@@ -159,6 +160,7 @@ class _Scaffold extends StatelessWidget {
     final from = booking.boardingStopName ?? trip?.originStopName ?? '';
     final to = booking.alightingStopName ?? trip?.destinationStopName ?? '';
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         DecoratedBox(
           decoration: BoxDecoration(gradient: TroskyGradients.navyHeader),
@@ -395,7 +397,7 @@ class _TicketPageState extends ConsumerState<_TicketPage> {
     final route = l10n.ticketRouteHeadline(fromName, toName);
     final timeText = DateFormat(
       'HH:mm',
-      l10n.localeName,
+      dateLocale(l10n),
     ).format(departure.toLocal());
     final qrSemantics = l10n.ticketSemanticLabel(route, timeText, seatNumber);
     return SingleChildScrollView(
@@ -543,10 +545,24 @@ class _QrImage extends StatelessWidget {
 
   final String data;
 
+  static const double _size = 220;
+
   @override
   Widget build(BuildContext context) {
-    return SizedBox.square(
-      dimension: 220,
+    return Container(
+      width: _size,
+      height: _size,
+      // In the dark look the card is navy: a scanner needs the code's white
+      // edge to be four modules wide.
+      decoration: TroskyColors.isDark
+          ? BoxDecoration(
+              color: TroskyColors.white,
+              borderRadius: BorderRadius.circular(TroskyRadii.r14),
+            )
+          : null,
+      padding: TroskyColors.isDark
+          ? const EdgeInsets.all(TroskySpacing.s12)
+          : EdgeInsets.zero,
       child: QrImageView(
         data: data,
         version: QrVersions.auto,

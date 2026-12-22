@@ -155,6 +155,7 @@ class TroskyInlineError extends StatelessWidget {
     required this.retryLabel,
     required this.onRetry,
     this.dark = false,
+    this.onWhite = false,
   });
 
   final String message;
@@ -163,6 +164,9 @@ class TroskyInlineError extends StatelessWidget {
 
   /// On a navy or green card.
   final bool dark;
+
+  /// On a card that stays white in the dark look too (decision 85).
+  final bool onWhite;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -173,7 +177,11 @@ class TroskyInlineError extends StatelessWidget {
           child: Text(
             message,
             style: TroskyTypography.body14Regular.copyWith(
-              color: dark ? TroskyColors.whiteA85 : TroskyColors.textSecondary,
+              color: onWhite
+                  ? TroskyColors.textOnWhite
+                  : dark
+                  ? TroskyColors.whiteA85
+                  : TroskyColors.textSecondary,
             ),
           ),
         ),
@@ -183,7 +191,11 @@ class TroskyInlineError extends StatelessWidget {
         onPressed: onRetry,
         style: TextButton.styleFrom(
           minimumSize: const Size(48, 48),
-          foregroundColor: dark ? TroskyColors.white : TroskyColors.textGreen,
+          foregroundColor: onWhite
+              ? TroskyColors.green
+              : dark
+              ? TroskyColors.white
+              : TroskyColors.textGreen,
           textStyle: TroskyTypography.body14Bold,
         ),
         child: Text(retryLabel),

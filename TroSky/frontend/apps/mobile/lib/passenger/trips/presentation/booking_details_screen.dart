@@ -8,6 +8,7 @@ import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../../app/app_language.dart';
 import '../../../app/app_providers.dart';
 import '../../../app/feature_flag_providers.dart';
 import '../../../app/routes.dart';
@@ -329,7 +330,7 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
                 ? ''
                 : DateFormat(
                     'EEE d MMM',
-                    l10n.localeName,
+                    dateLocale(l10n),
                   ).format(departs.toLocal()),
             duration: departs == null || arrives == null
                 ? null

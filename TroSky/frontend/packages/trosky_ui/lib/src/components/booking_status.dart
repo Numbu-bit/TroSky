@@ -199,15 +199,15 @@ class _Times extends StatelessWidget {
   final Color timeColor;
   final bool stacked;
 
-  static final TextStyle dayStyle = TroskyTypography.body13Regular.copyWith(
+  // Getters, not finals: the roles change with the look (decision 85).
+  static TextStyle get dayStyle => TroskyTypography.body13Regular.copyWith(
     color: TroskyColors.textSecondary,
   );
-  static final TextStyle previousStyle = TroskyTypography.body13Regular
-      .copyWith(
-        color: TroskyColors.textSecondary,
-        decoration: TextDecoration.lineThrough,
-        decorationColor: TroskyColors.textSecondary,
-      );
+  static TextStyle get previousStyle => TroskyTypography.body13Regular.copyWith(
+    color: TroskyColors.textSecondary,
+    decoration: TextDecoration.lineThrough,
+    decorationColor: TroskyColors.textSecondary,
+  );
   static const TextStyle timeStyle = TroskyTypography.heading18ExtraBold;
 
   @override
@@ -258,9 +258,8 @@ class _Route extends StatelessWidget {
   /// The indent, the halo and the gap before the names.
   static const double leading = TroskySpacing.s12 + _halo + TroskySpacing.s28;
 
-  static final TextStyle nameStyle = TroskyTypography.heading17Bold.copyWith(
-    color: TroskyColors.textPrimary,
-  );
+  static TextStyle get nameStyle =>
+      TroskyTypography.heading17Bold.copyWith(color: TroskyColors.textPrimary);
 
   @override
   Widget build(BuildContext context) {

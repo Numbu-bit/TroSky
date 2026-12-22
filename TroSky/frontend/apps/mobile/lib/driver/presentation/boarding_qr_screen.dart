@@ -378,13 +378,14 @@ class _CodePanel extends StatelessWidget {
           child: DriverCardError(
             failure: error is AppFailure ? error : null,
             onRetry: onRetry,
+            onWhite: true,
           ),
         ),
       );
     } else {
       body = const SizedBox(
         height: qrSize,
-        child: Center(child: DriverCardLoading()),
+        child: Center(child: DriverCardLoading(onWhite: true)),
       );
     }
     return Container(

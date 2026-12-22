@@ -154,9 +154,12 @@ class DriverOfflineBanner extends ConsumerWidget {
 
 /// A card body while its data loads: two grey blocks (decision 82).
 class DriverCardLoading extends StatelessWidget {
-  const DriverCardLoading({super.key, this.dark = false});
+  const DriverCardLoading({super.key, this.dark = false, this.onWhite = false});
 
   final bool dark;
+
+  /// On a card that stays white in the dark look too.
+  final bool onWhite;
 
   @override
   Widget build(BuildContext context) => TroskyLoadingBlocks(
@@ -165,7 +168,11 @@ class DriverCardLoading extends StatelessWidget {
     itemHeight: 20,
     radius: TroskyRadii.r8,
     padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s12),
-    color: dark ? TroskyColors.whiteA12 : TroskyColors.border,
+    color: onWhite
+        ? TroskyColors.borderOnWhite
+        : dark
+        ? TroskyColors.whiteA12
+        : TroskyColors.border,
   );
 }
 
@@ -176,11 +183,15 @@ class DriverCardError extends StatelessWidget {
     required this.failure,
     required this.onRetry,
     this.dark = false,
+    this.onWhite = false,
   });
 
   final AppFailure? failure;
   final VoidCallback onRetry;
   final bool dark;
+
+  /// On a card that stays white in the dark look too.
+  final bool onWhite;
 
   @override
   Widget build(BuildContext context) {
@@ -192,6 +203,7 @@ class DriverCardError extends StatelessWidget {
       retryLabel: l10n.offlineRetry,
       onRetry: onRetry,
       dark: dark,
+      onWhite: onWhite,
     );
   }
 }

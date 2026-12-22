@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:mobile/app/app_language.dart';
 import 'package:mobile/l10n/app_localizations.dart';
+import 'package:mobile/l10n/app_localizations_en.dart';
 import 'package:mobile/passenger/account/presentation/language_screen.dart';
 
 class _Store implements LanguageStore {
@@ -95,4 +97,26 @@ void main() {
     expect(container.read(languageProvider), isNull);
     expect(shown(tester), _en);
   });
+
+  testWidgets('dates: English for a language without month names', (
+    tester,
+  ) async {
+    // Loads the date names, as the app does.
+    await open(tester, null);
+    final at = DateTime(2026, 12, 22);
+    for (final (name, date) in [
+      ('en', 'Tue 22 Dec'),
+      ('fr', 'mar. 22 déc.'),
+      ('tw', 'Tue 22 Dec'),
+      ('gaa', 'Tue 22 Dec'),
+      ('ee', 'Tue 22 Dec'),
+    ]) {
+      final locale = dateLocale(_Named(name));
+      expect(DateFormat('EEE d MMM', locale).format(at), date, reason: name);
+    }
+  });
+}
+
+class _Named extends AppLocalizationsEn {
+  _Named(super.locale);
 }

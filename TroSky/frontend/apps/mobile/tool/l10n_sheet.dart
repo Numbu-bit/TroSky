@@ -65,30 +65,117 @@ Map<String, String> messages(Map<String, Object?> arb) => {
     if (!key.startsWith('@') && value is String) key: value,
 };
 
-/// The names in a message's braces: `{count, plural, …}` and `{route}`.
-Set<String> placeholders(String message) => {
-  for (final match in RegExp(r'\{\s*(\w+)\s*[,}]').allMatches(message))
-    match[1]!,
-};
+/// A message, read: its `{names}`, and its plurals and selects with the
+/// text of each case.
+class MessageShape {
+  final Set<String> names = {};
+  final Map<String, ({String kind, Map<String, MessageShape> cases})> choices =
+      {};
+}
+
+/// Reads [message], or throws a [FormatException] when a brace isn't closed.
+MessageShape shapeOf(String message) {
+  var at = 0;
+  Never open() => throw const FormatException('has a brace that is not closed');
+
+  String until(Set<String> stops) {
+    final start = at;
+    while (at < message.length && !stops.contains(message[at])) {
+      at++;
+    }
+    if (at == message.length) open();
+    return message.substring(start, at).trim();
+  }
+
+  // [nested]: the text of a case, which its own brace ends.
+  MessageShape text({required bool nested}) {
+    final shape = MessageShape();
+    while (at < message.length) {
+      final c = message[at++];
+      if (c == '}') {
+        if (nested) return shape;
+        open();
+      }
+      if (c != '{') continue;
+      final name = until(const {',', '{', '}'});
+      if (message[at] == '{') open();
+      if (message[at++] == '}') {
+        shape.names.add(name);
+        continue;
+      }
+      final kind = until(const {',', '{', '}'});
+      if (message[at++] != ',') open();
+      final cases = <String, MessageShape>{};
+      while (true) {
+        final label = until(const {'{', '}'});
+        if (message[at++] == '}') {
+          if (label.isNotEmpty) open();
+          break;
+        }
+        cases[label] = text(nested: true);
+      }
+      shape.choices[name] = (kind: kind, cases: cases);
+    }
+    if (nested) open();
+    return shape;
+  }
+
+  return text(nested: false);
+}
 
 /// What is wrong with [translation] of [english], or null.
 String? problemWith(String english, String translation) {
-  final want = placeholders(english);
-  final got = placeholders(translation);
-  // A plural's cases are braces too: `one{seat}` reads as a name there, so
-  // only names the English has are compared.
-  final missing = want.difference(got);
-  if (missing.isNotEmpty) return 'is missing {${missing.join('}, {')}}';
-  final unknown = got.difference(want);
-  if (unknown.isNotEmpty && !english.contains(', plural,')) {
-    return 'has {${unknown.join('}, {')}}, which the English does not';
+  if (_formulaStart.hasMatch(translation) && !_formulaStart.hasMatch(english)) {
+    return 'starts with "${translation[0]}", which a spreadsheet runs as a '
+        'formula';
   }
-  if ('{'.allMatches(translation).length !=
-      '}'.allMatches(translation).length) {
-    return 'has a brace that is not closed';
+  try {
+    return _difference(shapeOf(english), shapeOf(translation));
+  } on FormatException catch (e) {
+    return e.message;
+  }
+}
+
+String? _difference(MessageShape want, MessageShape got, [String where = '']) {
+  String braces(Iterable<String> names) => '{${names.join('}, {')}}';
+  final missing = {
+    ...want.names.difference(got.names),
+    ...want.choices.keys.where((name) => !got.choices.containsKey(name)),
+  };
+  if (missing.isNotEmpty) return 'is missing ${braces(missing)}$where';
+  final unknown = {
+    // A case may say the number its plural is about: `one{{count} place}`.
+    ...got.names.difference({...want.names, ..._around(where)}),
+    ...got.choices.keys.where((name) => !want.choices.containsKey(name)),
+  };
+  if (unknown.isNotEmpty) {
+    return 'has ${braces(unknown)}$where, which the English does not';
+  }
+  for (final MapEntry(key: name, value: choice) in want.choices.entries) {
+    final other = got.choices[name]!;
+    if (other.kind != choice.kind) {
+      return 'has {$name} as "${other.kind}", not "${choice.kind}"';
+    }
+    final needed = choice.kind == 'plural'
+        // Languages have different plural forms; all have "other".
+        ? const {'other'}
+        : choice.cases.keys.toSet();
+    final lost = needed.difference(other.cases.keys.toSet());
+    if (lost.isNotEmpty) return 'is missing "${lost.join('", "')}" in {$name}';
+    for (final MapEntry(key: label, value: shape) in other.cases.entries) {
+      final from = choice.cases[label] ?? choice.cases['other'];
+      if (from == null) return 'has "$label" in {$name}, which is not a case';
+      final problem = _difference(from, shape, ' in "$label" of {$name}');
+      if (problem != null) return problem;
+    }
   }
   return null;
 }
+
+/// The plural or select a case belongs to, from its ` in "one" of {count}`.
+Set<String> _around(String where) => {
+  if (RegExp(r'\{(\w+)\}$').firstMatch(where) case final match?) match[1]!,
+};
 
 List<List<String>> sheetRows(
   Map<String, Object?> english,
@@ -141,9 +228,17 @@ List<List<String>> sheetRows(
   return (result, problems);
 }
 
+/// What makes Excel and Google Sheets run a cell instead of showing it.
+final RegExp _formulaStart = RegExp(r'^[=+\-@\t\r]');
+
+/// A cell that starts like a formula goes out with a `'` before it, which
+/// makes it text; [fromCsv] takes the `'` off again.
 String toCsv(List<List<String>> rows) => [
   for (final row in rows)
-    '${row.map((cell) => '"${cell.replaceAll('"', '""')}"').join(',')}\r\n',
+    '${row.map((cell) {
+      final text = _formulaStart.hasMatch(cell) ? "'$cell" : cell;
+      return '"${text.replaceAll('"', '""')}"';
+    }).join(',')}\r\n',
 ].join();
 
 List<List<String>> fromCsv(String text) {
@@ -152,7 +247,12 @@ List<List<String>> fromCsv(String text) {
   final cell = StringBuffer();
   var quoted = false;
   void endCell() {
-    row.add(cell.toString());
+    final text = cell.toString();
+    row.add(
+      text.startsWith("'") && _formulaStart.hasMatch(text.substring(1))
+          ? text.substring(1)
+          : text,
+    );
     cell.clear();
   }
 

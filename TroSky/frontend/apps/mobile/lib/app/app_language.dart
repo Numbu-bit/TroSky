@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/app_localizations.dart';
@@ -53,6 +54,13 @@ class EnglishFallbackDelegate extends LocalizationsDelegate<dynamic> {
 
   @override
   bool shouldReload(EnglishFallbackDelegate old) => inner != old.inner;
+}
+
+/// The language for a `DateFormat`: the app's, or English for one without
+/// month and day names (Twi, Ga, Ewe), where `DateFormat` would crash.
+String dateLocale(AppLocalizations l10n) {
+  final name = l10n.localeName;
+  return name == 'en' || DateFormat.localeExists(name) ? name : 'en';
 }
 
 /// Where the choice is kept: on this phone, not on the account.

@@ -81,11 +81,15 @@ abstract final class TroskyColors {
   /// Navy text and icons on amber (the driver's QR buttons and balance).
   static const Color onAmberNavy = navy;
 
-  /// textSecondary's light value, for the map credit, whose box stays white.
+  /// textSecondary's light value, for boxes that stay white: the map credit
+  /// and the driver's boarding code.
   static const Color textOnWhite = Color(0xFF5B6472);
 
   /// The code's note on the white QR card.
   static const Color greenOnWhite = greenDark;
+
+  /// border's light value, for the loading blocks on the white QR card.
+  static const Color borderOnWhite = Color(0xFFE4E8EE);
 
   /// Icons drawn in navy: white in dark.
   static Color get iconNavy => _dark ? white : navy;
@@ -94,7 +98,7 @@ abstract final class TroskyColors {
   static Color get iconSlate => _dark ? white : navySlate;
 
   /// Red text in dark mode. The one colour here that the design does not
-  /// have: its reds are too dark to read on navy (design gap G81).
+  /// have: its reds are too dark to read on navy (design gap G87).
   static const Color redLight = Color(0xFFFF8A80);
 
   // Core palette (globals.css variables)

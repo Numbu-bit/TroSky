@@ -12,6 +12,7 @@ import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../app/app_language.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
@@ -300,9 +301,9 @@ class _ScheduleCard extends StatelessWidget {
     final arrives = trip.scheduledArrivalAt;
     final day = DateFormat(
       'EEE d MMM',
-      l10n.localeName,
+      dateLocale(l10n),
     ).format(departs.toLocal());
-    final clock = DateFormat('HH:mm', l10n.localeName);
+    final clock = DateFormat('HH:mm', dateLocale(l10n));
     final duration = arrives == null
         ? '—'
         : _durationLabel(arrives.difference(departs));

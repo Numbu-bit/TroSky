@@ -55,4 +55,67 @@ void main() {
     );
     expect(problems, hasLength(2));
   });
+
+  test('a brace lost from one case of a plural or select is refused', () {
+    const seats = '{count, plural, one{1 seat} other{{count} seats}}';
+    for (final fine in [
+      '{count, plural, one{{count} place} other{{count} places}}',
+      '{count, plural, one{1} many{{count} de} other{{count} places}}',
+      '{count, plural, other{{count} places}}',
+    ]) {
+      expect(problemWith(seats, fine), isNull, reason: fine);
+    }
+    for (final (bad, why) in [
+      ('{count, plural, one{1 place} other{places}}', 'missing {count}'),
+      ('{count, plural, one{1} many{de} other{{count}}}', 'in "many"'),
+      ('{count, plural, one{1 place}}', 'missing "other"'),
+      ('{count, plural, one{1} other{{count} {x}}}', '{x}'),
+      ('{count, select, one{1} other{{count}}}', '"select"'),
+      ('{count} places', 'missing {count}'),
+      ('{count, plural, one{1} other{{count}}', 'brace'),
+    ]) {
+      expect(problemWith(seats, bad), contains(why), reason: bad);
+    }
+    const paid =
+        '{how, select, cash{{amount} in cash} other{{amount} by {how}}}';
+    expect(problemWith(paid, paid), isNull);
+    expect(
+      problemWith(paid, '{how, select, cash{cash} other{{amount} {how}}}'),
+      contains('missing {amount} in "cash"'),
+    );
+    expect(
+      problemWith(paid, '{how, select, other{{amount} {how}}}'),
+      contains('missing "cash"'),
+    );
+    // Every real line with something to fill in: emptied, it is refused.
+    messages(english).forEach((key, text) {
+      if (text.contains('{')) {
+        expect(problemWith(text, 'x'), contains('missing'), reason: key);
+      }
+    });
+  });
+
+  test('a cell a spreadsheet would run goes out as text', () {
+    for (final cell in ['=1+1', '+ Add', '-5', '@SUM(A1)', '\t=1']) {
+      final csv = toCsv([
+        ['key', cell],
+      ]);
+      expect(csv, contains('"\'$cell"'));
+      expect(fromCsv(csv), [
+        ['key', cell],
+      ]);
+    }
+    expect(
+      fromCsv(
+        toCsv([
+          ["'tis", 'x'],
+        ]),
+      ),
+      [
+        ["'tis", 'x'],
+      ],
+    );
+    expect(problemWith('Pay', '=HYPERLINK("x")'), contains('formula'));
+    expect(problemWith('+ Add', '+ Fa ka ho'), isNull);
+  });
 }

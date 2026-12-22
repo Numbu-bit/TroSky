@@ -115,9 +115,9 @@ it keeps today's green, red and gold, and every golden screen matches pixel for 
      amberTextDeep 2.54:1 on a card, where small text needs 4.5:1. Text uses splashGreenBright
      (5.99:1), `redLight` (6.73:1) and amber (8.30:1).
    - All are existing tokens but `redLight` (#FF8A80). The owner approved it and the look as a
-     whole on 22 Dec 2026 (G81). Switching the flag on is still the owner's call.
+     whole on 22 Dec 2026 (G87). Decision 87 switched it on.
 5. **Stays light on purpose:** the QR code's white card, so scanners read it. The map tiles also
-   stay light, because our map source has no dark version (G82).
+   stay light, because our map source has no dark version (G88).
 6. `packages/trosky_ui/test/appearance_test.dart` holds the dark text pairs at 4.5:1.
 
 ## 86. Ready for Twi, Ga and Ewe, with only English on (22 Dec 2026)
@@ -131,7 +131,7 @@ it keeps today's green, red and gold, and every golden screen matches pixel for 
    Language screen turns into a picker by itself. Lines not translated show in English, as do
    Flutter's own dates and dialog buttons, which exist in none of the three.
 5. **Still English only:** the two small labels inside the onboarding drawings, Android's name for
-   the booking alert channel, and messages the server writes (G83).
+   the booking alert channel, and messages the server writes (G89).
 
 ## 87. The Appearance setting is on (22 Dec 2026)
 The owner asked for dark mode to be in the app for one bulk test.
@@ -140,3 +140,10 @@ The owner asked for dark mode to be in the app for one bulk test.
 2. **Light until someone picks another**, also on a phone set to dark, because the owner chose
    today's colours as the default. This replaces "Same as my phone" as the default in decision 85.
 3. **Kill switch:** `--dart-define=DARK_MODE_ENABLED=false` takes the row out and keeps the app light.
+4. **Boxes that stay white in the dark look** (the driver's boarding code, the logo card on the
+   splash, the ticket's code) use fixed colours inside, so their text and loading blocks still read.
+   The ticket's code gets a wider white edge there, for scanners.
+5. **Pictures** of 13 dark screens are in `design/dark/derived/`. Each opens in light and is switched
+   while it shows, as from Profile.
+6. **The ticket's navy header** now fills the screen's width in both looks; it was only as wide as
+   its text.

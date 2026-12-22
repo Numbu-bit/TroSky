@@ -618,7 +618,7 @@ class _TypeGrid extends StatelessWidget {
         IncidentType.accident => (
           l10n.driverIncidentAccident,
           TroskyIcons.info(color: TroskyColors.red, size: 24),
-          TroskyColors.red,
+          TroskyColors.textRed,
           TroskyColors.redA10,
         ),
         IncidentType.breakdown => (
