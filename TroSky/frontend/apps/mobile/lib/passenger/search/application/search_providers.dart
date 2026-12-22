@@ -63,10 +63,21 @@ Future<Result<List<StopResponse>>> searchStopsByName(
   if (typed.valueOrNull?.isNotEmpty ?? true) return typed;
   final place = findKnownPlace(query);
   for (final name in [?place?.name, ...?place?.otherNames]) {
-    // "La" is also in Lapaz: short names say too little.
-    if (name.length < 4 || name.toLowerCase() == query.toLowerCase()) continue;
+    if (name.length < stopSearchMinLength) continue;
     final found = await routes.searchStops(name, limit: limit);
-    if (found.valueOrNull?.isNotEmpty ?? true) return found;
+    if (found case Ok(:final value)) {
+      // Whole words only: "La" is also in Lapaz.
+      final word = RegExp(
+        '(^|[^a-z0-9])${RegExp.escape(name.toLowerCase())}(\$|[^a-z0-9])',
+      );
+      final stops = [
+        for (final s in value)
+          if (word.hasMatch(s.name.toLowerCase())) s,
+      ];
+      if (stops.isNotEmpty) return Ok(stops);
+    } else {
+      return found;
+    }
   }
   return typed;
 }

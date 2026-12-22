@@ -150,6 +150,7 @@ void main() {
       ('Nkrumah Circle', 'Circle'),
       ('Abeka Lapaz', 'Lapaz'),
       ('Achimota Station', 'Achimota'),
+      ('Osu, Accra', 'Osu'),
     ]) {
       await typeStop(tester, 'to', typed);
       expect(find.textContaining("doesn't stop at"), findsNothing);
@@ -157,6 +158,18 @@ void main() {
     }
     // Home's own request aside, none asked what is near the place.
     expect(routes.asked.where((a) => a.$3 == 20000), isEmpty);
+  });
+
+  testWidgets('La is not Lapaz', (tester) async {
+    final world = morning();
+    final routes = _Nearby(world.backend, const []);
+    await openSearch(
+      tester,
+      world: world,
+      overrides: [routeRepositoryProvider.overrideWithValue(routes)],
+    );
+    await typeStop(tester, 'to', 'La, Accra');
+    expect(find.text("TroSky doesn't stop at or near La yet."), findsOneWidget);
   });
 
   testWidgets('no stop near it, no connection, then Retry', (tester) async {
