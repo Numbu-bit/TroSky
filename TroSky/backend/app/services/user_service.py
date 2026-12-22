@@ -50,6 +50,7 @@ from app.schemas.user import (
     UserProfileUpdateRequest,
 )
 from app.services.document_service import store_uploaded_document
+from app.services.driver_account_closure import DriverAccountClosure
 from app.utilities.geo import wkb_to_latlng
 from app.utilities.phone import normalize_phone_number
 
@@ -101,7 +102,12 @@ class UserService:
             raise NotFoundError("User not found.")
         if not await verify_password_async(password, user.password_hash):
             raise InvalidCredentialsError("Incorrect password.")
+        # A driver first: refused while earnings or passengers are waiting on
+        # them, otherwise their work stops (driver_account_closure.py).
+        await DriverAccountClosure(self._session).close(user_id)
         await self._sessions.revoke_all_sessions_for_user(user_id, reason="account_deleted")
+        # Their phones get no more pushes for this account.
+        await self._devices.deactivate_all_for_user(user_id)
         # Where someone lives and works is not kept once they leave.
         await self._places.delete_all_for_user(user_id)
         # Nor is their Ghana Card, which may verify another account now. The

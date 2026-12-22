@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from fastapi import APIRouter, Depends, Request, status
 
 from app.api.dependencies import AuthServiceDep, CurrentPrincipal, RedisClient
+from app.core.client_ip import resolve_client_ip
 from app.core.config import get_settings
 from app.core.ratelimit import rate_limit
 from app.core.ws_tickets import issue_ticket
@@ -32,10 +33,14 @@ router = APIRouter()
 
 
 def _client_ip(request: Request) -> str | None:
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else None
+    """The address saved on a new session. ``X-Forwarded-For`` is believed
+    only from our own proxies (``TRUSTED_PROXY_CIDRS``), as for rate limits:
+    anyone else could write any address into it."""
+    return resolve_client_ip(request, get_settings().trusted_proxy_networks)
+
+
+def _user_agent(request: Request) -> str | None:
+    return request.headers.get("user-agent")
 
 
 @router.post(
@@ -99,7 +104,7 @@ async def resend_otp(body: ResendOtpRequest, auth: AuthServiceDep) -> CodeSentRe
 async def login(body: LoginRequest, request: Request, auth: AuthServiceDep) -> TokenPairResponse:
     """Authenticate with a phone number or email + password."""
     return await auth.login_password(
-        body.identifier, body.password, body.device, _client_ip(request)
+        body.identifier, body.password, body.device, _client_ip(request), _user_agent(request)
     )
 
 
@@ -113,7 +118,9 @@ async def otp_login(
 ) -> TokenPairResponse:
     """Passwordless login: complete with a code previously requested via
     ``POST /auth/resend-otp`` with ``purpose=login``."""
-    return await auth.login_otp(body.target, body.code, body.device, _client_ip(request))
+    return await auth.login_otp(
+        body.target, body.code, body.device, _client_ip(request), _user_agent(request)
+    )
 
 
 @router.post(
@@ -128,13 +135,16 @@ async def refresh(body: RefreshRequest, auth: AuthServiceDep) -> TokenPairRespon
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
 async def logout(principal: CurrentPrincipal, auth: AuthServiceDep) -> None:
-    """Log out the current device (revokes the current session only)."""
+    """Log out the current device (revokes the current session only). A
+    driver signed in nowhere else goes offline, unless a trip of theirs is
+    under way."""
     await auth.logout(principal.session_id)
 
 
 @router.post("/logout-all", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
 async def logout_all(principal: CurrentPrincipal, auth: AuthServiceDep) -> None:
-    """Log out every device (revokes all sessions for this account)."""
+    """Log out every device (revokes all sessions for this account). A driver
+    goes offline, unless a trip of theirs is under way."""
     await auth.logout_all(principal.user_id)
 
 
@@ -174,7 +184,11 @@ async def reset_password(body: ResetPasswordRequest, auth: AuthServiceDep) -> Me
 
 @router.get("/sessions", response_model=list[SessionResponse])
 async def list_sessions(principal: CurrentPrincipal, auth: AuthServiceDep) -> list[SessionResponse]:
-    """List this account's active device sessions."""
+    """List the devices that can still act on this account, most recently
+    used first. Sessions that were signed out, or whose refresh token expired
+    (unused for ``REFRESH_TOKEN_TTL_SECONDS``, 30 days), are left out.
+    ``user_agent`` is the sign-in's ``User-Agent`` header (up to 255
+    characters), for naming a session that has no ``device_name``."""
     sessions = await auth.list_sessions(principal.user_id)
     return [
         SessionResponse.model_validate(s).model_copy(
@@ -190,7 +204,9 @@ async def list_sessions(principal: CurrentPrincipal, auth: AuthServiceDep) -> li
 async def revoke_session(
     session_id: uuid.UUID, principal: CurrentPrincipal, auth: AuthServiceDep
 ) -> None:
-    """Revoke a specific device session (e.g. remote sign-out of a lost phone)."""
+    """Revoke a specific device session (e.g. remote sign-out of a lost phone).
+    A driver left signed in nowhere goes offline, unless a trip of theirs is
+    under way."""
     await auth.revoke_session_for_user(principal.user_id, session_id)
 
 

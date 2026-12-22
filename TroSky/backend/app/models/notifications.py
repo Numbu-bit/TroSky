@@ -40,11 +40,16 @@ class NotificationTopic(StrEnum):
     PROMOTIONS = "promotions"
     SAFETY = "safety"
     ACCOUNT = "account"
+    # A driver's work: booking requests, trips assigned to them or cancelled.
+    DRIVER_JOBS = "driver_jobs"
 
 
 # No switch turns these off: an SOS, a password change or a blocked account
 # must reach the person.
 ALWAYS_ON_TOPICS = frozenset({NotificationTopic.SAFETY, NotificationTopic.ACCOUNT})
+# Driver jobs have no topic switch either: a request that doesn't reach the
+# driver times out and the passenger waits. They always go by push; SMS and
+# email follow the driver's channel switches (see notification_service).
 
 
 def category_for(topic: NotificationTopic) -> NotificationCategory:

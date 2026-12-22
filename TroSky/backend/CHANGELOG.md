@@ -7,6 +7,36 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **A driver's booking requests no longer stop when they turn "Bookings & trips" off.** Booking
+  requests, trips assigned to a driver (or answered for them by the operations team) and trips
+  cancelled for them now have their own topic, `driver_jobs`, which no switch turns off: it always
+  goes by push, and by SMS and email when those channels are on. The switch now only affects passenger
+  booking updates. Migration `20261221_0032` adds the value to `notification_topic`; notifications
+  already sent keep their topic.
+- **Deleting a driver account checks their earnings and trips first.** `DELETE /users/me` answers 409
+  `DRIVER_HAS_BALANCE` while the driver's wallet has money in it or a withdrawal isn't paid out yet
+  (`details.balance`, `details.pending_withdrawals`; below the GHS 10 minimum withdrawal the message
+  sends them to the team), and 409 `DRIVER_ON_TRIP` while a trip of theirs is under way, someone aboard
+  hasn't got off, or they accepted a trip that hasn't run yet (`details.trip_ids`). Otherwise they go
+  offline, trips put to them and not accepted are declined with the reason "The driver deleted their
+  account.", booking requests waiting for them move to other vehicles at the next sweep, and their
+  vehicle assignments end. A deleted driver can't be given a trip or a vehicle again (409
+  `DRIVER_ACCOUNT_DELETED`). For every account, deleting it now also stops pushes to its phones.
+- **Signing out of the last device takes a driver offline**: `POST /auth/logout`, `/auth/logout-all`,
+  `DELETE /auth/sessions/{id}`, a password reset, an admin signing them out or suspending them. A
+  driver still signed in on another device (a session whose refresh token hasn't expired) stays
+  online, and so does one with a trip under way or someone aboard. Booking requests skip offline
+  drivers only with `DRIVER_ONLINE_REQUIRED_FOR_REQUESTS` on.
+- **Devices & sessions lists only devices that can still act on the account.** `GET /auth/sessions`
+  (and `GET /admin/me/sessions`, an administrator's view of a user's sessions and its
+  `active_sessions` count) leaves out sessions whose refresh token expired, that is, unused for
+  `REFRESH_TOKEN_TTL_SECONDS` (30 days). Those devices have to sign in again anyway. One test account
+  listed 7+ sessions, mostly months-old sign-ins from dev builds.
+- **Sessions keep the sign-in's `User-Agent`** (trimmed to 255 characters) in `user_agent`, which was
+  always null. The app names a session by it when it sent no device name (older builds, the web).
+- **A session's `ip_address` can't be forged.** Sign-in took the first `X-Forwarded-For` address from
+  anyone; it now believes the header only from our own proxies (`TRUSTED_PROXY_CIDRS`), as rate
+  limits already did.
 - **Trip search no longer says a long-late trip reaches the pickup "now".** A trip still to leave more
   than `TRIP_NOT_STARTED_ALERT_MINUTES` (15) after its departure time, with no live position, now has
   `reaches_pickup_at: null`: nobody knows when it will go, or whether it will. It comes after the trips

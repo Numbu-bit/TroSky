@@ -16,6 +16,7 @@ from app.core.logging import get_logger
 from app.models.identity import User
 from app.repositories.session_repository import SessionRepository
 from app.repositories.user_repository import UserRepository
+from app.services.driver_availability_service import DriverAvailabilityService
 
 logger = get_logger(__name__)
 
@@ -41,6 +42,7 @@ class AdminService:
         # A suspended account must not keep using sessions issued before
         # the suspension — revoke everything outstanding immediately.
         await self._sessions.revoke_all_sessions_for_user(user_id, reason="account_suspended")
+        await DriverAvailabilityService(self._session).offline_if_signed_out(user_id)
         logger.warning("user_suspended", user_id=str(user_id), actioned_by=str(actioned_by))
         return user
 

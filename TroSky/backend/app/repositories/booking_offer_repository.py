@@ -126,6 +126,17 @@ class BookingOfferRepository:
         if offer is not None:
             await self.decide(offer, status=OfferStatus.WITHDRAWN, decided_by=None, reason=reason)
 
+    async def pending_booking_ids_for_driver(self, driver_id: uuid.UUID) -> list[uuid.UUID]:
+        """Bookings waiting for this driver's answer. Not locked: the caller
+        locks each booking, then re-reads its offer."""
+        result = await self._session.execute(
+            select(BookingOffer.booking_id).where(
+                BookingOffer.driver_id == driver_id,
+                BookingOffer.status == OfferStatus.PENDING,
+            )
+        )
+        return list(result.scalars().all())
+
     async def unanswered_booking_ids(self, *, limit: int) -> list[uuid.UUID]:
         """Bookings whose offer ran out of time unanswered. Not locked: the
         caller locks each booking, then re-reads its offer."""

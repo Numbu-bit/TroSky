@@ -57,6 +57,7 @@ from app.schemas.auth import (
     RegistrableRole,
     TokenPairResponse,
 )
+from app.services.driver_availability_service import DriverAvailabilityService
 from app.services.notification_service import NotificationService
 from app.services.otp_service import OtpService, normalize_otp_target
 from app.utilities.password_policy import PasswordPolicyError, validate_password_policy
@@ -64,6 +65,18 @@ from app.utilities.phone import InvalidPhoneNumberError, normalize_phone_number
 from app.utilities.regions import country_at, country_names
 
 logger = get_logger(__name__)
+
+
+_USER_AGENT_MAX_LENGTH = 255
+
+
+def _clip_user_agent(value: str | None) -> str | None:
+    """The sign-in's ``User-Agent`` header as saved on its session: trimmed
+    to 255 characters, ``None`` when there was none. The Devices & sessions
+    screen names a session by it when the app sent no device name (older
+    builds, the web, other clients)."""
+    clipped = (value or "").strip()[:_USER_AGENT_MAX_LENGTH]
+    return clipped or None
 
 
 class AuthService:
@@ -344,7 +357,12 @@ class AuthService:
             raise AccountLockedError(details={"locked_until": user.locked_until.isoformat()})
 
     async def login_password(
-        self, identifier: str, password: str, device: DeviceContext | None, ip_address: str | None
+        self,
+        identifier: str,
+        password: str,
+        device: DeviceContext | None,
+        ip_address: str | None,
+        user_agent: str | None = None,
     ) -> TokenPairResponse:
         user = await self._resolve_user(identifier)
         if user is None:
@@ -369,7 +387,7 @@ class AuthService:
             )
 
         await self._users.record_login_success(user)
-        return await self._issue_token_pair(user, device, ip_address)
+        return await self._issue_token_pair(user, device, ip_address, user_agent)
 
     async def request_login_otp(self, target: str, channel: OtpChannel) -> None:
         user = await self._resolve_user(target)
@@ -381,7 +399,12 @@ class AuthService:
         )
 
     async def login_otp(
-        self, target: str, code: str, device: DeviceContext | None, ip_address: str | None
+        self,
+        target: str,
+        code: str,
+        device: DeviceContext | None,
+        ip_address: str | None,
+        user_agent: str | None = None,
     ) -> TokenPairResponse:
         user = await self._resolve_user(target)
         if user is None:
@@ -391,10 +414,14 @@ class AuthService:
         challenge = await self._otp.verify_otp(target=target, purpose=OtpPurpose.LOGIN, code=code)
         await self._mark_contact_verified(user, challenge.channel)
         await self._users.record_login_success(user)
-        return await self._issue_token_pair(user, device, ip_address)
+        return await self._issue_token_pair(user, device, ip_address, user_agent)
 
     async def _issue_token_pair(
-        self, user: User, device: DeviceContext | None, ip_address: str | None
+        self,
+        user: User,
+        device: DeviceContext | None,
+        ip_address: str | None,
+        user_agent: str | None,
     ) -> TokenPairResponse:
         if device is not None and device.device_id:
             blocked = await self._session.scalar(
@@ -408,7 +435,7 @@ class AuthService:
             device_id=device.device_id if device else None,
             device_name=device.device_name if device else None,
             ip_address=ip_address,
-            user_agent=None,
+            user_agent=_clip_user_agent(user_agent),
         )
         if device is not None:
             await self._register_login_device(user.id, device)
@@ -479,6 +506,7 @@ class AuthService:
             await self._sessions.revoke_all_sessions_for_user(
                 stored.user_id, reason="refresh_token_reuse_detected"
             )
+            await self._signed_out(stored.user_id)
             logger.warning(
                 "refresh_token_reuse_detected",
                 user_id=str(stored.user_id),
@@ -515,10 +543,18 @@ class AuthService:
     # Logout / sessions
     # ------------------------------------------------------------------
     async def logout(self, session_id: uuid.UUID) -> None:
+        record = await self._session.get(UserSession, session_id)
         await self._sessions.revoke_session(session_id, reason="user_logout")
+        if record is not None:
+            await self._signed_out(record.user_id)
 
     async def logout_all(self, user_id: uuid.UUID) -> None:
         await self._sessions.revoke_all_sessions_for_user(user_id, reason="user_logout_all")
+        await self._signed_out(user_id)
+
+    async def _signed_out(self, user_id: uuid.UUID) -> None:
+        """After ending sessions: a driver signed in nowhere goes offline."""
+        await DriverAvailabilityService(self._session).offline_if_signed_out(user_id)
 
     async def list_sessions(self, user_id: uuid.UUID) -> list[UserSession]:
         return await self._sessions.list_active_sessions_for_user(user_id)
@@ -528,6 +564,7 @@ class AuthService:
         if session_record is None or session_record.user_id != user_id:
             raise NotFoundError("Session not found.")
         await self._sessions.revoke_session(session_id, reason="user_revoked")
+        await self._signed_out(user_id)
 
     # ------------------------------------------------------------------
     # Password reset
@@ -574,6 +611,7 @@ class AuthService:
         await self._mark_contact_verified(user, challenge.channel)
         await self._users.update_password(user, await hash_password_async(new_password))
         await self._sessions.revoke_all_sessions_for_user(user.id, reason="password_reset")
+        await self._signed_out(user.id)
         logger.info("password_reset_completed", user_id=str(user.id), method="code")
 
     def _enforce_password_policy(self, password: str) -> None:
@@ -611,6 +649,7 @@ class AuthService:
         await self._users.update_password(user, await hash_password_async(new_password))
         await self._otp_repo.consume_password_reset_token(token_record)
         await self._sessions.revoke_all_sessions_for_user(user.id, reason="password_reset")
+        await self._signed_out(user.id)
         logger.info("password_reset_completed", user_id=str(user.id))
 
     # ------------------------------------------------------------------

@@ -383,6 +383,8 @@ class FleetService:
             raise NotFoundError("Driver not found.")
         if driver.status != ApprovalStatus.APPROVED:
             raise ForbiddenError("Only approved drivers can be assigned to a vehicle.")
+        if await self._drivers.account_deleted(driver):
+            raise ConflictError("This driver deleted their account.", code="DRIVER_ACCOUNT_DELETED")
         if await self._drivers.get_active_assignment(driver_id, vehicle_id) is not None:
             raise ConflictError("This driver is already assigned to this vehicle.")
         await self._drivers.create_assignment(

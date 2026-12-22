@@ -19,7 +19,9 @@ class NotificationResponse(ApiModel):
         ...,
         description=(
             "What it is about, and so which switch in the notification "
-            "preferences silences it. `safety` and `account` have no switch."
+            "preferences silences it. `safety` and `account` have no switch; "
+            "`driver_jobs` (a driver's booking requests and trips) has none "
+            "either and always goes by push."
         ),
     )
     category: NotificationCategory = Field(

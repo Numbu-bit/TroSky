@@ -202,6 +202,8 @@ class TripService:
             raise NotFoundError("Driver not found.")
         if driver.status != ApprovalStatus.APPROVED:
             raise ForbiddenError("Only an approved driver may be assigned to a trip.")
+        if await self._drivers.account_deleted(driver):
+            raise ConflictError("This driver deleted their account.", code="DRIVER_ACCOUNT_DELETED")
 
         existing = await self._trips.get_active_driver_assignment(trip_id)
         if existing is not None:
@@ -210,7 +212,7 @@ class TripService:
         route = await self._session.get(Route, trip.route_id)
         await self._notifications.notify(
             driver.user_id,
-            topic=NotificationTopic.BOOKING_UPDATES,
+            topic=NotificationTopic.DRIVER_JOBS,
             title="New trip assigned",
             body=(
                 f"{route.name if route else 'A trip'}, leaving "
@@ -278,7 +280,7 @@ class TripService:
             if driver is not None:
                 await self._notifications.notify(
                     driver.user_id,
-                    topic=NotificationTopic.BOOKING_UPDATES,
+                    topic=NotificationTopic.DRIVER_JOBS,
                     title="Trip accepted for you" if accept else "Trip taken off you",
                     body=(
                         "The operations team accepted this trip for you."
@@ -681,7 +683,7 @@ class TripService:
             route = await self._session.get(Route, trip.route_id)
             await self._notifications.notify(
                 driver.user_id,
-                topic=NotificationTopic.BOOKING_UPDATES,
+                topic=NotificationTopic.DRIVER_JOBS,
                 title="Trip cancelled",
                 body=(
                     f"{route.name if route else 'Your trip'}, due to leave "
