@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, File, UploadFile, status
 from app.api.dependencies import (
     CurrentPrincipal,
     MalwareScannerDep,
+    OptionalIdempotencyKey,
     SafetyServiceDep,
     StorageProviderDep,
 )
@@ -40,9 +41,13 @@ async def report_incident(
     principal: CurrentPrincipal,
     service: SafetyServiceDep,
     storage: StorageProviderDep,
+    idempotency_key: OptionalIdempotencyKey,
 ) -> IncidentResponse:
     """Report an incident on a trip the caller is part of. Add a photo
-    afterwards with ``POST /incidents/{incident_id}/photo``."""
+    afterwards with ``POST /incidents/{incident_id}/photo``.
+
+    Send an ``Idempotency-Key``: a resend after a lost answer then returns
+    the first report, with any edits saved while nobody has reviewed it."""
     incident = await service.report_incident(
         trip_id,
         reported_by=principal.user_id,
@@ -51,6 +56,7 @@ async def report_incident(
         description=body.description,
         latitude=body.latitude,
         longitude=body.longitude,
+        idempotency_key=idempotency_key,
     )
     return await incident_response(incident, storage)
 
@@ -103,13 +109,22 @@ async def trigger_sos(
     body: TriggerSosRequest,
     principal: CurrentPrincipal,
     service: SafetyServiceDep,
+    idempotency_key: OptionalIdempotencyKey,
 ) -> SosAlertResponse:
     """Triggers an emergency alert for the caller's own participation in
     this trip and immediately SMSes every registered emergency contact —
     never gated by notification preferences (see
-    ``SafetyService._notify_emergency_contacts``)."""
+    ``SafetyService._notify_emergency_contacts``).
+
+    Send an ``Idempotency-Key``: a resend after a lost answer then returns
+    the first alert, and the contacts aren't texted twice."""
     alert = await service.trigger_sos(
-        trip_id, triggered_by=principal.user_id, latitude=body.latitude, longitude=body.longitude
+        trip_id,
+        triggered_by=principal.user_id,
+        latitude=body.latitude,
+        longitude=body.longitude,
+        reason=body.reason,
+        idempotency_key=idempotency_key,
     )
     return SosAlertResponse.model_validate(alert)
 
@@ -121,16 +136,34 @@ async def trigger_sos(
     dependencies=[Depends(rate_limit("sos:trigger"))],
 )
 async def trigger_sos_without_trip(
-    body: TriggerSosRequest, principal: CurrentPrincipal, service: SafetyServiceDep
+    body: TriggerSosRequest,
+    principal: CurrentPrincipal,
+    service: SafetyServiceDep,
+    idempotency_key: OptionalIdempotencyKey,
 ) -> SosAlertResponse:
     """Emergency alert when the caller is not on a trip (the Home screen's
     SOS button). Send the phone's position: with no trip it is the only
     clue to where they are. Emergency contacts are texted straight away,
-    exactly as for an SOS during a trip."""
+    exactly as for an SOS during a trip, ``Idempotency-Key`` included."""
     alert = await service.trigger_sos_without_trip(
-        triggered_by=principal.user_id, latitude=body.latitude, longitude=body.longitude
+        triggered_by=principal.user_id,
+        latitude=body.latitude,
+        longitude=body.longitude,
+        reason=body.reason,
+        idempotency_key=idempotency_key,
     )
     return SosAlertResponse.model_validate(alert)
+
+
+@router.get("/sos/active", response_model=SosAlertResponse | None)
+async def get_my_open_sos(
+    principal: CurrentPrincipal, service: SafetyServiceDep
+) -> SosAlertResponse | None:
+    """The caller's own alert that is still open (``active`` or
+    ``acknowledged``), or null. Lets the app offer "I'm safe now" after the
+    person left the screen that sent it."""
+    alert = await service.get_open_sos(principal.user_id)
+    return SosAlertResponse.model_validate(alert) if alert is not None else None
 
 
 @router.get("/sos/{alert_id}", response_model=SosAlertResponse)

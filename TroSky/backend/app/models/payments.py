@@ -357,6 +357,8 @@ class WithdrawalRequest(UUIDAuditBase):
         nullable=False,
     )
     destination_phone_number: Mapped[str] = mapped_column(String(20), nullable=False)
+    idempotency_key: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
+    idempotency_request_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     status: Mapped[WithdrawalStatus] = mapped_column(
         PgEnum(
             WithdrawalStatus,
@@ -377,6 +379,9 @@ class WithdrawalRequest(UUIDAuditBase):
     version: Mapped[int] = mapped_column(nullable=False, default=1, server_default="1")
 
     __table_args__ = (
+        UniqueConstraint(
+            "user_id", "idempotency_key", name="uq_withdrawal_requests_user_idempotency_key"
+        ),
         CheckConstraint("amount > 0", name="amount_positive"),
         Index("ix_withdrawal_requests_user_id", "user_id"),
         Index("ix_withdrawal_requests_status", "status"),
