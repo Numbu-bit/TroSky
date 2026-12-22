@@ -46,6 +46,7 @@ from app.services.booking_service import BookingService
 from app.services.fleet_service import FleetService
 from app.services.trip_service import TripService
 from app.utilities.geo import latlng_to_wkt
+from tests.integration.scenarios import add_approved_vehicle_papers
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -89,6 +90,7 @@ async def _make_bookable_trip(
     )
     # Trips only accept approved vehicles, so the helper has to walk the
     # same admin review step a real fleet owner would.
+    await add_approved_vehicle_papers(session, vehicle.id)
     await fleet_service.approve_vehicle(vehicle.id, reviewer_id=(await make_user()).id, notes=None)
 
     trip_service = TripService(session)
