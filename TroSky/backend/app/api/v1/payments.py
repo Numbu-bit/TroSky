@@ -13,6 +13,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, Request, status
 
+from app.api.auth_dependencies import get_current_principal
 from app.api.dependencies import (
     CurrentPrincipal,
     OptionalIdempotencyKey,
@@ -179,19 +180,32 @@ async def list_wallet_transactions(
 
 
 @router.post(
-    "/wallet/withdrawals", response_model=WithdrawalResponse, status_code=status.HTTP_201_CREATED
+    "/wallet/withdrawals",
+    response_model=WithdrawalResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("wallet:withdraw"))],
 )
 async def request_withdrawal(
-    body: RequestWithdrawalRequest, principal: CurrentPrincipal, service: WithdrawalServiceDep
+    body: RequestWithdrawalRequest,
+    principal: CurrentPrincipal,
+    service: WithdrawalServiceDep,
+    idempotency_key: OptionalIdempotencyKey,
 ) -> WithdrawalResponse:
     """Requests a payout of the caller's own wallet balance to a mobile
     money number. The wallet is not debited yet — only once an admin
-    approves the request (``POST /admin/withdrawals/{id}/approve``)."""
+    approves the request (``POST /admin/withdrawals/{id}/approve``).
+
+    Send an ``Idempotency-Key``: a resend after a lost answer then returns
+    the first request, never a second payout (409 with the same key and
+    another amount, network or number). Requests waiting for approval count
+    against the balance: 409 ``WITHDRAWAL_EXCEEDS_BALANCE``, with
+    ``details.awaiting_approval``, when they'd ask for more than it holds."""
     withdrawal = await service.request_withdrawal(
         principal.user_id,
         amount=body.amount,
         channel=body.channel,
         destination_phone_number=body.destination_phone_number,
+        idempotency_key=idempotency_key,
     )
     return WithdrawalResponse.model_validate(withdrawal)
 

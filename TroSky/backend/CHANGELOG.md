@@ -75,7 +75,21 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   `VEHICLE_SEATS_IN_USE`) and below the seat map's size (409 `SEAT_LAYOUT_EXCEEDS_CAPACITY`).
 - **Make, model and year can be emptied.** `null`, or an empty text, now clears them; fields not
   sent are kept.
-
+- **A request sent again after a lost answer no longer counts twice.** `POST /wallet/withdrawals`,
+  `POST /sos`, `POST /trips/{id}/sos` and `POST /trips/{id}/incidents` accept `Idempotency-Key`, and the
+  database keeps one row per person and key, even when two tries arrive together.
+  - Withdrawals: the resend returns the first request; the same key with another amount, network or
+    number gets 409.
+  - SOS: the resend returns the first alert and nobody is texted twice. It is never refused, and a
+    position the first try lacked is added.
+  - Incidents: the resend returns the first report. Edits made in between are saved until the team has
+    started on it (the app keeps one key while the person edits).
+  Without the header everything works as before. Migration `20261222_0035`.
+- **Withdrawal requests waiting for approval count against the balance.** Several could together ask for
+  more than the wallet held; now 409 `WITHDRAWAL_EXCEEDS_BALANCE` with `details.awaiting_approval`. They
+  still don't hold the money: it can pay for a ride until approval.
+- **A withdrawal needs a real phone number** (422 otherwise), stored as `+233...`, and requests are
+  limited to 10 an hour per person (`wallet:withdraw`).
 - **A driver's booking requests no longer stop when they turn "Bookings & trips" off.** Booking
   requests, trips assigned to a driver (or answered for them by the operations team) and trips
   cancelled for them now have their own topic, `driver_jobs`, which no switch turns off: it always
@@ -138,8 +152,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
     moves only stops still where the old seed put them, and the move re-measures their routes.
   - `scripts/render-start.sh` runs the demo seed when any demo route runs low on trips or has none,
     so the new routes get their timetable at the next start.
-  - Migration `20261222_0035` adds `stops.other_names`.
+  - Migration `20261222_0036` adds `stops.other_names`.
 
+- **`GET /sos/active`**: the caller's own SOS that is still open, or null, so the app can offer "I'm
+  safe now" after they left the screen that sent it.
+- **`reason` on an SOS** (`driver_danger`, `accident`, `medical`, `other`), optional, returned with the
+  alert, the admin answers included.
 - **Drivers can't be approved without their papers.** `POST /admin/drivers/{id}/approve` answers 409
   `DRIVER_DOCUMENTS_INCOMPLETE` unless the driver has an approved licence, Ghana Card and profile
   photo, each still in date. `details.documents` lists every one that isn't, as `{document_type, side,

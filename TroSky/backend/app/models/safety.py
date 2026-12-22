@@ -13,7 +13,7 @@ from typing import Any
 
 from geoalchemy2 import Geography
 from sqlalchemy import Enum as PgEnum
-from sqlalchemy import ForeignKey, Index
+from sqlalchemy import ForeignKey, Index, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import TIMESTAMP, String
 
@@ -63,6 +63,15 @@ class SosAlertStatus(StrEnum):
     ACKNOWLEDGED = "acknowledged"
     RESOLVED = "resolved"
     FALSE_ALARM = "false_alarm"
+
+
+class SosReason(StrEnum):
+    """What the person says is wrong, in the app's own words for it."""
+
+    DRIVER_DANGER = "driver_danger"
+    ACCIDENT = "accident"
+    MEDICAL = "medical"
+    OTHER = "other"
 
 
 class EscalationContactType(StrEnum):
@@ -115,7 +124,13 @@ class Incident(UUIDAuditBase):
     resolved_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
     resolution_notes: Mapped[str | None] = mapped_column(String(1000), nullable=True)
 
+    # The app sends a report again when the answer was lost.
+    idempotency_key: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
+
     __table_args__ = (
+        UniqueConstraint(
+            "reported_by", "idempotency_key", name="uq_incidents_reporter_idempotency_key"
+        ),
         Index("ix_incidents_trip_id", "trip_id"),
         Index("ix_incidents_status", "status"),
     )
@@ -153,7 +168,18 @@ class SosAlert(UUIDAuditBase):
     resolved_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
     resolution_notes: Mapped[str | None] = mapped_column(String(1000), nullable=True)
 
+    # NULL when the app didn't say.
+    reason: Mapped[SosReason | None] = mapped_column(
+        PgEnum(SosReason, name="sos_reason", native_enum=True, values_callable=enum_values),
+        nullable=True,
+    )
+    # The app sends an alert again when the answer was lost.
+    idempotency_key: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
+
     __table_args__ = (
+        UniqueConstraint(
+            "triggered_by", "idempotency_key", name="uq_sos_alerts_sender_idempotency_key"
+        ),
         Index("ix_sos_alerts_trip_id", "trip_id"),
         Index("ix_sos_alerts_status", "status"),
     )

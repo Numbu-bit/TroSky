@@ -7,8 +7,8 @@ get an empty list.
 Rollback: ``downgrade()`` drops the column; the names in it are lost (they
 are in scripts/data/accra_places.csv for the stops imported from there).
 
-Revision ID: 20261222_0035
-Revises: 20261222_0034
+Revision ID: 20261222_0036
+Revises: 20261222_0035
 Create Date: 2026-12-22 19:00:00
 """
 
@@ -21,8 +21,8 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
-revision: str = "20261222_0035"
-down_revision: str | None = "20261222_0034"
+revision: str = "20261222_0036"
+down_revision: str | None = "20261222_0035"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

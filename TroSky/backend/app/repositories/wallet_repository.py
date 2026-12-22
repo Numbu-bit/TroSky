@@ -212,6 +212,17 @@ class WalletRepository:
             for row in result.all()
         ], total
 
+    async def withdrawals_awaiting_approval_total(self, user_id: uuid.UUID) -> Decimal:
+        """Withdrawals requested and not decided yet. Unlike approved ones,
+        they are still in the balance: the wallet is debited at approval."""
+        result = await self._session.execute(
+            select(func.coalesce(func.sum(WithdrawalRequest.amount), 0)).where(
+                WithdrawalRequest.user_id == user_id,
+                WithdrawalRequest.status == WithdrawalStatus.PENDING,
+            )
+        )
+        return Decimal(result.scalar_one())
+
     async def pending_withdrawals_total(self, user_id: uuid.UUID) -> Decimal:
         """Withdrawals requested but not yet paid out or turned down."""
         result = await self._session.execute(
