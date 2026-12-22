@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
+import 'app_localizations_fr.dart';
 
 // ignore_for_file: type=lint
 
@@ -92,7 +93,10 @@ abstract class AppLocalizations {
       ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('en')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('fr'),
+  ];
 
   /// Heading under the logo on the splash screen (S-01).
   ///
@@ -1203,6 +1207,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No stops match \"{query}\".'**
   String searchNoStops(String query);
+
+  /// Stop search: no stop has this name, but the app knows the place. The closest stops follow. Also under the stop field of the Add-place sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky doesn\'t stop at {place} yet. Nearest stops:'**
+  String searchPlaceNearestStops(String place);
+
+  /// Stop search: the app knows the place, but no stop is within 20 km of it.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky doesn\'t stop at or near {place} yet.'**
+  String searchPlaceNoStopsNear(String place);
+
+  /// How far a stop is from the place that was searched for, in a straight line.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} from {place}'**
+  String searchStopDistanceFrom(String distance, String place);
 
   /// Stop search failed; next to Retry.
   ///
@@ -5358,6 +5380,24 @@ abstract class AppLocalizations {
   /// **'Password or email changes, documents, support replies. Always on.'**
   String get notifPrefsAccountAlwaysOn;
 
+  /// Screen reader: a notification category that is always on.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, on, cannot be turned off'**
+  String notifPrefsAlwaysOnSemantics(String label);
+
+  /// Screen reader: a notification category that is switched on.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, enabled'**
+  String notifPrefsOnSemantics(String label);
+
+  /// Screen reader: a notification category that is switched off.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, disabled'**
+  String notifPrefsOffSemantics(String label);
+
   /// Preference toggle.
   ///
   /// In en, this message translates to:
@@ -8856,7 +8896,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['en'].contains(locale.languageCode);
+      <String>['en', 'fr'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -8867,6 +8907,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   switch (locale.languageCode) {
     case 'en':
       return AppLocalizationsEn();
+    case 'fr':
+      return AppLocalizationsFr();
   }
 
   throw FlutterError(

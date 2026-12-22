@@ -8,6 +8,7 @@ import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../app/amount_input.dart';
 import '../../app/app_lock.dart';
 import '../../app/secure_window.dart';
 import '../../app/telemetry.dart';
@@ -296,7 +297,7 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
                                 child: _QuickAmount(
                                   label: cedis(
                                     '$cedisValue',
-                                  ).replaceAll('.00', ''),
+                                  ).replaceFirst(RegExp(r'[.,]00(?=\D*$)'), ''),
                                   selected: pesewas == cedisValue * 100,
                                   onTap: () {
                                     _amount.text = '$cedisValue';
@@ -592,6 +593,7 @@ class _AmountField extends StatelessWidget {
                       decimal: true,
                     ),
                     inputFormatters: [
+                      ...decimalCommaFormatters(context),
                       FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                       LengthLimitingTextInputFormatter(12),
                     ],

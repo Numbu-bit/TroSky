@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart' show Intl;
+import 'package:mobile/app/app_language.dart';
 import 'package:mobile/app/app_lock.dart';
 import 'package:mobile/driver/application/booking_requests.dart';
 import 'package:mobile/driver/application/driver_money_providers.dart';
@@ -317,6 +319,23 @@ void main() {
     expect(find.byType(IncidentReportScreen), findsNothing);
   });
 
+  testWidgets('French: "10,50" typed in Withdraw is ₵10.50 (decision 88)', (
+    tester,
+  ) async {
+    addTearDown(() => Intl.defaultLocale = null);
+    final w = await openDriverHome(tester);
+    w.backend.setWalletBalance(MockBackend.driverPhone, 250);
+    await push(tester, const WithdrawScreen());
+    await ProviderScope.containerOf(
+      tester.element(find.byType(WithdrawScreen)),
+    ).read(languageProvider.notifier).choose(const Locale('fr'));
+    await settle(tester);
+    final amount = find.byType(TextField).first;
+    await tester.enterText(amount, '10,50');
+    await tester.pump();
+    expect(tester.widget<TextField>(amount).controller!.text, '10.50');
+  });
+
   testWidgets('withdraw: checks the amount against the balance, confirms, '
       'and lists the pending payout', (tester) async {
     final w = await openDriverHome(
@@ -345,6 +364,8 @@ void main() {
     );
 
     await reveal(tester, find.text('₵100'), WithdrawScreen);
+    // Only the pesewas go: not the first ",00" (decision 88).
+    expect(find.text('₵1,000'), findsOneWidget);
     await tester.tap(find.text('₵100'));
     await settle(tester);
     await reveal(tester, find.text('Withdraw ₵100.00'), WithdrawScreen);

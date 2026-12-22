@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../../app/amount_input.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../application/driver_money_providers.dart';
@@ -137,6 +138,7 @@ class _GoalDialogState extends State<_GoalDialog> {
         autofocus: true,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         inputFormatters: [
+          ...decimalCommaFormatters(context),
           FilteringTextInputFormatter.allow(RegExp('[0-9.,]')),
           LengthLimitingTextInputFormatter(10),
         ],

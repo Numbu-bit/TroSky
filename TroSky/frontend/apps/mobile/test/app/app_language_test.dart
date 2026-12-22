@@ -18,10 +18,11 @@ class _Store implements LanguageStore {
 }
 
 const _en = Locale('en');
+const _fr = Locale('fr');
 const _tw = Locale('tw');
 const _gaa = Locale('gaa');
 
-/// Languages (decision 86): one today, and ready for more.
+/// Languages (decisions 86 and 88): English and French, ready for more.
 void main() {
   late _Store store;
   setUp(() => store = _Store());
@@ -57,13 +58,13 @@ void main() {
   Locale shown(WidgetTester tester) =>
       Localizations.localeOf(tester.element(find.byType(LanguageScreen)));
 
-  test('only English is switched on', () {
-    expect(AppLocalizations.supportedLocales, [_en]);
+  test('English, then French', () {
+    expect(AppLocalizations.supportedLocales, [_en, _fr]);
   });
 
   testWidgets('one language: shown, nothing to pick', (tester) async {
     store.saved = 'tw';
-    await open(tester, null);
+    await open(tester, const [_en]);
     expect(find.text('English'), findsOneWidget);
     expect(find.byType(RadioListTile<String>), findsNothing);
     expect(shown(tester), _en);

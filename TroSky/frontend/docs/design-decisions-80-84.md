@@ -1,4 +1,4 @@
-# Design decisions 80 to 86: contrast, sizes and shared states (22 Dec 2026)
+# Design decisions 80 to 88: contrast, sizes and shared states (22 Dec 2026)
 
 The continuation of `design-decisions.md` for the design and accessibility part of the 20 Dec audit,
 kept in its own file because several changes landed that night.
@@ -148,3 +148,31 @@ The owner asked for dark mode to be in the app for one bulk test.
    while it shows, as from Profile.
 6. **The ticket's navy header** now fills the screen's width in both looks; it was only as wide as
    its text.
+
+## 88. French, second after English (22 Dec 2026)
+The owner asked for French right after English, then Twi, Ga and Ewe, all in one bulk test.
+
+1. **English, then French**, in Profile > Language. It takes over at once and is remembered. A phone set
+   to French opens in French; one in a language we lack opens in English.
+2. **Written by a machine** and marked `needs-native-speaker-check`. The safety, payment and legal texts
+   (237 lines) were reviewed for the owner on 22 Dec 2026 and corrected; the rest should still be checked
+   by a French speaker before launch.
+3. **Twi, Ga and Ewe are not in the list.** They have no real translations, and English under their
+   names would mislead. They follow French once a native speaker has done them (decision 86).
+4. **Dates** follow the app's language, also where a screen names none (`DateLanguageDelegate`).
+5. **Amounts:** a comma typed in French is the decimal sign. It was dropped, so 10,50 became 1050
+   (`amount_input.dart`). Amounts are shown the French way, 1 000,50 ₵ (`money_text.dart`), as ₵1,000
+   could be read as one cedi. The amount fields and the API keep the point.
+6. **Still English:** messages the server writes, the small labels in the onboarding drawings, Android's
+   name for the booking alert channel, the map credit, and the columns of the driver's earnings file.
+7. **Checked on screen:** 13 screens at 390 x 844, and 43 again after the corrections, none cut off. Four are kept as pictures in
+   `design/fr/derived/`.
+8. **The translators' sheet** has a French column too, until a French speaker has checked it. A space at
+   the end of a line is put back if a cell loses it.
+9. **The emergency text message** ("Send a text instead") is in English and French, as whoever gets it may
+   not read French.
+10. **Later:** the crash screen follows the phone's language, not the one picked in the app; "1h 30m" on
+   Trip details; and the iOS project must list French before an iOS release.
+11. **Seat screen, large text** (any language): Riders and Clear move to a line of their own, and the
+    screen also scrolls on a phone both short and narrow for its text. French left the seats a letter's
+    width there. Normal text is as drawn.

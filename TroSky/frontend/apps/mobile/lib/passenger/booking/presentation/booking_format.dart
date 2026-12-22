@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:trosky_api/trosky_api.dart';
 
 import '../../../app/app_language.dart';
+import '../../../app/money_text.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../search/presentation/trip_view.dart';
 import '../../seats/domain/seat_map_layout.dart';
@@ -50,8 +51,10 @@ String timeLeft(Duration left) =>
     '${left.inMinutes}:${(left.inSeconds % 60).toString().padLeft(2, '0')}';
 
 /// "₵16.00": booking amounts keep their pesewas.
-String cedis(AppLocalizations l10n, String amount) =>
-    l10n.priceCedis(double.parse(amount).toStringAsFixed(2));
+String cedis(AppLocalizations l10n, String amount) => moneyText(
+  l10n.priceCedis(double.parse(amount).toStringAsFixed(2)),
+  language: l10n.localeName,
+);
 
 /// The booked seats' numbers in seat order, from the trip's seat map ("?"
 /// for one the map lacks); null until the map is in.

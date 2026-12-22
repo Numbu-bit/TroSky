@@ -10,6 +10,7 @@ import '../../../app/app_providers.dart';
 import '../../home/application/home_providers.dart';
 import '../data/search_history_store.dart';
 import '../domain/journey.dart';
+import '../domain/known_place.dart';
 
 part 'search_providers.g.dart';
 
@@ -49,14 +50,68 @@ class SearchHistory extends _$SearchHistory {
   }
 }
 
-/// Stops whose name contains [query] (`GET /stops?q=`). The screen waits
+/// Stops whose name contains [query] (`GET /stops?q=`). The backend matches
+/// the text letter by letter, so when it finds none and the app knows the
+/// place meant ("Madina, Accra", "Nkrumah Circle"), the place's own names are
+/// tried too: a real stop there always wins over the nearest ones.
+Future<Result<List<StopResponse>>> searchStopsByName(
+  RouteRepository routes,
+  String query, {
+  int limit = 20,
+}) async {
+  final typed = await routes.searchStops(query, limit: limit);
+  if (typed.valueOrNull?.isNotEmpty ?? true) return typed;
+  final place = findKnownPlace(query);
+  for (final name in [?place?.name, ...?place?.otherNames]) {
+    if (name.length < stopSearchMinLength) continue;
+    final found = await routes.searchStops(name, limit: limit);
+    if (found case Ok(:final value)) {
+      // Whole words only: "La" is also in Lapaz.
+      final word = RegExp(
+        '(^|[^a-z0-9])${RegExp.escape(name.toLowerCase())}(\$|[^a-z0-9])',
+      );
+      final stops = [
+        for (final s in value)
+          if (word.hasMatch(s.name.toLowerCase())) s,
+      ];
+      if (stops.isNotEmpty) return Ok(stops);
+    } else {
+      return found;
+    }
+  }
+  return typed;
+}
+
+/// The stops [query] finds ([searchStopsByName]). The screen waits
 /// [stopSearchDebounce] before asking.
 @Riverpod(retry: noRetry)
 Future<List<StopResponse>> stopSearch(Ref ref, String query) async =>
-    switch (await ref.read(routeRepositoryProvider).searchStops(query)) {
+    switch (await searchStopsByName(ref.read(routeRepositoryProvider), query)) {
       Ok(:final value) => value,
       Err(:final failure) => throw failure,
     };
+
+/// How far from a place without a stop the nearest ones are looked for: the
+/// most `GET /stops/nearby` allows.
+const int placeStopsRadiusM = 20000;
+
+/// The stops closest to [place], nearest first, for a place TroSky doesn't
+/// stop at. Empty when none is within [placeStopsRadiusM].
+@Riverpod(retry: noRetry)
+Future<List<NearbyStopResponse>> stopsNearPlace(
+  Ref ref,
+  KnownPlace place,
+) async => switch (await ref
+    .read(routeRepositoryProvider)
+    .nearbyStops(
+      latitude: place.latitude,
+      longitude: place.longitude,
+      radiusM: placeStopsRadiusM,
+      limit: 3,
+    )) {
+  Ok(:final value) => value,
+  Err(:final failure) => throw failure,
+};
 
 /// Stops within walking distance of the passenger, to choose a pickup.
 @Riverpod(retry: noRetry)

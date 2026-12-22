@@ -640,6 +640,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String searchPlaceNearestStops(String place) {
+    return 'TroSky doesn\'t stop at $place yet. Nearest stops:';
+  }
+
+  @override
+  String searchPlaceNoStopsNear(String place) {
+    return 'TroSky doesn\'t stop at or near $place yet.';
+  }
+
+  @override
+  String searchStopDistanceFrom(String distance, String place) {
+    return '$distance from $place';
+  }
+
+  @override
   String get searchStopsError => 'Couldn\'t search stops.';
 
   @override
@@ -3079,6 +3094,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get notifPrefsAccountAlwaysOn =>
       'Password or email changes, documents, support replies. Always on.';
+
+  @override
+  String notifPrefsAlwaysOnSemantics(String label) {
+    return '$label, on, cannot be turned off';
+  }
+
+  @override
+  String notifPrefsOnSemantics(String label) {
+    return '$label, enabled';
+  }
+
+  @override
+  String notifPrefsOffSemantics(String label) {
+    return '$label, disabled';
+  }
 
   @override
   String get notifPrefsPushEnabled => 'Push notifications';
