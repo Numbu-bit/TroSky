@@ -3,6 +3,7 @@ import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 
+import '../../shared/paged_list.dart';
 import '../domain/wallet_args.dart';
 
 /// Saved payment methods, newest-default first. Keep-alive so moving
@@ -30,13 +31,29 @@ final transactionFilterProvider =
       TransactionFilterController.new,
     );
 
-/// Expanded transactions: a bigger page (20) filtered client-side so a
-/// single response covers typical use. If the filter yields zero rows,
-/// the UI shows the right empty state and the user can clear the chip.
+/// Expanded transactions, 50 at a time, filtered on the phone. The filter
+/// looks only at what is loaded, so "Show more" stays under an empty one.
+class ExpandedTransactions extends PagedNotifier<WalletTransactionResponse> {
+  @override
+  int get pageSize => 50;
+
+  @override
+  Future<Result<Paginated<WalletTransactionResponse>>> fetch({
+    required int limit,
+    required int offset,
+  }) => ref
+      .read(paymentRepositoryProvider)
+      .transactions(limit: limit, offset: offset);
+
+  @override
+  String idOf(WalletTransactionResponse item) => item.id;
+}
+
 final expandedTransactionsProvider =
-    FutureProvider<Result<Paginated<WalletTransactionResponse>>>((ref) async {
-      return ref.read(paymentRepositoryProvider).transactions(limit: 50);
-    });
+    AsyncNotifierProvider<
+      ExpandedTransactions,
+      Result<Paginated<WalletTransactionResponse>>
+    >(ExpandedTransactions.new);
 
 /// The current wallet balance, listed on the Top-up screen's success path
 /// (not shown on P-17 per the design). Refreshes after a successful top-up.

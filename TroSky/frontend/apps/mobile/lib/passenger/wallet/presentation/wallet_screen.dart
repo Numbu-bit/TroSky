@@ -18,6 +18,7 @@ import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../entry/auth/presentation/failure_messages.dart';
+import '../../shared/paged_list.dart';
 import '../application/wallet_providers.dart';
 import '../domain/mobile_network.dart';
 import '../domain/wallet_args.dart';
@@ -493,6 +494,7 @@ class _ExpandedTransactions extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final filter = ref.watch(transactionFilterProvider);
     final async = ref.watch(expandedTransactionsProvider);
+    final transactions = ref.read(expandedTransactionsProvider.notifier);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -507,11 +509,13 @@ class _ExpandedTransactions extends ConsumerWidget {
             Err() => _CardError(
               onRetry: () => ref.invalidate(expandedTransactionsProvider),
             ),
-            Ok(:final value) => _buildGrouped(
-              context,
-              value.items,
-              filter,
-              l10n,
+            Ok(:final value) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildGrouped(context, value.items, filter, l10n),
+                if (transactions.hasMore)
+                  ShowMoreButton(onMore: transactions.loadMore),
+              ],
             ),
           },
         ),

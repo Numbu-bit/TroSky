@@ -7,6 +7,8 @@ import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 
+import '../../shared/paged_list.dart';
+
 /// `/notifications/*`. Only wired for live mode today; mock mode shows
 /// an empty inbox (the mock backend has no notifications seed).
 final notificationRepositoryProvider = Provider<NotificationRepository>(
@@ -16,11 +18,28 @@ final notificationRepositoryProvider = Provider<NotificationRepository>(
   },
 );
 
-/// `GET /notifications` first page for the Inbox.
+/// `GET /notifications` for the Inbox, newest first, 20 at a time.
+class NotificationsInbox extends PagedNotifier<NotificationResponse> {
+  @override
+  int get pageSize => 20;
+
+  @override
+  Future<Result<Paginated<NotificationResponse>>> fetch({
+    required int limit,
+    required int offset,
+  }) => ref
+      .read(notificationRepositoryProvider)
+      .list(limit: limit, offset: offset);
+
+  @override
+  String idOf(NotificationResponse item) => item.id;
+}
+
 final notificationsInboxProvider =
-    FutureProvider<Result<Paginated<NotificationResponse>>>((ref) {
-      return ref.read(notificationRepositoryProvider).list(limit: 20);
-    });
+    AsyncNotifierProvider<
+      NotificationsInbox,
+      Result<Paginated<NotificationResponse>>
+    >(NotificationsInbox.new);
 
 /// `GET /notifications/unread-count` for the Home bell badge. Refresh
 /// after mark-read or mark-all-read.

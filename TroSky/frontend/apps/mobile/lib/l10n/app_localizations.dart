@@ -4968,6 +4968,42 @@ abstract class AppLocalizations {
   /// **'This signs you out everywhere and removes your profile from TroSky. Data-retention rules may keep anonymised trip records for accounting.'**
   String get deleteAccountBody;
 
+  /// P-25: warning when the wallet isn't empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your wallet still has {amount}. Spend it or ask support for it first: you can\'t reach it once your account is deleted.'**
+  String deleteAccountBalanceNote(String amount);
+
+  /// P-25: warning when bookings are still open.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You have a trip coming up. Cancel it first if you won\'t take it.} other{You have {count} trips coming up. Cancel them first if you won\'t take them.}}'**
+  String deleteAccountTripsNote(int count);
+
+  /// S-02: link under the button, to Sign in.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account? Sign in'**
+  String get onboardingHaveAccount;
+
+  /// Under Create account, above the links to both pages.
+  ///
+  /// In en, this message translates to:
+  /// **'By creating an account, you agree to TroSky\'s terms and privacy policy.'**
+  String get signUpLegalIntro;
+
+  /// Loads the next page of notifications or wallet transactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get pagedShowMore;
+
+  /// The next page of a list failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load more.'**
+  String get pagedMoreFailed;
+
   /// P-25 scope section title.
   ///
   /// In en, this message translates to:

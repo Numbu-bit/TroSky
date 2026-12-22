@@ -459,6 +459,39 @@ void main() {
     expect(find.text('Row t2'), findsOneWidget);
   });
 
+  testWidgets('Show more stays under a filter with no match yet', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Paginated<WalletTransactionResponse> page(
+      String id,
+      WalletReferenceType r,
+    ) => Paginated(
+      items: [_txn(id: id, ref: r, entry: WalletEntryType.credit)],
+      total: 2,
+      limit: 50,
+      offset: 0,
+    );
+    final repo = _FakeRepo(
+      methodsResult: const Ok([]),
+      transactionsResult: Ok(page('t1', WalletReferenceType.walletTopup)),
+    );
+    await tester.pumpWidget(_host(repo: repo));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('See all'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Refunds'));
+    await tester.pumpAndSettle();
+    expect(find.text('Show more'), findsOneWidget);
+    repo.transactionsResult = Ok(page('t2', WalletReferenceType.refund));
+    await tester.tap(find.text('Show more'));
+    await tester.pumpAndSettle();
+    expect(find.text('Show more'), findsNothing);
+    expect(find.textContaining('11.50'), findsOneWidget);
+  });
+
   testWidgets('See all / See less toggles the expanded list and filter chips', (
     tester,
   ) async {

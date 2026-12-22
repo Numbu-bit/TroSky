@@ -2858,6 +2858,36 @@ class AppLocalizationsEn extends AppLocalizations {
       'This signs you out everywhere and removes your profile from TroSky. Data-retention rules may keep anonymised trip records for accounting.';
 
   @override
+  String deleteAccountBalanceNote(String amount) {
+    return 'Your wallet still has $amount. Spend it or ask support for it first: you can\'t reach it once your account is deleted.';
+  }
+
+  @override
+  String deleteAccountTripsNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'You have $count trips coming up. Cancel them first if you won\'t take them.',
+      one: 'You have a trip coming up. Cancel it first if you won\'t take it.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get onboardingHaveAccount => 'Already have an account? Sign in';
+
+  @override
+  String get signUpLegalIntro =>
+      'By creating an account, you agree to TroSky\'s terms and privacy policy.';
+
+  @override
+  String get pagedShowMore => 'Show more';
+
+  @override
+  String get pagedMoreFailed => 'Couldn\'t load more.';
+
+  @override
   String get deleteAccountScopeTitle => 'What gets deleted:';
 
   @override

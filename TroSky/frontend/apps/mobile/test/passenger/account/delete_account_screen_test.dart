@@ -7,19 +7,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 import 'package:mobile/passenger/account/presentation/delete_account_screen.dart';
+import 'package:mobile/passenger/trips/application/trips_providers.dart';
+import 'package:mobile/passenger/wallet/application/wallet_providers.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 
 class _FakeUserRepo implements UserRepository {
   final List<AccountDeletionRequest> deletes = [];
+  Result<MessageResponse> result = const Err(
+    NetworkFailure(message: 'offline'),
+  );
 
   @override
   Future<Result<MessageResponse>> deleteAccount(
     AccountDeletionRequest request,
   ) async {
     deletes.add(request);
-    return const Err(NetworkFailure(message: 'offline'));
+    return result;
   }
 
   @override
@@ -76,8 +81,29 @@ class _FakeUserRepo implements UserRepository {
       const Err(NetworkFailure());
 }
 
-Widget _host(_FakeUserRepo repo) => ProviderScope(
-  overrides: [userRepositoryProvider.overrideWithValue(repo)],
+class _Trips extends TripsController {
+  @override
+  Future<TripsPage> build(TripsTab tab) async =>
+      const TripsPage(bookings: [], total: 2);
+}
+
+Widget _host(
+  _FakeUserRepo repo, {
+  String balance = '0.00',
+  bool trips = false,
+}) => ProviderScope(
+  overrides: [
+    userRepositoryProvider.overrideWithValue(repo),
+    walletBalanceProvider.overrideWith(
+      (ref) async => Ok(WalletResponse(balance: balance, currency: 'GHS')),
+    ),
+    if (trips)
+      tripsControllerProvider(TripsTab.upcoming).overrideWith(_Trips.new)
+    else
+      tripsControllerProvider(
+        TripsTab.upcoming,
+      ).overrideWithBuild((ref, _) => const TripsPage(bookings: [], total: 0)),
+  ],
   child: MaterialApp(
     localizationsDelegates: const [
       AppLocalizations.delegate,
@@ -120,4 +146,50 @@ void main() {
       expect(repo.deletes.single.password, 'secret');
     },
   );
+
+  testWidgets('warns about money left and trips coming up', (tester) async {
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(_FakeUserRepo(), balance: '12.50', trips: true),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Your wallet still has'), findsOneWidget);
+    expect(find.textContaining('You have 2 trips coming up'), findsOneWidget);
+  });
+
+  testWidgets('no warning when there is nothing to lose', (tester) async {
+    await tester.pumpWidget(_host(_FakeUserRepo()));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Your wallet still has'), findsNothing);
+    expect(find.textContaining('coming up'), findsNothing);
+  });
+
+  testWidgets('says which problem stopped it', (tester) async {
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repo = _FakeUserRepo();
+    await tester.pumpWidget(_host(repo));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'DELETE');
+    await tester.enterText(find.byType(TextField).at(1), 'secret');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete my account'));
+    await tester.pumpAndSettle();
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(DeleteAccountScreen)),
+    );
+    expect(find.text(l10n.errorNetwork), findsOneWidget);
+    repo.result = const Err(
+      UnauthorizedFailure(
+        code: 'INVALID_CREDENTIALS',
+        message: 'Incorrect password.',
+      ),
+    );
+    await tester.tap(find.text('Delete my account'));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.changePasswordWrongCurrent), findsOneWidget);
+  });
 }

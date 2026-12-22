@@ -1362,6 +1362,31 @@ seeing an open alert.
   person picks who gets it; the app sends nothing itself.
 - The SOS screen scrolls when a small phone or large text needs it. Golden: `sos_failed_390.png`.
 
+## 64. Follow-ups and smaller passenger items (22 Dec 2026)
+Audit 01, 03, 05 and 06, passenger side, on today's backend.
+
+1. **Ticket offline:** the seat number is saved beside the ticket, so it shows without a network. A
+   failed ticket or seat map is asked for again every 15 seconds while the ticket is open.
+2. **Notifications off:** Notifications > Preferences starts with a card while the phone blocks
+   them. It shows the system prompt first, then opens the phone's settings, and registers the
+   phone when the person comes back with them on. Not shown in builds without push.
+3. **Show more** under Notifications (20 at a time) and the wallet's full list (50 at a time). A
+   refresh keeps as many rows as were shown, up to 100. The wallet filters look at the loaded rows
+   only, so the button stays when a filter has no match yet.
+4. **Delete account** warns about money left in the wallet and trips coming up; it doesn't refuse,
+   because the backend doesn't. When either can't be read, nothing is said. A wrong password, no
+   network and too many tries each have their own message. The phone's push token is thrown away
+   when the account goes.
+5. **"Already have an account? Sign in"** under the onboarding button, on all three pages. It opens
+   Sign in over Welcome, so back leads there.
+6. **Terms and Privacy line** under Create account, off until the website serves both pages:
+   `SIGN_UP_LEGAL_ENABLED=true` (env/README.md) switches it on.
+7. **Who used the app last** (name, phone, email) is kept in secure storage. The readable copy from
+   older installs is moved, then removed.
+8. **Analytics:** `notifications_off_answered {granted}`, `notifications_settings_opened`.
+9. **Design: derived.** Changed goldens for the owner to approve, in
+   `apps/mobile/test/entry/onboarding/goldens/`: `onboarding_1`, `onboarding_2`, `onboarding_3`.
+
 ## 65. Driver trip actions survive a bad connection (22 Dec 2026)
 
 **Status: derived, waiting for the owner's approval.** No Figma frame shows a trip action without

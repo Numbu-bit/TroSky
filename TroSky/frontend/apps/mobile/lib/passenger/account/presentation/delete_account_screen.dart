@@ -9,10 +9,15 @@ import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../../app/push/push_service.dart';
 import '../../../app/telemetry.dart';
 import '../../../driver/application/driver_providers.dart';
 import '../../../driver/application/trip_actions.dart';
+import '../../../entry/auth/presentation/failure_messages.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../trips/application/trips_providers.dart';
+import '../../wallet/application/wallet_providers.dart';
+import '../../wallet/presentation/wallet_screen.dart' show formatCurrencyGhs;
 
 const String _confirmWord = 'DELETE';
 
@@ -28,7 +33,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
   final _confirm = TextEditingController();
   final _password = TextEditingController();
   bool _submitting = false;
-  String? _failure;
+  AppFailure? _failure;
 
   @override
   void initState() {
@@ -63,6 +68,14 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
         ref
             .read(telemetryProvider)
             .emit(TelemetryEvent('account_delete_confirmed'));
+        // The backend ended this session with the account, so the push token
+        // can't be removed there any more: throw it away on the phone, and
+        // Firebase refuses whatever is still sent to it.
+        try {
+          await ref.read(pushServiceProvider)?.sessionEnded();
+        } on Object {
+          // Signing out goes on without it.
+        }
         // Session sign-out + local store wipe is handled by the session
         // controller's signOut, which clears secure storage and the
         // token store. The app then leaves for Sign in
@@ -87,7 +100,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
             );
         setState(() {
           _submitting = false;
-          _failure = failure.code;
+          _failure = failure;
         });
     }
   }
@@ -132,6 +145,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                   ),
                 ),
               ],
+              const _BeforeYouGo(),
               const SizedBox(height: TroskySpacing.s16),
               // What's deleted — the backend's actual scope is not
               // surfaced on the API today; this list mirrors the client
@@ -174,12 +188,20 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                   border: const OutlineInputBorder(),
                 ),
               ),
-              if (_failure != null) ...[
+              if (_failure case final failure?) ...[
                 const SizedBox(height: TroskySpacing.s8),
-                Text(
-                  l10n.deleteAccountFailure,
-                  style: TroskyTypography.body14Regular.copyWith(
-                    color: TroskyColors.red,
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    switch (failure.code) {
+                      'INVALID_CREDENTIALS' => l10n.changePasswordWrongCurrent,
+                      _ when failure is ServerFailure =>
+                        l10n.deleteAccountFailure,
+                      _ => failureMessage(context, failure),
+                    },
+                    style: TroskyTypography.body14Regular.copyWith(
+                      color: TroskyColors.red,
+                    ),
                   ),
                 ),
               ],
@@ -193,6 +215,44 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Money or trips the person would lose sight of. The backend doesn't check
+/// for either (audit 01 #12), so the app says so before they confirm. When
+/// they can't be read, nothing is claimed.
+class _BeforeYouGo extends ConsumerWidget {
+  const _BeforeYouGo();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final balance = switch (ref.watch(walletBalanceProvider).value) {
+      Ok(:final value) => value.balance,
+      _ => null,
+    };
+    final trips =
+        ref.watch(tripsControllerProvider(TripsTab.upcoming)).value?.total ?? 0;
+    final lines = [
+      if (balance != null && (double.tryParse(balance) ?? 0) > 0)
+        l10n.deleteAccountBalanceNote(formatCurrencyGhs(balance)),
+      if (trips > 0) l10n.deleteAccountTripsNote(trips),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final line in lines)
+          Padding(
+            padding: const EdgeInsets.only(top: TroskySpacing.s12),
+            child: Text(
+              line,
+              style: TroskyTypography.body14SemiBold.copyWith(
+                color: TroskyColors.amberTextDeep,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
