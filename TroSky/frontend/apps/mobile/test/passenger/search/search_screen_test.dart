@@ -82,6 +82,17 @@ void main() {
       expect(_text(tester, 'to'), 'Tema');
     });
 
+    testWidgets("the fields don't take part in autofill (no password "
+        'manager on a stop name)', (tester) async {
+      await openSearch(tester, world: morning());
+      for (final field in ['from', 'to']) {
+        expect(
+          tester.widget<TextField>(searchField(field)).autofillHints,
+          isNull,
+        );
+      }
+    });
+
     testWidgets('no match says so', (tester) async {
       await openSearch(tester, world: morning());
       await typeStop(tester, 'to', 'Kumasi');

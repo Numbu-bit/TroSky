@@ -501,6 +501,33 @@ void main() {
       ]);
     });
 
+    testWidgets("tomorrow's search failing says so, with Retry, not "
+        '"no vehicles"', (tester) async {
+      final world = TestWorld()..now = DateTime(2026, 10, 1, 22, 30);
+      final tomorrow = DateTime.utc(2026, 10, 2);
+      final routes = _ByDateTrips(
+        world.backend,
+        byDate: {
+          tomorrow: [
+            liveTrip(
+              id: 'tmr-1',
+              plate: 'TMR-1',
+              departs: DateTime(2026, 10, 2, 5, 15),
+            ),
+          ],
+        },
+        failTomorrowOnce: true,
+      );
+      await openLiveResults(tester, world, routes);
+
+      expect(find.text('No more trips today'), findsOneWidget);
+      expect(find.text('No vehicles on this route right now'), findsNothing);
+      expect(find.text('Retry'), findsOneWidget);
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(_plates(tester), ['TMR-1']);
+    });
+
     testWidgets('an error, then Retry', (tester) async {
       final world = morning();
       final routes = ScriptedTrips(world.backend, _threeTrips(), failures: 1);
@@ -826,16 +853,26 @@ class _ForgetfulFavourites implements UserRepository {
 /// A search whose results depend on the query's `travelDate`. Any date
 /// not in [byDate] returns an empty page.
 class _ByDateTrips extends ScriptedTrips {
-  _ByDateTrips(MockBackend backend, {required this.byDate})
-    : super(backend, const []);
+  _ByDateTrips(
+    MockBackend backend, {
+    required this.byDate,
+    this.failTomorrowOnce = false,
+  }) : super(backend, const []);
 
   final Map<DateTime, List<TripSearchResultResponse>> byDate;
+
+  /// The first search for a date after the first one asked fails.
+  bool failTomorrowOnce;
 
   @override
   Future<Result<Paginated<TripSearchResultResponse>>> searchTrips(
     TripSearchQuery query,
   ) async {
     queries.add(query);
+    if (failTomorrowOnce && query.travelDate != queries.first.travelDate) {
+      failTomorrowOnce = false;
+      return const Err(NetworkFailure());
+    }
     final items =
         byDate[query.travelDate] ?? const <TripSearchResultResponse>[];
     return Ok(

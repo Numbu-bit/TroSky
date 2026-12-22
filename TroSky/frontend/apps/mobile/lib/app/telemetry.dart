@@ -179,6 +179,11 @@ const Map<String, Set<String>> _telemetrySchema = {
   'account_delete_failed': {'reason'},
   // Driver
   'driver_home_opened': {},
+  // Decision 55: how many stops were ahead, and whether the phone's last
+  // position picked them. Never the position itself.
+  'driver_navigate_tapped': {'stops', 'from_position'},
+  'push_primer_shown': {},
+  'push_primer_answered': {'choice', 'granted'},
   'driver_went_online': {},
   'driver_went_offline': {},
   'driver_availability_refused': {'reason'},

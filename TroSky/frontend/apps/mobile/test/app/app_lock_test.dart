@@ -430,6 +430,18 @@ void main() {
       expect(find.byKey(const Key('appLockScreen')), findsNothing);
     });
 
+    testWidgets('locked: screen readers hear only the lock, never the app '
+        'behind it', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpGate(tester, on: true);
+      expect(find.bySemanticsLabel('TroSky is locked'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Your ticket', skipOffstage: false),
+        findsNothing,
+      );
+      semantics.dispose();
+    });
+
     testWidgets('SOS opens over the lock; closing it covers again', (
       tester,
     ) async {
@@ -567,6 +579,17 @@ void main() {
       expect(find.text('App lock is on'), findsOneWidget);
       expect(auth.reasons, ["Confirm it's you to turn on app lock"]);
       expect(telemetry.events.single.name, 'app_lock_toggled');
+    });
+
+    testWidgets('tapping the words toggles too, not only the switch', (
+      tester,
+    ) async {
+      await pumpTile(tester);
+      auth.answers.add(true);
+      await tester.tap(find.text('App lock'));
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      expect(theSwitch(tester).value, isTrue);
     });
 
     testWidgets('cancelled: stays off, says nothing', (tester) async {

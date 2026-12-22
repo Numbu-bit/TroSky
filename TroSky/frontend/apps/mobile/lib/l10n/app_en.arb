@@ -4299,5 +4299,17 @@
   "deleteAccountDriverEarningsNote": "Withdraw your earnings before you delete your account.",
   "@deleteAccountDriverEarningsNote": { "description": "P-25 for a driver: amber note above the scope list." },
   "notifPrefsBookingUpdatesDescDriver": "Booking requests and trip changes. Turn this off and you won't be told about new requests.",
-  "@notifPrefsBookingUpdatesDescDriver": { "description": "P-20 Preferences in the driver app: what the Bookings & trips switch does for a driver." }
+  "@notifPrefsBookingUpdatesDescDriver": { "description": "P-20 Preferences in the driver app: what the Bookings & trips switch does for a driver." },
+  "driverNavigate": "Navigate in Google Maps",
+  "@driverNavigate": { "description": "D3 active trip: opens Google Maps with the stops still ahead (decision 55)." },
+  "driverNavigateFailed": "Couldn't open Google Maps. Install it or try again.",
+  "@driverNavigateFailed": { "description": "Snackbar when no app or browser could open the navigation link." },
+  "pushPrimerTitle": "Know when your driver answers",
+  "@pushPrimerTitle": { "description": "Notification primer sheet title, shown once after the first seat request, before Android's notification prompt." },
+  "pushPrimerBody": "Turn on notifications and we'll tell you when your driver accepts, and if your trip changes.",
+  "@pushPrimerBody": { "description": "Notification primer sheet body: what notifications are for." },
+  "pushPrimerAllow": "Turn on notifications",
+  "@pushPrimerAllow": { "description": "Notification primer: primary button, shows the system prompt." },
+  "pushPrimerLater": "Not now",
+  "@pushPrimerLater": { "description": "Notification primer: closes the sheet without asking." }
 }

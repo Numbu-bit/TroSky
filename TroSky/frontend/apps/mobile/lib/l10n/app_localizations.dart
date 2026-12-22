@@ -7697,6 +7697,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Booking requests and trip changes. Turn this off and you won\'t be told about new requests.'**
   String get notifPrefsBookingUpdatesDescDriver;
+
+  /// D3 active trip: opens Google Maps with the stops still ahead (decision 55).
+  ///
+  /// In en, this message translates to:
+  /// **'Navigate in Google Maps'**
+  String get driverNavigate;
+
+  /// Snackbar when no app or browser could open the navigation link.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open Google Maps. Install it or try again.'**
+  String get driverNavigateFailed;
+
+  /// Notification primer sheet title, shown once after the first seat request, before Android's notification prompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Know when your driver answers'**
+  String get pushPrimerTitle;
+
+  /// Notification primer sheet body: what notifications are for.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on notifications and we\'ll tell you when your driver accepts, and if your trip changes.'**
+  String get pushPrimerBody;
+
+  /// Notification primer: primary button, shows the system prompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on notifications'**
+  String get pushPrimerAllow;
+
+  /// Notification primer: closes the sheet without asking.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get pushPrimerLater;
 }
 
 class _AppLocalizationsDelegate

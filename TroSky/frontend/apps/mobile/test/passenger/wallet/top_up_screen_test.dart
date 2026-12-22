@@ -397,4 +397,45 @@ void main() {
       matchesGoldenFile('goldens/top_up_still_waiting_390.png'),
     );
   }, tags: ['golden']);
+
+  // The other P-18 states, for design review (decision 50 follow-up).
+  Future<void> topUpGolden(WidgetTester tester, String name) async {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(TopUpScreen),
+      matchesGoldenFile('goldens/$name.png'),
+    );
+  }
+
+  testWidgets('P-18 start, 390 x 844', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_host(repo: _FakeRepo()));
+    await tester.pumpAndSettle();
+    await topUpGolden(tester, 'top_up_start_390');
+  }, tags: ['golden']);
+
+  testWidgets('P-18 refused, 390 x 844', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repo = _FakeRepo()
+      ..topupResults.add(
+        const Err(
+          ValidationFailure(
+            code: 'VALIDATION_ERROR',
+            message: 'Amount too high.',
+          ),
+        ),
+      );
+    await tester.pumpWidget(_host(repo: repo));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Top up ₵100.00'));
+    await tester.pumpAndSettle();
+    await topUpGolden(tester, 'top_up_refused_390');
+  }, tags: ['golden']);
 }
