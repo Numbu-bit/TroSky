@@ -577,7 +577,7 @@ class _ExpandedTransactions extends ConsumerWidget {
     // Simple day grouping; the design uses "Today / Yesterday / EEE d MMM".
     final grouped = <String, List<WalletTransactionResponse>>{};
     for (final t in filtered) {
-      final key = _dayHeader(t.createdAt);
+      final key = _dayHeader(l10n, t.createdAt);
       (grouped[key] ??= []).add(t);
     }
     return Column(
@@ -660,7 +660,7 @@ class _TransactionRow extends ConsumerWidget {
     final (iconData, bg) = _kindIcon(kind);
     return Semantics(
       label:
-          '${_kindLabel(l10n, kind)}, $amountText, ${_timeLabel(txn.createdAt)}',
+          '${_kindLabel(l10n, kind)}, $amountText, ${_timeLabel(l10n, txn.createdAt)}',
       button: true,
       child: InkWell(
         onTap: () {
@@ -706,7 +706,7 @@ class _TransactionRow extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      _timeLabel(txn.createdAt),
+                      _timeLabel(l10n, txn.createdAt),
                       style: TroskyTypography.body12Regular.copyWith(
                         color: TroskyColors.textSecondary,
                       ),
@@ -799,26 +799,26 @@ String formatCurrencyGhs(String amountDecimalString) {
   return _currencyGhs.format(v);
 }
 
-String _timeLabel(DateTime at) {
+String _timeLabel(AppLocalizations l10n, DateTime at) {
   final now = DateTime.now();
   final local = at.toLocal();
   final localDay = DateTime(local.year, local.month, local.day);
   final today = DateTime(now.year, now.month, now.day);
   final diff = today.difference(localDay).inDays;
   final hhmm = DateFormat('HH:mm').format(local);
-  if (diff == 0) return 'Today $hhmm';
-  if (diff == 1) return 'Yesterday $hhmm';
+  if (diff == 0) return '${l10n.paymentToday} $hhmm';
+  if (diff == 1) return '${l10n.tripsYesterday} $hhmm';
   return DateFormat('EEE d MMM').format(local);
 }
 
-String _dayHeader(DateTime at) {
+String _dayHeader(AppLocalizations l10n, DateTime at) {
   final now = DateTime.now();
   final local = at.toLocal();
   final localDay = DateTime(local.year, local.month, local.day);
   final today = DateTime(now.year, now.month, now.day);
   final diff = today.difference(localDay).inDays;
-  if (diff == 0) return 'Today';
-  if (diff == 1) return 'Yesterday';
+  if (diff == 0) return l10n.paymentToday;
+  if (diff == 1) return l10n.tripsYesterday;
   return DateFormat('EEE d MMM').format(local);
 }
 

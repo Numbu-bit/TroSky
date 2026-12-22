@@ -511,7 +511,7 @@ class _PrefAlwaysOn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: '$label, on, cannot be turned off',
+      label: AppLocalizations.of(context).notifPrefsAlwaysOnSemantics(label),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(

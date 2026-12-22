@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mobile/app/app_language.dart';
 import 'package:mobile/app/telemetry.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 import 'package:mobile/passenger/account/presentation/language_screen.dart';
@@ -16,7 +17,11 @@ class _Tel implements TelemetryService {
 }
 
 Widget _host(TelemetryService tel) => ProviderScope(
-  overrides: [telemetryProvider.overrideWithValue(tel)],
+  overrides: [
+    telemetryProvider.overrideWithValue(tel),
+    // With more in the build it is a picker: app_language_test.
+    appLocalesProvider.overrideWithValue(const [Locale('en')]),
+  ],
   child: const MaterialApp(
     localizationsDelegates: [
       AppLocalizations.delegate,
