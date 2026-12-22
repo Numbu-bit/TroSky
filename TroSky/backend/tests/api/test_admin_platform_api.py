@@ -38,6 +38,23 @@ async def passenger(client: AsyncClient, seed_identity_data: None, require_redis
     return await _login(client, await _committed_user(SystemRole.PASSENGER))
 
 
+@pytest.fixture
+async def other_admin(client: AsyncClient, seed_identity_data: None, require_redis: None):
+    return await _login(client, await _committed_user(SystemRole.ADMIN))
+
+
+async def _set_by_two(
+    client: AsyncClient, first: dict[str, str], second: dict[str, str], changes: dict[str, object]
+) -> None:
+    """Change fees or the drivers' share: asked by one admin, approved by another."""
+    asked = await client.patch("/api/v1/admin/settings", headers=first, json=changes)
+    assert asked.status_code == 202, asked.text
+    approved = await client.post(
+        f"/api/v1/admin/second-approvals/{asked.json()['id']}/approve", headers=second, json={}
+    )
+    assert approved.status_code == 200, approved.text
+
+
 async def _me(client: AsyncClient, headers: dict[str, str]) -> str:
     return (await client.get("/api/v1/users/me", headers=headers)).json()["id"]
 
@@ -141,14 +158,13 @@ class TestAuditTrail:
 
 class TestSettings:
     async def test_change_validate_and_reset(
-        self, client: AsyncClient, admin: dict[str, str]
+        self, client: AsyncClient, admin: dict[str, str], other_admin: dict[str, str]
     ) -> None:
         try:
             changed = await client.patch(
-                "/api/v1/admin/settings",
-                headers=admin,
-                json={"platform_fee_flat_per_seat": "1.25", "reservation_hold_seconds": 600},
+                "/api/v1/admin/settings", headers=admin, json={"reservation_hold_seconds": 600}
             )
+            await _set_by_two(client, admin, other_admin, {"platform_fee_flat_per_seat": "1.25"})
             invalid = await client.patch(
                 "/api/v1/admin/settings",
                 headers=admin,
@@ -177,11 +193,11 @@ class TestSettings:
             # Nothing from the invalid request was saved, valid part included.
             assert after["approval_target_hours"]["overridden"] is False
         finally:
+            await _set_by_two(client, admin, other_admin, {"platform_fee_flat_per_seat": None})
             reset = await client.patch(
                 "/api/v1/admin/settings",
                 headers=admin,
                 json={
-                    "platform_fee_flat_per_seat": None,
                     "reservation_hold_seconds": None,
                     "approval_target_hours": None,
                     "complaint_sla_hours": None,
@@ -190,7 +206,7 @@ class TestSettings:
         assert all(not s["overridden"] for s in reset.json())
 
     async def test_a_new_fee_applies_to_the_next_quote(
-        self, client: AsyncClient, admin: dict[str, str]
+        self, client: AsyncClient, admin: dict[str, str], other_admin: dict[str, str]
     ) -> None:
         scenario = await _committed_trip_with_paid_and_unpaid_seats()
         url = f"/api/v1/trips/{scenario.trip_id}/fare-quote"
@@ -200,14 +216,10 @@ class TestSettings:
         }
         try:
             before = await client.get(url, params=stops)
-            await client.patch(
-                "/api/v1/admin/settings", headers=admin, json={"platform_fee_flat_per_seat": "1.25"}
-            )
+            await _set_by_two(client, admin, other_admin, {"platform_fee_flat_per_seat": "1.25"})
             after = await client.get(url, params=stops)
         finally:
-            await client.patch(
-                "/api/v1/admin/settings", headers=admin, json={"platform_fee_flat_per_seat": None}
-            )
+            await _set_by_two(client, admin, other_admin, {"platform_fee_flat_per_seat": None})
 
         assert before.status_code == 200, before.text
         assert Decimal(before.json()["platform_fee"]) == get_settings().PLATFORM_FEE_FLAT_PER_SEAT

@@ -14,6 +14,7 @@ from decimal import Decimal
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi.responses import JSONResponse
 
 from app.api.common_dependencies import DbSession
 from app.api.dependencies import (
@@ -51,12 +52,14 @@ from app.api.v1.views import (
     rating_summary,
 )
 from app.core.permissions import Permission, require_permissions
+from app.models.admin import SecondApproval
 from app.models.bookings import BookingStatus, CancellationStatus
 from app.models.payments import RefundStatus, WithdrawalStatus
 from app.models.routes import Stop
 from app.models.safety import IncidentStatus, SosAlertStatus
 from app.models.trips import TripStatus
 from app.schemas.admin import AdminUserSummaryResponse, SuspendUserRequest
+from app.schemas.admin_platform import SecondApprovalResponse
 from app.schemas.analytics import (
     CountFigure,
     MoneyFigure,
@@ -112,6 +115,7 @@ from app.schemas.withdrawal import (
     WithdrawalResponse,
 )
 from app.services.admin_analytics_service import AdminAnalyticsService, Figure, Period
+from app.services.second_approval_service import SecondApprovalService
 from app.utilities.geo import wkb_to_latlng
 from app.utilities.query_params import parse_enum_list
 
@@ -854,22 +858,40 @@ async def list_withdrawals(
 @router.post(
     "/withdrawals/{withdrawal_id}/approve",
     response_model=WithdrawalResponse,
+    responses={
+        status.HTTP_202_ACCEPTED: {
+            "model": SecondApprovalResponse,
+            "description": "First approval given; waiting for a second admin.",
+        }
+    },
     dependencies=[Depends(require_permissions(Permission.WITHDRAWALS_REVIEW))],
 )
 async def approve_withdrawal(
     withdrawal_id: uuid.UUID,
     body: WithdrawalDecisionRequest,
     principal: CurrentPrincipal,
-    withdrawals: WithdrawalServiceDep,
-) -> WithdrawalResponse:
+    db: DbSession,
+) -> WithdrawalResponse | JSONResponse:
     """Approving debits the requester's wallet immediately — see
     ``WithdrawalService`` for why that happens at approval, not request or
-    completion, time. 403 ``OWN_WITHDRAWAL`` on the admin's own withdrawal,
-    here and on reject, complete and fail: another admin has to act."""
-    withdrawal = await withdrawals.approve(
-        withdrawal_id, reviewer_id=principal.user_id, notes=body.notes
+    completion, time.
+
+    A payout of ``SECOND_APPROVAL_FROM_AMOUNT`` (GH₵1,000) or more needs two
+    admins: the first gets **202** with the second approval it waits for
+    (the payout stays ``pending``); a different admin sending this request,
+    or approving it in ``/admin/second-approvals``, approves it. The same
+    admin twice: 403 ``SECOND_ADMIN_REQUIRED``. 403 ``OWN_WITHDRAWAL`` on the
+    admin's own withdrawal, here and on reject, complete and fail: another
+    admin has to act."""
+    done = await SecondApprovalService(db).approve_withdrawal(
+        withdrawal_id, by=principal.user_id, notes=body.notes
     )
-    return WithdrawalResponse.model_validate(withdrawal)
+    if isinstance(done, SecondApproval):
+        return JSONResponse(
+            status_code=status.HTTP_202_ACCEPTED,
+            content=SecondApprovalResponse.model_validate(done).model_dump(mode="json"),
+        )
+    return WithdrawalResponse.model_validate(done)
 
 
 @router.post(
@@ -881,10 +903,11 @@ async def reject_withdrawal(
     withdrawal_id: uuid.UUID,
     body: WithdrawalDecisionRequest,
     principal: CurrentPrincipal,
-    withdrawals: WithdrawalServiceDep,
+    db: DbSession,
 ) -> WithdrawalResponse:
-    withdrawal = await withdrawals.reject(
-        withdrawal_id, reviewer_id=principal.user_id, notes=body.notes
+    """A second approval the payout was waiting for is cancelled with it."""
+    withdrawal = await SecondApprovalService(db).reject_withdrawal(
+        withdrawal_id, by=principal.user_id, notes=body.notes
     )
     return WithdrawalResponse.model_validate(withdrawal)
 
