@@ -573,6 +573,36 @@ class TestEnquiries:
 
         assert response.status_code == 422
 
+    async def test_an_account_deletion_request_says_which_account(
+        self, client: AsyncClient, admin: dict[str, str]
+    ) -> None:
+        name = f"Abena Darko {uuid.uuid4().hex[:6]}"
+        response = await client.post(
+            "/api/v1/enquiries",
+            json={
+                "kind": "account_deletion",
+                "full_name": name,
+                "phone_number": "024 123 4567",
+                "email": None,
+                "account_type": "driver",
+                "message": "I no longer drive.",
+                "consent": True,
+                "source_page": "/account/delete",
+                "website": "",
+            },
+        )
+
+        assert response.status_code == 202, response.text
+        stored = await _find_enquiry(client, admin, name)
+        assert stored is not None
+        assert (stored["kind"], stored["account_type"]) == ("account_deletion", "driver")
+        assert stored["phone_number"] == "+233241234567"
+        assert stored["message"] == "I no longer drive."
+        others = await client.get(
+            "/api/v1/admin/website/enquiries?kind=account_deletion&limit=100", headers=admin
+        )
+        assert stored["id"] in {item["id"] for item in others.json()["items"]}
+
     async def test_the_team_marks_an_enquiry_handled(
         self, client: AsyncClient, admin: dict[str, str]
     ) -> None:

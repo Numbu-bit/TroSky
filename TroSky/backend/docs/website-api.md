@@ -17,7 +17,7 @@ minutes, so a change shows within about five minutes.
 | GET | `/api/v1/network/cities/{slug}` | `/where-we-run/{city}`: the city and the routes listed in it |
 | GET | `/api/v1/network/routes/{slug}` | `/routes/{slug}`: the route and its stops, in order |
 | GET | `/api/v1/network/stops/{slug}` | Route pages: `routes_from` (board here) and `routes_to` (ride to here) |
-| POST | `/api/v1/enquiries` | The contact, partner, city-request and driver forms (202 and a `reference`) |
+| POST | `/api/v1/enquiries` | The contact, partner, city-request, driver and account-deletion forms (202 and a `reference`) |
 
 These answers carry **no fares, coordinates or ids**: only what the pages
 print. A stop's `locality` is its address, or its city when it has none. A
@@ -80,6 +80,10 @@ working. `GET /routes` and the admin route and stop responses include it.
  "email": null, "area": "Madina", "vehicle_access": "drives_for_owner",
  "vehicle_types": ["minibus"], "message": null, "consent": true,
  "source_page": "/drive/sign-up", "website": ""}
+
+{"kind": "account_deletion", "full_name": "Abena Darko", "phone_number": "0241234567",
+ "email": null, "account_type": "passenger", "message": null, "consent": true,
+ "source_page": "/account/delete", "website": ""}
 ```
 
 - `general` and `city_request` need a phone number **or** an email; `partner`
@@ -100,7 +104,15 @@ working. `GET /routes` and the admin route and stop responses include it.
 - `driver` is for people who want to drive while the app is not yet in the
   stores. Drivers still sign up and are verified in the app; this only
   collects their details for the team to call.
+- `account_deletion` asks the team to delete an account: `phone_number` (the
+  account's number) and `account_type` (`passenger`, `driver` or
+  `fleet_owner`) are required, `message` is optional. It deletes nothing by
+  itself: the team checks the account is the person's first. In the app an
+  account is deleted at once (`DELETE /users/me`).
 - No IP address is stored.
+- Enquiries the team has closed are deleted
+  `WEBSITE_ENQUIRY_RETENTION_MONTHS` (12) months after they were last handled,
+  by a daily job. New and in-progress ones are kept.
 
 ## The team's inbox (staff, `complaints:manage`)
 

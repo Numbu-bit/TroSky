@@ -46,7 +46,7 @@ this backend to implement directly.
 | Ghana Card requests (`ghana_card_verifications`: card number, decision, reason) and the verified number on `user_profiles` | Until the account is deleted: the number is cleared at once, the requests within the hour. Card numbers are never copied to the audit log | `UserService.delete_account`, the same hourly task |
 | Booking/payment/ticket/rating/complaint/incident history | Retained indefinitely — this is the financial and safety audit trail the platform is built around | No purge job exists or is planned; these are the records a regulator or a dispute would need |
 | Notification inbox (`notifications`) | Retained indefinitely | No purge job yet — a reasonable future addition (e.g. 12-month rolling purge of read, non-safety-category notifications) once real usage volume is known |
-| Website enquiries (`website_enquiries`: name, phone, email and message from the public website's forms, with the time the person consented) | Retained indefinitely for now. No IP address is stored. A retention period (for example, delete closed enquiries after 12 months) needs the legal review before launch | Nothing yet |
+| Website enquiries (`website_enquiries`: name, phone, email and message from the public website's forms, with the time the person consented) | **Closed enquiries are deleted `WEBSITE_ENQUIRY_RETENTION_MONTHS` (12) months after they were last handled.** New and in-progress ones are kept. No IP address is stored | `app.workers.tasks.website.delete_old_enquiries`, a daily Celery beat task |
 | Payment webhook audit log (`payment_webhook_events`) | Retained indefinitely | Deliberate — this is the replay-protection and dispute-resolution record for real money movement |
 
 ## Soft-delete vs. hard-delete
@@ -61,6 +61,10 @@ path at all, soft or hard — they're append/status-transition-only.
 
 ## What is *not* yet built
 
+- Deleting an account for someone who can't sign in. A request from the
+  website arrives as an `account_deletion` enquiry (`POST /enquiries`), which
+  the team acts on by hand after checking the account is the person's. A
+  self-service flow with a code sent to the account (G75) is not built yet.
 - An automated data-subject-erasure flow (a user requesting full erasure
   under Act 843, beyond the existing soft-delete-on-account-deletion) —
   today this would be a manual DBA action informed by this document, not

@@ -45,6 +45,17 @@ class EnquiryKind(StrEnum):
     CITY_REQUEST = "city_request"
     # Someone who wants to drive, while the app is not yet in the stores.
     DRIVER = "driver"
+    # Someone who asks, on the website, for their account to be deleted. The
+    # team checks it is theirs before doing it.
+    ACCOUNT_DELETION = "account_deletion"
+
+
+class EnquiryAccountType(StrEnum):
+    """An account deletion enquiry: which account it is about."""
+
+    PASSENGER = "passenger"
+    DRIVER = "driver"
+    FLEET_OWNER = "fleet_owner"
 
 
 class VehicleAccess(StrEnum):
@@ -86,6 +97,8 @@ class WebsiteEnquiry(UUIDAuditBase):
     area: Mapped[str | None] = mapped_column(String(120), nullable=True)
     # driver: whether they have a vehicle to drive (VehicleAccess).
     vehicle_access: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # account_deletion: which account (EnquiryAccountType).
+    account_type: Mapped[str | None] = mapped_column(String(20), nullable=True)
     source_page: Mapped[str | None] = mapped_column(String(200), nullable=True)
     consented_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False)
     internal_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -97,7 +110,8 @@ class WebsiteEnquiry(UUIDAuditBase):
     __table_args__ = (
         UniqueConstraint("reference", name="uq_website_enquiries_reference"),
         CheckConstraint(
-            "kind IN ('general', 'partner', 'city_request', 'driver')", name="kind_known"
+            "kind IN ('general', 'partner', 'city_request', 'driver', 'account_deletion')",
+            name="kind_known",
         ),
         CheckConstraint("status IN ('new', 'in_progress', 'closed')", name="status_known"),
         CheckConstraint("phone_number IS NOT NULL OR email IS NOT NULL", name="has_contact_method"),
@@ -108,6 +122,10 @@ class WebsiteEnquiry(UUIDAuditBase):
             "vehicle_access IS NULL OR vehicle_access IN "
             "('owns_vehicle', 'drives_for_owner', 'needs_vehicle')",
             name="vehicle_access_known",
+        ),
+        CheckConstraint(
+            "account_type IS NULL OR account_type IN ('passenger', 'driver', 'fleet_owner')",
+            name="account_type_known",
         ),
         Index("ix_website_enquiries_status_created_at", "status", "created_at"),
     )

@@ -24,6 +24,7 @@ from app.models.routes import Route, Stop
 from app.models.website import City, EnquiryKind, WebsiteEnquiry
 from app.repositories.website_repository import WebsiteRepository
 from app.schemas.website import (
+    AccountDeletionEnquiry,
     CityCreateRequest,
     CityDetail,
     CityListItem,
@@ -170,6 +171,9 @@ class WebsiteService:
             enquiry.vehicle_types = list(body.vehicle_types)
             enquiry.area = body.area
             enquiry.vehicle_access = body.vehicle_access.value
+            enquiry.message = body.message
+        elif isinstance(body, AccountDeletionEnquiry):
+            enquiry.account_type = body.account_type.value
             enquiry.message = body.message
 
         for _ in range(5):

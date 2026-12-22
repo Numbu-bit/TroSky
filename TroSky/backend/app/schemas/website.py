@@ -14,7 +14,7 @@ from typing import Annotated, Literal
 
 from pydantic import EmailStr, Field, field_validator, model_validator
 
-from app.models.website import EnquiryKind, EnquiryStatus, VehicleAccess
+from app.models.website import EnquiryAccountType, EnquiryKind, EnquiryStatus, VehicleAccess
 from app.schemas.common import ApiModel, RequestModel
 from app.utilities.phone import normalize_phone_number
 from app.utilities.slug import SLUG_PATTERN
@@ -210,8 +210,32 @@ class DriverEnquiry(_Enquiry):
         return self
 
 
+class AccountDeletionEnquiry(_Enquiry):
+    """Someone asking for their account to be deleted, from the website. It
+    deletes nothing: the team checks the account is theirs, then deletes it.
+    The app deletes an account at once (``DELETE /users/me``)."""
+
+    kind: Literal["account_deletion"]
+    account_type: EnquiryAccountType = Field(
+        ..., description="Which account: passenger, driver or fleet_owner."
+    )
+    message: str | None = Field(default=None, max_length=2000)
+
+    @field_validator("message", mode="before")
+    @classmethod
+    def _strip_message(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
+
+    @model_validator(mode="after")
+    def _rules(self) -> AccountDeletionEnquiry:
+        # The account is found by its phone number.
+        if not self.phone_number:
+            raise ValueError("Give the phone number of the account.")
+        return self
+
+
 EnquiryCreateRequest = Annotated[
-    GeneralEnquiry | PartnerEnquiry | CityRequestEnquiry | DriverEnquiry,
+    GeneralEnquiry | PartnerEnquiry | CityRequestEnquiry | DriverEnquiry | AccountDeletionEnquiry,
     Field(discriminator="kind"),
 ]
 
@@ -300,6 +324,9 @@ class WebsiteEnquiryResponse(ApiModel):
     area: str | None
     vehicle_access: VehicleAccess | None = Field(
         default=None, description="Driver enquiries: whether they have a vehicle to drive."
+    )
+    account_type: EnquiryAccountType | None = Field(
+        default=None, description="Account deletion enquiries: which account."
     )
     source_page: str | None
     consented_at: datetime
