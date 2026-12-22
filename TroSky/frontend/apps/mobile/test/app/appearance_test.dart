@@ -46,8 +46,17 @@ void main() {
     expect(isDarkAppearance(mode, Brightness.dark), isFalse);
   });
 
-  test('on: follows the phone until something is chosen', () async {
-    final container = _container(_Store());
+  test('on in every build, and light until something is chosen', () async {
+    expect(darkModeEnabled, isTrue);
+    final container = _container(_Store())..read(appearanceProvider);
+    await pumpEventQueue();
+    final mode = container.read(appearanceProvider);
+    expect(mode, ThemeMode.light);
+    expect(isDarkAppearance(mode, Brightness.dark), isFalse);
+  });
+
+  test('same as my phone: follows it', () async {
+    final container = _container(_Store('system'))..read(appearanceProvider);
     await pumpEventQueue();
     final mode = container.read(appearanceProvider);
     expect(mode, ThemeMode.system);
@@ -67,15 +76,27 @@ void main() {
     expect(next.read(appearanceProvider), ThemeMode.dark);
   });
 
-  test('broken storage or an unknown value: follows the phone', () async {
+  test('broken storage or an unknown value: light', () async {
     for (final store in [_Broken(), _Store('sepia')]) {
       final container = _container(store)..read(appearanceProvider);
       await pumpEventQueue();
-      expect(container.read(appearanceProvider), ThemeMode.system);
+      expect(container.read(appearanceProvider), ThemeMode.light);
     }
     final container = _container(_Broken());
     await container.read(appearanceProvider.notifier).choose(ThemeMode.dark);
     expect(container.read(appearanceProvider), ThemeMode.dark);
+  });
+
+  test('storage that does not open: light, no crash', () async {
+    final container = ProviderContainer(
+      overrides: [
+        appearanceStoreProvider.overrideWith((_) => throw StateError('none')),
+      ],
+    );
+    addTearDown(container.dispose);
+    expect(container.read(appearanceProvider), ThemeMode.light);
+    await pumpEventQueue();
+    expect(container.read(appearanceProvider), ThemeMode.light);
   });
 
   testWidgets('the sheet: choosing Dark applies at once', (tester) async {

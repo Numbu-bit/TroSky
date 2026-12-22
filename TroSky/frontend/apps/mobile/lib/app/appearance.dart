@@ -8,12 +8,14 @@ import 'package:trosky_ui/trosky_ui.dart';
 import '../l10n/app_localizations.dart';
 import 'telemetry.dart';
 
-/// `--dart-define=DARK_MODE_ENABLED=true` shows Profile's Appearance row and
-/// lets the app go dark. Off by default: the app is always light, whatever
-/// the phone is set to (decision 85).
-const bool darkModeEnabled = bool.fromEnvironment('DARK_MODE_ENABLED');
+/// Whether Profile has the Appearance row and the app can go dark. On since
+/// decision 87; `--dart-define=DARK_MODE_ENABLED=false` takes it out.
+const bool darkModeEnabled = bool.fromEnvironment(
+  'DARK_MODE_ENABLED',
+  defaultValue: true,
+);
 
-/// [darkModeEnabled], as a provider so tests can turn it on.
+/// [darkModeEnabled], as a provider so tests can turn it off.
 final darkModeEnabledProvider = Provider<bool>((ref) => darkModeEnabled);
 
 /// Where the choice is kept: on this phone, not on the account.
@@ -39,24 +41,27 @@ final appearanceStoreProvider = Provider<AppearanceStore>(
   (ref) => SharedPreferencesAppearanceStore(SharedPreferencesAsync()),
 );
 
-/// Light, dark, or as the phone is set, which is also the answer until the
-/// saved choice is read or when it can't be.
+/// Light, dark, or as the phone is set. Light until someone picks another,
+/// also on a dark phone: today's colours are the app's default (decision 87).
 class AppearanceController extends Notifier<ThemeMode> {
   bool _chosen = false;
 
   @override
   ThemeMode build() {
-    if (!ref.watch(darkModeEnabledProvider)) return ThemeMode.light;
-    unawaited(_load(ref.watch(appearanceStoreProvider)));
-    return ThemeMode.system;
+    if (ref.watch(darkModeEnabledProvider)) {
+      unawaited(_load());
+    }
+    return ThemeMode.light;
   }
 
-  Future<void> _load(AppearanceStore store) async {
+  Future<void> _load() async {
     try {
+      // Read in here: opening the storage can fail too.
+      final store = ref.read(appearanceStoreProvider);
       final saved = ThemeMode.values.asNameMap()[await store.read()];
       if (saved != null && !_chosen && ref.mounted) state = saved;
     } on Object {
-      // Unreadable storage: follow the phone.
+      // Unreadable storage: stay light.
     }
   }
 
@@ -129,9 +134,9 @@ class _AppearanceSheet extends ConsumerWidget {
                   ),
                 ),
                 for (final (mode, label) in [
-                  (ThemeMode.system, l10n.appearanceSystem),
                   (ThemeMode.light, l10n.appearanceLight),
                   (ThemeMode.dark, l10n.appearanceDark),
+                  (ThemeMode.system, l10n.appearanceSystem),
                 ])
                   RadioListTile<ThemeMode>(
                     value: mode,

@@ -132,3 +132,11 @@ it keeps today's green, red and gold, and every golden screen matches pixel for 
    Flutter's own dates and dialog buttons, which exist in none of the three.
 5. **Still English only:** the two small labels inside the onboarding drawings, Android's name for
    the booking alert channel, and messages the server writes (G83).
+
+## 87. The Appearance setting is on (22 Dec 2026)
+The owner asked for dark mode to be in the app for one bulk test.
+
+1. **Profile has Appearance** for passengers and drivers: Light, Dark, Same as my phone.
+2. **Light until someone picks another**, also on a phone set to dark, because the owner chose
+   today's colours as the default. This replaces "Same as my phone" as the default in decision 85.
+3. **Kill switch:** `--dart-define=DARK_MODE_ENABLED=false` takes the row out and keeps the app light.
