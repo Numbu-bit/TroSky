@@ -37,6 +37,7 @@ from app.services.fleet_service import FleetService
 from app.services.route_service import RouteService
 from app.services.trip_service import TripService
 from app.utilities.geo import latlng_to_wkt
+from tests.integration.scenarios import add_approved_vehicle_papers
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -109,6 +110,7 @@ async def _bookable_trip_on(
     _, seat_rows = await fleet_service.set_seat_layout(
         owner_id, vehicle.id, SeatLayoutRequest(rows=1, columns=seat_count, seats=seats)
     )
+    await add_approved_vehicle_papers(session, vehicle.id)
     await fleet_service.approve_vehicle(vehicle.id, reviewer_id=(await make_user()).id, notes=None)
 
     trips = TripService(session)

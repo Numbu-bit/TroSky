@@ -9,10 +9,11 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError
-from app.models.drivers import ApprovalStatus
+from app.models.drivers import ApprovalStatus, DocumentType
 from app.models.vehicles import SeatType, VehicleType
 from app.providers.storage.malware_scan import NoOpMalwareScanner
 from app.providers.storage.sandbox import SandboxStorageProvider
+from app.repositories.vehicle_repository import VehicleRepository
 from app.schemas.driver import DriverRegisterRequest
 from app.schemas.fleet import (
     FleetCreateRequest,
@@ -23,7 +24,7 @@ from app.schemas.fleet import (
 )
 from app.services.driver_service import DriverService
 from app.services.fleet_service import FleetService
-from tests.integration.scenarios import add_approved_papers
+from tests.integration.scenarios import add_approved_papers, add_approved_vehicle_papers
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -116,11 +117,45 @@ class TestVehicles:
             ),
         )
         reviewer_id = (await make_user()).id
+        await add_approved_vehicle_papers(db_session, vehicle.id)
         approved = await service.approve_vehicle(vehicle.id, reviewer_id=reviewer_id, notes=None)
         assert approved.status == ApprovalStatus.APPROVED
 
         eligible = await service.assert_eligible_for_trip_assignment(vehicle.id)
         assert eligible.id == vehicle.id
+
+    async def test_a_vehicle_without_its_papers_is_not_approved(
+        self, db_session: AsyncSession, make_user
+    ) -> None:
+        service = _fleet_service(db_session)
+        owner_user_id, _, fleet = await _make_owner_with_fleet(service, make_user)
+        vehicle = await service.create_vehicle(
+            owner_user_id,
+            fleet.id,
+            VehicleCreateRequest(
+                registration_number="GR-5656-24", vehicle_type=VehicleType.BUS, capacity=30
+            ),
+        )
+        await add_approved_vehicle_papers(db_session, vehicle.id)
+        insurance = next(
+            d
+            for d in await VehicleRepository(db_session).list_documents(vehicle.id)
+            if d.document_type == DocumentType.VEHICLE_INSURANCE
+        )
+        insurance.expiry_date = date.today() - timedelta(days=1)
+        await db_session.flush()
+
+        with pytest.raises(ConflictError) as refused:
+            await service.approve_vehicle(
+                vehicle.id, reviewer_id=(await make_user()).id, notes=None
+            )
+
+        assert refused.value.code == "VEHICLE_DOCUMENTS_INCOMPLETE"
+        assert refused.value.details["documents"] == [
+            {"document_type": "vehicle_insurance", "side": None, "state": "expired"}
+        ]
+        await db_session.refresh(vehicle)
+        assert vehicle.status == ApprovalStatus.PENDING
 
 
 class TestSeatLayout:

@@ -301,6 +301,21 @@ class TestWallets:
         assert (entry["before"], entry["after"]["amount_minor_units"]) == (None, 500)
         assert entry["reason"] == "Goodwill"
 
+    async def test_an_admin_cannot_adjust_their_own_wallet(
+        self, client: AsyncClient, admin: dict[str, str]
+    ) -> None:
+        own = await _me(client, admin)
+        refused = await client.post(
+            f"/api/v1/admin/wallets/{own}/adjustments",
+            headers=admin,
+            json={"direction": "credit", "amount": "5.00", "reason": "Bonus"},
+        )
+        wallet = await client.get(f"/api/v1/admin/wallets/{own}", headers=admin)
+
+        assert refused.status_code == 403, refused.text
+        assert refused.json()["error"]["code"] == "OWN_WALLET"
+        assert Decimal(wallet.json()["balance"]) == Decimal("0.00")
+
     async def test_unknown_user_and_permissions(
         self, client: AsyncClient, admin: dict[str, str], passenger: dict[str, str]
     ) -> None:

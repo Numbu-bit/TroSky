@@ -12,6 +12,7 @@ imports. ``app.main.create_app`` wires this implementation in via
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import Depends, Request
@@ -19,18 +20,29 @@ from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.common_dependencies import DbSession, EmailProviderDep, RedisClient, SmsProviderDep
+from app.core.config import get_settings
+from app.core.database import keep_writes_on_failure
 from app.core.exceptions import AccountSuspendedError, UnauthorizedError
 from app.core.permissions import Principal, bearer_scheme
 from app.core.security import TokenError, TokenType, decode_token
 from app.repositories.session_repository import SessionRepository
 from app.repositories.user_repository import UserRepository
 from app.services.auth_service import AuthService
+from app.services.session_limits import (
+    activity_time,
+    is_team,
+    moved_on,
+    session_ended,
+    why_ended,
+)
 from app.services.user_service import UserService
 
 _bearer_scheme = bearer_scheme  # the same scheme the permission guards declare
 
 
-async def resolve_principal(db: AsyncSession, token: str) -> Principal:
+async def resolve_principal(
+    db: AsyncSession, token: str, *, activity: datetime | None = None
+) -> Principal:
     """Everything that makes an access token *currently* valid: signature
     and expiry, a session that has not been revoked, and an account that is
     still active and not suspended. Roles and permissions are loaded fresh
@@ -41,6 +53,9 @@ async def resolve_principal(db: AsyncSession, token: str) -> Principal:
     FastAPI dependencies. Keeping one copy is what guarantees that a logout
     or a suspension cuts off both in the same way.
 
+    ``activity``: when the person last did something (an HTTP request);
+    ``None`` for a WebSocket's re-checks, which aren't activity.
+
     Raises ``UnauthorizedError`` or ``AccountSuspendedError``.
     """
     try:
@@ -48,18 +63,24 @@ async def resolve_principal(db: AsyncSession, token: str) -> Principal:
     except TokenError as exc:
         raise UnauthorizedError("Invalid or expired access token.") from exc
     return await principal_for_session(
-        db, user_id=claims.subject_user_id, session_id=claims.session_id
+        db, user_id=claims.subject_user_id, session_id=claims.session_id, activity=activity
     )
 
 
 async def principal_for_session(
-    db: AsyncSession, *, user_id: uuid.UUID, session_id: uuid.UUID
+    db: AsyncSession,
+    *,
+    user_id: uuid.UUID,
+    session_id: uuid.UUID,
+    activity: datetime | None = None,
 ) -> Principal:
     """The checks ``resolve_principal`` makes once the token itself is
     accepted: the session is not revoked, the account is active and not
-    suspended, and fresh roles and permissions. Also used on its own for a
-    WebSocket opened with a one-time ticket (``app.core.ws_tickets``),
-    which names the session it was issued to rather than carrying a token.
+    suspended, a team member's session hasn't run out
+    (``app.services.session_limits``), and fresh roles and permissions.
+    Also used on its own for a WebSocket opened with a one-time ticket
+    (``app.core.ws_tickets``), which names the session it was issued to
+    rather than carrying a token.
 
     Raises ``UnauthorizedError`` or ``AccountSuspendedError``.
     """
@@ -78,6 +99,15 @@ async def principal_for_session(
         raise UnauthorizedError("Account is not active.")
 
     roles = await users.get_roles_for_user(user.id)
+    ended = why_ended(session_record, roles, now=datetime.now(UTC), settings=get_settings())
+    if ended:
+        await sessions.revoke_session(session_id, reason=ended)
+        keep_writes_on_failure(db)
+        raise session_ended(ended)
+    if activity is not None and is_team(roles) and moved_on(session_record, activity):
+        session_record.last_seen_at = activity
+        await db.flush()
+
     permissions = await users.get_permissions_for_roles(roles)
     permissions |= await users.get_granted_permissions(user.id)
 
@@ -99,7 +129,7 @@ async def get_current_principal(
     header -- see ``resolve_principal`` for what is checked."""
     if credentials is None:
         raise UnauthorizedError("Authentication is required.")
-    principal = await resolve_principal(db, credentials.credentials)
+    principal = await resolve_principal(db, credentials.credentials, activity=_activity(request))
     request.state.principal = principal
     return principal
 
@@ -124,9 +154,16 @@ async def get_optional_principal(
     scheme, _, token = header.partition(" ")
     if scheme.lower() != "bearer" or not token:
         return None
-    principal = await resolve_principal(db, token)
+    principal = await resolve_principal(db, token, activity=_activity(request))
     request.state.principal = principal
     return principal
+
+
+def _activity(request: Request) -> datetime:
+    """When the person last did something: ``X-Last-Activity`` if the client
+    sends it (the dashboard does, so its polling doesn't keep a session
+    alive), else now."""
+    return activity_time(request.headers.get("x-last-activity"), now=datetime.now(UTC))
 
 
 CurrentPrincipal = Annotated[Principal, Depends(get_current_principal)]
