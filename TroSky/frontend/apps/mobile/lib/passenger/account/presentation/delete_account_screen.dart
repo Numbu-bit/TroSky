@@ -11,6 +11,7 @@ import 'package:trosky_ui/trosky_ui.dart';
 
 import '../../../app/push/push_service.dart';
 import '../../../app/telemetry.dart';
+import '../../../driver/application/driver_money_providers.dart';
 import '../../../driver/application/driver_providers.dart';
 import '../../../driver/application/trip_actions.dart';
 import '../../../entry/auth/presentation/failure_messages.dart';
@@ -136,16 +137,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                   color: TroskyColors.ink,
                 ),
               ),
-              if (driver) ...[
-                const SizedBox(height: TroskySpacing.s12),
-                Text(
-                  l10n.deleteAccountDriverEarningsNote,
-                  style: TroskyTypography.body14SemiBold.copyWith(
-                    color: TroskyColors.amberTextDeep,
-                  ),
-                ),
-              ],
-              const _BeforeYouGo(),
+              _BeforeYouGo(driver: driver),
               const SizedBox(height: TroskySpacing.s16),
               // What's deleted — the backend's actual scope is not
               // surfaced on the API today; this list mirrors the client
@@ -195,7 +187,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                   child: Text(
                     switch (failure.code) {
                       'INVALID_CREDENTIALS' => l10n.changePasswordWrongCurrent,
-                      'DRIVER_HAS_BALANCE' => l10n.deleteAccountDriverBalance,
+                      'DRIVER_HAS_BALANCE' => _driverMoney(l10n, failure),
                       'DRIVER_ON_TRIP' => l10n.deleteAccountDriverTrip,
                       _ when failure is ServerFailure =>
                         l10n.deleteAccountFailure,
@@ -221,11 +213,40 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
   }
 }
 
+/// What a driver does about money still in the wallet: withdraw it, or ask
+/// the team when it's too little to withdraw. Null when it's empty or not
+/// known.
+String? _driverBalance(AppLocalizations l10n, String? balance) {
+  final pesewas = toPesewas(balance ?? '') ?? 0;
+  if (pesewas <= 0) return null;
+  final amount = formatCurrencyGhs(balance!);
+  return pesewas < minWithdrawalCedis * 100
+      ? l10n.deleteAccountDriverSmallBalanceNote(
+          amount,
+          formatCurrencyGhs('$minWithdrawalCedis.00'),
+        )
+      : l10n.deleteAccountDriverBalanceNote(amount);
+}
+
+/// Why `DRIVER_HAS_BALANCE` refused, from the amounts it sends.
+String _driverMoney(AppLocalizations l10n, AppFailure failure) {
+  final balance = _driverBalance(l10n, failure.details['balance']?.toString());
+  if (balance != null) return balance;
+  final pending = failure.details['pending_withdrawals']?.toString() ?? '';
+  return (toPesewas(pending) ?? 0) > 0
+      ? l10n.deleteAccountDriverPending
+      : l10n.deleteAccountDriverBalance;
+}
+
 /// Money or trips the person would lose sight of. The backend refuses only
 /// drivers with earnings or a trip (audit 01 #12), so the app says so before
 /// they confirm. When they can't be read, nothing is claimed.
 class _BeforeYouGo extends ConsumerStatefulWidget {
-  const _BeforeYouGo();
+  const _BeforeYouGo({required this.driver});
+
+  /// A driver can't delete the account while it has earnings, and a trip
+  /// coming up here is one they booked as a passenger.
+  final bool driver;
 
   @override
   ConsumerState<_BeforeYouGo> createState() => _BeforeYouGoState();
@@ -260,9 +281,14 @@ class _BeforeYouGoState extends ConsumerState<_BeforeYouGo> {
     final upcoming = ref.watch(tripsControllerProvider(TripsTab.upcoming));
     final trips = upcoming.isLoading ? 0 : upcoming.value?.total ?? 0;
     final lines = [
-      if (balance != null && (double.tryParse(balance) ?? 0) > 0)
+      if (widget.driver)
+        _driverBalance(l10n, balance) ?? l10n.deleteAccountDriverEarningsNote
+      else if (balance != null && (double.tryParse(balance) ?? 0) > 0)
         l10n.deleteAccountBalanceNote(formatCurrencyGhs(balance)),
-      if (trips > 0) l10n.deleteAccountTripsNote(trips),
+      if (trips > 0)
+        widget.driver
+            ? l10n.deleteAccountDriverTripsNote(trips)
+            : l10n.deleteAccountTripsNote(trips),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

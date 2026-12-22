@@ -1156,7 +1156,7 @@ report a problem, About or delete account (Play requires in-app account deletion
    switch tab (`go`) wait, and screens that open on top (Documents, the inbox) still open over
    them (`pushDestination`, `app/open_routes.dart`). Tapping such a link in an inbox opened over
    one of those screens goes back to it.
-6. **Delete account for a driver** says "Withdraw your earnings before you delete your account."
+6. **Delete account for a driver** says to withdraw the earnings first (wording: decision 73, item 10)
    (amberTextDeep, body14SemiBold) and lists what goes for a driver.
 7. **Header photo.** The avatar shows the photo set in Personal information, else the initial.
 8. **No new visuals:** P11 components, Material icons as on P11, existing bell. The red count on
@@ -1582,4 +1582,7 @@ Derived from Home's map (decisions 13 and 56) inside F-04's "On the road now" ca
    says it may be out of date. A vehicle's Edit waits for its seats. A big photo shows "Getting your
    photo ready…" and can't be mistaken for the file before it.
 10. **A driver whose account can't be deleted** is told why: earnings or a withdrawal still there,
-    or a trip in hand (the backend's `DRIVER_HAS_BALANCE` and `DRIVER_ON_TRIP`).
+    or a trip in hand (the backend's `DRIVER_HAS_BALANCE` and `DRIVER_ON_TRIP`). The amount decides
+    the advice, before and after they confirm: withdraw it, ask the team when it is under the
+    smallest withdrawal, or wait for the payout. An accepted trip can't be declined in the app, so
+    the driver is sent to the team.
