@@ -33,8 +33,11 @@ class ReportArgs {
 
 /// Opens P-14. Rating is per-booking (binds to trip + driver).
 class RateArgs {
-  const RateArgs({required this.booking});
+  const RateArgs({required this.booking, this.from = 'trips_banner'});
   final BookingResponse booking;
+
+  /// Where it was opened, for analytics.
+  final String from;
 }
 
 /// The reason chip the user picked on P-12 — client-side only. The

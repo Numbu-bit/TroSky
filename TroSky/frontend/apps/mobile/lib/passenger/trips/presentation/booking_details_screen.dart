@@ -3,30 +3,37 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 import '../../../app/app_providers.dart';
+import '../../../app/feature_flag_providers.dart';
 import '../../../app/routes.dart';
+import '../../../app/telemetry.dart';
 import '../../../entry/auth/presentation/failure_messages.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../account/presentation/widgets/profile_menu.dart';
 import '../../boarding/application/boarding_providers.dart';
 import '../../booking/domain/payment_args.dart';
 import '../../booking/presentation/booking_format.dart';
+import '../../safety/domain/safety_args.dart';
+import '../../safety/domain/trip_help.dart';
 import '../../search/presentation/trip_view.dart';
+import '../../search/search_prefill.dart';
 import '../../seats/application/seat_providers.dart';
 import '../application/ticket_providers.dart';
 import '../application/trips_providers.dart';
 import '../domain/booking_view.dart';
+import '../domain/receipt.dart';
 import '../../shared/cancel_booking_sheet.dart';
 import '../domain/ticket_args.dart';
 import '../domain/trip_details_args.dart';
 
 /// Booking details (P-16): the trip, vehicle and driver, seats and fare,
 /// with the status chip in the header and the actions its status allows.
-/// "View ticket", "Track trip", "Rate driver" and "Book again" aren't built
-/// yet, so they aren't shown.
+/// Under the fare: get help, share the receipt, book again (decision 61).
 ///
 /// [initial] is the booking as Trip History had it, shown until the
 /// details arrive.
@@ -110,6 +117,73 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
       pathParameters: {'bookingId': booking.id},
       extra: booking,
     );
+  }
+
+  void _help(BookingDetails details) => context.pushNamed(
+    AppRoute.tripHelp.name,
+    pathParameters: {'bookingId': details.booking.id},
+    extra: TripHelpArgs(
+      booking: details.booking,
+      driverPhone: details.trip?.driver?.phoneNumber,
+    ),
+  );
+
+  Future<void> _shareReceipt(BookingResponse booking) async {
+    final l10n = AppLocalizations.of(context);
+    // How it was paid, when that can be read; the rest is on the booking.
+    final payment = await ref.read(bookingPaymentProvider(booking.id).future);
+    if (!mounted) return;
+    ref.read(telemetryProvider).emit(TelemetryEvent('receipt_shared'));
+    await SharePlus.instance.share(
+      ShareParams(
+        text: receiptText(l10n, booking, payment: payment),
+        subject: l10n.receiptHeading(booking.bookingReference),
+      ),
+    );
+  }
+
+  void _bookAgain(SearchPrefill journey) {
+    ref.read(telemetryProvider).emit(TelemetryEvent('book_again_tapped'));
+    context.pushNamed(AppRoute.search.name, extra: journey);
+  }
+
+  /// Back from rating, the booking is read again: no second "Rate".
+  Future<void> _rate(BookingResponse booking) async {
+    await context.pushNamed(
+      AppRoute.rate.name,
+      pathParameters: {'bookingId': booking.id},
+      extra: RateArgs(booking: booking, from: 'booking_details'),
+    );
+    if (mounted) ref.invalidate(bookingRatedProvider(booking.id));
+  }
+
+  /// Help, the receipt and the same journey again, as the status allows.
+  Widget? _more(AppLocalizations l10n, BookingDetails shown, BookingChip chip) {
+    final booking = shown.booking;
+    final again = _journeyAgain(booking, chip);
+    final rows = [
+      if (again != null)
+        ProfileMenuRow(
+          icon: Icons.replay,
+          title: l10n.bookingBookAgain,
+          onTap: () => _bookAgain(again),
+        ),
+      if (hasReceipt(booking.status))
+        ProfileMenuRow(
+          icon: Icons.receipt_long_outlined,
+          title: l10n.bookingShareReceipt,
+          onTap: () => _shareReceipt(booking),
+        ),
+      if (ref.watch(reportEnabledProvider))
+        ProfileMenuRow(
+          icon: Icons.help_outline,
+          title: l10n.tripHelpTitle,
+          onTap: () => _help(shown),
+        ),
+    ];
+    return rows.isEmpty
+        ? null
+        : ProfileMenuSection(title: l10n.bookingMoreTitle, rows: rows);
   }
 
   Future<void> _cancel(BookingDetails details) async {
@@ -295,6 +369,10 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
             const SizedBox(height: TroskySpacing.s14),
             TroskyRefundNote(text: refund),
           ],
+          if (_more(l10n, shown, chip) case final more?) ...[
+            const SizedBox(height: TroskySpacing.s14),
+            more,
+          ],
           if (tripDetailsEnabled) ...[
             const SizedBox(height: TroskySpacing.s12),
             TroskyTextLink(
@@ -328,7 +406,13 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
     final showTicket = ticketQrEnabled && chip.canShowTicket;
     final canBoard =
         ref.watch(boardByScanEnabledProvider) && _boardingOpen(booking, chip);
-    final main = chip.canPay
+    final canRate =
+        chip == BookingChip.completed &&
+        ref.watch(rateEnabledProvider) &&
+        ref.watch(bookingRatedProvider(booking.id)).value == false;
+    final main = canRate
+        ? l10n.trackTripRate
+        : chip.canPay
         ? l10n.bookingPayNow
         : chip.canViewStatus
         ? l10n.bookingViewStatus
@@ -369,8 +453,9 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
                 TroskyButton(
                   label: main,
                   variant: TroskyButtonVariant.primary,
-                  onPressed: () =>
-                      showTicket && !chip.canPay && !chip.canViewStatus
+                  onPressed: () => canRate
+                      ? _rate(booking)
+                      : showTicket && !chip.canPay && !chip.canViewStatus
                       ? _showTicket(booking)
                       : _payment(booking),
                 ),
@@ -388,6 +473,34 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
       ),
     );
   }
+}
+
+/// The same journey, for a booking that is behind: null while it is still
+/// ahead, or without both stops.
+SearchPrefill? _journeyAgain(BookingResponse booking, BookingChip chip) {
+  final over = switch (chip) {
+    BookingChip.completed ||
+    BookingChip.cancelled ||
+    BookingChip.expired => true,
+    _ => false,
+  };
+  final from = booking.originStopId;
+  final to = booking.destinationStopId;
+  final fromName = booking.boardingStopName;
+  final toName = booking.alightingStopName;
+  if (!over ||
+      from == null ||
+      to == null ||
+      fromName == null ||
+      toName == null) {
+    return null;
+  }
+  return SearchPrefill(
+    originStopId: from,
+    originStopName: fromName,
+    destinationStopId: to,
+    destinationStopName: toName,
+  );
 }
 
 /// "VEHICLE & DRIVER", then the seats and how many passengers.

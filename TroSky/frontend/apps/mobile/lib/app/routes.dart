@@ -59,9 +59,12 @@ import '../passenger/favourites/presentation/favourites_screen.dart';
 import '../passenger/subscribe/presentation/subscribe_screen.dart';
 import '../passenger/notifications/presentation/notifications_screen.dart';
 import '../passenger/safety/domain/safety_args.dart';
+import '../passenger/safety/domain/trip_help.dart';
+import '../passenger/safety/presentation/my_reports_screen.dart';
 import '../passenger/safety/presentation/rate_screen.dart';
 import '../passenger/safety/presentation/report_screen.dart';
 import '../passenger/safety/presentation/sos_screen.dart';
+import '../passenger/safety/presentation/trip_help_screen.dart';
 import '../passenger/wallet/domain/wallet_args.dart';
 import '../passenger/wallet/presentation/top_up_screen.dart';
 import '../passenger/wallet/presentation/wallet_screen.dart';
@@ -144,6 +147,15 @@ enum AppRoute {
   /// Report (P-13): report an issue on a completed trip. `extra` is a
   /// [ReportArgs]. Gated by `REPORT_ENABLED`.
   report('/bookings/:bookingId/report'),
+
+  /// Get help with a trip (derived from P-13): a complaint on the booking.
+  /// `extra` is a [TripHelpArgs]. Gated by `REPORT_ENABLED`.
+  tripHelp('/bookings/:bookingId/help'),
+
+  /// My reports (derived) and one report with support's answers. Gated by
+  /// `REPORT_ENABLED`.
+  myReports('/reports'),
+  reportDetails('/reports/:reportId'),
 
   /// Rate (P-14): rate a completed trip. `extra` is a [RateArgs]. Gated
   /// by `RATE_ENABLED`.
@@ -443,10 +455,32 @@ GoRouter router(Ref ref) {
             ReportScreen(args: state.extra! as ReportArgs),
       ),
       GoRoute(
+        path: AppRoute.tripHelp.path,
+        name: AppRoute.tripHelp.name,
+        redirect: (context, state) => reportOn && state.extra is TripHelpArgs
+            ? null
+            : AppRoute.trips.path,
+        builder: (context, state) =>
+            TripHelpScreen(args: state.extra! as TripHelpArgs),
+      ),
+      GoRoute(
+        path: AppRoute.myReports.path,
+        name: AppRoute.myReports.name,
+        redirect: (context, state) => reportOn ? null : AppRoute.profile.path,
+        builder: (context, state) => const MyReportsScreen(),
+      ),
+      GoRoute(
+        path: AppRoute.reportDetails.path,
+        name: AppRoute.reportDetails.name,
+        redirect: (context, state) => reportOn ? null : AppRoute.profile.path,
+        builder: (context, state) =>
+            ReportDetailsScreen(reportId: state.pathParameters['reportId']!),
+      ),
+      GoRoute(
         path: AppRoute.rate.path,
         name: AppRoute.rate.name,
         redirect: (context, state) => state.extra is RateArgs
-            ? (rateEnabled ? null : AppRoute.trips.path)
+            ? (ref.read(rateEnabledProvider) ? null : AppRoute.trips.path)
             : AppRoute.trips.path,
         builder: (context, state) => RateScreen(args: state.extra! as RateArgs),
       ),

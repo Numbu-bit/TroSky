@@ -2290,6 +2290,170 @@ class AppLocalizationsEn extends AppLocalizations {
       'Report submitted. We\'ll review within 48 hours.';
 
   @override
+  String get tripHelpTitle => 'Get help with this trip';
+
+  @override
+  String get tripHelpTopicLabel => 'What do you need help with?';
+
+  @override
+  String get tripHelpLostItem => 'Lost item';
+
+  @override
+  String get tripHelpDriver => 'Driver';
+
+  @override
+  String get tripHelpVehicle => 'Vehicle';
+
+  @override
+  String get tripHelpSafety => 'Safety';
+
+  @override
+  String get tripHelpPayment => 'Payment or refund';
+
+  @override
+  String get tripHelpOther => 'Something else';
+
+  @override
+  String get tripHelpLostItemBody =>
+      'Tell us what you left behind and where you were sitting. We\'ll ask the driver.';
+
+  @override
+  String get tripHelpLostItemCallBody =>
+      'Calling the driver is the quickest way. If you can\'t reach them, tell us and we\'ll ask.';
+
+  @override
+  String get tripHelpLostItemHint =>
+      'What did you lose, what does it look like, and where were you sitting?';
+
+  @override
+  String get tripHelpSafetyBody =>
+      'If you are in danger now, call 112 or use the SOS button.';
+
+  @override
+  String get tripHelpSend => 'Send to TroSky support';
+
+  @override
+  String get tripHelpSent =>
+      'Sent. We\'ll reply here and in your notifications.';
+
+  @override
+  String get myReportsTitle => 'My reports';
+
+  @override
+  String get myReportsEmptyTitle => 'No reports yet';
+
+  @override
+  String get myReportsEmptyBody =>
+      'To report a problem with a trip, open it in Trips and tap Get help with this trip.';
+
+  @override
+  String get myReportsLoadError => 'We couldn\'t load this';
+
+  @override
+  String get myReportsMore => 'Show more';
+
+  @override
+  String get myReportsMoreError => 'We couldn\'t load more. Try again.';
+
+  @override
+  String get reportStatusOpen => 'Sent';
+
+  @override
+  String get reportStatusInReview => 'In review';
+
+  @override
+  String get reportStatusResolved => 'Resolved';
+
+  @override
+  String get reportStatusClosed => 'Closed';
+
+  @override
+  String get reportDetailsTitle => 'Report';
+
+  @override
+  String get reportDetailsReplies => 'TROSKY SUPPORT';
+
+  @override
+  String get reportDetailsNoReplies =>
+      'No reply yet. We\'ll notify you when we answer.';
+
+  @override
+  String get reportDetailsClosedNoReply => 'This report is closed.';
+
+  @override
+  String get reportDetailsRepliesError =>
+      'We couldn\'t load the replies. Pull down to try again.';
+
+  @override
+  String get rateAlready => 'You\'ve already rated this trip.';
+
+  @override
+  String get rateDetailsLabel => 'Rate the details (optional)';
+
+  @override
+  String get rateDetailSafety => 'Safety';
+
+  @override
+  String get rateDetailCleanliness => 'Cleanliness';
+
+  @override
+  String get rateDetailDriver => 'Driver';
+
+  @override
+  String get rateDetailOnTime => 'On time';
+
+  @override
+  String get bookingMoreTitle => 'MORE';
+
+  @override
+  String get bookingBookAgain => 'Book this trip again';
+
+  @override
+  String get bookingShareReceipt => 'Share receipt';
+
+  @override
+  String get receiptFooter => 'Summary from the TroSky app. Not a tax invoice.';
+
+  @override
+  String get receiptCard => 'Card';
+
+  @override
+  String receiptHeading(String reference) {
+    return 'TroSky receipt $reference';
+  }
+
+  @override
+  String receiptVehicle(String plate) {
+    return 'Vehicle: $plate';
+  }
+
+  @override
+  String receiptFare(int seats, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seats,
+      locale: localeName,
+      other: 'Fare, $seats seats: $amount',
+      one: 'Fare, 1 seat: $amount',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String receiptFee(String amount) {
+    return 'Service fee: $amount';
+  }
+
+  @override
+  String receiptTotal(String amount) {
+    return 'Total: $amount';
+  }
+
+  @override
+  String receiptPaid(String method, String when) {
+    return 'Paid with $method, $when';
+  }
+
+  @override
   String get rateTitle => 'Rate your trip';
 
   @override

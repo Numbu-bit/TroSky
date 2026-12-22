@@ -46,6 +46,11 @@ class NotificationRoute {
 /// should fall back to the inbox and emit `notification_unroutable`
 /// with `pathPattern` hints.
 abstract final class NotificationRouter {
+  static final RegExp _uuid = RegExp(
+    r'^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$',
+    caseSensitive: false,
+  );
+
   static NotificationRoute? resolve(
     NotificationResponse notification, {
     required bool trackingEnabled,
@@ -58,6 +63,17 @@ abstract final class NotificationRouter {
         routeName: AppRoute.driverRequests.name,
         pathPattern: '/driver/trips/{id}',
       );
+    }
+    // TroSky support answered a report. It has no link of its own.
+    if (!driver && notification.data['type'] == 'complaint_message') {
+      final id = notification.data['complaint_id'];
+      if (id is String && _uuid.hasMatch(id)) {
+        return NotificationRoute(
+          routeName: AppRoute.reportDetails.name,
+          pathPattern: '/reports/{id}',
+          pathParameters: {'reportId': id},
+        );
+      }
     }
     return resolveLink(
       notification.deepLink,

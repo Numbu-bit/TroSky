@@ -3966,6 +3966,282 @@ abstract class AppLocalizations {
   /// **'Report submitted. We\'ll review within 48 hours.'**
   String get reportSuccess;
 
+  /// Title of the trip help screen and its row on Booking details.
+  ///
+  /// In en, this message translates to:
+  /// **'Get help with this trip'**
+  String get tripHelpTitle;
+
+  /// Trip help: above the topics.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you need help with?'**
+  String get tripHelpTopicLabel;
+
+  /// Trip help topic.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost item'**
+  String get tripHelpLostItem;
+
+  /// Trip help topic: how the driver behaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver'**
+  String get tripHelpDriver;
+
+  /// Trip help topic: the vehicle's condition.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get tripHelpVehicle;
+
+  /// Trip help topic.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety'**
+  String get tripHelpSafety;
+
+  /// Trip help topic.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment or refund'**
+  String get tripHelpPayment;
+
+  /// Trip help topic.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get tripHelpOther;
+
+  /// Trip help, lost item, when the driver's number isn't known.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us what you left behind and where you were sitting. We\'ll ask the driver.'**
+  String get tripHelpLostItemBody;
+
+  /// Trip help, lost item, above Call driver.
+  ///
+  /// In en, this message translates to:
+  /// **'Calling the driver is the quickest way. If you can\'t reach them, tell us and we\'ll ask.'**
+  String get tripHelpLostItemCallBody;
+
+  /// Trip help: hint of the description for a lost item.
+  ///
+  /// In en, this message translates to:
+  /// **'What did you lose, what does it look like, and where were you sitting?'**
+  String get tripHelpLostItemHint;
+
+  /// Trip help: note on the safety topic.
+  ///
+  /// In en, this message translates to:
+  /// **'If you are in danger now, call 112 or use the SOS button.'**
+  String get tripHelpSafetyBody;
+
+  /// Trip help: submit button.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to TroSky support'**
+  String get tripHelpSend;
+
+  /// Trip help: confirmation, shown over My reports.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent. We\'ll reply here and in your notifications.'**
+  String get tripHelpSent;
+
+  /// Title of the list of reports, and its Profile row.
+  ///
+  /// In en, this message translates to:
+  /// **'My reports'**
+  String get myReportsTitle;
+
+  /// My reports, empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No reports yet'**
+  String get myReportsEmptyTitle;
+
+  /// My reports, empty.
+  ///
+  /// In en, this message translates to:
+  /// **'To report a problem with a trip, open it in Trips and tap Get help with this trip.'**
+  String get myReportsEmptyBody;
+
+  /// My reports and one report: loading failed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load this'**
+  String get myReportsLoadError;
+
+  /// My reports: loads the next page.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get myReportsMore;
+
+  /// My reports: the next page failed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load more. Try again.'**
+  String get myReportsMoreError;
+
+  /// Status of a report support hasn't opened yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get reportStatusOpen;
+
+  /// Status of a report support is working on.
+  ///
+  /// In en, this message translates to:
+  /// **'In review'**
+  String get reportStatusInReview;
+
+  /// Status of a report support resolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolved'**
+  String get reportStatusResolved;
+
+  /// Status of a report support closed without action.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get reportStatusClosed;
+
+  /// Title of one report.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get reportDetailsTitle;
+
+  /// One report: the card with support's messages.
+  ///
+  /// In en, this message translates to:
+  /// **'TROSKY SUPPORT'**
+  String get reportDetailsReplies;
+
+  /// One report: support hasn't written yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No reply yet. We\'ll notify you when we answer.'**
+  String get reportDetailsNoReplies;
+
+  /// One report: closed without a message.
+  ///
+  /// In en, this message translates to:
+  /// **'This report is closed.'**
+  String get reportDetailsClosedNoReply;
+
+  /// One report: its messages failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load the replies. Pull down to try again.'**
+  String get reportDetailsRepliesError;
+
+  /// Rate: the backend already has a rating.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve already rated this trip.'**
+  String get rateAlready;
+
+  /// Rate: above the four detail rows.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate the details (optional)'**
+  String get rateDetailsLabel;
+
+  /// Rate detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety'**
+  String get rateDetailSafety;
+
+  /// Rate detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleanliness'**
+  String get rateDetailCleanliness;
+
+  /// Rate detail: professionalism.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver'**
+  String get rateDetailDriver;
+
+  /// Rate detail.
+  ///
+  /// In en, this message translates to:
+  /// **'On time'**
+  String get rateDetailOnTime;
+
+  /// Booking details: card with Book again, Share receipt and help.
+  ///
+  /// In en, this message translates to:
+  /// **'MORE'**
+  String get bookingMoreTitle;
+
+  /// Booking details: searches the same journey.
+  ///
+  /// In en, this message translates to:
+  /// **'Book this trip again'**
+  String get bookingBookAgain;
+
+  /// Booking details: shares the booking as text.
+  ///
+  /// In en, this message translates to:
+  /// **'Share receipt'**
+  String get bookingShareReceipt;
+
+  /// Last line of a shared receipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary from the TroSky app. Not a tax invoice.'**
+  String get receiptFooter;
+
+  /// How a booking was paid, on a shared receipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Card'**
+  String get receiptCard;
+
+  /// First line of a shared receipt.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky receipt {reference}'**
+  String receiptHeading(String reference);
+
+  /// Shared receipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle: {plate}'**
+  String receiptVehicle(String plate);
+
+  /// Shared receipt.
+  ///
+  /// In en, this message translates to:
+  /// **'{seats, plural, one{Fare, 1 seat: {amount}} other{Fare, {seats} seats: {amount}}}'**
+  String receiptFare(int seats, String amount);
+
+  /// Shared receipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Service fee: {amount}'**
+  String receiptFee(String amount);
+
+  /// Shared receipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Total: {amount}'**
+  String receiptTotal(String amount);
+
+  /// Shared receipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid with {method}, {when}'**
+  String receiptPaid(String method, String when);
+
   /// P-14 header.
   ///
   /// In en, this message translates to:

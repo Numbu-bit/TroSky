@@ -15,11 +15,14 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../search/presentation/trip_view.dart' show vehicleLabel;
+import '../../seats/application/seat_providers.dart';
 import '../../shared/cancel_booking_sheet.dart';
 import '../../tracking/domain/track_trip_args.dart';
 import '../application/trip_details_providers.dart';
 import '../domain/ticket_args.dart';
 import '../domain/trip_details_args.dart';
+import 'ticket_screen.dart' show seatNumberFor;
 
 /// P-04 Trip details (derived).
 class TripDetailsScreen extends ConsumerStatefulWidget {
@@ -587,7 +590,7 @@ class _VehicleCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final vehicle = trip.vehicle;
     if (vehicle == null) return const SizedBox.shrink();
-    final typeLabel = _vehicleTypeLabel(vehicle.type);
+    final typeLabel = vehicleLabel(l10n, vehicle.type);
     return _Card(
       title: l10n.tripDetailsVehicle,
       child: Column(
@@ -598,14 +601,6 @@ class _VehicleCard extends StatelessWidget {
       ),
     );
   }
-
-  String _vehicleTypeLabel(VehicleType type) => switch (type) {
-    VehicleType.minibus => 'Minibus',
-    VehicleType.shuttle => 'Shuttle',
-    VehicleType.sedan => 'Sedan',
-    VehicleType.bus => 'Bus',
-    VehicleType.other => 'Vehicle',
-  };
 }
 
 class _DriverCard extends ConsumerWidget {
@@ -805,14 +800,15 @@ class _VerificationPill extends StatelessWidget {
   }
 }
 
-class _YourSeatsCard extends StatelessWidget {
+class _YourSeatsCard extends ConsumerWidget {
   const _YourSeatsCard({required this.booking});
 
   final BookingResponse booking;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final seats = ref.watch(tripSeatsProvider(booking.tripId)).value;
     return _Card(
       title: l10n.tripDetailsYourSeats,
       child: Column(
@@ -822,7 +818,10 @@ class _YourSeatsCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s4),
               child: Text(
-                l10n.tripDetailsSeatRow(p.seatId, p.fullName),
+                l10n.tripDetailsSeatRow(
+                  seatNumberFor(p.seatId, seats),
+                  p.fullName,
+                ),
                 style: TroskyTypography.body14Regular.copyWith(
                   color: TroskyColors.textPrimary,
                 ),
@@ -848,9 +847,18 @@ class _Actions extends ConsumerWidget {
       booking.status == BookingStatus.confirmed ||
       booking.status == BookingStatus.completed;
 
+  /// Nothing to follow before it is paid, or once it is over.
+  bool get _canTrack =>
+      booking.status == BookingStatus.confirmed &&
+      booking.trip?.status != TripStatus.completed &&
+      booking.trip?.status != TripStatus.cancelled;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    if (!_canTrack && !_canShowTicket && !_canCancel) {
+      return const SizedBox.shrink();
+    }
     return DecoratedBox(
       decoration: const BoxDecoration(
         color: TroskyColors.surface,
@@ -870,15 +878,17 @@ class _Actions extends ConsumerWidget {
             children: [
               Row(
                 children: [
-                  Expanded(
-                    child: TroskyButton(
-                      label: l10n.tripDetailsTrackTrip,
-                      variant: TroskyButtonVariant.primary,
-                      onPressed: () => _onTrack(context, ref, l10n),
+                  if (_canTrack)
+                    Expanded(
+                      child: TroskyButton(
+                        label: l10n.tripDetailsTrackTrip,
+                        variant: TroskyButtonVariant.primary,
+                        onPressed: () => _onTrack(context, ref, l10n),
+                      ),
                     ),
-                  ),
-                  if (_canShowTicket) ...[
+                  if (_canTrack && _canShowTicket)
                     const SizedBox(width: TroskySpacing.s12),
+                  if (_canShowTicket) ...[
                     Expanded(
                       child: TroskyButton(
                         label: l10n.bookingShowTicket,

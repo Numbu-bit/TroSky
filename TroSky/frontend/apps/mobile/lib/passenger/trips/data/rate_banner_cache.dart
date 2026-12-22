@@ -62,6 +62,13 @@ class RateBannerCache {
     }
   }
 
+  /// The trip is rated: its banner never comes back. Kept as a dismissal
+  /// after the banner's own 7 days, so [rateBannerEligible] needs no more.
+  Future<void> rated(String bookingId, {DateTime? now}) => dismiss(
+    bookingId,
+    now: (now ?? DateTime.now()).add(const Duration(days: 30)),
+  );
+
   /// Returns the timestamp the banner was last dismissed for
   /// [bookingId], or null if it was never dismissed.
   Future<DateTime?> lastDismissedAt(String bookingId) async {

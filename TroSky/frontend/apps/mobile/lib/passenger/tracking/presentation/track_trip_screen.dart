@@ -14,6 +14,7 @@ import 'package:trosky_ui/trosky_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/app_providers.dart';
+import '../../../app/feature_flag_providers.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
@@ -383,7 +384,9 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
                   ridersCount:
                       _location?.ridersCount ?? progress.trip.ridersCount,
                   onShare: _openShareSheet,
-                  onRate: rateEnabled ? () => _rate(progress.booking) : null,
+                  onRate: ref.watch(rateEnabledProvider)
+                      ? () => _rate(progress.booking)
+                      : null,
                   onClose: () async => context.pop(),
                   onSos: () => _openSos(context),
                   onCall: _callDriver,
@@ -431,7 +434,7 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
     context.pushReplacementNamed(
       AppRoute.rate.name,
       pathParameters: {'bookingId': booking.id},
-      extra: RateArgs(booking: booking),
+      extra: RateArgs(booking: booking, from: 'tracking'),
     );
   }
 
