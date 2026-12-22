@@ -137,8 +137,9 @@ class LocationController extends _$LocationController {
 
   LatLng? _area;
 
-  /// When the phone last answered with [LocationState.position]: the driver's
-  /// map weighs it against the trip's own GPS.
+  /// When the phone last found [LocationState.position]: the driver's map
+  /// weighs it against the trip's own GPS. Null for a last known position,
+  /// which may be hours old.
   DateTime? get positionAt => _positionAt;
   DateTime? _positionAt;
 
@@ -304,7 +305,6 @@ class LocationController extends _$LocationController {
     state = _at(before, locating: true);
     final last = await _service.lastKnownPosition();
     if (last != null && before == null) {
-      _answered();
       state = _at(last, locating: true);
     }
     final current = await _service.currentPosition();

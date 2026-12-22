@@ -27,7 +27,7 @@ class DriverMapPanel extends StatefulWidget {
   final RefreshCallback? onRefresh;
 
   /// The panel opens at least this tall (at normal text size), for a
-  /// screen whose buttons must show at once.
+  /// card that should show whole at once.
   final double minRestHeight;
 
   /// The cards.

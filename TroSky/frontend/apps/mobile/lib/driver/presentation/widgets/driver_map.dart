@@ -8,6 +8,7 @@ import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../app/app_providers.dart';
 import '../../../app/map_compass.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
@@ -100,8 +101,11 @@ class _DriverMapState extends ConsumerState<DriverMap> {
     setState(() => _following = true);
     _centre();
     // The trip's GPS already says where the driver is.
-    if (ref.read(tripLocationReporterProvider) is TripLocationSending &&
-        ref.read(tripLocationReporterProvider.notifier).freshFix() != null) {
+    final fix = ref.read(driverMapFixProvider);
+    if (fix != null &&
+        ref.read(tripLocationReporterProvider) is TripLocationSending &&
+        ref.read(clockProvider)().difference(fix.at) <
+            const Duration(minutes: 1)) {
       return;
     }
     final outcome = await ref

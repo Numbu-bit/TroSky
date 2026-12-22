@@ -83,6 +83,34 @@ double _mapShare(WidgetTester tester) {
   return (panel.top - area.top) / area.height;
 }
 
+/// The mock request with another right behind it.
+class _TwoRequests extends FlakyTrips {
+  _TwoRequests(super.backend, {required super.tokens});
+
+  BookingRequestResponse? _second;
+
+  @override
+  Future<Result<Paginated<BookingRequestResponse>>> bookingRequests({
+    String? tripId,
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    final value = (await super.bookingRequests(
+      tripId: tripId,
+      limit: limit,
+      offset: offset,
+    )).valueOrNull!;
+    _second ??= value.items.firstOrNull?.copyWith(
+      bookingId: 'second',
+      passengerName: 'Second Passenger',
+    );
+    final items = [...value.items, ?_second];
+    return Ok(
+      Paginated(items: items, total: items.length, limit: limit, offset: 0),
+    );
+  }
+}
+
 void main() {
   testWidgets('Home: the map takes half the screen; the panel drags down for '
       'more map and up for more cards', (tester) async {
@@ -285,6 +313,32 @@ void main() {
       expect(find.text(label).hitTestable(), findsOneWidget);
     }
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the message after an answer does not cover the next request', (
+    tester,
+  ) async {
+    await openDriverHome(
+      tester,
+      overrides: [
+        driverTripRepositoryProvider.overrideWith(
+          (ref) => _TwoRequests(
+            ref.watch(mockBackendProvider),
+            tokens: () => ref.read(tokenManagerProvider),
+          ),
+        ),
+      ],
+    );
+    await goOnline(tester, keepRequest: true);
+    await tester.tap(find.text('Accept'));
+    await settle(tester);
+    await settle(tester);
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.textContaining('Second Passenger'), findsOneWidget);
+    for (final label in ['Accept', 'Decline']) {
+      expect(find.text(label).hitTestable(), findsOneWidget);
+    }
+    await tester.pumpAndSettle(const Duration(seconds: 1));
   });
 
   testWidgets("a request's countdown leaves the panel in the driver's hand", (
