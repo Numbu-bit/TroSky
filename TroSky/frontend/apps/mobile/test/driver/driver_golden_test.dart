@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mobile/app/feature_flag_providers.dart';
 import 'package:mobile/app/trosky_mobile_app.dart';
 import 'package:mobile/driver/application/driver_providers.dart';
+import 'package:mobile/driver/application/weekly_goal.dart';
 import 'package:mobile/driver/presentation/active_trip_screen.dart';
 import 'package:mobile/driver/presentation/incident_report_screen.dart';
 import 'package:mobile/driver/presentation/widgets/driver_sos_button.dart';
@@ -390,6 +391,19 @@ void main() {
     await tester.tap(find.text('Open'));
     await settle(tester);
   });
+
+  _goldenTest(
+    'D4: Earnings with a weekly goal (decision 69)',
+    'driver_earnings_goal_390',
+    (tester) async {
+      await _home(tester);
+      await ProviderScope.containerOf(
+        tester.element(find.byType(TroskyMobileApp)),
+      ).read(weeklyGoalProvider.notifier).set(50000);
+      await tester.tap(find.text('Earnings').last);
+      await settle(tester);
+    },
+  );
 
   _goldenTest('D9: withdraw', 'driver_withdraw_390', (tester) async {
     await _home(tester);

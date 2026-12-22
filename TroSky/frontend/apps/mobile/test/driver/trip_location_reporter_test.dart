@@ -110,7 +110,7 @@ class _Gps implements DriverPositionSource {
     return fixes.stream;
   }
 
-  void fix({double accuracy = 8}) => fixes.add(
+  void fix({double accuracy = 8, bool mocked = false}) => fixes.add(
     DriverFix(
       latitude: 5.6698,
       longitude: -0.1667,
@@ -118,6 +118,7 @@ class _Gps implements DriverPositionSource {
       speedKmh: 32,
       headingDegrees: 90,
       accuracyMeters: accuracy,
+      isMocked: mocked,
     ),
   );
 }
@@ -139,12 +140,16 @@ class _OpenDialog extends FakeLocationService {
 }
 
 class _Setup {
-  _Setup({List<DriverTripSummary>? trips, FakeLocationService? location})
-    : trips = _Trips(trips ?? [_trip()]),
-      location =
-          location ??
-          FakeLocationService(permission: LocationPermissionStatus.granted);
+  _Setup({
+    List<DriverTripSummary>? trips,
+    FakeLocationService? location,
+    this.refuseFake = false,
+  }) : trips = _Trips(trips ?? [_trip()]),
+       location =
+           location ??
+           FakeLocationService(permission: LocationPermissionStatus.granted);
 
+  final bool refuseFake;
   final _Trips trips;
   final FakeLocationService location;
   final gps = _Gps();
@@ -156,6 +161,7 @@ class _Setup {
       driverTripRepositoryProvider.overrideWithValue(trips),
       locationServiceProvider.overrideWithValue(location),
       driverPositionSourceProvider.overrideWithValue(gps),
+      refuseFakeGpsProvider.overrideWithValue(refuseFake),
       clockProvider.overrideWithValue(() => now),
       appInForegroundProvider.overrideWithValue(() => foreground),
     ],
@@ -231,6 +237,37 @@ void main() {
     s.gps.fix(accuracy: 400);
     await s.settle();
     expect(s.trips.pings, isEmpty);
+  });
+
+  test('a made-up position is not sent; a real one is, once it comes '
+      'back (decision 69)', () async {
+    final s = _Setup(refuseFake: true);
+    addTearDown(s.container.dispose);
+    await s.start();
+
+    s.gps.fix(mocked: true);
+    await s.settle();
+    expect(s.trips.pings, isEmpty);
+    expect(s.state, isA<TripLocationFake>());
+    expect(
+      s.container.read(tripLocationReporterProvider.notifier).freshFix(),
+      isNull,
+      reason: 'nor recorded as where the trip ended',
+    );
+
+    s.gps.fix();
+    await s.settle();
+    expect(s.trips.pings, hasLength(1));
+    expect(s.state, isA<TripLocationSending>());
+  });
+
+  test('test builds may drive with a mock-location app', () async {
+    final s = _Setup();
+    addTearDown(s.container.dispose);
+    await s.start();
+    s.gps.fix(mocked: true);
+    await s.settle();
+    expect(s.trips.pings, hasLength(1));
   });
 
   test('a trip that leaves in an hour sends nothing yet; 25 minutes '

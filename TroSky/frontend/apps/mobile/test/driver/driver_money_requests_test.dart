@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/app/app_lock.dart';
 import 'package:mobile/driver/application/booking_requests.dart';
 import 'package:mobile/driver/application/driver_money_providers.dart';
 import 'package:mobile/driver/presentation/active_trip_screen.dart';
@@ -42,6 +43,18 @@ Future<void> push(
   final context = tester.element(find.byType(over));
   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
   await settle(tester);
+}
+
+/// A phone without a screen lock: withdrawals aren't checked there.
+class _NoScreenLock implements AppLockAuthenticator {
+  const _NoScreenLock();
+
+  @override
+  Future<bool> isSupported() async => false;
+
+  @override
+  Future<AppLockAuthResult> authenticate(String reason) async =>
+      AppLockAuthResult.unavailable;
 }
 
 void main() {
@@ -306,7 +319,12 @@ void main() {
 
   testWidgets('withdraw: checks the amount against the balance, confirms, '
       'and lists the pending payout', (tester) async {
-    final w = await openDriverHome(tester);
+    final w = await openDriverHome(
+      tester,
+      overrides: [
+        appLockAuthenticatorProvider.overrideWithValue(const _NoScreenLock()),
+      ],
+    );
     w.backend.setWalletBalance(MockBackend.driverPhone, 250);
     await push(tester, const WithdrawScreen());
 

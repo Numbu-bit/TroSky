@@ -25,6 +25,7 @@ class DriverFix {
     this.speedKmh,
     this.headingDegrees,
     this.accuracyMeters,
+    this.isMocked = false,
   });
 
   final double latitude;
@@ -33,7 +34,21 @@ class DriverFix {
   final double? speedKmh;
   final double? headingDegrees;
   final double? accuracyMeters;
+
+  /// Made up by a mock-location app, not read from the GPS (Android, and
+  /// iOS 15 and later).
+  final bool isMocked;
 }
+
+/// Whether made-up positions are kept from the server: in production
+/// builds. Test builds may drive a trip with a mock-location app; set
+/// `REFUSE_FAKE_GPS` to choose for one build (decision 69).
+const bool refuseFakeGps = bool.fromEnvironment(
+  'REFUSE_FAKE_GPS',
+  defaultValue: String.fromEnvironment('DEPLOY_ENV') == 'prod',
+);
+
+final refuseFakeGpsProvider = Provider<bool>((ref) => refuseFakeGps);
 
 /// The phone's position, as a stream that keeps running while the driver
 /// is in another app (Google Maps for directions): on Android through a
@@ -87,6 +102,7 @@ class GeolocatorDriverPositionSource implements DriverPositionSource {
         speedKmh: p.speed >= 0 ? p.speed * 3.6 : null,
         headingDegrees: p.heading >= 0 && p.heading <= 360 ? p.heading : null,
         accuracyMeters: p.accuracy >= 0 ? p.accuracy : null,
+        isMocked: p.isMocked,
       ),
     );
   }
@@ -139,6 +155,14 @@ class TripLocationBlocked extends TripLocationState {
   final String tripId;
   final bool gpsOff;
   final bool forever;
+}
+
+/// [tripId] needs the position, but the phone's comes from a mock-location
+/// app. Nothing is sent until a real one arrives.
+class TripLocationFake extends TripLocationState {
+  const TripLocationFake(this.tripId);
+
+  final String tripId;
 }
 
 /// Sends the driver's GPS to `POST /driver-trips/{id}/location` while a
@@ -253,7 +277,7 @@ class TripLocationReporter extends Notifier<TripLocationState> {
     final current = state;
     final quietSince = _lastFixAt ?? _streamStartedAt;
     final quiet =
-        current is TripLocationSending &&
+        (current is TripLocationSending || current is TripLocationFake) &&
         quietSince != null &&
         _now().difference(quietSince) > quietFor;
     unawaited(_check(force: current is TripLocationBlocked || quiet));
@@ -321,6 +345,18 @@ class TripLocationReporter extends Notifier<TripLocationState> {
         .listen(
           (fix) {
             _lastFixAt = _now();
+            if (fix.isMocked && ref.read(refuseFakeGpsProvider)) {
+              _pending = null;
+              _latest = null;
+              if (state is! TripLocationFake) {
+                state = TripLocationFake(tripId);
+                _emit('driver_gps_fake');
+              }
+              return;
+            }
+            if (state is TripLocationFake) {
+              state = TripLocationSending(tripId);
+            }
             _pending = fix;
             _latest = fix;
             unawaited(_send());
@@ -371,7 +407,10 @@ class TripLocationReporter extends Notifier<TripLocationState> {
     switch (result) {
       case Ok(:final value):
         _pausedUntil = null;
-        state = TripLocationSending(tripId, lastSentAt: now);
+        // A made-up fix may have come while this one was on its way.
+        if (state is! TripLocationFake) {
+          state = TripLocationSending(tripId, lastSentAt: now);
+        }
         // The server moved the trip along (boarding, under way, arrived):
         // the screens show the new status.
         final known = ref

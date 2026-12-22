@@ -20,6 +20,7 @@ import '../application/driver_history.dart';
 import '../application/driver_money_providers.dart' show fromPesewas;
 import 'widgets/driver_page_footer.dart';
 import 'widgets/driver_widgets.dart';
+import 'widgets/weekly_goal_card.dart';
 
 /// Earnings (D4), for any week or month (decision 67): its total, its
 /// chart, and what each of its trips earned. "Withdraw to MoMo" opens D9
@@ -199,6 +200,10 @@ class _EarningsScreenState extends ConsumerState<EarningsScreen> {
                     const SizedBox(height: TroskySpacing.s14),
                     _Chart(range: range, summary: summary),
                     const SizedBox(height: TroskySpacing.s14),
+                    if (_kind == EarningsRangeKind.week && _back == 0) ...[
+                      WeeklyGoalCard(earned: summary.value?.valueOrNull?.total),
+                      const SizedBox(height: TroskySpacing.s14),
+                    ],
                     _RangeTrips(
                       trips: trips,
                       sharing: _sharing,

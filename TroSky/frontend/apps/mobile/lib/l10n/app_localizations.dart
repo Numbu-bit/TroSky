@@ -6234,6 +6234,78 @@ abstract class AppLocalizations {
   /// **'Upload'**
   String get driverPaperUpload;
 
+  /// Reason in the phone's fingerprint, face or PIN prompt before a withdrawal.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it\'s you to withdraw {amount}'**
+  String driverWithdrawProve(String amount);
+
+  /// Trip screen notice: the position comes from a mock-location app.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone is sending a made-up location. Turn off the fake location app so passengers can see the bus.'**
+  String get driverGpsFake;
+
+  /// Driver Earnings: the driver's own earnings goal for a week.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly goal'**
+  String get driverGoalTitle;
+
+  /// Driver Earnings: no weekly goal yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Set what you want to earn each week and watch your progress.'**
+  String get driverGoalEmpty;
+
+  /// Driver Earnings: opens the weekly goal dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a goal'**
+  String get driverGoalSet;
+
+  /// Driver Earnings: opens the weekly goal dialog to change it.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get driverGoalChange;
+
+  /// Driver Earnings: progress to the weekly goal.
+  ///
+  /// In en, this message translates to:
+  /// **'{earned} of {goal}'**
+  String driverGoalProgress(String earned, String goal);
+
+  /// Driver Earnings: the weekly goal is met.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal reached: {earned} of {goal}'**
+  String driverGoalReached(String earned, String goal);
+
+  /// Weekly goal dialog: the field's label.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount in cedis'**
+  String get driverGoalAmount;
+
+  /// Weekly goal dialog: the amount isn't valid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount above zero.'**
+  String get driverGoalInvalid;
+
+  /// Weekly goal dialog: saves it.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get driverGoalSave;
+
+  /// Weekly goal dialog: removes it.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove goal'**
+  String get driverGoalRemove;
+
   /// Booking details: opens the camera to scan the driver's boarding QR.
   ///
   /// In en, this message translates to:

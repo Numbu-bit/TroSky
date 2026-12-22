@@ -3599,6 +3599,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get driverPaperUpload => 'Upload';
 
   @override
+  String driverWithdrawProve(String amount) {
+    return 'Confirm it\'s you to withdraw $amount';
+  }
+
+  @override
+  String get driverGpsFake =>
+      'This phone is sending a made-up location. Turn off the fake location app so passengers can see the bus.';
+
+  @override
+  String get driverGoalTitle => 'Weekly goal';
+
+  @override
+  String get driverGoalEmpty =>
+      'Set what you want to earn each week and watch your progress.';
+
+  @override
+  String get driverGoalSet => 'Set a goal';
+
+  @override
+  String get driverGoalChange => 'Change';
+
+  @override
+  String driverGoalProgress(String earned, String goal) {
+    return '$earned of $goal';
+  }
+
+  @override
+  String driverGoalReached(String earned, String goal) {
+    return 'Goal reached: $earned of $goal';
+  }
+
+  @override
+  String get driverGoalAmount => 'Amount in cedis';
+
+  @override
+  String get driverGoalInvalid => 'Enter an amount above zero.';
+
+  @override
+  String get driverGoalSave => 'Save';
+
+  @override
+  String get driverGoalRemove => 'Remove goal';
+
+  @override
   String get bookingScanToBoard => 'Scan to board';
 
   @override

@@ -262,6 +262,23 @@ class AppLockController extends Notifier<AppLockState> {
     return AppLockAuthResult.matched;
   }
 
+  /// Asks for the fingerprint, face or PIN before a sensitive action, such
+  /// as a withdrawal, whether or not the lock is on. Goes through here so
+  /// the prompt's own trip to the background doesn't lock the app.
+  Future<AppLockAuthResult> confirm(String reason) async {
+    if (_prompting) return AppLockAuthResult.cancelled;
+    final userId = _userId;
+    final result = await _prompt(reason);
+    if (!ref.mounted) return AppLockAuthResult.cancelled;
+    if (result != AppLockAuthResult.matched) {
+      if (!_hidden) _lockIfAwayTooLong();
+      return result;
+    }
+    _backgroundedAt = _hidden ? ref.read(appLockClockProvider)() : null;
+    // Someone else signed in meanwhile: this proof isn't theirs.
+    return userId == _userId ? result : AppLockAuthResult.cancelled;
+  }
+
   /// Asks to unlock. True when unlocked (or there was nothing to unlock).
   Future<bool> unlock(String reason) async {
     if (state != AppLockState.locked) return state != AppLockState.checking;

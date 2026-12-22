@@ -111,6 +111,8 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
   Future<LatLng?> _whereNow() async {
     final fix = ref.read(tripLocationReporterProvider.notifier).freshFix();
     if (fix != null) return LatLng(fix.latitude, fix.longitude);
+    // A fresh fix would be made up too.
+    if (ref.read(tripLocationReporterProvider) is TripLocationFake) return null;
     try {
       final location = ref.read(locationServiceProvider);
       if (await location.checkPermission() !=
@@ -376,6 +378,9 @@ class _GpsNotice extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(tripLocationReporterProvider);
+    if (state is TripLocationFake && state.tripId == tripId) {
+      return TroskyInfoBanner(text: AppLocalizations.of(context).driverGpsFake);
+    }
     if (state is! TripLocationBlocked || state.tripId != tripId) {
       return const SizedBox.shrink();
     }
