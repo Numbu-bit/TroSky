@@ -37,7 +37,7 @@ from app.models.payments import PaymentMethod, Wallet
 from app.models.routes import Route, Stop
 from app.models.trips import Trip
 from app.models.vehicles import FleetOwner
-from app.repositories.session_repository import SessionRepository
+from app.repositories.session_repository import SessionRepository, still_signed_in
 from app.repositories.user_repository import UserRepository
 from app.services.role_service import grant_role
 from app.utilities.phone import InvalidPhoneNumberError, normalize_phone_number
@@ -296,7 +296,7 @@ class AdminAccountsService:
             active_sessions=int(
                 await self._session.scalar(
                     select(func.count(UserSession.id)).where(
-                        UserSession.user_id == user_id, UserSession.revoked_at.is_(None)
+                        UserSession.user_id == user_id, still_signed_in()
                     )
                 )
                 or 0
@@ -320,11 +320,12 @@ class AdminAccountsService:
 
     # ----------------------------------------------------------- sessions
     async def sessions(self, user_id: uuid.UUID) -> list[UserSession]:
-        """The user's signed-in devices, most recently used first."""
+        """The user's signed-in devices, most recently used first: the
+        sessions that can still act on the account (:func:`still_signed_in`)."""
         await self._row(user_id)
         result = await self._session.execute(
             select(UserSession)
-            .where(UserSession.user_id == user_id, UserSession.revoked_at.is_(None))
+            .where(UserSession.user_id == user_id, still_signed_in())
             .order_by(UserSession.last_seen_at.desc())
         )
         return list(result.scalars().all())

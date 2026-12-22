@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import re
 import uuid
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from redis.asyncio import Redis
@@ -233,6 +234,13 @@ class TestChangePassword:
             )
             for device in ("phone", "tablet")
         ]
+        for record in (keep, other):  # signed in: each holds a refresh token
+            await sessions.create_refresh_token(
+                session_id=record.id,
+                user_id=user.id,
+                token_hash=uuid.uuid4().hex * 2,
+                expires_at=datetime.now(UTC) + timedelta(days=30),
+            )
 
         await auth.change_password(
             user.id, session_id=keep.id, current_password=PASSWORD, new_password="N3wPassword"
