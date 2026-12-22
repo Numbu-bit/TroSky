@@ -3326,6 +3326,43 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get sosReasonThreat => 'I\'m being threatened';
+
+  @override
+  String get sosDriverSentTitle => 'Alert sent';
+
+  @override
+  String get sosDriverSentBody =>
+      'TroSky\'s operations team has your alert. If you\'re in danger now, call 191.';
+
+  @override
+  String get driverPhotoRemove => 'Remove';
+
+  @override
+  String get driverIncidentPhoto => 'Photo of the scene (optional)';
+
+  @override
+  String get driverIncidentWaiting =>
+      'No connection. Your report is saved and will be sent when you\'re back online.';
+
+  @override
+  String get driverIncidentPhotoLeftTitle => 'Report sent';
+
+  @override
+  String get driverIncidentPhotoSending =>
+      'Operations have your report. Sending the photo…';
+
+  @override
+  String get driverIncidentPhotoLeftBody =>
+      'Operations have your report, but the photo didn\'t go through.';
+
+  @override
+  String get driverIncidentPhotoRetry => 'Send photo again';
+
+  @override
+  String get driverIncidentPhotoSkip => 'Finish without photo';
+
+  @override
   String get bookingScanToBoard => 'Scan to board';
 
   @override

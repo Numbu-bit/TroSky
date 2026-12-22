@@ -83,7 +83,11 @@ class _SosScreenState extends ConsumerState<SosScreen>
           .read(telemetryProvider)
           .emit(
             TelemetryEvent('sos_opened', {
-              'from': widget.args.inTrip ? 'trip' : 'tester',
+              'from': widget.args.driver
+                  ? 'driver'
+                  : widget.args.inTrip
+                  ? 'trip'
+                  : 'tester',
             }),
           );
     });
@@ -213,6 +217,7 @@ class _SosScreenState extends ConsumerState<SosScreen>
                   alert: _sent!,
                   coordsAttached: _coordsAttached,
                   booking: widget.args.booking,
+                  driver: widget.args.driver,
                   onMarkSafe: _markSafe,
                   onCall191: _call191,
                 )
@@ -221,6 +226,7 @@ class _SosScreenState extends ConsumerState<SosScreen>
                   submitting: _submitting,
                   failure: _failure,
                   reason: _reason,
+                  driver: widget.args.driver,
                   onReasonChanged: (r) => setState(() => _reason = r),
                   onHoldStart: _onHoldStart,
                   onHoldEnd: _onHoldEnd,
@@ -240,6 +246,7 @@ class _HoldView extends StatelessWidget {
     required this.submitting,
     required this.failure,
     required this.reason,
+    required this.driver,
     required this.onReasonChanged,
     required this.onHoldStart,
     required this.onHoldEnd,
@@ -252,6 +259,7 @@ class _HoldView extends StatelessWidget {
   final bool submitting;
   final String? failure;
   final SosReason reason;
+  final bool driver;
   final ValueChanged<SosReason> onReasonChanged;
   final VoidCallback onHoldStart;
   final VoidCallback onHoldEnd;
@@ -346,7 +354,7 @@ class _HoldView extends StatelessWidget {
             children: [
               for (final r in SosReason.values)
                 ChoiceChip(
-                  label: Text(_reasonLabel(l10n, r)),
+                  label: Text(_reasonLabel(l10n, r, driver: driver)),
                   selected: reason == r,
                   onSelected: (_) => onReasonChanged(r),
                 ),
@@ -368,7 +376,12 @@ class _HoldView extends StatelessWidget {
   }
 }
 
-String _reasonLabel(AppLocalizations l10n, SosReason r) => switch (r) {
+String _reasonLabel(
+  AppLocalizations l10n,
+  SosReason r, {
+  required bool driver,
+}) => switch (r) {
+  SosReason.driverDanger when driver => l10n.sosReasonThreat,
   SosReason.driverDanger => l10n.sosReasonDriverDanger,
   SosReason.accident => l10n.sosReasonAccident,
   SosReason.medical => l10n.sosReasonMedical,
@@ -423,6 +436,7 @@ class _ConfirmationView extends StatelessWidget {
     required this.alert,
     required this.coordsAttached,
     required this.booking,
+    required this.driver,
     required this.onMarkSafe,
     required this.onCall191,
   });
@@ -430,6 +444,7 @@ class _ConfirmationView extends StatelessWidget {
   final SosAlertResponse alert;
   final bool coordsAttached;
   final BookingResponse? booking;
+  final bool driver;
   final VoidCallback onMarkSafe;
   final VoidCallback onCall191;
 
@@ -445,7 +460,7 @@ class _ConfirmationView extends StatelessWidget {
           Icon(Icons.verified_outlined, color: TroskyColors.surface, size: 64),
           const SizedBox(height: TroskySpacing.s16),
           Text(
-            l10n.sosConfirmationTitle,
+            driver ? l10n.sosDriverSentTitle : l10n.sosConfirmationTitle,
             textAlign: TextAlign.center,
             style: TroskyTypography.heading22ExtraBold.copyWith(
               color: TroskyColors.surface,
@@ -453,7 +468,7 @@ class _ConfirmationView extends StatelessWidget {
           ),
           const SizedBox(height: TroskySpacing.s8),
           Text(
-            l10n.sosConfirmationBody,
+            driver ? l10n.sosDriverSentBody : l10n.sosConfirmationBody,
             textAlign: TextAlign.center,
             style: TroskyTypography.body14Regular.copyWith(
               color: TroskyColors.whiteA75,

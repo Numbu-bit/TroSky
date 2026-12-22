@@ -260,6 +260,7 @@ GoRouter router(Ref ref) {
   final accountOn = ref.read(accountEnabledProvider);
   final notificationsOn = ref.read(notificationsEnabledProvider);
   final reportOn = ref.read(reportEnabledProvider);
+  final sosOn = ref.read(sosEnabledProvider);
   GoRoute route(AppRoute route, GoRouterWidgetBuilder builder) =>
       GoRoute(path: route.path, name: route.name, builder: builder);
 
@@ -425,7 +426,7 @@ GoRouter router(Ref ref) {
       GoRoute(
         path: AppRoute.sosAlert.path,
         name: AppRoute.sosAlert.name,
-        redirect: (context, state) => sosEnabled ? null : AppRoute.home.path,
+        redirect: (context, state) => sosOn ? null : AppRoute.home.path,
         builder: (context, state) => SosScreen(
           args: state.extra is SosArgs
               ? state.extra! as SosArgs

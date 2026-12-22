@@ -3,6 +3,7 @@
 // never send them.
 
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -66,6 +67,32 @@ class _Safety implements SafetyRepository {
       createdAt: _now,
     ),
   );
+
+  /// What the photo upload answers; the reports themselves go through.
+  AppFailure? photoFailure;
+
+  @override
+  Future<Result<IncidentResponse>> uploadIncidentPhoto(
+    String incidentId, {
+    required List<int> bytes,
+    required String filename,
+    required String contentType,
+  }) async {
+    sent.add('photo:$incidentId:$filename:${bytes.length}');
+    if (photoFailure case final failure?) return Err(failure);
+    return Ok(
+      IncidentResponse(
+        id: incidentId,
+        tripId: 't',
+        reportedBy: 'u',
+        incidentType: IncidentType.accident,
+        severity: IncidentSeverity.medium,
+        description: 'Filed earlier.',
+        status: IncidentStatus.reported,
+        createdAt: _now,
+      ),
+    );
+  }
 
   @override
   Future<Result<ComplaintResponse>> fileComplaint(
@@ -164,6 +191,59 @@ void main() {
     await outbox.replay(safety, now: _now);
     expect(safety.sent, ['incident:trip-9']);
     expect(await outbox.pending(), isEmpty);
+  });
+
+  group('a report with a photo (decision 66)', () {
+    Future<void> queuedWithPhoto() => queued(
+      SafetyOutboxEntry(
+        id: 'r1',
+        kind: SafetyOutboxKind.incident,
+        tripId: 'trip-9',
+        payload: report().toJson(),
+        enqueuedAt: _now,
+        photo: UploadPhoto(
+          bytes: Uint8List.fromList([1, 2, 3]),
+          filename: 'incident.jpg',
+          contentType: 'image/jpeg',
+        ),
+      ),
+    );
+
+    test('files the report, then sends its photo', () async {
+      await queuedWithPhoto();
+      final safety = _Safety();
+      await outbox.replay(safety, now: _now);
+      expect(safety.sent, ['incident:trip-9', 'photo:i:incident.jpg:3']);
+      expect(await outbox.pending(), isEmpty);
+    });
+
+    test('no connection for the photo: only the photo is kept, so the report '
+        "isn't filed twice", () async {
+      await queuedWithPhoto();
+      final safety = _Safety()..photoFailure = const NetworkFailure();
+      await outbox.replay(safety, now: _now);
+      expect((await outbox.pending()).map((e) => e.kind), [
+        SafetyOutboxKind.incidentPhoto,
+      ]);
+
+      safety
+        ..sent.clear()
+        ..photoFailure = null;
+      await outbox.replay(safety, now: _now);
+      expect(safety.sent, ['photo:i:incident.jpg:3']);
+      expect(await outbox.pending(), isEmpty);
+    });
+
+    test('a refused photo is dropped, the report stays filed', () async {
+      await queuedWithPhoto();
+      final safety = _Safety()
+        ..photoFailure = const ValidationFailure(
+          code: 'FILE_VALIDATION_ERROR',
+          message: 'Too big.',
+        );
+      await outbox.replay(safety, now: _now);
+      expect(await outbox.pending(), isEmpty);
+    });
   });
 
   test(

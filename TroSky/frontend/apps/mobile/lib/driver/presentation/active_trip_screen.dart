@@ -19,6 +19,7 @@ import '../application/driver_providers.dart';
 import '../application/trip_actions.dart';
 import '../application/trip_location_reporter.dart';
 import 'widgets/driver_map.dart';
+import 'widgets/driver_sos_button.dart';
 import '../../passenger/safety/domain/safety_args.dart' show reportEnabled;
 import 'widgets/driver_widgets.dart';
 import 'widgets/trip_actions_notice.dart';
@@ -429,6 +430,8 @@ class _Header extends StatelessWidget {
                   header: true,
                   child: Text(
                     l10n.driverActiveRoute,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TroskyTypography.heading17Bold.copyWith(
                       color: TroskyColors.white,
                     ),
@@ -452,6 +455,8 @@ class _Header extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(width: TroskySpacing.s8),
+          DriverSosButton(from: 'trip', tripId: tripId),
           const SizedBox(width: TroskySpacing.s8),
           Semantics(
             button: true,

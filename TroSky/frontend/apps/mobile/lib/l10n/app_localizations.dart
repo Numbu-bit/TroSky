@@ -5790,6 +5790,72 @@ abstract class AppLocalizations {
   /// **'Offline. List saved at {time}.'**
   String driverManifestSaved(String time);
 
+  /// SOS reason chip in the driver app: someone threatens the driver.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m being threatened'**
+  String get sosReasonThreat;
+
+  /// SOS confirmation title in the driver app.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert sent'**
+  String get sosDriverSentTitle;
+
+  /// SOS confirmation body in the driver app.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky\'s operations team has your alert. If you\'re in danger now, call 191.'**
+  String get sosDriverSentBody;
+
+  /// Takes an optional photo off the form.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get driverPhotoRemove;
+
+  /// Driver incident report: title of the photo slot.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo of the scene (optional)'**
+  String get driverIncidentPhoto;
+
+  /// Driver incident report made without a connection.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Your report is saved and will be sent when you\'re back online.'**
+  String get driverIncidentWaiting;
+
+  /// Driver incident report: filed, only its photo is left.
+  ///
+  /// In en, this message translates to:
+  /// **'Report sent'**
+  String get driverIncidentPhotoLeftTitle;
+
+  /// Driver incident report: the photo is being sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Operations have your report. Sending the photo…'**
+  String get driverIncidentPhotoSending;
+
+  /// Driver incident report: the photo failed after the report was filed.
+  ///
+  /// In en, this message translates to:
+  /// **'Operations have your report, but the photo didn\'t go through.'**
+  String get driverIncidentPhotoLeftBody;
+
+  /// Driver incident report: retries the photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Send photo again'**
+  String get driverIncidentPhotoRetry;
+
+  /// Driver incident report: leaves without the photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish without photo'**
+  String get driverIncidentPhotoSkip;
+
   /// Booking details: opens the camera to scan the driver's boarding QR.
   ///
   /// In en, this message translates to:

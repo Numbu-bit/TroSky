@@ -29,8 +29,15 @@ import '../../../app/encrypted_box.dart';
 
 /// Which kind of safety action is queued. `incident` also carries
 /// `tripId` for the URL; `complaint` is a report away from a trip
-/// (`POST /complaints`).
-enum SafetyOutboxKind { sosTrip, sosOffTrip, incident, complaint }
+/// (`POST /complaints`); `incidentPhoto` is the photo of an incident
+/// already filed (`POST /incidents/{id}/photo`).
+enum SafetyOutboxKind {
+  sosTrip,
+  sosOffTrip,
+  incident,
+  complaint,
+  incidentPhoto,
+}
 
 /// One queued request. Opaque to the outbox; the sender rebuilds the
 /// right DTO from [payload].
@@ -41,6 +48,7 @@ class SafetyOutboxEntry {
     required this.payload,
     required this.enqueuedAt,
     this.tripId,
+    this.photo,
   });
 
   final String id;
@@ -49,12 +57,21 @@ class SafetyOutboxEntry {
   final Map<String, dynamic> payload;
   final DateTime enqueuedAt;
 
+  /// A photo to attach once the incident is filed.
+  final UploadPhoto? photo;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'kind': kind.name,
     'trip_id': tripId,
     'payload': payload,
     'enqueued_at': enqueuedAt.toUtc().toIso8601String(),
+    if (photo case final photo?)
+      'photo': {
+        'bytes': base64Encode(photo.bytes),
+        'filename': photo.filename,
+        'content_type': photo.contentType,
+      },
   };
 
   factory SafetyOutboxEntry.fromJson(Map<String, dynamic> j) =>
@@ -67,6 +84,19 @@ class SafetyOutboxEntry {
         tripId: j['trip_id'] as String?,
         payload: Map<String, dynamic>.from(j['payload'] as Map),
         enqueuedAt: DateTime.parse(j['enqueued_at'] as String),
+        photo: switch (j['photo']) {
+          {
+            'bytes': final String bytes,
+            'filename': final String filename,
+            'content_type': final String contentType,
+          } =>
+            UploadPhoto(
+              bytes: base64Decode(bytes),
+              filename: filename,
+              contentType: contentType,
+            ),
+          _ => null,
+        },
       );
 }
 
@@ -236,6 +266,29 @@ class SafetyOutbox {
         continue;
       }
       switch (result) {
+        // Filed, but its photo still has to go: keep only the photo, so
+        // the incident isn't filed twice.
+        case Ok(value: final IncidentResponse incident)
+            when entry.kind == SafetyOutboxKind.incident && entry.photo != null:
+          final photo = SafetyOutboxEntry(
+            id: '${entry.id}-photo',
+            kind: SafetyOutboxKind.incidentPhoto,
+            payload: {'incident_id': incident.id},
+            enqueuedAt: entry.enqueuedAt,
+            photo: entry.photo,
+          );
+          await enqueue(photo);
+          await ack(entry.id);
+          if (_generation != generation) {
+            await ack(photo.id);
+            return;
+          }
+          final sent = await _send(photo, repository);
+          if (sent case Err(:final failure) when _worthRetrying(failure)) {
+            release(photo.id);
+          } else {
+            await ack(photo.id);
+          }
         case Ok():
           await ack(entry.id);
         case Err(:final failure) when !_worthRetrying(failure):
@@ -288,6 +341,14 @@ class SafetyOutbox {
         );
       case SafetyOutboxKind.complaint:
         return repo.fileComplaint(FileComplaintRequest.fromJson(entry.payload));
+      case SafetyOutboxKind.incidentPhoto:
+        final photo = entry.photo!;
+        return repo.uploadIncidentPhoto(
+          entry.payload['incident_id'] as String,
+          bytes: photo.bytes,
+          filename: photo.filename,
+          contentType: photo.contentType,
+        );
       // Before 21 Dec 2026, Profile's "Report a problem" queued an
       // incident with no trip: send it where it belongs.
       case SafetyOutboxKind.incident

@@ -7,14 +7,17 @@ import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
-import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 import '../../app/telemetry.dart';
 import '../../l10n/app_localizations.dart';
 import '../../passenger/home/application/home_providers.dart';
 import '../../passenger/home/data/location_service.dart';
+import '../../passenger/account/application/photo_picker.dart';
+import '../../passenger/safety/application/safety_providers.dart';
+import '../../passenger/safety/data/safety_outbox.dart';
 import '../application/driver_providers.dart';
+import 'widgets/driver_photo_slot.dart';
 import 'widgets/driver_widgets.dart';
 
 /// Report incident (Figma D8): the driver tells operations about an
@@ -23,8 +26,12 @@ import 'widgets/driver_widgets.dart';
 /// (`POST /trips/{trip_id}/incidents`). Severity is left to the backend,
 /// which sets it from the type.
 ///
-/// Not built from D8: "Attach photo" (the app has no photo picker yet)
-/// and the street name under the location (no reverse geocoding).
+/// One photo can go with it (`POST /incidents/{id}/photo`). Without a
+/// connection the report and its photo wait in the safety outbox and are
+/// sent by themselves (decision 66).
+///
+/// Not built from D8: the street name under the location (no reverse
+/// geocoding).
 class IncidentReportScreen extends ConsumerStatefulWidget {
   const IncidentReportScreen({super.key, required this.tripId});
 
@@ -59,8 +66,14 @@ class _IncidentReportScreenState extends ConsumerState<IncidentReportScreen> {
   bool _sending = false;
   bool _tried = false;
 
-  /// One key per report, kept across retries so a retried send files it
-  /// once.
+  UploadPhoto? _photo;
+  String? _photoError;
+
+  /// Set once the report is filed but its photo didn't go through: only
+  /// the photo is left to send.
+  String? _filedId;
+
+  /// One key per report, kept across retries.
   final String _key = uuidV4();
 
   @override
@@ -116,44 +129,139 @@ class _IncidentReportScreenState extends ConsumerState<IncidentReportScreen> {
     if (type == null || _descriptionError != null) return;
     setState(() => _sending = true);
     final position = _position;
+    final photo = _photo;
+    final request = ReportIncidentRequest(
+      incidentType: type,
+      description: _description.text.trim(),
+      latitude: position?.latitude,
+      longitude: position?.longitude,
+    );
+    final outbox = ref.read(safetyOutboxProvider);
+    // Kept first, so the report survives the app being killed mid-send.
+    await outbox.enqueue(
+      SafetyOutboxEntry(
+        id: _key,
+        kind: SafetyOutboxKind.incident,
+        tripId: widget.tripId,
+        payload: request.toJson(),
+        enqueuedAt: DateTime.now().toUtc(),
+        photo: photo,
+      ),
+    );
     final result = await ref
         .read(safetyRepositoryProvider)
-        .reportIncident(
-          widget.tripId,
-          ReportIncidentRequest(
-            incidentType: type,
-            description: _description.text.trim(),
-            latitude: position?.latitude,
-            longitude: position?.longitude,
-          ),
-          idempotencyKey: _key,
-        );
+        .reportIncident(widget.tripId, request, idempotencyKey: _key);
+    final failure = result.failureOrNull;
+    // Only promise to send it later when it really is on the phone.
+    final waiting =
+        failure != null &&
+        isConnectionFailure(failure) &&
+        await _isKept(outbox);
+    // Settled before the mounted check: a report that went through must
+    // not be sent again because the driver left the screen.
+    if (waiting) {
+      outbox.release(_key);
+    } else {
+      await outbox.ack(_key);
+    }
     if (!mounted) return;
-    setState(() => _sending = false);
     ref
         .read(telemetryProvider)
         .emit(
           TelemetryEvent('driver_incident_submitted', {
             'type': type.name,
-            'ok': result.failureOrNull == null,
+            'ok': failure == null,
             'has_location': position != null,
-            if (result.failureOrNull case final failure?)
-              'reason': failure.code,
+            'has_photo': photo != null,
+            'waiting': waiting,
+            'reason': ?failure?.code,
           }),
         );
-    final messenger = ScaffoldMessenger.of(context);
-    switch (result) {
-      case Ok():
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(l10n.driverIncidentSent)));
-        context.pop();
-      case Err(:final failure):
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(content: Text(driverFailureMessage(context, failure))),
+    if (result.valueOrNull case final incident? when photo != null) {
+      _filedId = incident.id;
+      return _sendPhoto();
+    }
+    setState(() => _sending = false);
+    if (failure == null || waiting) {
+      _leave(waiting ? l10n.driverIncidentWaiting : l10n.driverIncidentSent);
+    } else {
+      _say(driverFailureMessage(context, failure));
+    }
+  }
+
+  Future<bool> _isKept(SafetyOutbox outbox) async {
+    try {
+      final entries = await outbox.pending().timeout(
+        const Duration(seconds: 2),
+      );
+      return entries.any((entry) => entry.id == _key);
+    } on Object {
+      return false;
+    }
+  }
+
+  /// Sends the photo of a report already filed. A failure keeps the
+  /// screen: Try again, or leave without the photo.
+  Future<void> _sendPhoto() async {
+    final l10n = AppLocalizations.of(context);
+    final photo = _photo;
+    if (photo == null) return _leave(l10n.driverIncidentSent);
+    setState(() => _sending = true);
+    final result = await ref
+        .read(safetyRepositoryProvider)
+        .uploadIncidentPhoto(
+          _filedId!,
+          bytes: photo.bytes,
+          filename: photo.filename,
+          contentType: photo.contentType,
+        );
+    if (!mounted) return;
+    setState(() => _sending = false);
+    final failure = result.failureOrNull;
+    ref
+        .read(telemetryProvider)
+        .emit(
+          TelemetryEvent('driver_incident_photo_sent', {
+            'ok': failure == null,
+            'reason': ?failure?.code,
+          }),
+        );
+    if (failure == null) _leave(l10n.driverIncidentSent);
+  }
+
+  void _say(String message) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+
+  void _leave(String message) {
+    _say(message);
+    context.pop();
+  }
+
+  Future<void> _pickPhoto({required bool camera}) async {
+    final l10n = AppLocalizations.of(context);
+    final result = await ref
+        .read(photoPickerProvider)
+        .pick(camera: camera, stem: 'incident');
+    if (!mounted) return;
+    if (result.photo case final photo?) {
+      ref
+          .read(telemetryProvider)
+          .emit(
+            TelemetryEvent('driver_incident_photo_added', {
+              'source': camera ? 'camera' : 'gallery',
+            }),
           );
+      setState(() {
+        _photo = photo;
+        _photoError = null;
+      });
+    } else if (result.failure case final failure?) {
+      setState(
+        () => _photoError = failure == PhotoPickFailure.cameraDenied
+            ? l10n.ghanaCardCameraDenied
+            : l10n.ghanaCardPhotoFailed,
+      );
     }
   }
 
@@ -175,74 +283,155 @@ class _IncidentReportScreenState extends ConsumerState<IncidentReportScreen> {
           children: [
             const _Header(),
             const DriverOfflineBanner(),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  TroskySpacing.s16,
-                  TroskySpacing.s16,
-                  TroskySpacing.s16,
-                  TroskySpacing.s24,
+            if (_filedId != null)
+              Expanded(
+                child: _PhotoLeft(
+                  sending: _sending,
+                  onRetry: _sendPhoto,
+                  onSkip: () => _leave(l10n.driverIncidentSent),
                 ),
-                children: [
-                  _FieldLabel(l10n.driverIncidentType),
-                  const SizedBox(height: TroskySpacing.s10),
-                  _TypeGrid(
-                    selected: _type,
-                    onSelected: (type) => setState(() => _type = type),
+              )
+            else
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    TroskySpacing.s16,
+                    TroskySpacing.s16,
+                    TroskySpacing.s16,
+                    TroskySpacing.s24,
                   ),
-                  if (_tried && _type == null) ...[
-                    const SizedBox(height: TroskySpacing.s6),
-                    Text(
-                      l10n.driverIncidentPickType,
-                      style: TroskyTypography.body12Regular.copyWith(
-                        color: TroskyColors.red,
-                      ),
+                  children: [
+                    _FieldLabel(l10n.driverIncidentType),
+                    const SizedBox(height: TroskySpacing.s10),
+                    _TypeGrid(
+                      selected: _type,
+                      onSelected: (type) => setState(() => _type = type),
                     ),
-                  ],
-                  const SizedBox(height: TroskySpacing.s18),
-                  _FieldLabel(l10n.driverIncidentLocation),
-                  const SizedBox(height: TroskySpacing.s8),
-                  _LocationCard(state: _location),
-                  const SizedBox(height: TroskySpacing.s16),
-                  _FieldLabel(l10n.driverIncidentDescription),
-                  const SizedBox(height: TroskySpacing.s8),
-                  TextField(
-                    controller: _description,
-                    minLines: 3,
-                    maxLines: 6,
-                    maxLength: IncidentReportScreen.maxDescription,
-                    textCapitalization: TextCapitalization.sentences,
-                    onChanged: (_) {
-                      if (_tried) setState(() {});
-                    },
-                    decoration: InputDecoration(
-                      hintText: l10n.driverIncidentDescriptionHint,
-                      errorText: _tried ? _descriptionError : null,
-                      filled: true,
-                      fillColor: TroskyColors.surface,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(TroskyRadii.r14),
-                        borderSide: BorderSide.none,
+                    if (_tried && _type == null) ...[
+                      const SizedBox(height: TroskySpacing.s6),
+                      Text(
+                        l10n.driverIncidentPickType,
+                        style: TroskyTypography.body12Regular.copyWith(
+                          color: TroskyColors.red,
+                        ),
                       ),
-                    ),
-                  ),
-                  if (aboard != null && aboard > 0) ...[
+                    ],
+                    const SizedBox(height: TroskySpacing.s18),
+                    _FieldLabel(l10n.driverIncidentLocation),
                     const SizedBox(height: TroskySpacing.s8),
-                    _AboardNote(count: aboard),
+                    _LocationCard(state: _location),
+                    const SizedBox(height: TroskySpacing.s16),
+                    _FieldLabel(l10n.driverIncidentDescription),
+                    const SizedBox(height: TroskySpacing.s8),
+                    TextField(
+                      controller: _description,
+                      minLines: 3,
+                      maxLines: 6,
+                      maxLength: IncidentReportScreen.maxDescription,
+                      textCapitalization: TextCapitalization.sentences,
+                      onChanged: (_) {
+                        if (_tried) setState(() {});
+                      },
+                      decoration: InputDecoration(
+                        hintText: l10n.driverIncidentDescriptionHint,
+                        errorText: _tried ? _descriptionError : null,
+                        filled: true,
+                        fillColor: TroskyColors.surface,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(TroskyRadii.r14),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: TroskySpacing.s8),
+                    DriverPhotoSlot(
+                      key: const Key('driverIncidentPhoto'),
+                      title: l10n.driverIncidentPhoto,
+                      icon: Icons.photo_camera_outlined,
+                      photo: _photo,
+                      onCamera: () => _pickPhoto(camera: true),
+                      onGallery: () => _pickPhoto(camera: false),
+                      onRemove: () => setState(() => _photo = null),
+                    ),
+                    if (_photoError case final error?) ...[
+                      const SizedBox(height: TroskySpacing.s6),
+                      Text(
+                        error,
+                        style: TroskyTypography.body12Regular.copyWith(
+                          color: TroskyColors.red,
+                        ),
+                      ),
+                    ],
+                    if (aboard != null && aboard > 0) ...[
+                      const SizedBox(height: TroskySpacing.s8),
+                      _AboardNote(count: aboard),
+                    ],
+                    const SizedBox(height: TroskySpacing.s16),
+                    TroskyButton(
+                      label: l10n.driverIncidentSubmit,
+                      variant: TroskyButtonVariant.danger,
+                      loading: _sending,
+                      onPressed: _sending ? null : _submit,
+                    ),
                   ],
-                  const SizedBox(height: TroskySpacing.s16),
-                  TroskyButton(
-                    label: l10n.driverIncidentSubmit,
-                    variant: TroskyButtonVariant.danger,
-                    loading: _sending,
-                    onPressed: _sending ? null : _submit,
-                  ),
-                ],
+                ),
               ),
-            ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The report is filed; its photo isn't. Try it again, or leave it.
+class _PhotoLeft extends StatelessWidget {
+  const _PhotoLeft({
+    required this.sending,
+    required this.onRetry,
+    required this.onSkip,
+  });
+
+  final bool sending;
+  final VoidCallback onRetry;
+  final VoidCallback onSkip;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ListView(
+      padding: const EdgeInsets.all(TroskySpacing.s16),
+      children: [
+        DriverCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DriverCardTitle(l10n.driverIncidentPhotoLeftTitle, large: true),
+              const SizedBox(height: TroskySpacing.s4),
+              Text(
+                sending
+                    ? l10n.driverIncidentPhotoSending
+                    : l10n.driverIncidentPhotoLeftBody,
+                style: TroskyTypography.body13Regular.copyWith(
+                  color: TroskyColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: TroskySpacing.s16),
+              TroskyButton(
+                label: l10n.driverIncidentPhotoRetry,
+                variant: TroskyButtonVariant.primary,
+                loading: sending,
+                onPressed: sending ? null : onRetry,
+              ),
+              const SizedBox(height: TroskySpacing.s10),
+              TroskyButton(
+                label: l10n.driverIncidentPhotoSkip,
+                variant: TroskyButtonVariant.outline,
+                onPressed: sending ? null : onSkip,
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

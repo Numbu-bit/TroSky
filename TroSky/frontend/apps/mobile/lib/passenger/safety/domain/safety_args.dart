@@ -9,9 +9,12 @@ const bool rateEnabled = bool.fromEnvironment('RATE_ENABLED');
 /// Opens P-12. Trip-context: `tripId` + optional `booking` for the
 /// confirmation summary. Off-trip (Tester menu / Home SOS): both null.
 class SosArgs {
-  const SosArgs({this.tripId, this.booking});
+  const SosArgs({this.tripId, this.booking, this.driver = false});
   final String? tripId;
   final BookingResponse? booking;
+
+  /// Opened from the driver app: the words are the driver's.
+  final bool driver;
   bool get inTrip => tripId != null;
 }
 

@@ -179,6 +179,10 @@ const _underWay = {
   TripStatus.paused,
 };
 
+/// The trip the driver is on the road with now, if any.
+DriverTripSummary? tripUnderWay(List<DriverTripSummary> trips) =>
+    trips.where((t) => _underWay.contains(t.status)).firstOrNull;
+
 /// The trip the driver is working on: one under way, else the next one
 /// they accepted that hasn't left. Null when there is none today.
 DriverTripSummary? currentTrip(List<DriverTripSummary> trips) {

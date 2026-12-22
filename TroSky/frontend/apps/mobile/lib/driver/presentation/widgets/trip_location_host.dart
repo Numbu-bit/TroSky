@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../application/safety_retry.dart';
 import '../../application/trip_actions.dart';
 import '../../application/trip_location_reporter.dart';
 
@@ -29,7 +30,9 @@ class TripLocationHost extends ConsumerWidget {
       ref
         ..watch(tripLocationReporterProvider)
         // Trip actions made without a connection (decision 65).
-        ..watch(tripActionsProvider.select((_) => null));
+        ..watch(tripActionsProvider.select((_) => null))
+        // An SOS or a report made without a connection (decision 66).
+        ..watch(driverSafetyRetryProvider);
       final l10n = AppLocalizations.of(context);
       ref
           .read(tripLocationReporterProvider.notifier)

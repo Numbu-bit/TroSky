@@ -9,11 +9,15 @@ import 'package:mobile/app/trosky_mobile_app.dart';
 import 'package:mobile/driver/presentation/active_trip_screen.dart';
 import 'package:mobile/driver/presentation/incident_report_screen.dart';
 import 'package:mobile/driver/presentation/withdraw_screen.dart';
+import 'package:mobile/passenger/account/application/photo_picker.dart';
 import 'package:trosky_api/trosky_api.dart';
+import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 import 'driver_money_requests_test.dart' show push;
+import 'driver_safety_test.dart'
+    show FakeDriverSafety, FakeIncidentPicker, openFilledReport;
 import 'driver_screens_test.dart' show goOnline, openDriverHome, settle;
 import 'trip_actions_test.dart' show flaky, flakyTrips;
 
@@ -245,6 +249,50 @@ void main() {
       IncidentReportScreen(tripId: tripId),
       over: ActiveTripScreen,
     );
+  });
+
+  _goldenTest(
+    'D8: the report is in, its photo is not (decision 66)',
+    'driver_incident_photo_left_390',
+    (tester) async {
+      await openDriverHome(
+        tester,
+        size: _frame,
+        now: _now,
+        overrides: [
+          photoPickerProvider.overrideWithValue(FakeIncidentPicker()),
+          safetyRepositoryProvider.overrideWithValue(
+            FakeDriverSafety()..photoFailure = const NetworkFailure(),
+          ),
+        ],
+      );
+      await openFilledReport(tester);
+    },
+  );
+
+  _goldenTest(
+    'D1: Home with SOS on the map (decision 66)',
+    'driver_home_sos_390',
+    (tester) => openDriverHome(
+      tester,
+      size: _frame,
+      now: _now,
+      overrides: [sosEnabledProvider.overrideWithValue(true)],
+    ),
+  );
+
+  _goldenTest('D3: the trip with SOS (decision 66)', 'driver_trip_sos_390', (
+    tester,
+  ) async {
+    await openDriverHome(
+      tester,
+      size: _frame,
+      now: _now,
+      overrides: [sosEnabledProvider.overrideWithValue(true)],
+    );
+    await goOnline(tester);
+    await tester.tap(find.text('Open'));
+    await settle(tester);
   });
 
   _goldenTest('D9: withdraw', 'driver_withdraw_390', (tester) async {

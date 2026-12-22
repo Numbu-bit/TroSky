@@ -937,12 +937,18 @@ class MockSafetyRepository implements SafetyRepository {
     required List<int> bytes,
     required String filename,
     required String contentType,
-  }) async => const Err(
-    UnknownFailure(
-      code: 'NOT_IMPLEMENTED',
-      message: 'Photo upload is not available in mock mode.',
-    ),
-  );
+  }) async {
+    if (latency > Duration.zero) await Future<void>.delayed(latency);
+    return Ok(
+      _fakeIncident(
+        'mock-trip',
+        const ReportIncidentRequest(
+          incidentType: IncidentType.other,
+          description: 'Photo added.',
+        ),
+      ),
+    );
+  }
 }
 
 /// [TicketRepository] on a [MockBackend].

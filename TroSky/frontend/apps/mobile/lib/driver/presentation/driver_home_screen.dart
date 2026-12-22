@@ -17,6 +17,7 @@ import '../application/driver_providers.dart';
 import '../application/trip_actions.dart';
 import 'widgets/decline_sheet.dart';
 import 'widgets/driver_map.dart';
+import 'widgets/driver_sos_button.dart';
 import 'widgets/driver_widgets.dart';
 import 'widgets/trip_actions_notice.dart';
 
@@ -115,6 +116,10 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
                   padding: EdgeInsets.zero,
                   children: [
                     DriverMap(
+                      corner: DriverSosButton(
+                        from: 'home',
+                        tripId: tripUnderWay(todays)?.tripId,
+                      ),
                       overlay: _OnlineButton(
                         online: online,
                         // While a trip runs or anyone is aboard.
