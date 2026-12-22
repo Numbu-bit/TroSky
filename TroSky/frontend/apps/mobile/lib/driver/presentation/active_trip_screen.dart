@@ -19,7 +19,7 @@ import '../application/driver_navigation.dart';
 import '../application/driver_providers.dart';
 import '../application/trip_actions.dart';
 import '../application/trip_location_reporter.dart';
-import 'widgets/driver_map.dart';
+import 'widgets/driver_map_panel.dart';
 import 'widgets/driver_sos_button.dart';
 import '../../passenger/safety/domain/safety_args.dart' show reportEnabled;
 import 'widgets/driver_widgets.dart';
@@ -189,8 +189,7 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
             const TripActionsNotice(),
             _GpsNotice(tripId: widget.tripId),
             Expanded(
-              child: RefreshIndicator(
-                color: TroskyColors.green,
+              child: DriverMapPanel(
                 onRefresh: () async {
                   ref
                     ..invalidate(driverManifestProvider(widget.tripId))
@@ -198,69 +197,59 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                     ..invalidate(driverTodayTripsProvider);
                   await ref.read(driverManifestProvider(widget.tripId).future);
                 },
-                child: ListView(
-                  padding: EdgeInsets.zero,
-                  children: [
-                    const DriverMap(height: 180),
-                    Padding(
-                      padding: const EdgeInsets.all(TroskySpacing.s14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          DriverCard(
-                            padding: const EdgeInsets.all(TroskySpacing.s12),
-                            shadow: TroskyShadows.tripActiveCard,
-                            child: _Manifest(
-                              manifest: manifest,
-                              savedAt: savedAt,
-                              canDropOff:
-                                  status == TripStatus.inProgress ||
-                                  status == TripStatus.paused,
-                              alighting: _alighting,
-                              onDropOff: _alight,
-                              onRetry: () => ref.invalidate(
-                                driverManifestProvider(widget.tripId),
+                child: Padding(
+                  padding: const EdgeInsets.all(TroskySpacing.s14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // First, so they show however low the panel is.
+                      if (trip == null &&
+                          !ref.watch(driverTodayTripsProvider).isLoading)
+                        DriverCard(
+                          child: switch (ref
+                              .watch(driverTodayTripsProvider)
+                              .value
+                              ?.failureOrNull) {
+                            final AppFailure failure => DriverCardError(
+                              failure: failure,
+                              onRetry: () =>
+                                  ref.invalidate(driverTodayTripsProvider),
+                            ),
+                            null => Text(
+                              l10n.driverTripNotToday,
+                              style: TroskyTypography.body13Regular.copyWith(
+                                color: TroskyColors.textSecondary,
                               ),
                             ),
+                          },
+                        )
+                      else
+                        _Steps(status: status, running: _running, onStep: _do),
+                      const SizedBox(height: TroskySpacing.s12),
+                      if (trip != null && _navigable(trip.status)) ...[
+                        _NavigateButton(trip: trip),
+                        const SizedBox(height: TroskySpacing.s12),
+                      ],
+                      DriverCard(
+                        padding: const EdgeInsets.all(TroskySpacing.s12),
+                        shadow: TroskyShadows.tripActiveCard,
+                        child: _Manifest(
+                          manifest: manifest,
+                          savedAt: savedAt,
+                          canDropOff:
+                              status == TripStatus.inProgress ||
+                              status == TripStatus.paused,
+                          alighting: _alighting,
+                          onDropOff: _alight,
+                          onRetry: () => ref.invalidate(
+                            driverManifestProvider(widget.tripId),
                           ),
-                          const SizedBox(height: TroskySpacing.s12),
-                          if (trip != null && _navigable(trip.status)) ...[
-                            _NavigateButton(trip: trip),
-                            const SizedBox(height: TroskySpacing.s12),
-                          ],
-                          if (trip == null &&
-                              !ref.watch(driverTodayTripsProvider).isLoading)
-                            DriverCard(
-                              child: switch (ref
-                                  .watch(driverTodayTripsProvider)
-                                  .value
-                                  ?.failureOrNull) {
-                                final AppFailure failure => DriverCardError(
-                                  failure: failure,
-                                  onRetry: () =>
-                                      ref.invalidate(driverTodayTripsProvider),
-                                ),
-                                null => Text(
-                                  l10n.driverTripNotToday,
-                                  style: TroskyTypography.body13Regular
-                                      .copyWith(
-                                        color: TroskyColors.textSecondary,
-                                      ),
-                                ),
-                              },
-                            )
-                          else
-                            _Steps(
-                              status: status,
-                              running: _running,
-                              onStep: _do,
-                            ),
-                          const SizedBox(height: TroskySpacing.s12),
-                          _TripLinks(tripId: widget.tripId),
-                        ],
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: TroskySpacing.s12),
+                      _TripLinks(tripId: widget.tripId),
+                    ],
+                  ),
                 ),
               ),
             ),

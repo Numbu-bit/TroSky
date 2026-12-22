@@ -1419,7 +1419,7 @@ a connection.
 **Status: derived, waiting for the owner's approval.** From the passenger SOS (Figma P10) and Report
 incident (Figma D8).
 
-- **SOS button**, behind `SOS_ENABLED`, on Driver Home's map and in the active trip's header. It opens
+- **SOS button**, behind `SOS_ENABLED`, in the header of Driver Home (on its map until decision 90) and of the active trip. It opens
   the existing hold-to-send screen with the trip's id and wording for a driver. The alert waits at most
   5 seconds for the phone's position, then goes without it.
 - **Photo:** Report incident takes one photo, from the camera or the gallery (4 MB at most). The report is filed first.
@@ -1610,3 +1610,32 @@ the test server has about ten.
 6. **Golden:** new `search_place_nearest_stops`, also in `design/P-02/derived/`.
 7. **Credit:** the World Bank's and OpenStreetMap's licences ask for one, so both are named under
    About > Open-source licenses, as "Accra places".
+
+## 90. Bigger maps that turn, and the driver's panel (owner's phone test, 22 Dec 2026)
+**Status:** derived from the passenger's Home (P5), waiting for the owner's approval.
+
+The owner found the driver's map too small and could not turn it, and asked for the panel the
+passenger's Home has, and for passengers to be able to turn their maps too.
+
+1. **Driver Home, the trip and a booking request** (D1 to D3) show the map with the cards in a panel
+   over it (`DriverMapPanel`). It opens on half the screen, drags down to 20 % and up to 92 %, and the
+   map fills the rest. It was 220, 180 and 200 px. Pulling the panel down past its lowest point
+   refreshes. On a request, Accept and Decline stay at the bottom of the screen, under the panel, so a
+   long request never hides them while the seconds count down.
+2. **The work moved to the top of the panel**, as a bigger map leaves less room under it. Home: the
+   next trip, the boarding QR and an assigned trip come before the numbers. The trip: Start, Pause and
+   Complete and "Navigate in Google Maps" come before the manifest. (D1 and D3 have them after.)
+3. **The driver's map can be moved, zoomed and turned**, and opens at zoom 15 (streets) instead of 13.
+   It keeps the driver in the middle until they move it; my-location goes back.
+4. **Two fingers turn every map** in the app: driver, passenger Home and live tracking. A compass shows
+   while the map is turned and a tap faces north again. Less than 8° is a slip while zooming and goes
+   back by itself. Pins stay upright and a bus's arrow turns with the map. Street names are part of the
+   map pictures, so they turn too; a map drawn on the phone (vector tiles) would keep them upright.
+5. **The driver's map opens no GPS stream.** The geolocator plugin has one per app: the map's would
+   replace the trip's, which runs in the background for passengers. The map shows the trip's fixes
+   (`driverMapFixProvider`) or the phone's own answer (app open, my-location), whichever is newer.
+   Signing out forgets the trip's last position.
+6. **SOS on driver Home moved from the map to the navy header**, left of the Online pill, as on the trip
+   screen: the raised panel would cover it on the map. A long name is shortened to make room.
+7. **New:** `TroskyCompassButton` (my-location's disc) with lucide "navigation-2" in red; the string
+   `mapFaceNorth`; the events `map_north_tapped` {map} and `driver_map_locate_tapped`.

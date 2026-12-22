@@ -7,8 +7,10 @@ import 'package:mobile/app/telemetry.dart';
 import 'package:mobile/passenger/tracking/data/trip_tracking_service.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_core/trosky_core.dart';
+import 'package:trosky_ui/trosky_ui.dart';
 
 import '../../helpers/fakes.dart';
+import '../../helpers/map_gestures.dart';
 
 import 'tracking_helpers.dart';
 
@@ -189,6 +191,45 @@ void main() {
       ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     expect(service.pauseCount, greaterThan(0));
     expect(service.resumeCount, 1);
+  });
+
+  testWidgets('two fingers turn the map; the compass turns it back', (
+    tester,
+  ) async {
+    await open(tester, size: const Size(400, 1600));
+    await twistMap(tester, 45);
+    expect(mapCamera(tester).rotation, closeTo(45, 3));
+    await tester.tap(find.byType(TroskyCompassButton));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(mapCamera(tester).rotation, 0);
+    expect(find.byType(TroskyCompassButton), findsNothing);
+  });
+
+  testWidgets('facing north keeps the bus and the stop above the card', (
+    tester,
+  ) async {
+    await open(tester, size: const Size(400, 800));
+    // The middle of the space the framing keeps clear, on the map.
+    Offset framed() {
+      final camera = mapCamera(tester);
+      return camera.projectAtZoom(
+        camera.screenOffsetToLatLng(
+          Offset(
+            camera.nonRotatedSize.width / 2,
+            camera.nonRotatedSize.height / 2 - 110,
+          ),
+        ),
+      );
+    }
+
+    await twistMap(tester, 150);
+    final before = framed();
+    await tester.tap(find.byType(TroskyCompassButton));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(mapCamera(tester).rotation, 0);
+    expect((framed() - before).distance, lessThan(1));
   });
 
   testWidgets('fits a small phone at 1.3x text', (tester) async {

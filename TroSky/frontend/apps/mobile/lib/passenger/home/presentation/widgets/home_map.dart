@@ -10,12 +10,14 @@ import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../../../app/map_compass.dart';
 import '../../../../app/offline_banner.dart';
 import '../../../../app/routes.dart';
 import '../../../../app/telemetry.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../safety/domain/safety_args.dart';
 import '../../application/home_providers.dart';
+import 'locate_problem.dart';
 import 'osm_attribution.dart';
 
 /// A vehicle with this many free seats or fewer has the amber pin, as the
@@ -183,41 +185,16 @@ class _HomeMapState extends ConsumerState<HomeMap>
 
   /// The passenger moved the map by hand: stop pulling it back.
   void _onMapEvent(MapEvent event) {
-    final byHand = switch (event.source) {
-      MapEventSource.dragStart ||
-      MapEventSource.onDrag ||
-      MapEventSource.multiFingerGestureStart ||
-      MapEventSource.onMultiFinger ||
-      MapEventSource.doubleTap ||
-      MapEventSource.doubleTapZoomAnimationController => true,
-      _ => false,
-    };
-    if (byHand && _following) setState(() => _following = false);
+    if (_following && movedByHand(event)) setState(() => _following = false);
   }
 
   Future<void> _locate() async {
     setState(() => _following = true);
     _moveTo(_shown);
-    final l10n = AppLocalizations.of(context);
     final controller = ref.read(locationControllerProvider.notifier);
     final outcome = await controller.locate();
     if (!mounted) return;
     _syncFollowing();
-    final service = ref.read(locationServiceProvider);
-    final (message, action) = switch (outcome) {
-      LocateOutcome.located => (null, null),
-      // The passenger just said no to the phone's dialog: nothing to add.
-      LocateOutcome.denied => (null, null),
-      LocateOutcome.notFound => (l10n.homeLocationNotFound, null),
-      LocateOutcome.blocked => (
-        l10n.homeLocationBlocked,
-        service.openAppSettings,
-      ),
-      LocateOutcome.serviceOff => (
-        l10n.homeLocationServiceOff,
-        service.openLocationSettings,
-      ),
-    };
     if (outcome == LocateOutcome.located) {
       // The header still has no stop, maybe after a failed request: this tap
       // is the passenger asking again.
@@ -227,20 +204,7 @@ class _HomeMapState extends ConsumerState<HomeMap>
       }
       _moveTo(ref.read(locationControllerProvider).position);
     }
-    if (message == null) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          action: action == null
-              ? null
-              : SnackBarAction(
-                  label: l10n.homeOpenSettings,
-                  onPressed: () => unawaited(action()),
-                ),
-        ),
-      );
+    showLocateProblem(context, ref, outcome);
   }
 
   @override
@@ -285,12 +249,7 @@ class _HomeMapState extends ConsumerState<HomeMap>
               minZoom: 6,
               maxZoom: 18,
               backgroundColor: TroskyColors.background,
-              interactionOptions: const InteractionOptions(
-                flags:
-                    InteractiveFlag.drag |
-                    InteractiveFlag.pinchZoom |
-                    InteractiveFlag.doubleTapZoom,
-              ),
+              interactionOptions: const InteractionOptions(flags: mapGestures),
               onMapEvent: _onMapEvent,
               onMapReady: () {
                 _ready = true;
@@ -309,6 +268,8 @@ class _HomeMapState extends ConsumerState<HomeMap>
                 ),
               ),
               MarkerLayer(
+                // Upright on a turned map.
+                rotate: true,
                 markers: [
                   for (final vehicle in _vehicles)
                     _vehicleMarker(l10n, vehicle),
@@ -328,6 +289,11 @@ class _HomeMapState extends ConsumerState<HomeMap>
         ),
         // The sheet covers the bottom 8 px of the map.
         const Positioned(left: 8, bottom: 12, child: OsmAttribution()),
+        Positioned(
+          right: 6,
+          bottom: 106,
+          child: MapCompass(controller: _map, map: 'home'),
+        ),
         Positioned(
           right: 6,
           bottom: 58,
@@ -381,11 +347,17 @@ class _HomeMapState extends ConsumerState<HomeMap>
       point: LatLng(vehicle.latitude, vehicle.longitude),
       width: TroskyBusPin.size.width,
       height: TroskyBusPin.size.height,
-      child: TroskyBusPin(
-        seats: seats,
-        amber: seats <= fewSeats,
-        heading: vehicle.heading,
-        semanticsLabel: l10n.homeVehicle(vehicle.routeName, seats),
+      child: Builder(
+        builder: (context) => TroskyBusPin(
+          seats: seats,
+          amber: seats <= fewSeats,
+          // The pin stays upright, so its arrow turns with the map.
+          heading: switch (vehicle.heading) {
+            final heading? => heading + MapCamera.of(context).rotation,
+            null => null,
+          },
+          semanticsLabel: l10n.homeVehicle(vehicle.routeName, seats),
+        ),
       ),
     );
   }

@@ -383,6 +383,41 @@ class TroskyMyLocationButton extends StatelessWidget {
   }
 }
 
+/// The compass over a turned map: the my-location button's disc with a red
+/// needle pointing north. Tapping it is meant to turn the map north again.
+class TroskyCompassButton extends StatelessWidget {
+  const TroskyCompassButton({
+    super.key,
+    required this.semanticsLabel,
+    required this.onPressed,
+    required this.rotation,
+  });
+
+  final String semanticsLabel;
+  final VoidCallback? onPressed;
+
+  /// How far the map is turned, in degrees clockwise: where north is.
+  final double rotation;
+
+  @override
+  Widget build(BuildContext context) {
+    return _MapButton(
+      diameter: 36,
+      decoration: BoxDecoration(
+        color: TroskyColors.surface,
+        shape: BoxShape.circle,
+        boxShadow: TroskyShadows.mapFab,
+      ),
+      semanticsLabel: semanticsLabel,
+      onPressed: onPressed,
+      child: Transform.rotate(
+        angle: rotation * math.pi / 180,
+        child: TroskyIcons.compassNeedle(color: TroskyColors.textRed),
+      ),
+    );
+  }
+}
+
 /// The SOS button on the Home map (P5): a 44 px red disc with a 2 px white
 /// rim at 30 % and a red glow, "SOS" in Plus Jakarta Sans 10/800. Its touch
 /// area is 48 px.

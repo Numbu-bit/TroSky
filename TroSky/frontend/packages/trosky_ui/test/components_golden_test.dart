@@ -490,6 +490,11 @@ void main() {
                   semanticsLabel: 'My location',
                   onPressed: () {},
                 ),
+                TroskyCompassButton(
+                  semanticsLabel: 'Face north',
+                  rotation: 45,
+                  onPressed: () {},
+                ),
                 TroskySosButton(
                   label: 'SOS',
                   semanticsLabel: 'SOS',
