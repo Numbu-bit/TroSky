@@ -30,7 +30,7 @@ from redis.exceptions import RedisError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.websockets import WebSocketState
 
-from app.api.auth_dependencies import principal_for_session
+from app.api.auth_dependencies import get_current_principal, principal_for_session
 from app.api.dependencies import CurrentPrincipal, TrackingServiceDep, resolve_principal
 from app.core.config import get_settings
 from app.core.database import get_session_factory
@@ -310,7 +310,7 @@ async def track_trip(websocket: WebSocket, trip_id: uuid.UUID) -> None:
 @vehicles_router.get(
     "/vehicles/nearby",
     response_model=list[NearbyVehicleResponse],
-    dependencies=[Depends(rate_limit("tracking:nearby"))],
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("tracking:nearby"))],
 )
 async def list_nearby_vehicles(
     principal: CurrentPrincipal,
