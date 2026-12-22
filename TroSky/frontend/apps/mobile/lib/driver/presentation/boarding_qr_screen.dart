@@ -16,6 +16,7 @@ import '../../app/secure_window.dart';
 import '../../app/telemetry.dart';
 import '../../l10n/app_localizations.dart';
 import '../application/driver_providers.dart';
+import '../application/trip_actions.dart';
 import 'widgets/driver_widgets.dart';
 
 /// The driver's boarding QR (D6): passengers scan it with their own phone
@@ -76,19 +77,18 @@ class _BoardingQrScreenState extends ConsumerState<BoardingQrScreen> {
 
   Future<void> _start() async {
     setState(() => _starting = true);
-    final result = await ref
-        .read(driverTripRepositoryProvider)
-        .start(widget.tripId);
+    final outcome = await ref
+        .read(tripActionsProvider.notifier)
+        .submit(TripActionKind.start, widget.tripId);
     if (!mounted) return;
     setState(() => _starting = false);
-    switch (result) {
-      case Ok():
-        ref
-          ..invalidate(driverTodayTripsProvider)
-          ..invalidate(driverProfileProvider)
-          ..read(telemetryProvider).emit(TelemetryEvent('driver_trip_started'));
+    switch (outcome) {
+      // Without a connection the trip starts on the phone and Home says it
+      // still has to be sent (decision 65).
+      case TripActionSent() || TripActionWaiting():
+        ref.read(telemetryProvider).emit(TelemetryEvent('driver_trip_started'));
         context.pop();
-      case Err(:final failure):
+      case TripActionRefused(:final failure):
         _say(driverFailureMessage(context, failure));
     }
   }
@@ -134,13 +134,10 @@ class _BoardingQrScreenState extends ConsumerState<BoardingQrScreen> {
     final code = ref.watch(boardingCodeProvider(widget.tripId));
     final manifestResult = ref.watch(driverManifestProvider(widget.tripId));
     final manifest = manifestResult.value?.valueOrNull;
-    final trip = ref
-        .watch(driverTodayTripsProvider)
-        .value
-        ?.valueOrNull
-        ?.items
-        .where((t) => t.tripId == widget.tripId)
-        .firstOrNull;
+    final trip = withDriverActions(
+      ref.watch(driverTodayTripsProvider).value?.valueOrNull?.items ?? const [],
+      ref.watch(tripActionsProvider).done,
+    ).where((t) => t.tripId == widget.tripId).firstOrNull;
     final boarded = manifest == null
         ? trip?.boardedCount
         : manifest.where((p) => p.boarded).length;

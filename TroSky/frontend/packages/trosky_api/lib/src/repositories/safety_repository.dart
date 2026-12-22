@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:trosky_core/trosky_core.dart';
 
 import '../client/api_client.dart';
+import '../dto/paginated.dart';
 import '../dto/safety_dto.dart';
 
 /// Backend/app/api/v1/safety.py — SOS + incident reporting. Idempotency
@@ -26,6 +27,11 @@ abstract interface class SafetyRepository {
     required String idempotencyKey,
   });
 
+  /// `POST /sos/{id}/resolved`: "I'm safe now", from the person who raised
+  /// the alert. Staff see it closed and the contacts who were texted are
+  /// told. Safe to send twice: an alert already closed comes back as it is.
+  Future<Result<SosAlertResponse>> markSosSafe(String alertId);
+
   /// `POST /trips/{trip_id}/incidents`: file a report on a trip the
   /// caller is part of.
   Future<Result<IncidentResponse>> reportIncident(
@@ -44,8 +50,24 @@ abstract interface class SafetyRepository {
   });
 
   /// `POST /complaints`: a problem reported away from a trip (Profile's
-  /// "Report a problem"). The backend takes no `Idempotency-Key` here yet.
+  /// "Report a problem"), or about a booking after its trip. The backend
+  /// takes no `Idempotency-Key` here yet.
   Future<Result<ComplaintResponse>> fileComplaint(FileComplaintRequest request);
+
+  /// `GET /complaints`: the caller's own, newest first.
+  Future<Result<Paginated<ComplaintResponse>>> complaints({
+    int limit = 20,
+    int offset = 0,
+  });
+
+  /// `GET /complaints/{id}`. 404 for someone else's.
+  Future<Result<ComplaintResponse>> complaint(String complaintId);
+
+  /// `GET /complaints/{id}/messages`: what support wrote back, oldest
+  /// first. There is no endpoint to answer yet (backend gap G61).
+  Future<Result<List<ComplaintMessageResponse>>> complaintMessages(
+    String complaintId,
+  );
 }
 
 class LiveSafetyRepository implements SafetyRepository {
@@ -76,6 +98,12 @@ class LiveSafetyRepository implements SafetyRepository {
       data: request.toJson(),
       options: Options(headers: {'Idempotency-Key': idempotencyKey}),
     ),
+    (data) => SosAlertResponse.fromJson(jsonObject(data)),
+  );
+
+  @override
+  Future<Result<SosAlertResponse>> markSosSafe(String alertId) => apiCall(
+    () => _dio.post<Object?>('/sos/$alertId/resolved'),
     (data) => SosAlertResponse.fromJson(jsonObject(data)),
   );
 
@@ -119,5 +147,34 @@ class LiveSafetyRepository implements SafetyRepository {
   ) => apiCall(
     () => _dio.post<Object?>('/complaints', data: request.toJson()),
     (data) => ComplaintResponse.fromJson(jsonObject(data)),
+  );
+
+  @override
+  Future<Result<Paginated<ComplaintResponse>>> complaints({
+    int limit = 20,
+    int offset = 0,
+  }) => apiCall(
+    () => _dio.get<Object?>(
+      '/complaints',
+      queryParameters: {'limit': limit, 'offset': offset},
+    ),
+    (data) => Paginated.fromJson(jsonObject(data), ComplaintResponse.fromJson),
+  );
+
+  @override
+  Future<Result<ComplaintResponse>> complaint(String complaintId) => apiCall(
+    () => _dio.get<Object?>('/complaints/$complaintId'),
+    (data) => ComplaintResponse.fromJson(jsonObject(data)),
+  );
+
+  @override
+  Future<Result<List<ComplaintMessageResponse>>> complaintMessages(
+    String complaintId,
+  ) => apiCall(
+    () => _dio.get<Object?>('/complaints/$complaintId/messages'),
+    (data) => [
+      for (final message in data! as List)
+        ComplaintMessageResponse.fromJson(jsonObject(message)),
+    ],
   );
 }

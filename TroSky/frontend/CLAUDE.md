@@ -37,7 +37,7 @@ The admin web app is not part of this workspace: it is the React app in `TroSky/
   - Errors arrive as `{"error": {code, message, details, request_id}}`.
   - Money is a Decimal serialized as a string. **Never `double`.**
   - Refresh tokens rotate, so refreshes must run single-flight.
-  - The WebSocket takes `?token=`.
+  - The WebSocket takes a one-time `?ticket=` from `POST /auth/ws/ticket`, new for every connection. Never put the access token in a URL.
   - The seat hold is 600 s, driven by `expires_at`.
   - Only the `mtn_momo` and `wallet` payment channels are live.
 

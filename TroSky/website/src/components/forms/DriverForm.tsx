@@ -79,7 +79,7 @@ export function DriverForm({ title, lead }: { title: string; lead?: string }) {
 
   return (
     <>
-      <form noValidate onSubmit={submit} aria-labelledby="driver-form-title" className={formClass}>
+      <form method="post" noValidate onSubmit={submit} aria-labelledby="driver-form-title" className={formClass}>
         <h2 id="driver-form-title" className="type-h3 text-(--heading)">
           {title}
         </h2>

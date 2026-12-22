@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:mobile/driver/application/request_alert.dart';
 import 'package:mobile/app/app_providers.dart';
 import 'package:mobile/app/trosky_mobile_app.dart';
+import 'package:mobile/driver/application/trip_actions.dart';
 import 'package:mobile/driver/application/trip_location_reporter.dart';
 import 'package:mobile/entry/onboarding/data/onboarding_store.dart';
 import 'package:mobile/passenger/booking/application/pay_controller.dart';
@@ -131,8 +132,11 @@ class FakeLocationService implements LocationService {
   @override
   Future<LatLng?> lastKnownPosition() async => position;
 
+  /// While set, the phone is still looking for its position.
+  Completer<LatLng?>? looking;
+
   @override
-  Future<LatLng?> currentPosition() async => position;
+  Future<LatLng?> currentPosition() async => looking?.future ?? position;
 
   /// Push a fix with `moves.add(...)`, as the phone does while moving.
   final StreamController<LatLng> moves = StreamController<LatLng>.broadcast();
@@ -156,22 +160,52 @@ class MemorySafetyOutbox extends SafetyOutbox {
   final Map<String, SafetyOutboxEntry> entries = {};
   int replays = 0;
 
+  final _sent = StreamController<({String id, Object value})>.broadcast(
+    sync: true,
+  );
+
   @override
-  Future<void> enqueue(SafetyOutboxEntry entry) async =>
-      entries[entry.id] = entry;
+  Stream<({String id, Object value})> get delivered => _sent.stream;
+
+  /// A send a replay has under way, if a test sets one.
+  Future<Result<Object>>? underWay;
+
+  @override
+  Future<Result<Object>>? sending(String id) => underWay;
+
+  /// As if a replay had got [id] through.
+  void deliver(String id, Object value) {
+    entries.remove(id);
+    _sent.add((id: id, value: value));
+  }
+
+  /// Holds [enqueue], like slow storage, until completed.
+  Future<void>? slow;
+
+  @override
+  Future<void> enqueue(SafetyOutboxEntry entry) async {
+    await slow;
+    entries[entry.id] = entry;
+  }
 
   @override
   Future<void> ack(String id) async => entries.remove(id);
 
   @override
-  Future<List<SafetyOutboxEntry>> pending() async => [...entries.values];
+  Future<List<SafetyOutboxEntry>> pending({
+    bool? sos,
+    bool Function(String id)? skip,
+  }) async => [...entries.values];
 
   @override
   Future<void> clear() async => entries.clear();
 
   @override
-  Future<void> replay(SafetyRepository repository, {DateTime? now}) async =>
-      replays++;
+  Future<void> replay(
+    SafetyRepository repository, {
+    DateTime? now,
+    bool timed = false,
+  }) async => replays++;
 }
 
 /// Map tiles in one flat colour (OpenStreetMap's land), from memory: tests
@@ -203,6 +237,27 @@ class FakeDriverPositionSource implements DriverPositionSource {
   }) => _fixes.stream;
 }
 
+/// Trip actions waiting for a connection, in memory.
+class MemoryTripActionStore implements TripActionStore {
+  final Map<String, List<TripAction>> saved = {};
+
+  @override
+  Future<List<TripAction>> read(String account) async =>
+      saved[account] ?? const [];
+
+  @override
+  Future<void> write(String account, List<TripAction> actions) async =>
+      saved[account] = actions;
+
+  @override
+  Future<void> purge(DateTime oldest) async => saved.updateAll(
+    (_, actions) => [
+      for (final action in actions)
+        if (action.at.isAfter(oldest)) action,
+    ],
+  );
+}
+
 /// Everything a test app keeps between screens, in memory.
 class TestWorld {
   TestWorld({
@@ -229,6 +284,9 @@ class TestWorld {
   final FakeOnboardingStore onboarding;
   final FakeLocationService location = FakeLocationService();
   final FakeDriverPositionSource driverGps = FakeDriverPositionSource();
+
+  /// What the driver did without a connection (decision 65).
+  final MemoryTripActionStore tripActions = MemoryTripActionStore();
 
   /// The booking-request ringtone (decision 46): what rang, as titles.
   final FakeRequestAlert requestAlert = FakeRequestAlert();
@@ -290,6 +348,7 @@ Widget testApp({
       firstFrameShownProvider.overrideWith((ref) async {}),
       clockProvider.overrideWithValue(() => w.now),
       requestAlertProvider.overrideWithValue(w.requestAlert),
+      tripActionStoreProvider.overrideWithValue(w.tripActions),
       locationServiceProvider.overrideWithValue(w.location),
       driverPositionSourceProvider.overrideWithValue(w.driverGps),
       homeStoreProvider.overrideWithValue(w.home),

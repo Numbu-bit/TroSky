@@ -17,6 +17,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { formatDateTime } from '@/lib/format'
+import { isModuleEnabled } from '@/lib/modules'
+
+import { sameValue } from './setting-changes'
+import { SettingHistory } from './SettingHistory'
 
 type Setting = Schemas['SettingResponse']
 type Flag = Schemas['FeatureFlagResponse']
@@ -101,6 +105,32 @@ const SETTINGS: Record<
 
 const PRIORITIES = ['urgent', 'high', 'medium', 'low'] as const
 
+/** A setting's value in words, for its history; null is the default. */
+function valueText(key: string, value: unknown): string {
+  if (value === null) return 'the default'
+  const definition = SETTINGS[key]!
+  switch (definition.kind) {
+    case 'decimal':
+    case 'whole':
+      return definition.unit === 'GH₵'
+        ? `GH₵${String(value)}`
+        : `${String(value)}${definition.unit === '%' ? '%' : ` ${definition.unit}`}`
+    case 'sla':
+      return PRIORITIES.map(
+        (priority) => `${priority} ${String((value as Record<string, unknown>)[priority])} h`,
+      ).join(', ')
+    case 'cities':
+      return (value as string[]).join(', ') || 'every city'
+    case 'contacts':
+      // The number is what gets called: a change to it alone must show.
+      return (
+        (value as Contact[])
+          .map((contact) => `${contact.name} (${contact.role}) ${contact.phone_number}`)
+          .join(', ') || 'no contacts'
+      )
+  }
+}
+
 function useSettingsQuery(enabled: boolean) {
   return useQuery({
     queryKey: ['settings'],
@@ -146,6 +176,7 @@ function SaveDialog({
 
 function SettingEditor({ setting }: { setting: Setting }) {
   const definition = SETTINGS[setting.key]
+  const { can } = useSession()
   const queryClient = useQueryClient()
   const id = useId()
   const [draft, setDraft] = useState<unknown>(setting.value)
@@ -156,7 +187,10 @@ function SettingEditor({ setting }: { setting: Setting }) {
       unwrap(
         api.PATCH('/api/v1/admin/settings', { body: body as Schemas['SettingsUpdateRequest'] }),
       ),
-    onSuccess: (settings) => queryClient.setQueryData(['settings'], settings),
+    onSuccess: (settings) => {
+      queryClient.setQueryData(['settings'], settings)
+      void queryClient.invalidateQueries({ queryKey: ['settings', 'history'] })
+    },
   })
   if (!definition) return null
   const dirty = JSON.stringify(draft) !== JSON.stringify(setting.value)
@@ -228,6 +262,19 @@ function SettingEditor({ setting }: { setting: Setting }) {
         Object.values(fields)[0] ?? (error instanceof Error ? error.message : 'Could not save it.'),
       )
     }
+  }
+
+  /** An older value again, unless someone changed it since it was shown. */
+  async function putBack(value: unknown, reason: string) {
+    // Not through the cache: a new value there would close the dialog.
+    const latest = await unwrap(api.GET('/api/v1/admin/settings'))
+    const now = latest.find((item) => item.key === setting.key)
+    if (now && !sameValue(now.value, setting.value)) {
+      throw new Error(
+        `It was just changed to ${valueText(setting.key, now.value)}. Close the history to see it.`,
+      )
+    }
+    await persist(value, reason)
   }
 
   let editor: ReactNode
@@ -404,6 +451,15 @@ function SettingEditor({ setting }: { setting: Setting }) {
             <Button size="sm" variant="ghost" onClick={() => setConfirming('reset')}>
               <RotateCcw aria-hidden /> Back to default
             </Button>
+          ) : null}
+          {can('audit_logs:view') && isModuleEnabled('audit-log') ? (
+            <SettingHistory
+              settingKey={setting.key}
+              title={definition.title}
+              current={setting.overridden ? setting.value : null}
+              format={(value) => valueText(setting.key, value)}
+              onPutBack={putBack}
+            />
           ) : null}
         </div>
       </CardContent>

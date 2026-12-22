@@ -119,6 +119,15 @@ export function useUpdateFlag(id: string) {
   )
 }
 
+/** The same change, for flags chosen from the list. */
+export function useUpdateFlags() {
+  return useFraudMutation(({ id, ...body }: { id: string } & Schemas['FraudFlagUpdateRequest']) =>
+    unwrap(
+      api.PATCH('/api/v1/admin/fraud/flags/{flag_id}', { params: { path: { flag_id: id } }, body }),
+    ),
+  )
+}
+
 /** Suspend the account, freeze or unfreeze its wallet, block or unblock the device. */
 export function useFlagAction(id: string) {
   return useFraudMutation((body: Schemas['FraudActionRequest']) =>

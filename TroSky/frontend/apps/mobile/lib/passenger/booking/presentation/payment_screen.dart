@@ -16,6 +16,7 @@ import '../../search/presentation/trip_view.dart';
 import '../../search/search_prefill.dart';
 import '../../seats/application/seat_providers.dart';
 import '../../shared/cancel_booking_sheet.dart';
+import '../../shared/fare_breakdown_card.dart';
 import '../../trips/application/trips_providers.dart';
 import '../application/booking_watch.dart';
 import '../application/pay_controller.dart';
@@ -400,6 +401,9 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                                 : l10n.paymentMovedUnanswered,
                             TroskyStatusTone.info,
                           ),
+                        if (_fareChange(l10n, watch) case final change?
+                            when !paying)
+                          ..._banner(change, TroskyStatusTone.info),
                         _card(l10n, watch),
                         if (paying)
                           _payStage(l10n, watch, pay)
@@ -433,6 +437,10 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                               ),
                             ),
                           ),
+                        ],
+                        if (stage == PaymentStage.accepted && !paying) ...[
+                          const SizedBox(height: TroskySpacing.s14),
+                          FareBreakdownCard(booking: watch.booking),
                         ],
                       ],
                     ),
@@ -477,6 +485,17 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     TroskyStatusBanner(text: text, tone: tone),
     const SizedBox(height: TroskySpacing.s18),
   ];
+
+  /// The fare moved while the passenger was choosing (riders joined or
+  /// left), or the booking moved to another vehicle.
+  String? _fareChange(AppLocalizations l10n, BookingWatch watch) {
+    final quoted = widget.args.quotedFare;
+    final fare = watch.booking.fareAmount;
+    if (quoted == null || double.parse(quoted) == double.parse(fare)) {
+      return null;
+    }
+    return l10n.paymentFareChanged(cedis(l10n, quoted), cedis(l10n, fare));
+  }
 
   Widget _card(AppLocalizations l10n, BookingWatch watch) {
     final booking = watch.booking;

@@ -50,6 +50,7 @@ class _Drivers implements DriverRepository {
   /// Answers every upload as the server does a bad file.
   final bool refuse;
   final sent = <String>[];
+  final sides = <DocumentSide>[];
   var _calls = 0;
 
   @override
@@ -62,13 +63,19 @@ class _Drivers implements DriverRepository {
   Future<Result<DriverResponse>> getMe() => _inner.getMe();
 
   @override
+  Future<Result<InsuranceStandingResponse>> myInsurance() =>
+      _inner.myInsurance();
+
+  @override
   Future<Result<VehicleDocumentResponse>> uploadMyDocument({
     required DocumentType documentType,
     required List<int> bytes,
     required String filename,
     required String contentType,
     DateTime? expiryDate,
+    DocumentSide? side,
   }) async {
+    if (side != null) sides.add(side);
     _calls++;
     if (failOn.contains(_calls)) return const Err(NetworkFailure());
     if (refuse) {
@@ -86,6 +93,7 @@ class _Drivers implements DriverRepository {
       filename: filename,
       contentType: contentType,
       expiryDate: expiryDate,
+      side: side,
     );
   }
 
@@ -220,9 +228,9 @@ void main() {
       await settle(tester);
       expect(find.byType(DriverDocumentsScreen), findsOneWidget);
       // The seeded driver: licence and Ghana Card approved, no photo yet,
-      // the police report in review.
+      // the police report in review; no insurance either.
       expect(find.text('2 of 3 required documents approved'), findsOneWidget);
-      expect(find.text('Not uploaded'), findsOneWidget);
+      expect(find.text('Not uploaded'), findsNWidgets(2));
       await tester.scrollUntilVisible(find.text('In review'), 200);
       expect(find.text('In review'), findsOneWidget);
     });
@@ -315,6 +323,12 @@ void main() {
       await tester.tap(submit);
       await settle(tester);
       expect(drivers.sent, ['licence-front.png', 'licence-back.png']);
+      // The back twice: its first try failed.
+      expect(drivers.sides, [
+        DocumentSide.front,
+        DocumentSide.back,
+        DocumentSide.back,
+      ]);
       expect(find.byType(DriverDocumentUploadScreen), findsNothing);
     });
 
@@ -343,7 +357,7 @@ void main() {
       fail = false;
       await tester.tap(find.text('Retry').last);
       await settle(tester);
-      expect(find.text('Not uploaded'), findsOneWidget);
+      expect(find.text('Not uploaded'), findsNWidgets(2));
     });
 
     testWidgets('a file the server refuses gets plain words, not its own', (

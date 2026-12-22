@@ -221,11 +221,20 @@ The P11 profile lets a passenger verify their Ghana Card (optional, never requir
 ### G42–G46 — Driver documents (20 Dec 2026)
 The driver app now uploads documents (D-02, decision 45) with the existing `POST/GET /drivers/me/documents`; nothing blocks it. Sent to the backend teammate (`patches/driver-documents/MESSAGE_FOR_BACKEND.md` in the project files):
 
-- **G42** `POST /admin/drivers/{driver_id}/approve` fails with a clear message unless the driver has an approved, in-date `driver_license`, `ghana_card` and `profile_photo`.
-- **G43** a rate limit on `POST /drivers/me/documents` (about 10 per hour per driver).
-- **G44** an optional `side` form field (`front` | `back`) on the upload, returned in `DriverDocumentResponse`.
+- **G42** (done) `POST /admin/drivers/{driver_id}/approve` fails with a clear message unless the driver has an approved, in-date `driver_license`, `ghana_card` and `profile_photo`.
+- **G43** (done) a rate limit on `POST /drivers/me/documents` (about 10 per hour per driver).
+- **G44** (done) an optional `side` form field (`front` | `back`) on the upload, returned in `DriverDocumentResponse`.
 - **G46** accept `Idempotency-Key` on `POST /drivers/me/documents` (and the vehicle one), so a retry after a lost answer doesn't store a side twice.
-- **G45** a notification to the driver when a document is approved or rejected (with the reason), deep link `/driver/documents`.
+- **G45** (done) a notification to the driver when a document is approved or rejected (with the reason), deep link `/driver/documents`.
+
+### G65–G69 — Driver app (22 Dec 2026)
+Found while building the audit's driver items (decisions 65 to 69). Nothing here blocks the app; each screen says or does what today's API allows. Sent to the backend teammate as `patches/night-driver/MESSAGE_FOR_BACKEND.md` in the project files.
+
+- **G65** `rejection_reason` on `GET /drivers/me`. When a rejected driver uploads a document again, their application returns to pending, so the admin queue shows it.
+- **G66** accept `Idempotency-Key` on `POST /trips/{id}/incidents` and `POST /trips/{id}/sos`, as bookings do.
+- **G67** `from`, `to` and `order=asc|desc` on `GET /drivers/me/trips`.
+- **G68** an optional `is_mocked` on `POST /driver-trips/{id}/location`, and a check for impossible speeds between two positions.
+- **G69** withdrawals go only to a number confirmed by a code, and each one needs a fresh code or password.
 
 ### G48 — Staleness and trip status in live tracking frames (21 Dec 2026)
 The driver app now sends trip GPS (decision 47), and the WebSocket's frames carry no `is_stale`, so the app now treats every pushed frame as fresh. Asked of the backend (in the audit's backend message): add `is_stale` and `trip_status` to the tracking frames, so the passenger app can tell a bus that has stopped reporting, or a trip that has ended. Nothing blocks the app meanwhile.
@@ -407,7 +416,7 @@ Response: `HTTP/1.1 500 INTERNAL_SERVER_ERROR`, body `{"error":{"code":"INTERNAL
 
 **Expected:** accept `Idempotency-Key` on `POST /wallet/withdrawals` the way `/wallet/topups` does (same key and body returns the first answer). The app will then send one per confirmed request.
 
-### G47 — Search sorted by when the vehicle reaches the passenger
+### G47 — Search sorted by when the vehicle reaches the passenger (done, used since decision 62)
 
 **Needed by:** the Soonest pill on Search Results (decision 46, `trip_view.dart`). The app works out
 when a vehicle that hasn't set off reaches the pickup from `estimated_duration_minutes −
@@ -419,7 +428,24 @@ passed), a `sort=soonest` that ranks by it across all pages, and an optional
 `max_wait_minutes` that leaves out vehicles reaching the pickup later than that. The app will then
 use the server's time and sort.
 
+### G60, G61, G62 — After the trip: lost items, answering support, receipts
+
+**Needed by:** Get help with this trip, My reports and Share receipt (decision 61).
+
+**Expected:**
+
+1. **G60:** `lost_item` in `ComplaintCategory` (enum migration). The app sends `other` with the
+   subject "Lost item (reference)" today and will switch.
+2. **G61:** `POST /complaints/{id}/messages {body}` for the person who filed it (same rate limit as
+   `POST /complaints`), with who wrote each message (`from_support`) in
+   `ComplaintMessageResponse`. Reopen a resolved report when its owner writes.
+3. **G62:** `GET /bookings/{id}/receipt`: a numbered PDF for a paid booking (its own rate limit,
+   the passenger only), with TroSky's name, address and tax details, the fare, the fee and any
+   refund.
+
 ### B5 — WebSocket auth via header or ticket, not `?token=`
+
+**Status: ✅ done on both sides.** The backend ships `POST /auth/ws/ticket`; the app opens the socket with `?ticket=` since decision 60 (22 Dec 2026). The backend can switch `WS_QUERY_TOKEN_ALLOWED` off once installed builds from before that are gone.
 
 **Needed by:** the passenger live-tracking screen (`trip_tracking_service.dart`), which opens `wss://…/ws/trips/{id}/track?token=<access_token>` to receive vehicle position updates during a trip. H4 of the 21 Nov 2026 pre-launch audit.
 
@@ -451,3 +477,18 @@ Whichever path the backend ships, the frontend must be able to use it without an
 - **Per-trip signed URL embedded in the booking response.** Pre-signing a URL that lets anyone who can read the booking open the WS leaks the trip to the manifest's recipients.
 
 **Frontend impact today.** Blocked: the frontend cannot ship the migration without the backend endpoint. H4 PR documents the gap and pins the client-side guardrail so no additional caller adds a raw bearer to a WS URL.
+
+### B6 — Driver trip actions sent late (decision 65)
+
+**Needed by:** the driver app, which since 22 Dec 2026 keeps trip actions made without a connection and sends them when it is back.
+
+1. **When it happened.** `start`, `pause`, `resume`, `end` and `alight` stamp the time the request arrives. Please accept an optional `occurred_at` (not in the future, not older than 12 hours). For a late drop-off, `alight` also picks the stop nearest the vehicle's newest position, which can be the wrong stop: with `occurred_at` it can use the position from that time.
+2. **Complete on a paused trip.** The autopilot pauses a trip after `TRIP_AUTO_PAUSE_MINUTES` without a newer position, and `PAUSED` to `COMPLETED` is refused. A driver who completed the trip in a dead zone then has to resume it first. Please allow the driver's own `end` from `PAUSED`.
+3. **A repeated Start.** If the reply to `start` is lost and the autopilot pauses the trip before the app repeats it, the repeat restarts the trip and overwrites `actual_departure_at`. Please treat `start` on a trip that has already started as done.
+
+### G66 — Safety requests can't be recognised as repeats (decision 66)
+
+**Needed by:** SOS and Report incident, for passengers and drivers. The app keeps them without a connection and sends them again.
+
+1. Accept `Idempotency-Key` on `POST /trips/{id}/sos`, `POST /sos` and `POST /trips/{id}/incidents`, the way `/wallet/topups` does (same key and body returns the first answer). Today an answer lost on the way back means the repeat raises a second alert or files a second report. (A repeated photo replaces the first, so that route is fine.) The app already sends one key per alert and report; the server ignores it.
+2. A field for the reason a person picks on the SOS screen. The app shows the choices, but the server has nowhere to keep the answer.

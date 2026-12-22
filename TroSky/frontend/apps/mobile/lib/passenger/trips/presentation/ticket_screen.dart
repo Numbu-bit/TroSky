@@ -16,7 +16,6 @@ import '../../../app/keep_awake.dart';
 import '../../../app/secure_window.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../seats/application/seat_providers.dart';
 import '../application/ticket_providers.dart';
 import '../domain/ticket_args.dart';
 import 'ticket_pill.dart';
@@ -425,12 +424,13 @@ class _TicketPageState extends ConsumerState<_TicketPage> {
       _ => null,
     };
     // The booking holds the seat's id; its number ("A1") comes from the
-    // trip's seat map, as on Booking details. Until that loads (or
-    // offline), a dash rather than the id (found in the 22 Dec phone test).
-    final seatNumber = seatNumberFor(
-      passenger?.seatId,
-      ref.watch(tripSeatsProvider(widget.booking.tripId)).value,
-    );
+    // trip's seat map, and offline from the last time that loaded. Until
+    // then a dash, never the id (found in the 22 Dec phone test).
+    final seatNumber =
+        ref
+            .watch(ticketSeatNumbersProvider(widget.booking))
+            .value?[widget.ticket.id] ??
+        '—';
     final fromName =
         widget.booking.boardingStopName ?? trip?.originStopName ?? '';
     final toName =

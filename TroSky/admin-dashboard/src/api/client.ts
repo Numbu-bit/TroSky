@@ -91,6 +91,16 @@ function renewalUnavailable(): Response {
   )
 }
 
+/** The code in an error response, leaving its body to be read again. */
+async function errorCode(response: Response): Promise<string | undefined> {
+  try {
+    const body = (await response.clone().json()) as { error?: { code?: string } }
+    return body.error?.code
+  } catch {
+    return undefined
+  }
+}
+
 /**
  * Every API request: the access token attached, and a 401 answered by one
  * refresh and one retry before the session is treated as over.
@@ -101,6 +111,9 @@ async function authFetch(request: Request): Promise<Response> {
   const retry = retryable ? request.clone() : null
   const response = await globalThis.fetch(authorize(request))
   if (response.status !== 401 || !retry) return response
+  // A wrong password typed while signed in (changing it): asking again with
+  // it would only count as a second wrong attempt.
+  if ((await errorCode(response)) === 'INVALID_CREDENTIALS') return response
   const renewal = await refreshSession()
   if (renewal === 'ended') {
     sessionEnded()

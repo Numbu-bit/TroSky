@@ -1,5 +1,8 @@
 import type { Schemas } from '@/api/types'
 
+import { documentName } from '@/features/approvals/document-name'
+import { paperProblems } from '@/features/approvals/documents'
+
 import { DAY, getDb, index, touch } from '../db'
 import type { DocumentRec, DriverRec, VehicleRec } from '../db/model'
 import { csvAnswer, endpoint, errorResponse, notFound, paginate } from '../http'
@@ -205,6 +208,22 @@ export const fleetHandlers = [
     if (!driver) return notFound('Driver not found.')
     if (driver.status === 'approved') {
       return errorResponse(409, 'INVALID_STATE_TRANSITION', 'This driver is already approved.')
+    }
+    const problems = paperProblems(
+      'drivers',
+      driver.documents.map(documentSummary),
+      { driver_license: driver.license_expiry },
+      Date.now(),
+    )
+    if (problems.length > 0) {
+      const listed = problems
+        .map((p) => `${documentName({ document_type: p.type, side: p.side })}: ${p.why}.`)
+        .join(' ')
+      return errorResponse(
+        409,
+        'DRIVER_DOCUMENTS_INCOMPLETE',
+        `This driver can't be approved yet. ${listed}`,
+      )
     }
     driver.status = 'approved'
     driver.rejection_reason = null

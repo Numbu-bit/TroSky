@@ -12,17 +12,18 @@ import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 import '../../../app/routes.dart';
+import '../../../app/telemetry.dart';
 import '../../../entry/auth/domain/auth_inputs.dart';
 import '../../../entry/auth/presentation/failure_messages.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../booking/presentation/payment_screen.dart';
+import '../../safety/data/safety_outbox.dart';
+import '../../search/domain/journey.dart';
 import '../../search/presentation/trip_view.dart';
 import '../application/seat_providers.dart';
 import '../domain/seat_map_layout.dart';
 import '../domain/seat_selection_args.dart';
-
-/// The backend's limit of seats per booking (`passengers` max_length).
-const int maxSeatsPerBooking = 10;
+import 'riders_sheet.dart';
 
 /// Seat Selection (P-05, Figma P7): the trip's real seat map
 /// (decision 25), the seats booked so far, and the fare (decision 24). The
@@ -43,6 +44,9 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
   /// Seat ids, in the order they were chosen.
   final List<String> _selected = [];
 
+  /// Who rides on each seat, by seat id, where the passenger said.
+  final Map<String, Rider> _riders = {};
+
   /// Sent with the reservation; a retry of the same choice reuses it, so a
   /// lost answer can't hold the seats twice.
   String? _idempotencyKey;
@@ -57,7 +61,11 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
   ValueListenable<TickerModeData>? _onScreen;
 
   TripSearchResultResponse get _trip => widget.args.trip;
-  TripSeatsProvider get _seats => tripSeatsProvider(_trip.tripId);
+  TripSeatsProvider get _seats => tripSeatsProvider(
+    _trip.tripId,
+    originStopId: widget.args.boardingStopId,
+    destinationStopId: widget.args.alightingStop.id,
+  );
 
   /// The price of the seats chosen (one when none are), for the passenger's
   /// stops.
@@ -70,6 +78,20 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
     ),
   );
 
+  /// Reserving got no answer, so these seats may already be held for this
+  /// passenger. Until the same request is answered, the choice and its key
+  /// stay: another choice would hold a second set of seats.
+  bool _unanswered = false;
+
+  bool _waitsForAnswer() {
+    if (_reserving) return true;
+    if (_unanswered) {
+      // Beside the button, which a snack bar would cover.
+      setState(() => _error = AppLocalizations.of(context).seatsUnanswered);
+    }
+    return _unanswered;
+  }
+
   /// The last quote that arrived, shown while the next one loads.
   FareQuoteResponse? _lastQuote;
 
@@ -78,7 +100,7 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
     super.initState();
     _refresh = Timer.periodic(seatRefreshEvery, (_) => _refreshSeats());
     ref.listenManual(_seats, (_, next) {
-      if (_reserving || _paying) return;
+      if (_reserving || _paying || _unanswered) return;
       if (next.value case final map?) _dropTaken(map);
     });
   }
@@ -133,11 +155,21 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
     return true;
   }
 
-  void _toggle(TripSeatResponse seat) {
+  void _toggle(TripSeatsResponse map, TripSeatResponse seat) {
+    if (_waitsForAnswer()) return;
+    final l10n = AppLocalizations.of(context);
     if (_selected.contains(seat.id)) {
-      setState(() => _selected.remove(seat.id));
-    } else if (_selected.length >= maxSeatsPerBooking) {
-      _say(AppLocalizations.of(context).seatsMax(maxSeatsPerBooking));
+      setState(() {
+        _selected.remove(seat.id);
+        // A seat outside the ride's part needs that part to be full.
+        final offered = offeredSeats(map, _selected);
+        _selected.removeWhere((id) => !offered.contains(id));
+      });
+    } else if (_selected.length >= maxPassengers) {
+      _say(l10n.seatsMax(maxPassengers));
+      return;
+    } else if (!offeredSeats(map, _selected).contains(seat.id)) {
+      _say(_zoneNote(l10n, map) ?? l10n.seatsOtherRides);
       return;
     } else {
       setState(() => _selected.add(seat.id));
@@ -145,6 +177,65 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
     setState(() {
       _idempotencyKey = null;
       _error = null;
+    });
+  }
+
+  /// Where this ride's seats are; null when any free seat will do.
+  String? _zoneNote(AppLocalizations l10n, TripSeatsResponse map) =>
+      switch (map.passengerZone) {
+        SeatZone.front => l10n.seatsZoneFront,
+        SeatZone.back => l10n.seatsZoneBack,
+        null => null,
+      };
+
+  void _pickForMe(TripSeatsResponse map) {
+    if (_waitsForAnswer()) return;
+    ref
+        .read(telemetryProvider)
+        .emit(
+          TelemetryEvent('seats_suggested', {'count': widget.args.passengers}),
+        );
+    setState(() {
+      _selected
+        ..clear()
+        ..addAll(suggestSeats(map, widget.args.passengers));
+      _idempotencyKey = null;
+      _error = null;
+    });
+    if (_selected.length < widget.args.passengers) {
+      _say(
+        AppLocalizations.of(
+          context,
+        ).seatsTooFew(_selected.length, widget.args.passengers),
+      );
+    }
+  }
+
+  Future<void> _nameRiders(List<TripSeatResponse> seats) async {
+    if (_waitsForAnswer()) return;
+    final user = switch (ref.read(sessionControllerProvider).value) {
+      SessionAuthenticated(:final user) => user,
+      _ => null,
+    };
+    if (user == null) return;
+    final riders = await showRidersSheet(
+      context,
+      seats: seats,
+      riders: _riders,
+      passengers: passengersFor(
+        l10n: AppLocalizations.of(context),
+        user: user,
+        seats: seats,
+        riders: _riders,
+      ),
+    );
+    if (riders == null || !mounted) return;
+    ref
+        .read(telemetryProvider)
+        .emit(TelemetryEvent('riders_named', {'count': riders.length}));
+    setState(() {
+      _riders.addAll(riders);
+      _idempotencyKey = null;
     });
   }
 
@@ -162,13 +253,20 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
     final args = widget.args;
     final request = BookingCreateRequest(
       tripId: _trip.tripId,
-      passengers: passengersFor(l10n: l10n, user: user, seats: seats),
+      passengers: passengersFor(
+        l10n: l10n,
+        user: user,
+        seats: seats,
+        riders: _riders,
+      ),
       originStopId: args.fromPhonePosition ? null : args.boardingStopId,
       destinationStopId: args.alightingStop.id,
       pickupLatitude: args.pickupLatitude,
       pickupLongitude: args.pickupLongitude,
     );
     final key = _idempotencyKey ??= uuidV4();
+    // What the panel says the seats cost, before the server fixes it.
+    final quoted = _fareNow().current * seats.length;
     setState(() {
       _reserving = true;
       _error = null;
@@ -177,10 +275,21 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
         .read(bookingRepositoryProvider)
         .create(request, idempotencyKey: key);
     if (!mounted) return;
-    setState(() => _reserving = false);
+    setState(() {
+      _reserving = false;
+      _unanswered = switch (result) {
+        Err(failure: NetworkFailure() || TimeoutFailure()) => true,
+        // A gateway that gave up says nothing about the booking.
+        Err(failure: ServerFailure(statusCode: 502 || 504)) => true,
+        // Nor does being told to wait about the try before it.
+        Err(:final failure) =>
+          _unanswered && SafetyOutbox.worthRetrying(failure),
+        _ => false,
+      };
+    });
     switch (result) {
       case Ok(:final value):
-        await _openPayment(value, seats);
+        await _openPayment(value, seats, quoted);
       case Err(:final failure) when failure.code == 'SEAT_NOT_AVAILABLE':
         final seatId = failure.details['seat_id'];
         ref.invalidate(_seats);
@@ -188,6 +297,14 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
         if (!_dropTaken(map, also: {if (seatId is String) seatId})) {
           setState(() => _error = failureMessage(context, failure));
         }
+      // The free seats of the ride's part changed: see which are offered.
+      case Err(:final failure) when failure.code == 'SEAT_NOT_IN_ZONE':
+        ref.invalidate(_seats);
+        setState(() {
+          _selected.clear();
+          _idempotencyKey = null;
+          _error = _zoneNote(l10n, map) ?? l10n.seatsOtherRides;
+        });
       case Err(:final failure) when failure.code == 'ACCOUNT_NOT_VERIFIED':
         final verified = await context.pushNamed<bool>(
           AppRoute.verifyCode.name,
@@ -234,6 +351,7 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
   Future<void> _openPayment(
     BookingResponse booking,
     List<TripSeatResponse> seats,
+    double quoted,
   ) async {
     _paying = true;
     final outcome = await context.pushNamed<PaymentOutcome>(
@@ -242,6 +360,7 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
         booking: booking,
         seatNumbers: [for (final s in seats) s.seatNumber]
           ..sort(compareSeatNumbers),
+        quotedFare: quoted.toStringAsFixed(2),
       ),
     );
     _paying = false;
@@ -353,9 +472,25 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
                     fit: BoxFit.scaleDown,
                     child: _SeatGrid(
                       layout: layout,
-                      seat: (seat) => _seat(l10n, seat),
+                      seat: (seat) => _seat(l10n, map, seat),
                     ),
                   ),
+                  if (_zoneNote(l10n, map) case final note?) ...[
+                    const SizedBox(height: TroskySpacing.s16),
+                    Text(
+                      note,
+                      textAlign: TextAlign.center,
+                      style: TroskyTypography.body12Regular.copyWith(
+                        color: TroskyColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                  if (map.availableSeats > 0)
+                    TroskyTextLink(
+                      prompt: '',
+                      action: l10n.seatsPickForMe(widget.args.passengers),
+                      onPressed: () => _pickForMe(map),
+                    ),
                 ],
               ),
             ),
@@ -370,10 +505,14 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
           reserving: _reserving,
           error: _error,
           tripClosed: _tripClosed,
-          onClear: () => setState(() {
-            _selected.clear();
-            _idempotencyKey = null;
-          }),
+          onRiders: _nameRiders,
+          onClear: () {
+            if (_waitsForAnswer()) return;
+            setState(() {
+              _selected.clear();
+              _idempotencyKey = null;
+            });
+          },
           onReserve: () => _reserve(map),
           onBackToResults: () => context.pop(),
         ),
@@ -384,8 +523,11 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
   /// The price on the panel (decision 24 ended): the fare quote; while the
   /// quote for a new number of seats loads, the last one; if it fails, the
   /// search result's fare, so the screen stays usable.
-  SeatFare _fare() {
-    final state = ref.watch(_quote);
+  SeatFare _fare() => _fareOf(ref.watch(_quote));
+
+  SeatFare _fareNow() => _fareOf(ref.read(_quote));
+
+  SeatFare _fareOf(AsyncValue<FareQuoteResponse> state) {
     if (state.value case final quote?) _lastQuote = quote;
     final quote = switch (state) {
       AsyncValue(:final value?) => value,
@@ -395,24 +537,36 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
     return quote == null ? SeatFare.ofTrip(_trip) : SeatFare.ofQuote(quote);
   }
 
-  Widget _seat(AppLocalizations l10n, TripSeatResponse seat) {
+  Widget _seat(
+    AppLocalizations l10n,
+    TripSeatsResponse map,
+    TripSeatResponse seat,
+  ) {
+    // Free, but kept for the other rides: faded, and a tap says why.
+    final offered = offeredSeats(map, _selected).contains(seat.id);
     final selected = _selected.contains(seat.id);
     final state = !seat.isAvailable
         ? TroskySeatState.taken
         : selected
         ? TroskySeatState.selected
         : TroskySeatState.available;
-    return TroskySeat(
+    final drawn = TroskySeat(
       key: ValueKey(seat.id),
       number: seat.seatNumber,
       state: state,
       semanticsLabel: switch (state) {
         TroskySeatState.taken => l10n.seatLabelTaken(seat.seatNumber),
         TroskySeatState.selected => l10n.seatLabelSelected(seat.seatNumber),
+        TroskySeatState.available when !offered => l10n.seatLabelOtherRides(
+          seat.seatNumber,
+        ),
         TroskySeatState.available => l10n.seatLabel(seat.seatNumber),
       },
-      onPressed: seat.isAvailable ? () => _toggle(seat) : null,
+      onPressed: seat.isAvailable ? () => _toggle(map, seat) : null,
     );
+    return offered || !seat.isAvailable
+        ? drawn
+        : Opacity(opacity: 0.4, child: drawn);
   }
 }
 
@@ -550,12 +704,18 @@ class _SeatGrid extends StatelessWidget {
 /// an older backend).
 @immutable
 class SeatFare {
-  const SeatFare({required this.current, required this.solo, this.minimum});
+  const SeatFare({
+    required this.current,
+    required this.solo,
+    this.minimum,
+    this.fee,
+  });
 
   factory SeatFare.ofQuote(FareQuoteResponse quote) => SeatFare(
     current: double.parse(quote.current),
     solo: double.parse(quote.solo),
     minimum: double.parse(quote.minimum),
+    fee: double.parse(quote.platformFee),
   );
 
   /// From the search result: one seat, as it stood then.
@@ -574,6 +734,9 @@ class SeatFare {
   final double current;
   final double solo;
   final double? minimum;
+
+  /// TroSky's fee for all the seats quoted, on top; null when unknown.
+  final double? fee;
 }
 
 /// The bottom panel of P7: the group strip, the price and the button.
@@ -584,6 +747,7 @@ class _FarePanel extends StatelessWidget {
     required this.reserving,
     required this.error,
     required this.tripClosed,
+    required this.onRiders,
     required this.onClear,
     required this.onReserve,
     required this.onBackToResults,
@@ -594,6 +758,7 @@ class _FarePanel extends StatelessWidget {
   final bool reserving;
   final String? error;
   final bool tripClosed;
+  final ValueChanged<List<TripSeatResponse>> onRiders;
   final VoidCallback onClear;
   final VoidCallback onReserve;
   final VoidCallback onBackToResults;
@@ -615,6 +780,12 @@ class _FarePanel extends StatelessWidget {
     final numbers = [for (final s in selected) s.seatNumber]
       ..sort(compareSeatNumbers);
     final totalText = _cedis2(l10n, total);
+    final fee = switch (fare.fee) {
+      final fee? when fee > 0 && count > 0 => l10n.seatsPlusFee(
+        _cedis2(l10n, fee),
+      ),
+      _ => null,
+    };
     final label = switch (count) {
       0 => l10n.seatsSelectToContinue,
       1 => l10n.seatsReserveOne(numbers.single),
@@ -642,7 +813,11 @@ class _FarePanel extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (count > 0) ...[
-            _GroupStrip(numbers: numbers, onClear: onClear),
+            _GroupStrip(
+              numbers: numbers,
+              onRiders: () => onRiders(selected),
+              onClear: onClear,
+            ),
             const SizedBox(height: TroskySpacing.s12),
           ],
           Row(
@@ -657,6 +832,7 @@ class _FarePanel extends StatelessWidget {
                     else
                       l10n.seatsYouPayNow,
                     totalText,
+                    ?fee,
                     if (solo != null) l10n.seatsWas(_cedis2(l10n, solo)),
                     if (dropsTo != null) ...[
                       l10n.seatsDropsTo(_cedis2(l10n, dropsTo)),
@@ -699,6 +875,13 @@ class _FarePanel extends StatelessWidget {
                             ),
                         ],
                       ),
+                      if (fee != null)
+                        Text(
+                          fee,
+                          style: TroskyTypography.body11Regular.copyWith(
+                            color: TroskyColors.textSecondary,
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -769,11 +952,16 @@ class _FarePanel extends StatelessWidget {
   }
 }
 
-/// "1 seat selected / Seats: 4" with Clear (P7).
+/// "1 seat selected / Seats: 4" with Riders and Clear (P7).
 class _GroupStrip extends StatelessWidget {
-  const _GroupStrip({required this.numbers, required this.onClear});
+  const _GroupStrip({
+    required this.numbers,
+    required this.onRiders,
+    required this.onClear,
+  });
 
   final List<String> numbers;
+  final VoidCallback onRiders;
   final VoidCallback onClear;
 
   @override
@@ -817,32 +1005,57 @@ class _GroupStrip extends StatelessWidget {
               ),
             ),
           ),
-          Semantics(
-            button: true,
+          _StripAction(
+            label: l10n.seatsRiders,
+            semanticsLabel: l10n.seatsRidersLabel,
+            color: TroskyColors.blue,
+            onTap: onRiders,
+          ),
+          _StripAction(
             label: l10n.seatsClear,
+            color: TroskyColors.red,
             onTap: onClear,
-            excludeSemantics: true,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onClear,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: TroskySpacing.s12,
-                  vertical: TroskySpacing.s12,
-                ),
-                child: Text(
-                  l10n.seatsClear,
-                  style: TroskyTypography.body10Bold.copyWith(
-                    color: TroskyColors.red,
-                  ),
-                ),
-              ),
-            ),
           ),
         ],
       ),
     );
   }
+}
+
+class _StripAction extends StatelessWidget {
+  const _StripAction({
+    required this.label,
+    this.semanticsLabel,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String label;
+  final String? semanticsLabel;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: semanticsLabel ?? label,
+    onTap: onTap,
+    excludeSemantics: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: TroskySpacing.s12,
+          vertical: TroskySpacing.s12,
+        ),
+        child: Text(
+          label,
+          style: TroskyTypography.body10Bold.copyWith(color: color),
+        ),
+      ),
+    ),
+  );
 }
 
 class _LoadError extends StatelessWidget {

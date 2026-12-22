@@ -16,10 +16,12 @@ import 'package:trosky_ui/trosky_ui.dart';
 
 import 'package:go_router/go_router.dart';
 
+import '../../../app/push/notifications_off_card.dart';
 import '../../../app/open_routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../tracking/domain/track_trip_args.dart' show tripTrackingEnabled;
+import '../../shared/paged_list.dart';
 import '../application/notification_router.dart';
 import '../application/notifications_providers.dart';
 
@@ -127,6 +129,7 @@ class _InboxTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final asyncList = ref.watch(notificationsInboxProvider);
+    final inbox = ref.read(notificationsInboxProvider.notifier);
     return RefreshIndicator(
       onRefresh: () async => ref.invalidate(notificationsInboxProvider),
       child: asyncList.when(
@@ -143,9 +146,11 @@ class _InboxTab extends ConsumerWidget {
           ),
           Ok(:final value) => ListView.separated(
             padding: const EdgeInsets.all(TroskySpacing.s12),
-            itemCount: value.items.length,
+            itemCount: value.items.length + (inbox.hasMore ? 1 : 0),
             separatorBuilder: (_, _) => const SizedBox(height: 4),
-            itemBuilder: (_, i) => _NotificationRow(notif: value.items[i]),
+            itemBuilder: (_, i) => i < value.items.length
+                ? _NotificationRow(notif: value.items[i])
+                : ShowMoreButton(onMore: inbox.loadMore),
           ),
         },
       ),
@@ -419,6 +424,7 @@ class _PreferencesTab extends ConsumerWidget {
         Ok(:final value) => ListView(
           padding: const EdgeInsets.all(TroskySpacing.s12),
           children: [
+            const NotificationsOffCard(),
             _SectionHeader(label: l10n.notifPrefsChannelsHeader),
             _PrefToggle(
               label: l10n.notifPrefsPushEnabled,

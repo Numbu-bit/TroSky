@@ -9,9 +9,10 @@ import { ConfirmButton } from '@/components/confirm/ConfirmButton'
 import { ConfirmFacts } from '@/components/confirm/ConfirmDialog'
 import { EmptyState, ErrorState } from '@/components/feedback/states'
 import { StatusBadge, type Tone } from '@/components/status/StatusBadge'
+import { PhoneReveal } from '@/components/PhoneReveal'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatAge, formatDate, formatDateTime, formatPhone } from '@/lib/format'
+import { formatAge, formatDate, formatDateTime } from '@/lib/format'
 import { useNow } from '@/lib/use-now'
 import { cn } from '@/lib/utils'
 
@@ -145,7 +146,7 @@ function Decisions({
   const review = useReviewCard()
   const facts: [string, ReactNode][] = [
     ['Card', request.card_number],
-    ['Phone', formatPhone(request.phone_number)],
+    ['Phone', <PhoneReveal phone={request.phone_number} />],
   ]
 
   if (request.user_id === me.id) {
@@ -230,7 +231,7 @@ export function CardReview({ id, onDecided }: { id: string; onDecided: () => voi
   const facts: [string, ReactNode][] = [
     ['Name', name],
     ['Card number', <span className="figure">{data.card_number}</span>],
-    ['Phone', formatPhone(data.phone_number)],
+    ['Phone', <PhoneReveal phone={data.phone_number} />],
     ['Account since', formatDate(data.account_created_at)],
     ['Times sent', data.tries],
     ...(data.reviewed_at

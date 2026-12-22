@@ -19,6 +19,7 @@ import '../domain/journey.dart';
 import '../search_prefill.dart';
 import 'search_results_screen.dart';
 import 'trip_view.dart';
+import 'widgets/passengers_sheet.dart';
 import 'widgets/search_header.dart';
 
 enum _Field { from, to }
@@ -47,6 +48,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   SearchOrigin? _origin;
   SearchStop? _destination;
   SearchWhen _when = const SearchWhen.now();
+  int _passengers = 1;
   _Field _active = _Field.to;
 
   /// The active field's text, once typing paused ([stopSearchDebounce]).
@@ -221,6 +223,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       origin: _origin!,
       destination: _destination!,
       when: _when,
+      passengers: _passengers,
     );
     FocusScope.of(context).unfocus();
     unawaited(
@@ -250,6 +253,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       now: ref.read(clockProvider)(),
     );
     if (at != null && mounted) setState(() => _when = SearchWhen.at(at));
+  }
+
+  Future<void> _choosePassengers() async {
+    final count = await pickPassengers(context, _passengers);
+    if (count == null || !mounted) return;
+    ref
+        .read(telemetryProvider)
+        .emit(TelemetryEvent('search_passengers_set', {'count': count}));
+    setState(() => _passengers = count);
   }
 
   @override
@@ -306,6 +318,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       onNow: () =>
                           setState(() => _when = const SearchWhen.now()),
                       onSchedule: _schedule,
+                      passengers: _passengers,
+                      onPassengers: _choosePassengers,
                     ),
                   ),
                   SliverPadding(
@@ -507,7 +521,8 @@ Widget _placeIcon(FavouritePlaceKind kind) => switch (kind) {
 };
 
 /// Picks a date (today to 30 days ahead) and then a time, starting from
-/// [initial] or [now]; null if either is cancelled.
+/// [initial] or [now]; null if either is cancelled, or (said in a SnackBar)
+/// for a time that has passed.
 Future<DateTime?> pickDepartureTime(
   BuildContext context,
   DateTime? initial, {
@@ -525,8 +540,18 @@ Future<DateTime?> pickDepartureTime(
     context: context,
     initialTime: TimeOfDay.fromDateTime(start),
   );
-  if (time == null) return null;
-  return DateTime(date.year, date.month, date.day, time.hour, time.minute);
+  if (time == null || !context.mounted) return null;
+  final at = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+  // This minute still counts; earlier today is gone.
+  if (at.isBefore(now.subtract(const Duration(minutes: 1)))) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).searchTimePassed)),
+      );
+    return null;
+  }
+  return at;
 }
 
 /// "Fri 3 Oct · 17:00"
@@ -538,11 +563,15 @@ class _WhenBar extends StatelessWidget {
     required this.when,
     required this.onNow,
     required this.onSchedule,
+    required this.passengers,
+    required this.onPassengers,
   });
 
   final SearchWhen when;
   final VoidCallback onNow;
   final VoidCallback onSchedule;
+  final int passengers;
+  final VoidCallback onPassengers;
 
   @override
   Widget build(BuildContext context) {
@@ -560,6 +589,11 @@ class _WhenBar extends StatelessWidget {
               : scheduleLabel(when.at!),
           selected: !when.isNow,
           onPressed: onSchedule,
+        ),
+        TroskyFilterPill(
+          label: l10n.searchPassengers(passengers),
+          selected: passengers > 1,
+          onPressed: onPassengers,
         ),
       ],
     );

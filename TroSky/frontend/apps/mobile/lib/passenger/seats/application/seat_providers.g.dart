@@ -8,12 +8,14 @@ part of 'seat_providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// The trip vehicle's seats and which are free (`GET /trips/{id}/seats`).
+/// The trip vehicle's seats and which are free (`GET /trips/{id}/seats`);
+/// with the ride's stops, also which to offer it.
 
 @ProviderFor(tripSeats)
 final tripSeatsProvider = TripSeatsFamily._();
 
-/// The trip vehicle's seats and which are free (`GET /trips/{id}/seats`).
+/// The trip vehicle's seats and which are free (`GET /trips/{id}/seats`);
+/// with the ride's stops, also which to offer it.
 
 final class TripSeatsProvider
     extends
@@ -25,10 +27,12 @@ final class TripSeatsProvider
     with
         $FutureModifier<TripSeatsResponse>,
         $FutureProvider<TripSeatsResponse> {
-  /// The trip vehicle's seats and which are free (`GET /trips/{id}/seats`).
+  /// The trip vehicle's seats and which are free (`GET /trips/{id}/seats`);
+  /// with the ride's stops, also which to offer it.
   TripSeatsProvider._({
     required TripSeatsFamily super.from,
-    required String super.argument,
+    required (String, {String? originStopId, String? destinationStopId})
+    super.argument,
   }) : super(
          retry: noRetry,
          name: r'tripSeatsProvider',
@@ -44,7 +48,7 @@ final class TripSeatsProvider
   String toString() {
     return r'tripSeatsProvider'
         ''
-        '($argument)';
+        '$argument';
   }
 
   @$internal
@@ -55,8 +59,15 @@ final class TripSeatsProvider
 
   @override
   FutureOr<TripSeatsResponse> create(Ref ref) {
-    final argument = this.argument as String;
-    return tripSeats(ref, argument);
+    final argument =
+        this.argument
+            as (String, {String? originStopId, String? destinationStopId});
+    return tripSeats(
+      ref,
+      argument.$1,
+      originStopId: argument.originStopId,
+      destinationStopId: argument.destinationStopId,
+    );
   }
 
   @override
@@ -70,12 +81,17 @@ final class TripSeatsProvider
   }
 }
 
-String _$tripSeatsHash() => r'bae3bff14b1ff3e8ed38643abd40a3247271b6c6';
+String _$tripSeatsHash() => r'6c463e64e5da31c197499877954f2496c3751f3e';
 
-/// The trip vehicle's seats and which are free (`GET /trips/{id}/seats`).
+/// The trip vehicle's seats and which are free (`GET /trips/{id}/seats`);
+/// with the ride's stops, also which to offer it.
 
 final class TripSeatsFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<TripSeatsResponse>, String> {
+    with
+        $FunctionalFamilyOverride<
+          FutureOr<TripSeatsResponse>,
+          (String, {String? originStopId, String? destinationStopId})
+        > {
   TripSeatsFamily._()
     : super(
         retry: noRetry,
@@ -85,10 +101,21 @@ final class TripSeatsFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// The trip vehicle's seats and which are free (`GET /trips/{id}/seats`).
+  /// The trip vehicle's seats and which are free (`GET /trips/{id}/seats`);
+  /// with the ride's stops, also which to offer it.
 
-  TripSeatsProvider call(String tripId) =>
-      TripSeatsProvider._(argument: tripId, from: this);
+  TripSeatsProvider call(
+    String tripId, {
+    String? originStopId,
+    String? destinationStopId,
+  }) => TripSeatsProvider._(
+    argument: (
+      tripId,
+      originStopId: originStopId,
+      destinationStopId: destinationStopId,
+    ),
+    from: this,
+  );
 
   @override
   String toString() => r'tripSeatsProvider';

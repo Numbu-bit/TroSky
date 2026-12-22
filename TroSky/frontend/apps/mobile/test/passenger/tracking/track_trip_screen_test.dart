@@ -1,137 +1,16 @@
 // Widget tests for P-11. The real WS/polling pipe is replaced by a
 // mock TripTrackingService so the test runs offline and deterministic.
 
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app/telemetry.dart';
-import 'package:mobile/l10n/app_localizations.dart';
-import 'package:mobile/passenger/tracking/application/tracking_providers.dart';
 import 'package:mobile/passenger/tracking/data/trip_tracking_service.dart';
-import 'package:mobile/passenger/tracking/domain/track_trip_args.dart';
-import 'package:mobile/passenger/tracking/presentation/track_trip_screen.dart';
 import 'package:trosky_api/trosky_api.dart';
+import 'package:trosky_core/trosky_core.dart';
 
-class _MockService implements TripTrackingService {
-  _MockService(this._updates);
-  final List<TripTrackingUpdate> _updates;
-  final _controller = StreamController<TripTrackingUpdate>.broadcast();
+import '../../helpers/fakes.dart';
 
-  int pauseCount = 0;
-  int resumeCount = 0;
-
-  @override
-  Stream<TripTrackingUpdate> start(String tripId) {
-    // Emit as a microtask so listeners attach first.
-    scheduleMicrotask(() {
-      for (final u in _updates) {
-        _controller.add(u);
-      }
-    });
-    return _controller.stream;
-  }
-
-  @override
-  void pause() => pauseCount++;
-
-  @override
-  void resume() => resumeCount++;
-
-  @override
-  void dispose() {
-    _controller.close();
-  }
-}
-
-class _RecordingTelemetry implements TelemetryService {
-  final events = <TelemetryEvent>[];
-  @override
-  void emit(TelemetryEvent event) => events.add(event);
-}
-
-BookingResponse _booking() => BookingResponse(
-  id: 'b1',
-  bookingReference: 'TRK-TEST',
-  tripId: 't1',
-  status: BookingStatus.confirmed,
-  passengerCount: 1,
-  fareAmount: '6.00',
-  platformFee: '0.00',
-  totalAmount: '6.00',
-  createdAt: DateTime.utc(2026, 11, 17),
-  passengers: const [
-    BookingPassengerResponse(id: 'p1', seatId: '4', fullName: 'Kofi Mensah'),
-  ],
-  trip: BookingTripSummaryResponse(
-    scheduledDepartureAt: DateTime.utc(2026, 11, 17, 8, 30),
-    routeName: 'Madina → Circle',
-    originStopName: 'Madina',
-    destinationStopName: 'Circle',
-    status: TripStatus.inProgress,
-  ),
-);
-
-TripDetailResponse _trip() => TripDetailResponse(
-  id: 't1',
-  routeId: 'r1',
-  scheduledDepartureAt: DateTime.utc(2026, 11, 17, 8, 30),
-  status: TripStatus.inProgress,
-  fareAmount: '12.00',
-  routeName: 'Madina - Circle',
-  originStopId: 's1',
-  originStopName: 'Madina',
-  destinationStopId: 's2',
-  destinationStopName: 'Circle',
-  vehicle: const TripVehicleResponse(
-    registrationNumber: 'GR-4821',
-    type: VehicleType.minibus,
-    makeModel: 'Toyota Hiace',
-    capacity: 15,
-  ),
-  driver: TripDriverResponse(
-    id: 'd1',
-    fullName: 'Kofi Mensah',
-    avatarUrl: null,
-    averageRating: 4.8,
-    ratingCount: 112,
-  ),
-  ridersCount: 7,
-  seatsTotal: 15,
-  availableSeats: 8,
-  stops: const [
-    StopResponse(id: 's1', name: 'Madina', latitude: 5.66, longitude: -0.17),
-    StopResponse(id: 's2', name: 'Circle', latitude: 5.56, longitude: -0.20),
-  ],
-);
-
-Widget _host({
-  required _MockService service,
-  required TelemetryService telemetry,
-  bool disableAnimations = false,
-}) => ProviderScope(
-  overrides: [
-    tripTrackingServiceProvider('t1').overrideWithValue(service),
-    telemetryProvider.overrideWithValue(telemetry),
-  ],
-  child: MaterialApp(
-    localizationsDelegates: const [
-      AppLocalizations.delegate,
-      GlobalMaterialLocalizations.delegate,
-      GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
-    ],
-    supportedLocales: const [Locale('en')],
-    home: MediaQuery(
-      data: MediaQueryData(disableAnimations: disableAnimations),
-      child: TrackTripScreen(
-        args: TrackTripArgs(booking: _booking(), trip: _trip()),
-      ),
-    ),
-  ),
-);
+import 'tracking_helpers.dart';
 
 void main() {
   testWidgets('renders bottom-card elements from fixture', (tester) async {
@@ -139,8 +18,8 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    final telemetry = _RecordingTelemetry();
-    final service = _MockService([
+    final telemetry = RecordingTelemetry();
+    final service = MockTracking([
       TripTrackingUpdate(
         location: LiveLocationResponse(
           tripId: 't1',
@@ -155,7 +34,7 @@ void main() {
         source: TripTrackingSource.webSocket,
       ),
     ]);
-    await tester.pumpWidget(_host(service: service, telemetry: telemetry));
+    await tester.pumpWidget(trackHost(service: service, telemetry: telemetry));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
     // Driver row.
@@ -173,6 +52,157 @@ void main() {
     expect(telemetry.events.any((e) => e.name == 'track_trip_opened'), isTrue);
   });
 
+  Future<TrackWorld> open(
+    WidgetTester tester, {
+    TrackWorld? world,
+    List<TripTrackingUpdate>? updates,
+    MockTracking? service,
+    TripDetailResponse? trip,
+    double textScale = 1,
+    Size size = const Size(400, 900),
+  }) async {
+    setScreenSize(tester, size);
+    final w = world ?? TrackWorld();
+    await tester.pumpWidget(
+      trackHost(
+        service: service ?? MockTracking(updates ?? [busAt(5.645, -0.175)]),
+        telemetry: RecordingTelemetry(),
+        world: w,
+        textScale: textScale,
+        trip: trip,
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    return w;
+  }
+
+  testWidgets("the ETA is to the rider's own stop, not the bus's last", (
+    tester,
+  ) async {
+    final world = await open(tester);
+    expect(world.etaStops, ['s2']);
+    expect(find.text('Arriving in ~12 min'), findsOneWidget);
+  });
+
+  testWidgets('waiting down the road: the ETA is to the pickup, then the '
+      'drop-off once the ticket is scanned', (tester) async {
+    final world = TrackWorld()..booking = trackBooking(from: 'm');
+    await open(tester, world: world, updates: [busAt(5.66, -0.17)]);
+    expect(world.etaStops, ['m']);
+    expect(find.text('At your pickup in ~12 min'), findsOneWidget);
+
+    world.boarded = true;
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pump();
+    expect(world.etaStops.last, 's2');
+    expect(find.text('Arriving in ~12 min'), findsOneWidget);
+  });
+
+  testWidgets('opened before the stops had loaded: a rider waiting down the '
+      'road still gets the pickup', (tester) async {
+    final world = TrackWorld()..booking = trackBooking(from: 'm');
+    await open(
+      tester,
+      world: world,
+      updates: [busAt(5.66, -0.17)],
+      trip: trackTrip().copyWith(stops: const []),
+    );
+    await tester.pump();
+    expect(world.etaStops, ['m']);
+    expect(find.text('At your pickup in ~12 min'), findsOneWidget);
+  });
+
+  testWidgets('no answer about the first position is not the bus being quiet', (
+    tester,
+  ) async {
+    final service = MockTracking([]);
+    await open(tester, service: service);
+    service.fail(
+      const NetworkFailure(code: 'NETWORK_ERROR', message: 'no connection'),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(
+      find.text("Can't get the bus's location right now. Trying again."),
+      findsOneWidget,
+    );
+    // Answering again, with no position yet.
+    service.fail(const NotFoundFailure(code: 'NOT_FOUND', message: ''));
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining("Can't get the bus"), findsNothing);
+  });
+
+  testWidgets('a trip cancelled while watching says so and stops', (
+    tester,
+  ) async {
+    final world = TrackWorld();
+    final service = MockTracking([busAt(5.645, -0.175)]);
+    await open(tester, world: world, service: service);
+    world.booking = trackBooking(trip: TripStatus.cancelled);
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pump();
+    expect(find.text('Trip cancelled'), findsOneWidget);
+    expect(find.text('Share Trip'), findsNothing);
+    expect(find.text('Done'), findsOneWidget);
+    expect(find.text('SOS'), findsOneWidget);
+    expect(service.pauseCount, 1);
+    final asked = world.etaStops.length;
+    await tester.pump(const Duration(minutes: 5));
+    expect(world.etaStops, hasLength(asked));
+  });
+
+  testWidgets('the rider got off: Trip completed', (tester) async {
+    final world = TrackWorld()
+      ..booking = trackBooking(status: BookingStatus.completed);
+    await open(tester, world: world);
+    expect(find.text('Trip completed'), findsOneWidget);
+    expect(find.text('Share Trip'), findsNothing);
+  });
+
+  testWidgets('says when the position is old, and before the first one', (
+    tester,
+  ) async {
+    final service = MockTracking([]);
+    await open(tester, service: service);
+    expect(
+      find.text('Waiting for the bus to share its location'),
+      findsOneWidget,
+    );
+    service.push(busAt(5.645, -0.175, age: const Duration(minutes: 6)));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Bus last seen 6 min ago'), findsOneWidget);
+  });
+
+  testWidgets('an app switcher peek keeps the live updates', (tester) async {
+    final service = MockTracking([]);
+    await open(tester, service: service);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    expect(service.pauseCount, 0);
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.paused)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    expect(service.pauseCount, greaterThan(0));
+    expect(service.resumeCount, 1);
+  });
+
+  testWidgets('fits a small phone at 1.3x text', (tester) async {
+    final world = TrackWorld()..booking = trackBooking(from: 'm');
+    await open(
+      tester,
+      world: world,
+      updates: [busAt(5.66, -0.17, age: const Duration(minutes: 6))],
+      textScale: 1.3,
+      size: const Size(320, 640),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a11y: driver call + message buttons expose semantic labels', (
     tester,
   ) async {
@@ -180,9 +210,9 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    final telemetry = _RecordingTelemetry();
-    final service = _MockService(const []);
-    await tester.pumpWidget(_host(service: service, telemetry: telemetry));
+    final telemetry = RecordingTelemetry();
+    final service = MockTracking(const []);
+    await tester.pumpWidget(trackHost(service: service, telemetry: telemetry));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
     expect(find.bySemanticsLabel('Call driver'), findsOneWidget);
@@ -196,9 +226,9 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    final telemetry = _RecordingTelemetry();
-    final service = _MockService(const []);
-    await tester.pumpWidget(_host(service: service, telemetry: telemetry));
+    final telemetry = RecordingTelemetry();
+    final service = MockTracking(const []);
+    await tester.pumpWidget(trackHost(service: service, telemetry: telemetry));
     await tester.pump();
     await tester.tap(find.text('SOS'));
     await tester.pumpAndSettle();
@@ -216,6 +246,8 @@ void main() {
       TelemetryEvent('track_trip_ws_connected'),
       TelemetryEvent('track_trip_ws_fallback_to_poll', {'after_seconds': 5}),
       TelemetryEvent('track_trip_recenter_tapped'),
+      TelemetryEvent('track_trip_ended', {'outcome': 'completed'}),
+      TelemetryEvent('track_trip_rate_tapped'),
       TelemetryEvent('track_trip_share_tapped'),
       TelemetryEvent('track_trip_sos_tapped'),
       TelemetryEvent('track_trip_call_driver_tapped'),

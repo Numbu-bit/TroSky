@@ -64,13 +64,14 @@ Vite reads these at build time (they are baked into the bundle). Examples per en
 `.env.example` (development), `.env.staging.example`, `.env.production.example`, and `.env.demo`
 for demo builds.
 
-| Variable                    | Default                 | Meaning                                                                                                                                                        |
-| --------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VITE_API_BASE_URL`         | `/api/v1`               | The API's base URL. Same-origin `/api/v1` in development (proxied) or behind a reverse proxy; otherwise the full URL, e.g. `https://api.trosky.africa/api/v1`. |
-| `VITE_API_PROXY_TARGET`     | `http://127.0.0.1:8000` | Development only: where the dev server proxies `/api`.                                                                                                         |
-| `VITE_DEMO_MODE`            | `false`                 | `true` answers every request in the browser with demo data. Only demo builds may turn it on.                                                                   |
-| `VITE_ENABLED_MODULES`      | every module            | The feature-switched modules to show (comma-separated keys, see [Feature switches](#feature-switches)).                                                        |
-| `VITE_LIVE_REFRESH_SECONDS` | `8`                     | How often live data refreshes when polling, clamped to 5–10 s (SRS FR-006).                                                                                    |
+| Variable                     | Default                 | Meaning                                                                                                                                                        |
+| ---------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VITE_API_BASE_URL`          | `/api/v1`               | The API's base URL. Same-origin `/api/v1` in development (proxied) or behind a reverse proxy; otherwise the full URL, e.g. `https://api.trosky.africa/api/v1`. |
+| `VITE_API_PROXY_TARGET`      | `http://127.0.0.1:8000` | Development only: where the dev server proxies `/api`.                                                                                                         |
+| `VITE_DEMO_MODE`             | `false`                 | `true` answers every request in the browser with demo data. Only demo builds may turn it on.                                                                   |
+| `VITE_ENABLED_MODULES`       | every module            | The feature-switched modules to show (comma-separated keys, see [Feature switches](#feature-switches)).                                                        |
+| `VITE_LIVE_REFRESH_SECONDS`  | `8`                     | How often live data refreshes when polling, clamped to 5–10 s (SRS FR-006).                                                                                    |
+| `VITE_IDLE_SIGN_OUT_MINUTES` | `30`                    | Minutes without a click or key press before an admin is signed out, with a warning 2 minutes before. `0` turns it off: for a wall display only.                |
 
 At run time, the Docker image takes one variable:
 
@@ -112,7 +113,9 @@ What an admin types into a search box stays in the component.
 **Sessions.** The backend returns tokens in the response body (no httpOnly cookie), so the access
 token stays in memory and the refresh token in `sessionStorage`. A reload keeps the admin signed
 in, closing the tab ends the session, and nothing goes to `localStorage` except per-browser
-preferences (theme, data saver, SOS sound).
+preferences (theme, data saver, SOS sound) and the time the dashboard was last used. That time is
+shared by its tabs: after 30 minutes without use they all sign out, also when a laptop is opened
+again later. An SOS nobody has picked up holds that off, so its alarm goes on sounding.
 
 **Live data.** The admin's event stream (`GET /admin/stream`, server-sent events) pushes SOS,
 complaint, approval, fraud and dispatch events, and each event refreshes only what it affects. While
@@ -166,6 +169,7 @@ Screens marked with a module also need that module switched on.
 | Audit log                           | `/audit-log`          | `audit_logs:view`                                                                                      | `audit-log`          |
 | Settings                            | `/settings`           | `system_settings:manage`, `feature_flags:manage`                                                       | `settings`           |
 | My sessions                         | `/me/sessions`        | any admin                                                                                              |                      |
+| Change password                     | `/me/password`        | any admin                                                                                              |                      |
 
 Inside a screen, actions need their own permissions. For example, refunds are only for
 `refunds:approve`, suspending only for `users:suspend`, the fraud rules tab only for `fraud:manage`,
@@ -295,7 +299,8 @@ keep the default `/api/v1` and leave `API_ORIGIN` empty.
     - map workers from the site only
     - no framing
   - `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
-    `Referrer-Policy`, `Permissions-Policy` and `Cross-Origin-Opener-Policy`
+    `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` and
+    `Cross-Origin-Resource-Policy`
 
 ## Continuous integration
 
@@ -335,6 +340,11 @@ Decisions the spec left open, and how the dashboard works around gaps in the API
 
 **API gaps the UI works around**
 
+- The backend refuses a driver whose required documents aren't accepted, but approves a vehicle
+  without any. The approval screen holds both to the same rule. The ticked checks go into the
+  decision's note, as the API has no field for them.
+- The dashboard stops admins adjusting their own wallet and deciding their own payout, and asks for
+  amounts of GH₵1,000 and over to be typed again. The API itself has no such limits.
 - The admin bookings list can't filter by trip, so the trip page shows counts and links instead of a
   passenger list. After cancelling a trip, its refunds are found in the refund queue by the
   cancellation's reason.

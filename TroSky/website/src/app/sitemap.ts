@@ -20,6 +20,9 @@ const STATIC_PAGES = [
   "/faq",
   "/help",
   "/contact",
+  "/community-guidelines",
+  "/delete-account",
+  "/security",
 ];
 
 /** Static pages plus every published city and route. Unpublished data never appears. */

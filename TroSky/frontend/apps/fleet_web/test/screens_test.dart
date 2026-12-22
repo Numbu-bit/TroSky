@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:fleet_web/vehicles/document_picker.dart';
@@ -98,7 +99,8 @@ void main() {
       expect(find.text('1,196'), findsOneWidget);
       expect(find.text('Trips completed of 1,248'), findsOneWidget);
       expect(find.text('4.7'), findsOneWidget);
-      expect(find.text('GR 4821-22'), findsOneWidget);
+      // In the list and on the map.
+      expect(find.text('GR 4821-22'), findsNWidgets(2));
       expect(find.text('On the road'), findsOneWidget);
       expect(find.text('No signal'), findsOneWidget);
       expect(app.telemetry.names, contains('fleet_overview_opened'));
@@ -147,7 +149,7 @@ void main() {
       await pumpFleetApp(tester, signInAs: owner);
       await openPage(tester, 'Vehicles');
       await tapText(tester, 'Add vehicle');
-      final fields = find.byType(TextField);
+      final fields = dialogField;
       await tester.enterText(fields.at(0), 'gr 4821-22');
       await tester.enterText(fields.at(1), '14');
       await tapText(tester, 'Add vehicle');
@@ -163,7 +165,7 @@ void main() {
       final app = await pumpFleetApp(tester, signInAs: owner);
       await openPage(tester, 'Vehicles');
       await tapText(tester, 'Add vehicle');
-      final fields = find.byType(TextField);
+      final fields = dialogField;
       await tester.enterText(fields.at(0), 'gt 2207-24');
       await tester.enterText(fields.at(1), '14');
       await tapText(tester, 'Add vehicle');
@@ -214,7 +216,7 @@ void main() {
         },
       );
       await tapText(tester, 'Choose file');
-      expect(find.text('The file must be 10 MB or smaller.'), findsOneWidget);
+      expect(find.text('The file must be 5 MB or smaller.'), findsOneWidget);
       expect(read, isFalse);
 
       picker.next = PickedDocument(
@@ -224,6 +226,17 @@ void main() {
         read: () async => Uint8List.fromList([1, 2, 3]),
       );
       await tapText(tester, 'Choose file');
+      expect(find.text('reg.pdf (1 KB)'), findsOneWidget);
+
+      // Another choice, a big photo being made smaller: the file before it
+      // is gone, so Upload can't send that one.
+      picker.preparing = Completer();
+      await tester.tap(find.text('Choose file'));
+      await tester.pump();
+      expect(find.text('Getting your photo ready…'), findsOneWidget);
+      expect(find.text('reg.pdf (1 KB)'), findsNothing);
+      picker.preparing!.complete();
+      await tester.pumpAndSettle();
       expect(find.text('reg.pdf (1 KB)'), findsOneWidget);
       await tapText(tester, 'Upload');
       expect(find.text('Vehicle registration'), findsOneWidget);
@@ -265,7 +278,7 @@ void main() {
       await tapText(tester, 'GW 3390-21');
       expect(find.text('No drivers on this vehicle'), findsOneWidget);
       await tapText(tester, 'Assign driver');
-      await tester.enterText(find.byType(TextField).first, '0201234567');
+      await tester.enterText(dialogField.first, '0201234567');
       await tapText(tester, 'Find driver');
       expect(find.text('+23320•••4567'), findsOneWidget);
       expect(find.text('+233201234567'), findsNothing);
@@ -291,7 +304,7 @@ void main() {
       await openPage(tester, 'Drivers');
       expect(find.text('Kofi Boateng'), findsOneWidget);
       await tapText(tester, 'Assign driver');
-      await tester.enterText(find.byType(TextField).first, '0241234567');
+      await tester.enterText(dialogField.first, '0241234567');
       await tapText(tester, 'Find driver');
       expect(
         find.text('No approved TroSky driver uses this number.'),

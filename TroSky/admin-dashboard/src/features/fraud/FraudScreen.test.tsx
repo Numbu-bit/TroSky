@@ -37,6 +37,34 @@ describe('Fraud & risk', () => {
     for (const row of flagRows()) expect(row).toHaveTextContent(/Open|Being looked into/)
   })
 
+  it('takes several at once, and closes them as false alarms with one reason', async () => {
+    const { user } = renderApp('/fraud', { as: ADMIN })
+    await screen.findByRole('table', { name: 'Fraud flags' })
+    const boxes = () => screen.getAllByRole('checkbox', { name: /^Select (?!every)/ })
+    await user.click(boxes()[0]!)
+    await user.click(boxes()[1]!)
+    await user.click(screen.getByRole('button', { name: 'Take them' }))
+    expect(await screen.findByText('2 flags yours now.')).toBeInTheDocument()
+    expect(
+      fraudState().flags.filter((flag) => flag.assigned_to === ADMIN.id).length,
+    ).toBeGreaterThan(1)
+
+    const before = fraudState().flags.filter((flag) => flag.status === 'false_positive').length
+    await user.click(boxes()[0]!)
+    await user.click(boxes()[1]!)
+    await user.click(screen.getByRole('button', { name: 'False alarms' }))
+    const dialog = await screen.findByRole('alertdialog', {
+      name: 'Close 2 flags as false alarms?',
+    })
+    expect(within(dialog).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(dialog).getByRole('button', { name: 'Close them' })).toBeDisabled()
+    await user.type(within(dialog).getByRole('textbox'), 'A family sharing one phone.')
+    await user.click(within(dialog).getByRole('button', { name: 'Close them' }))
+    expect(await screen.findByText('2 flags closed as false alarms.')).toBeInTheDocument()
+    const closed = fraudState().flags.filter((flag) => flag.status === 'false_positive')
+    expect(closed).toHaveLength(before + 2)
+  })
+
   it('confirms fraud only with a reason', async () => {
     const flag = openFlag()
     const { user } = renderApp(`/fraud/${flag.id}`, { as: ADMIN })
@@ -92,6 +120,12 @@ describe('Fraud & risk', () => {
 
     await user.click(screen.getByRole('button', { name: 'Run the checks now' }))
     expect(await screen.findByText(/^Checks done: /)).toBeInTheDocument()
+  })
+
+  it('has no tick boxes for those who may only look', async () => {
+    renderApp('/fraud', { as: staffWith('fraud:view') })
+    await screen.findByRole('table', { name: 'Fraud flags' })
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
 
   it('keeps the rules and actions from those who may only look', async () => {

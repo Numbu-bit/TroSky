@@ -1,5 +1,5 @@
 import { ArrowLeft, BarChart3, Star, UserRound } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 
 import { isApiError } from '@/api/errors'
@@ -7,6 +7,7 @@ import { useSession } from '@/app/auth/auth-context'
 import { DataTable } from '@/components/data-table/DataTable'
 import { EmptyState, ErrorState, PageSkeleton } from '@/components/feedback/states'
 import { PageHeader, Section } from '@/components/layout/PageHeader'
+import { PhoneReveal } from '@/components/PhoneReveal'
 import { StatusBadge } from '@/components/status/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -18,11 +19,9 @@ import {
   formatMoney,
   formatNumber,
   formatPercent,
-  formatPhone,
   formatRelative,
   humanize,
   maskEmail,
-  maskPhone,
 } from '@/lib/format'
 import { isModuleEnabled } from '@/lib/modules'
 import { useNow } from '@/lib/use-now'
@@ -69,24 +68,6 @@ function Badges({ status, live }: { status: keyof typeof APPROVAL; live: keyof t
       <StatusBadge tone={APPROVAL[status].tone} label={APPROVAL[status].label} />
       <StatusBadge tone={LIVE[live].tone} label={LIVE[live].label} icon={LIVE[live].icon} />
     </span>
-  )
-}
-
-function Reveal({ phone }: { phone: string }) {
-  const [shown, setShown] = useState(false)
-  return shown ? (
-    <a className="figure link-inline" href={`tel:${phone}`}>
-      {formatPhone(phone)}
-    </a>
-  ) : (
-    <button
-      type="button"
-      className="figure link-inline"
-      onClick={() => setShown(true)}
-      aria-label="Show the full number"
-    >
-      {maskPhone(phone)}
-    </button>
   )
 }
 
@@ -285,7 +266,7 @@ export function DriverPage() {
           <CardContent>
             <Facts
               rows={[
-                ['Phone', <Reveal key="phone" phone={data.phone_number} />],
+                ['Phone', <PhoneReveal key="phone" phone={data.phone_number} />],
                 ['Email', maskEmail(data.email)],
                 [
                   'Licence',
@@ -385,7 +366,7 @@ export function FleetPage() {
       </div>
       <p className="mb-6 text-sm text-muted-foreground">
         Owner: {data.owner.name ?? data.owner.business_name} ·{' '}
-        <Reveal phone={data.owner.phone_number} />
+        <PhoneReveal phone={data.owner.phone_number} />
       </p>
       <div className="grid gap-6 xl:grid-cols-2">
         <Section title="Vehicles">

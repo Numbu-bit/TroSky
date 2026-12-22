@@ -5,6 +5,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 
 import { addDemoDriverApplication } from '@/api/demo/triggers'
 import { ADMIN, renderApp, staffWith } from '@/test/render'
+import { server } from '@/test/server'
 
 type User = ReturnType<typeof renderApp>['user']
 
@@ -24,6 +25,31 @@ async function tickEveryCheck(user: User) {
   for (const check of checks) await user.click(check)
 }
 
+/** Accept every document of the open application, one after the other. */
+async function acceptEveryDocument(user: User) {
+  const list = await screen.findByRole('list', { name: 'Documents' })
+  const names = within(list)
+    .getAllByRole('button')
+    .map((button) => button.querySelector('.font-medium')!.textContent!)
+  for (const name of names) {
+    const tile = () =>
+      within(screen.getByRole('list', { name: 'Documents' })).getByRole('button', {
+        name: (label) => label.startsWith(name),
+      })
+    await user.click(tile())
+    const review = await screen.findByRole('region', { name: `Review ${name}` })
+    // The panel of the document looked at before is gone, not left above.
+    expect(screen.getAllByRole('region', { name: /^Review / })).toHaveLength(1)
+    const expiry = within(review).queryByLabelText('Expires on')
+    if (expiry) {
+      await user.clear(expiry)
+      await user.type(expiry, '2027-06-30')
+    }
+    await user.click(within(review).getByRole('button', { name: 'Accept' }))
+    await waitFor(() => expect(tile()).toHaveTextContent('Accepted'))
+  }
+}
+
 describe('Approvals', () => {
   it('queue applications oldest first, with how long each has waited', async () => {
     renderApp('/approvals', { as: ADMIN })
@@ -37,7 +63,7 @@ describe('Approvals', () => {
     expect(screen.getByRole('link', { name: /Drivers/ })).toHaveAttribute('aria-current', 'page')
   })
 
-  it('approve only once every check is ticked, then open the next one', async () => {
+  it('approve only once every document is accepted and every check ticked, then open the next one', async () => {
     const { user } = renderApp('/approvals', { as: ADMIN })
     const { title } = await openFirst(user, 'Drivers waiting')
     expect(await screen.findByRole('img', { name: /Driver’s licence for/ })).toBeInTheDocument()
@@ -45,12 +71,32 @@ describe('Approvals', () => {
     expect(approve).toBeDisabled()
 
     await tickEveryCheck(user)
+    // Every check ticked isn't enough: the documents come first.
+    expect(approve).toBeDisabled()
+    expect(screen.getByRole('list', { name: 'Documents to accept first' })).toHaveTextContent(
+      'Ghana Card: not accepted yet',
+    )
+    await acceptEveryDocument(user)
+    expect(screen.queryByText('This driver can’t be approved yet')).not.toBeInTheDocument()
+
+    let sent: { notes?: string } = {}
+    server.events.on('request:start', ({ request }) => {
+      if (!request.url.endsWith('/approve')) return
+      void request
+        .clone()
+        .json()
+        .then((body) => (sent = body as typeof sent))
+    })
     await user.click(approve)
     const confirm = await screen.findByRole('alertdialog')
     expect(within(confirm).getByText(`Approve ${title}?`)).toBeInTheDocument()
     await user.click(within(confirm).getByRole('button', { name: 'Approve driver' }))
 
     expect(await screen.findByText(`${title} approved.`)).toBeInTheDocument()
+    server.events.removeAllListeners()
+    // What was checked goes on the record with the decision.
+    expect(sent.notes).toContain('Checked before approving:')
+    expect(sent.notes).toContain('- The licence is readable')
     await waitFor(() =>
       expect(screen.getByRole('heading', { level: 2 })).not.toHaveTextContent(title),
     )
@@ -106,6 +152,8 @@ describe('Approvals', () => {
     expect(await screen.findByRole('img', { name: /Vehicle registration for/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Approve vehicle' })).toBeDisabled()
     await tickEveryCheck(user)
+    expect(screen.getByRole('button', { name: 'Approve vehicle' })).toBeDisabled()
+    await acceptEveryDocument(user)
     expect(screen.getByRole('button', { name: 'Approve vehicle' })).toBeEnabled()
   })
 

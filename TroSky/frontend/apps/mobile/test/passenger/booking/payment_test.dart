@@ -78,7 +78,12 @@ Future<void> _pickReasonAndConfirm(
 /// The trip card's facts, label then value.
 void _expectFacts(String vehicle, String seats, String total) {
   for (final text in ['Vehicle', vehicle, 'Seats', seats, 'Total', total]) {
-    expect(find.text(text), findsOneWidget, reason: text);
+    // Once accepted, the fare breakdown repeats the total.
+    expect(
+      find.text(text),
+      text == total ? findsWidgets : findsOneWidget,
+      reason: text,
+    );
   }
 }
 
@@ -282,7 +287,7 @@ void main() {
       expect(find.text('2-minute response window'), findsOneWidget);
       // Not the minibus any more; the price is as booked.
       expect(find.text('GR-4821'), findsNothing);
-      expect(find.text('₵29.00'), findsOneWidget);
+      expect(find.text('₵29.00'), findsWidgets);
       final card = tester.widget<TroskyTripSummaryCard>(
         find.byType(TroskyTripSummaryCard),
       );

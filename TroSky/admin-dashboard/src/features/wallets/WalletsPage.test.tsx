@@ -4,7 +4,7 @@ import '@/features/payouts/PayoutsPage'
 
 import { screen, waitFor, within } from '@testing-library/react'
 
-import { getDb } from '@/api/demo/db'
+import { getDb, touch } from '@/api/demo/db'
 import { walletFor } from '@/api/demo/db/extras'
 import { formatMoney } from '@/lib/format'
 import { ADMIN, renderApp } from '@/test/render'
@@ -71,6 +71,40 @@ describe('Wallets', () => {
       `The wallet holds only ${formatMoney(walletFor(owner.id).balance)}.`,
     )
     expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
+
+  it('ask for a large amount to be typed again', async () => {
+    const owner = person()
+    const { user } = renderApp(`/wallets/${owner.id}`, { as: ADMIN })
+    await user.type(await screen.findByLabelText('Amount (GH₵)'), '1500')
+    await user.type(screen.getByLabelText('Why (kept on the transaction)'), 'Refund agreed')
+    await user.click(screen.getByRole('button', { name: 'Add money' }))
+    const dialog = await screen.findByRole('alertdialog')
+    const confirm = within(dialog).getByRole('button', { name: 'Add money' })
+    expect(confirm).toBeDisabled()
+    const again = within(dialog).getByLabelText(/^This is a large amount/)
+    await user.type(again, '150')
+    expect(confirm).toBeDisabled()
+    await user.clear(again)
+    await user.type(again, '1,500.00')
+    expect(confirm).toBeEnabled()
+  })
+
+  it('can’t be adjusted by their own owner', async () => {
+    getDb().users.push({ ...person(), id: ADMIN.id, full_name: ADMIN.full_name })
+    touch()
+    renderApp(`/wallets/${ADMIN.id}`, { as: ADMIN })
+    expect(await screen.findByText(/This is your own wallet/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Amount (GH₵)')).not.toBeInTheDocument()
+  })
+
+  it('can’t pay out their own owner either', async () => {
+    const payout = getDb().withdrawals.find((candidate) => candidate.status === 'pending')!
+    payout.user_id = ADMIN.id
+    renderApp(`/payouts?payout=${payout.id}`, { as: ADMIN })
+    const drawer = await screen.findByRole('dialog')
+    expect(await within(drawer).findByText(/This payout is to you/)).toBeInTheDocument()
+    expect(within(drawer).queryByRole('button', { name: 'Approve payout' })).toBeNull()
   })
 
   it('open from a payout', async () => {

@@ -98,7 +98,9 @@ class LocalAuthAuthenticator implements AppLockAuthenticator {
       // so a phone without a fingerprint can still use the lock.
       return await _auth.isDeviceSupported();
     } on PlatformException {
-      return false;
+      // The phone didn't say. The prompt will: taking it for "no lock"
+      // would let a withdrawal through unasked.
+      return true;
     } on MissingPluginException {
       return false;
     }
@@ -260,6 +262,23 @@ class AppLockController extends Notifier<AppLockState> {
     }
     state = on ? AppLockState.unlocked : AppLockState.disabled;
     return AppLockAuthResult.matched;
+  }
+
+  /// Asks for the fingerprint, face or PIN before a sensitive action, such
+  /// as a withdrawal, whether or not the lock is on. Goes through here so
+  /// the prompt's own trip to the background doesn't lock the app.
+  Future<AppLockAuthResult> confirm(String reason) async {
+    if (_prompting) return AppLockAuthResult.cancelled;
+    final userId = _userId;
+    final result = await _prompt(reason);
+    if (!ref.mounted) return AppLockAuthResult.cancelled;
+    if (result != AppLockAuthResult.matched) {
+      if (!_hidden) _lockIfAwayTooLong();
+      return result;
+    }
+    _backgroundedAt = _hidden ? ref.read(appLockClockProvider)() : null;
+    // Someone else signed in meanwhile: this proof isn't theirs.
+    return userId == _userId ? result : AppLockAuthResult.cancelled;
   }
 
   /// Asks to unlock. True when unlocked (or there was nothing to unlock).

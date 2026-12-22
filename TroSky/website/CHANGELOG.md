@@ -210,6 +210,35 @@ From four designs the owner chose; two of them suit this site.
 - **New end-to-end tests** for the messages, the sign-up pages on a short laptop screen, and the footer's
   links beside the back-to-top button.
 
+## 2026-12-22 - Account deletion, community guidelines and security reports (decision 75)
+
+From the December audit (website, items 2, 3, 10, 11 and 12).
+
+- **New page `/delete-account`**, which Google Play requires: the steps in the app, what is deleted, what is
+  kept, and a form for people who no longer have the app. The team confirms each request before it deletes
+  anything.
+- **New page `/community-guidelines`**, linked from Safety.
+- **New page `/security`** and `/.well-known/security.txt`, for people who find a security weakness.
+- **`/app`** leads each phone to its own app store once the links exist, and to "Get the app" until then.
+- **Every form says what happens to the details** and how to have them corrected or deleted.
+- **Four new answers** in the FAQ: payment problems, lost items, someone else using your account, and
+  deleting your account. Safety now says to compare the number plate before you board.
+- **Search engines get TroSky's logo and contact details** (Organization data). `/routes` leads to Where we operate.
+- **Security headers:** `Cross-Origin-Opener-Policy`, and `upgrade-insecure-requests` on https.
+- **New end-to-end tests** (`e2e/trust.spec.ts`), including the shape of `app-config.json`, which the app's
+  forced update reads.
+
+## 2026-12-22 - What drivers need, and an earnings calculator (decision 76)
+
+From the December audit (website, item 9).
+
+- **The list of documents now matches what TroSky checks**: driver's licence and Ghana Card, front and back,
+  and a profile photo. The police report is "if you have one", as in the app. The site said it was checked
+  for every driver, on Safety as well, but a driver can be approved without it.
+- **"Work out your earnings" on Drive with TroSky**: the driver enters their own average fare, seats, trips
+  and days and sees their 80% share. The boxes start empty and there is no example amount, so the site
+  promises nothing.
+
 ## 2026-12-22 - A light footer in the light theme, sign-up pages closer to the reference
 
 - **The footer follows the theme.** In the light theme it is a light grey card with dark text and white

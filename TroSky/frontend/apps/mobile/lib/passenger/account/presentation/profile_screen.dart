@@ -284,6 +284,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                     );
                                   },
                                 ),
+                                if (ref.watch(reportEnabledProvider))
+                                  ProfileMenuRow(
+                                    icon: Icons.receipt_long_outlined,
+                                    title: l10n.myReportsTitle,
+                                    onTap: () {
+                                      _trackSection(ProfileSection.myReports);
+                                      context.pushNamed(
+                                        AppRoute.myReports.name,
+                                      );
+                                    },
+                                  ),
                                 ProfileMenuRow(
                                   icon: Icons.info_outline,
                                   title: l10n.profileRowAbout,

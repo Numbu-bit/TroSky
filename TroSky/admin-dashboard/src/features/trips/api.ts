@@ -84,7 +84,8 @@ function useTripMutation<V, R>(run: (variables: V) => Promise<R>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: run,
-    onSuccess: () => {
+    // Also after a refusal: the trip isn't what the list says it is.
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: tripKeys.all })
       void queryClient.invalidateQueries({ queryKey: ['trip'] })
       void queryClient.invalidateQueries({ queryKey: ['live-trips'] })
@@ -137,6 +138,28 @@ export function useCancelTrip(tripId: string) {
       }),
     ),
   )
+}
+
+/**
+ * Cancel trips chosen from the list, each with the same reason. The API also
+ * cancels a trip on the road, so each is looked at again first: one that left
+ * since the list was read is refused here.
+ */
+export function useCancelTrips() {
+  return useTripMutation(async ({ id, reason }: { id: string; reason: string }) => {
+    const trip = await unwrap(
+      api.GET('/api/v1/trips/{trip_id}', { params: { path: { trip_id: id } } }),
+    )
+    if (trip.status !== 'scheduled' && trip.status !== 'boarding') {
+      throw new Error('It has left or is over. Open it to see what can be done.')
+    }
+    return unwrap(
+      api.POST('/api/v1/admin/trips/{trip_id}/cancel', {
+        params: { path: { trip_id: id } },
+        body: { reason },
+      }),
+    )
+  })
 }
 
 /** Answer a trip for its driver (dispatch): accept, or decline with a reason. */

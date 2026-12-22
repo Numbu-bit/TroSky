@@ -5,6 +5,7 @@ import { PageSkeleton } from '@/components/feedback/states'
 import { WidgetBoundary } from '@/components/feedback/WidgetBoundary'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 
+import { IdleSignOut } from '../auth/IdleSignOut'
 import { LiveProvider } from '../live/LiveProvider'
 import { AccountSearch } from './AccountSearch'
 import { AppSidebar } from './AppSidebar'
@@ -50,6 +51,7 @@ export function AppLayout() {
           </div>
         </SidebarInset>
       </SidebarProvider>
+      <IdleSignOut />
     </LiveProvider>
   )
 }

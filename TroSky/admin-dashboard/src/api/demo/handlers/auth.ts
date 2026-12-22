@@ -21,6 +21,9 @@ interface DemoSession {
 
 let sessions: DemoSession[] = []
 let sessionSerial = 0
+/** Passwords changed since the page loaded; a reload puts the demo one back. */
+const passwords = new Map<string, string>()
+const passwordOf = (accountId: string) => passwords.get(accountId) ?? DEMO_PASSWORD
 
 /** Earlier devices, so "Where I'm signed in" has something to show. */
 function seedSessions(account: DemoAccount): void {
@@ -57,6 +60,7 @@ function newSession(account: DemoAccount, userAgent: string): DemoSession {
 export function resetDemoSessions(): void {
   sessions = []
   sessionSerial = 0
+  passwords.clear()
 }
 
 export const authHandlers = [
@@ -66,7 +70,7 @@ export const authHandlers = [
       password?: string
     }
     const account = accountByIdentifier(identifier)
-    if (!account || password !== DEMO_PASSWORD) {
+    if (!account || password !== passwordOf(account.id)) {
       return errorResponse(401, 'INVALID_CREDENTIALS', 'The provided credentials are incorrect.')
     }
     seedSessions(account)
@@ -94,6 +98,34 @@ export const authHandlers = [
 
   endpoint.post('/auth/logout', 'team', ({ sessionId }) => {
     sessions = sessions.filter((session) => session.id !== sessionId)
+  }),
+
+  endpoint.post('/users/me/change-password', 'team', ({ admin, sessionId, body }) => {
+    const { current_password: current, new_password: next = '' } = (body ?? {}) as Partial<
+      Schemas['ChangePasswordRequest']
+    >
+    if (current !== passwordOf(admin.id)) {
+      return errorResponse(401, 'INVALID_CREDENTIALS', 'The current password is incorrect.')
+    }
+    if (next === current) {
+      return errorResponse(
+        409,
+        'PASSWORD_UNCHANGED',
+        'The new password must be different from the current one.',
+      )
+    }
+    if (next.length < 8 || !/[A-Z]/.test(next) || !/[a-z]/.test(next) || !/\d/.test(next)) {
+      return errorResponse(
+        409,
+        'PASSWORD_POLICY_VIOLATION',
+        'Password must be at least 8 characters with upper and lower case letters and a digit.',
+      )
+    }
+    passwords.set(admin.id, next)
+    sessions = sessions.filter(
+      (session) => session.accountId !== admin.id || session.id === sessionId,
+    )
+    return { message: 'Password changed.' } satisfies Schemas['MessageResponse']
   }),
 
   endpoint.get('/admin/me', 'team', ({ admin }) =>

@@ -80,23 +80,31 @@ class SearchWhen {
   int get hashCode => at.hashCode;
 }
 
-/// One search: from, to and when.
+/// The most seats one booking can hold (`passengers` max_length).
+const int maxPassengers = 10;
+
+/// One search: from, to, when and for how many.
 @immutable
 class JourneySearch {
   const JourneySearch({
     required this.origin,
     required this.destination,
     this.when = const SearchWhen.now(),
+    this.passengers = 1,
   });
 
   final SearchOrigin origin;
   final SearchStop destination;
   final SearchWhen when;
 
-  JourneySearch copyWith({SearchWhen? when}) => JourneySearch(
+  /// How many are travelling, 1 to [maxPassengers].
+  final int passengers;
+
+  JourneySearch copyWith({SearchWhen? when, int? passengers}) => JourneySearch(
     origin: origin,
     destination: destination,
     when: when ?? this.when,
+    passengers: passengers ?? this.passengers,
   );
 
   @override
@@ -104,10 +112,11 @@ class JourneySearch {
       other is JourneySearch &&
       other.origin == origin &&
       other.destination == destination &&
-      other.when == when;
+      other.when == when &&
+      other.passengers == passengers;
 
   @override
-  int get hashCode => Object.hash(origin, destination, when);
+  int get hashCode => Object.hash(origin, destination, when, passengers);
 }
 
 /// A search the passenger ran, kept for "Recent searches".

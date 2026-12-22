@@ -244,6 +244,5 @@ SafetyRepository safetyRepository(Ref ref) =>
 /// used the app last doesn't stay in the browser for the next person at a
 /// shared computer.
 @Riverpod(keepAlive: true)
-UserCache userCache(Ref ref) => kIsWeb
-    ? InMemoryUserCache()
-    : SharedPreferencesUserCache(SharedPreferencesAsync());
+UserCache userCache(Ref ref) =>
+    kIsWeb ? InMemoryUserCache() : SecureUserCache(SharedPreferencesAsync());

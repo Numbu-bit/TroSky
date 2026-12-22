@@ -1,13 +1,16 @@
-import { Bell, Bookmark, History, LifeBuoy, Phone, Route } from "lucide-react";
+import { Bell, Bookmark, History, LifeBuoy, Phone, Route, Scale } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Breadcrumbs } from "@/components/page/Breadcrumbs";
 import { FaqSection } from "@/components/page/FaqSection";
 import { FeatureGrid, PhaseColumns } from "@/components/page/FeatureGrid";
 import { AppScreen } from "@/components/page/HeroPicture";
+import { NoteBox } from "@/components/page/NoteBox";
 import { PageHero } from "@/components/page/PageHero";
 import { GetTheApp } from "@/components/sections/GetTheApp";
 import { safety } from "@/content/copy";
 import { faqs } from "@/content/faqs";
+import { guidelines } from "@/content/policies";
 import { appScreens } from "@/content/pictures";
 import { pageMeta } from "@/lib/meta";
 
@@ -58,6 +61,17 @@ export default function SafetyPage() {
           { id: "after", title: "After the trip", items: safety.after },
         ]}
       />
+
+      <div className="mx-auto max-w-300 px-5 pt-20 sm:px-8 lg:pt-24">
+        <NoteBox id="community-guidelines" icon={Scale} title={guidelines.title}>
+          <p>{guidelines.lead}</p>
+          <p>
+            <Link href="/community-guidelines" className="link-grow font-semibold text-route dark:text-emerald">
+              Read the community guidelines
+            </Link>
+          </p>
+        </NoteBox>
+      </div>
 
       <FeatureGrid
         id="other-features"

@@ -18,3 +18,9 @@ final notificationsEnabledProvider = Provider<bool>(
 
 /// `REPORT_ENABLED`: Report a problem and the driver's incident report.
 final reportEnabledProvider = Provider<bool>((ref) => reportEnabled);
+
+/// `SOS_ENABLED`: the SOS screen (P-12) and every button that opens it.
+final sosEnabledProvider = Provider<bool>((ref) => sosEnabled);
+
+/// `RATE_ENABLED`: rating a completed trip (P-14).
+final rateEnabledProvider = Provider<bool>((ref) => rateEnabled);

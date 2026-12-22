@@ -49,7 +49,7 @@ export function CityRequestForm({ title }: { title: string }) {
 
   return (
     <>
-      <form noValidate onSubmit={submit} aria-labelledby="city-form-title" className={formClass}>
+      <form method="post" noValidate onSubmit={submit} aria-labelledby="city-form-title" className={formClass}>
         <h2 id="city-form-title" className="text-xl font-bold text-(--heading)">
           {title}
         </h2>

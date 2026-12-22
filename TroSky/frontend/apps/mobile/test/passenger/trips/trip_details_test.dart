@@ -23,6 +23,30 @@ class _FakeRouteRepository implements RouteRepository {
   Future<Result<TripDetailResponse>> trip(String tripId) async => response;
 
   @override
+  Future<Result<TripSeatsResponse>> tripSeats(
+    String tripId, {
+    String? originStopId,
+    String? destinationStopId,
+  }) async => const Ok(
+    TripSeatsResponse(
+      tripId: 't1',
+      vehicleId: 'v1',
+      totalSeats: 1,
+      availableSeats: 0,
+      seats: [
+        TripSeatResponse(
+          id: 'seat-uuid',
+          seatNumber: '4B',
+          rowNumber: 4,
+          columnNumber: 2,
+          seatType: SeatType.standard,
+          isAvailable: false,
+        ),
+      ],
+    ),
+  );
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
@@ -61,27 +85,32 @@ TripDetailResponse _trip({
   stops: stops,
 );
 
-BookingResponse _booking() => BookingResponse(
-  id: 'b1',
-  bookingReference: 'TRK-TEST',
-  tripId: 't1',
-  status: BookingStatus.confirmed,
-  passengerCount: 1,
-  fareAmount: '6.00',
-  platformFee: '0.00',
-  totalAmount: '6.00',
-  createdAt: DateTime.utc(2026, 11, 16),
-  passengers: const [
-    BookingPassengerResponse(id: 'p1', seatId: '4B', fullName: 'Kofi Mensah'),
-  ],
-  trip: BookingTripSummaryResponse(
-    scheduledDepartureAt: DateTime.utc(2026, 11, 17, 8, 30),
-    routeName: 'Madina - Circle',
-    originStopName: 'Madina',
-    destinationStopName: 'Circle',
-    status: TripStatus.scheduled,
-  ),
-);
+BookingResponse _booking([BookingStatus status = BookingStatus.confirmed]) =>
+    BookingResponse(
+      id: 'b1',
+      bookingReference: 'TRK-TEST',
+      tripId: 't1',
+      status: status,
+      passengerCount: 1,
+      fareAmount: '6.00',
+      platformFee: '0.00',
+      totalAmount: '6.00',
+      createdAt: DateTime.utc(2026, 11, 16),
+      passengers: const [
+        BookingPassengerResponse(
+          id: 'p1',
+          seatId: 'seat-uuid',
+          fullName: 'Kofi Mensah',
+        ),
+      ],
+      trip: BookingTripSummaryResponse(
+        scheduledDepartureAt: DateTime.utc(2026, 11, 17, 8, 30),
+        routeName: 'Madina - Circle',
+        originStopName: 'Madina',
+        destinationStopName: 'Circle',
+        status: TripStatus.scheduled,
+      ),
+    );
 
 Widget _host({
   required RouteRepository repo,
@@ -226,6 +255,31 @@ void main() {
   // likely needs a ProviderObserver + a few more frames to settle than
   // pumpAndSettle gives us. _messageFor() itself is pure and unit-safe
   // if that regresses in practice.)
+
+  testWidgets('nothing to track before it is paid or once it is over', (
+    tester,
+  ) async {
+    for (final (status, shown) in const [
+      (BookingStatus.confirmed, findsOneWidget),
+      (BookingStatus.pending, findsNothing),
+      (BookingStatus.completed, findsNothing),
+      (BookingStatus.cancelled, findsNothing),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _host(
+          repo: _FakeRouteRepository(Ok(_trip())),
+          telemetry: _RecordingTelemetry(),
+          args: TripDetailsArgs(
+            booking: _booking(status),
+            source: TripDetailsSource.trips,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Track trip'), shown, reason: '$status');
+    }
+  });
 
   testWidgets('trip_details_opened emitted with source on first frame', (
     tester,

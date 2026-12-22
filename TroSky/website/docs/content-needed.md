@@ -226,7 +226,7 @@ part of the route", never as the fare.
   Drivers still sign up and are verified in the app. Its words:
   - Lead: "The TroSky app is not available in the app stores yet. Leave your details, and the TroSky team will call you when you can sign up." (`drive.interest.lead`)
   - Fields: Full name, Phone number, Email address (optional), Where you drive ("Enter a town or area, for example Madina."), "Do you have a vehicle to drive?" (required: "Yes, I own a vehicle" / "Yes, I drive for a fleet owner" / "No, I do not have a vehicle yet"), Vehicle types you drive or can drive (optional), Additional information (optional).
-  - What happens next: Leave your details ("Tell us where you drive and whether you have a vehicle.") / The TroSky team calls you ("When you can sign up in the app, the TroSky team will call you on the number you provided.") / Sign up in the app ("Create a work account and upload your driver’s licence, photo, police report and vehicle documents.") / Receive approval ("The TroSky team checks your documents. You will see a “Verified” badge once they are approved.") (`drive.signUp.next`)
+  - What happens next: Leave your details ("Tell us where you drive and whether you have a vehicle.") / The TroSky team calls you ("When you can sign up in the app, the TroSky team will call you on the number you provided.") / Sign up in the app ("Create a work account and upload your driver’s licence, Ghana Card, photo and vehicle documents.") / Receive approval ("The TroSky team checks your documents. You will see a “Verified” badge once they are approved.") (`drive.signUp.next`)
   - Owner box: "Do you own vehicles that you do not drive yourself? Register them with TroSky as a fleet owner. The TroSky team completes the set-up for each fleet owner directly." with a "Sign up as a fleet owner" link; `/drive` has the same line under "What you need".
   - Consent: "I agree that the TroSky team may contact me about driving with TroSky."
   - After sending: "Thank you. The TroSky team will call you when you can sign up to drive."
@@ -280,3 +280,38 @@ part of the route", never as the fare.
     back, it needs its source beside it.
   - "Our plan" names cities and services that are not decided elsewhere. Update
     it when the plan changes.
+
+## 10. Account deletion, guidelines and security reports (22 December 2026) — Decision
+
+These pages are live and say only what is true today. TroSky still has to decide or approve:
+
+- **`/delete-account`** is the address for Google Play's Data safety form ("Delete account URL"). Google
+  asks that people know what to expect, so agree **how soon the team handles a request** and **how long
+  trip, payment and safety records are kept**, then add both to `deleteAccount` in
+  `src/content/policies.ts`. Requests arrive in the Enquiries inbox as general enquiries that begin
+  "ACCOUNT DELETION REQUEST" (G75). Someone has to confirm each one with the account's holder, only on the
+  phone number or email address stored with the account, and act on it. The dashboard can't close or erase
+  an account yet: it takes a change in the database, so name who does it before giving Google the address.
+- **`/community-guidelines`**: written for the site from ordinary road-safety and respect rules. Please
+  approve the rules and "When someone breaks these guidelines".
+- **`/security`**: says TroSky has no reward programme and promises no reply time. Whether to promise
+  not to take legal action against people who report in good faith is a decision for TroSky and its lawyer.
+- **New answers** in the FAQ: payment problems, lost items, someone else using your account, deleting your account.
+- **`/app`** is a short link for posters and QR codes. It opens the "Get the app" section until
+  `site.playStoreUrl` or `site.appStoreUrl` is set, then leads each phone to its own store. Print it only
+  once TroSky has its own domain.
+- **Links that open the app** (`assetlinks.json`, `apple-app-site-association`) need the store signing
+  key's fingerprint and the Apple team ID, so they wait for the store listings.
+
+## 11. What drivers need (22 December 2026) — Decision
+
+`/drive` lists what the backend requires before a driver can be approved (`REQUIRED_PAPERS` in
+`backend/app/services/driver_papers.py`) and what the app asks for. TroSky still has to decide, and the
+site says nothing about them until then:
+
+- whether a **police report** is compulsory. The site said so until 22 December 2026, but a driver can be approved without one;
+- the **minimum age** and years of driving experience;
+- the **licence classes** accepted for each type of vehicle (the site says only that the class must cover the vehicle);
+- the **oldest vehicle** accepted, and any rules about its condition.
+
+If the driver's share changes, change `facts.driverSharePercent`: the calculator uses it.

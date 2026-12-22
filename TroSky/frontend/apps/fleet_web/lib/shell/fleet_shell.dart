@@ -193,7 +193,7 @@ class _Brand extends StatelessWidget {
                 horizontal: TroskySpacing.s8,
                 vertical: TroskySpacing.s4,
               ),
-              child: TroskyLogo.mark(height: 28),
+              child: TroskyLogo.bright(width: FleetLayout.sidebarLogoWidth),
             ),
           ),
           const SizedBox(width: TroskySpacing.s10),
@@ -248,6 +248,7 @@ class _NavItem extends StatelessWidget {
         selected: selected,
         label: label,
         excludeSemantics: true,
+        onTap: onTap,
         child: Material(
           color: selected ? TroskyColors.whiteA10 : TroskyColors.transparent,
           shape: RoundedRectangleBorder(
@@ -317,6 +318,7 @@ class _Company extends ConsumerWidget {
                   '${owner?.businessName ?? ''}, '
                   '${AppLocalizations.of(context).navAccount}',
               excludeSemantics: true,
+              onTap: () => openAccount(context, ref, from: 'sidebar'),
               child: InkWell(
                 borderRadius: BorderRadius.circular(TroskyRadii.r10),
                 onTap: () => openAccount(context, ref, from: 'sidebar'),

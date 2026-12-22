@@ -3097,6 +3097,96 @@ abstract class AppLocalizations {
   /// **'At your stop'**
   String get trackTripStatusAtYourStop;
 
+  /// P-11 amber chip on the road, while the arrival time isn't known.
+  ///
+  /// In en, this message translates to:
+  /// **'On the way'**
+  String get trackTripStatusOnTheWay;
+
+  /// P-11 amber chip: the bus is heading for the rider's pickup, arrival time unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'On the way to you'**
+  String get trackTripStatusOnTheWayToPickup;
+
+  /// P-11 amber chip: minutes until the bus reaches the rider's pickup stop.
+  ///
+  /// In en, this message translates to:
+  /// **'At your pickup in ~{minutes} min'**
+  String trackTripStatusPickupIn(int minutes);
+
+  /// P-11 amber chip when the bus is within 100 m of the rider's pickup.
+  ///
+  /// In en, this message translates to:
+  /// **'At your pickup stop'**
+  String get trackTripStatusAtPickup;
+
+  /// P-11 amber chip while the driver has paused the trip.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip paused'**
+  String get trackTripStatusPaused;
+
+  /// P-11 amber chip when the trip or the booking was cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip cancelled'**
+  String get trackTripStatusCancelled;
+
+  /// P-11 banner until the first position arrives.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the bus to share its location'**
+  String get trackTripNoPosition;
+
+  /// P-11 banner when asking for the first position failed (no connection or a server error).
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t get the bus\'s location right now. Trying again.'**
+  String get trackTripNoAnswer;
+
+  /// P-11 banner when the backend says the position is stale but it is under a minute old.
+  ///
+  /// In en, this message translates to:
+  /// **'The bus\'s location is a little old'**
+  String get trackTripPositionOld;
+
+  /// P-11 banner when the position is old.
+  ///
+  /// In en, this message translates to:
+  /// **'Bus last seen {minutes} min ago'**
+  String trackTripLastSeen(int minutes);
+
+  /// Screen reader label of the pickup pin on P-11.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pickup, {stop}'**
+  String trackTripPickupPin(String stop);
+
+  /// Screen reader label of the drop-off pin on P-11.
+  ///
+  /// In en, this message translates to:
+  /// **'Your stop, {stop}'**
+  String trackTripDropOffPin(String stop);
+
+  /// P-11 button once the trip is completed.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate your trip'**
+  String get trackTripRate;
+
+  /// P-11 button that leaves the screen once the trip is over.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get trackTripDone;
+
+  /// Live tracking share sheet: what the link does.
+  ///
+  /// In en, this message translates to:
+  /// **'Family or friends can follow your trip live from the link. Stop sharing at any time.'**
+  String get trackTripShareSheetBody;
+
   /// P-11 amber chip once the trip finishes.
   ///
   /// In en, this message translates to:
@@ -3166,7 +3256,7 @@ abstract class AppLocalizations {
   /// Text template for Share Trip (no coords, no token).
   ///
   /// In en, this message translates to:
-  /// **'Tracking my trotro: {route} · ETA {time} · Seat {seat} · {plate}'**
+  /// **'Tracking my trotro: {route} · ETA {time}{seat, select, none{} other{ · Seat {seat}}} · {plate}'**
   String trackTripShareText(
     String route,
     String time,
@@ -3177,7 +3267,7 @@ abstract class AppLocalizations {
   /// Thin banner when the WS dropped and the service fell back to polling.
   ///
   /// In en, this message translates to:
-  /// **'Realtime offline, polling every 5 s'**
+  /// **'Slow connection. Checking every few seconds'**
   String get trackTripFallbackBanner;
 
   /// Title of the SOS placeholder sheet.
@@ -3189,7 +3279,7 @@ abstract class AppLocalizations {
   /// Body copy of the SOS placeholder sheet.
   ///
   /// In en, this message translates to:
-  /// **'Full emergency features land in Step 19. If you are in danger, call 191 (Ghana Police).'**
+  /// **'If you are in danger, call 191 (Ghana Police) now.'**
   String get trackTripSosBody;
 
   /// Call-191 tertiary button in the SOS sheet.
@@ -3198,11 +3288,11 @@ abstract class AppLocalizations {
   /// **'Call 191'**
   String get trackTripSosCall;
 
-  /// Semantics summary for the map.
+  /// Semantics summary for the map: the status chip's text.
   ///
   /// In en, this message translates to:
-  /// **'Live tracking map, bus is {minutes} minutes away'**
-  String trackTripSemanticsMap(int minutes);
+  /// **'Live tracking map. {status}'**
+  String trackTripSemanticsMap(String status);
 
   /// P-17 header.
   ///
@@ -3630,6 +3720,12 @@ abstract class AppLocalizations {
   /// **'Couldn\'t send the alert.'**
   String get sosSendFailed;
 
+  /// P-12: the alert failed for lack of connection and is sent again by itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send the alert yet. We\'ll keep trying for 10 minutes while the app is open.'**
+  String get sosSendWaiting;
+
   /// Retry action after a failed SOS send.
   ///
   /// In en, this message translates to:
@@ -3666,11 +3762,59 @@ abstract class AppLocalizations {
   /// **'Other'**
   String get sosReasonOther;
 
-  /// Tertiary button to dial Ghana Police emergency line.
+  /// P-12: under 112, the number for every emergency service.
   ///
   /// In en, this message translates to:
-  /// **'Call 191'**
-  String get sosCall191;
+  /// **'Any'**
+  String get sosCallAny;
+
+  /// P-12: under 191.
+  ///
+  /// In en, this message translates to:
+  /// **'Police'**
+  String get sosCallPolice;
+
+  /// P-12: under 192.
+  ///
+  /// In en, this message translates to:
+  /// **'Fire'**
+  String get sosCallFire;
+
+  /// P-12: under 193.
+  ///
+  /// In en, this message translates to:
+  /// **'Ambulance'**
+  String get sosCallAmbulance;
+
+  /// P-12: screen reader label of an emergency number.
+  ///
+  /// In en, this message translates to:
+  /// **'Call {number}, {service}'**
+  String sosCallSemantics(String number, String service);
+
+  /// P-12: after a failed alert, opens the phone's messages app with a text.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a text instead'**
+  String get sosTextInstead;
+
+  /// Text message written for the person, without a location.
+  ///
+  /// In en, this message translates to:
+  /// **'I need help. Please call me now.'**
+  String get sosTextBody;
+
+  /// Text message written for the person, with a map link to where they last were, because the phone can't tell where they are now.
+  ///
+  /// In en, this message translates to:
+  /// **'I need help. Please call me now. I was here at {time}: {link}'**
+  String sosTextBodyWithOldPlace(String time, String link);
+
+  /// Text message written for the person, with a map link.
+  ///
+  /// In en, this message translates to:
+  /// **'I need help. Please call me now. I am here: {link}'**
+  String sosTextBodyWithPlace(String link);
 
   /// P-12 confirmation title.
   ///
@@ -3695,6 +3839,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'I\'m safe now'**
   String get sosMarkSafe;
+
+  /// P-12: the I'm safe now button while the app tells the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Telling our team…'**
+  String get sosSafeTelling;
+
+  /// P-12: title once the server has closed the alert.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re marked as safe'**
+  String get sosSafeTitle;
+
+  /// P-12: body once the server has closed the alert.
+  ///
+  /// In en, this message translates to:
+  /// **'Our team knows you\'re safe and your alert is closed. If we texted your emergency contacts, we\'ve told them too.'**
+  String get sosSafeBody;
+
+  /// P-12: I'm safe now failed for lack of connection; it is queued.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t reach our team, so your alert is still open. We\'ll keep trying to tell them you\'re safe.'**
+  String get sosSafeQueued;
+
+  /// P-12: the server refused I'm safe now.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t close your alert, so our team may still contact you. Try again.'**
+  String get sosSafeRefused;
+
+  /// P-12: sends I'm safe now again.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell them again'**
+  String get sosSafeRetry;
+
+  /// P-12: leaves the screen once the alert is closed.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get sosSafeDone;
 
   /// P-13 header.
   ///
@@ -3785,6 +3971,282 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Report submitted. We\'ll review within 48 hours.'**
   String get reportSuccess;
+
+  /// Title of the trip help screen and its row on Booking details.
+  ///
+  /// In en, this message translates to:
+  /// **'Get help with this trip'**
+  String get tripHelpTitle;
+
+  /// Trip help: above the topics.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you need help with?'**
+  String get tripHelpTopicLabel;
+
+  /// Trip help topic.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost item'**
+  String get tripHelpLostItem;
+
+  /// Trip help topic: how the driver behaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver'**
+  String get tripHelpDriver;
+
+  /// Trip help topic: the vehicle's condition.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get tripHelpVehicle;
+
+  /// Trip help topic.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety'**
+  String get tripHelpSafety;
+
+  /// Trip help topic.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment or refund'**
+  String get tripHelpPayment;
+
+  /// Trip help topic.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get tripHelpOther;
+
+  /// Trip help, lost item, when the driver's number isn't known.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us what you left behind and where you were sitting. We\'ll ask the driver.'**
+  String get tripHelpLostItemBody;
+
+  /// Trip help, lost item, above Call driver.
+  ///
+  /// In en, this message translates to:
+  /// **'Calling the driver is the quickest way. If you can\'t reach them, tell us and we\'ll ask.'**
+  String get tripHelpLostItemCallBody;
+
+  /// Trip help: hint of the description for a lost item.
+  ///
+  /// In en, this message translates to:
+  /// **'What did you lose, what does it look like, and where were you sitting?'**
+  String get tripHelpLostItemHint;
+
+  /// Trip help: note on the safety topic.
+  ///
+  /// In en, this message translates to:
+  /// **'If you are in danger now, call 112 or use the SOS button.'**
+  String get tripHelpSafetyBody;
+
+  /// Trip help: submit button.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to TroSky support'**
+  String get tripHelpSend;
+
+  /// Trip help: confirmation, shown over My reports.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent. We\'ll reply here and in your notifications.'**
+  String get tripHelpSent;
+
+  /// Title of the list of reports, and its Profile row.
+  ///
+  /// In en, this message translates to:
+  /// **'My reports'**
+  String get myReportsTitle;
+
+  /// My reports, empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No reports yet'**
+  String get myReportsEmptyTitle;
+
+  /// My reports, empty.
+  ///
+  /// In en, this message translates to:
+  /// **'To report a problem with a trip, open it in Trips and tap Get help with this trip.'**
+  String get myReportsEmptyBody;
+
+  /// My reports and one report: loading failed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load this'**
+  String get myReportsLoadError;
+
+  /// My reports: loads the next page.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get myReportsMore;
+
+  /// My reports: the next page failed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load more. Try again.'**
+  String get myReportsMoreError;
+
+  /// Status of a report support hasn't opened yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get reportStatusOpen;
+
+  /// Status of a report support is working on.
+  ///
+  /// In en, this message translates to:
+  /// **'In review'**
+  String get reportStatusInReview;
+
+  /// Status of a report support resolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolved'**
+  String get reportStatusResolved;
+
+  /// Status of a report support closed without action.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get reportStatusClosed;
+
+  /// Title of one report.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get reportDetailsTitle;
+
+  /// One report: the card with support's messages.
+  ///
+  /// In en, this message translates to:
+  /// **'TROSKY SUPPORT'**
+  String get reportDetailsReplies;
+
+  /// One report: support hasn't written yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No reply yet. We\'ll notify you when we answer.'**
+  String get reportDetailsNoReplies;
+
+  /// One report: closed without a message.
+  ///
+  /// In en, this message translates to:
+  /// **'This report is closed.'**
+  String get reportDetailsClosedNoReply;
+
+  /// One report: its messages failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load the replies. Pull down to try again.'**
+  String get reportDetailsRepliesError;
+
+  /// Rate: the backend already has a rating.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve already rated this trip.'**
+  String get rateAlready;
+
+  /// Rate: above the four detail rows.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate the details (optional)'**
+  String get rateDetailsLabel;
+
+  /// Rate detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety'**
+  String get rateDetailSafety;
+
+  /// Rate detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleanliness'**
+  String get rateDetailCleanliness;
+
+  /// Rate detail: professionalism.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver'**
+  String get rateDetailDriver;
+
+  /// Rate detail.
+  ///
+  /// In en, this message translates to:
+  /// **'On time'**
+  String get rateDetailOnTime;
+
+  /// Booking details: card with Book again, Share receipt and help.
+  ///
+  /// In en, this message translates to:
+  /// **'MORE'**
+  String get bookingMoreTitle;
+
+  /// Booking details: searches the same journey.
+  ///
+  /// In en, this message translates to:
+  /// **'Book this trip again'**
+  String get bookingBookAgain;
+
+  /// Booking details: shares the booking as text.
+  ///
+  /// In en, this message translates to:
+  /// **'Share receipt'**
+  String get bookingShareReceipt;
+
+  /// Last line of a shared receipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary from the TroSky app. Not a tax invoice.'**
+  String get receiptFooter;
+
+  /// How a booking was paid, on a shared receipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Card'**
+  String get receiptCard;
+
+  /// First line of a shared receipt.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky receipt {reference}'**
+  String receiptHeading(String reference);
+
+  /// Shared receipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle: {plate}'**
+  String receiptVehicle(String plate);
+
+  /// Shared receipt.
+  ///
+  /// In en, this message translates to:
+  /// **'{seats, plural, one{Fare, 1 seat: {amount}} other{Fare, {seats} seats: {amount}}}'**
+  String receiptFare(int seats, String amount);
+
+  /// Shared receipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Service fee: {amount}'**
+  String receiptFee(String amount);
+
+  /// Shared receipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Total: {amount}'**
+  String receiptTotal(String amount);
+
+  /// Shared receipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid with {method}, {when}'**
+  String receiptPaid(String method, String when);
 
   /// P-14 header.
   ///
@@ -4512,6 +4974,42 @@ abstract class AppLocalizations {
   /// **'This signs you out everywhere and removes your profile from TroSky. Data-retention rules may keep anonymised trip records for accounting.'**
   String get deleteAccountBody;
 
+  /// P-25: warning when the wallet isn't empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your wallet still has {amount}. Spend it or ask support for it first: you can\'t reach it once your account is deleted.'**
+  String deleteAccountBalanceNote(String amount);
+
+  /// P-25: warning when bookings are still open.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You have a trip coming up. Cancel it first if you won\'t take it.} other{You have {count} trips coming up. Cancel them first if you won\'t take them.}}'**
+  String deleteAccountTripsNote(int count);
+
+  /// S-02: link under the button, to Sign in.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account? Sign in'**
+  String get onboardingHaveAccount;
+
+  /// Under Create account, above the links to both pages.
+  ///
+  /// In en, this message translates to:
+  /// **'By creating an account, you agree to TroSky\'s terms and privacy policy.'**
+  String get signUpLegalIntro;
+
+  /// Loads the next page of notifications or wallet transactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get pagedShowMore;
+
+  /// The next page of a list failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load more.'**
+  String get pagedMoreFailed;
+
   /// P-25 scope section title.
   ///
   /// In en, this message translates to:
@@ -4547,6 +5045,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete my account'**
   String get deleteAccountCta;
+
+  /// P-25: the server refused because the driver's wallet isn't empty.
+  ///
+  /// In en, this message translates to:
+  /// **'You still have driver earnings, or a withdrawal on its way. Withdraw them first, or ask the TroSky team.'**
+  String get deleteAccountDriverBalance;
+
+  /// P-25: the server refused because the driver has a trip in hand.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on a trip, or have accepted one. Finish it, or decline it, first.'**
+  String get deleteAccountDriverTrip;
 
   /// P-25 inline failure.
   ///
@@ -4697,6 +5207,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Per-category toggles are coming. For now, choose which channels we use.'**
   String get notifPrefsBannerChannelOnly;
+
+  /// Notifications > Preferences: card shown when the phone's permission is off.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone is blocking our notifications'**
+  String get notifOffTitle;
+
+  /// Body of the notifications-off card, before asking.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn them on to hear when your driver answers and when your trip changes.'**
+  String get notifOffBody;
+
+  /// Body of the notifications-off card once the phone refused.
+  ///
+  /// In en, this message translates to:
+  /// **'To turn them on, open your phone\'s settings for TroSky, then Notifications.'**
+  String get notifOffSettingsBody;
+
+  /// Button that shows the system prompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on notifications'**
+  String get notifOffTurnOn;
+
+  /// Button that opens the phone's settings for the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Open phone settings'**
+  String get notifOffOpenSettings;
 
   /// Preferences — section header for push/SMS/email/promos.
   ///
@@ -5037,7 +5577,7 @@ abstract class AppLocalizations {
   /// Live tracking — share sheet primary action.
   ///
   /// In en, this message translates to:
-  /// **'Mint share link'**
+  /// **'Share live link'**
   String get trackTripShareMintCta;
 
   /// Live tracking — reused cached share link helper.
@@ -5055,7 +5595,7 @@ abstract class AppLocalizations {
   /// Live tracking — revoke success toast.
   ///
   /// In en, this message translates to:
-  /// **'Share links revoked.'**
+  /// **'Sharing stopped. Old links no longer work.'**
   String get trackTripShareStoppedToast;
 
   /// Live tracking — mint/revoke failure toast.
@@ -5759,6 +6299,372 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Turn on'**
   String get driverGpsFix;
+
+  /// Driver notice: one trip action made offline still has to be sent.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. \"{action}\" will be sent when you\'re back online.'**
+  String driverActionWaiting(String action);
+
+  /// Driver notice: several trip actions made offline still have to be sent.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. {count} updates will be sent when you\'re back online.'**
+  String driverActionsWaiting(int count);
+
+  /// Driver notice: sends the waiting trip actions now.
+  ///
+  /// In en, this message translates to:
+  /// **'Try now'**
+  String get driverActionTryNow;
+
+  /// Driver notice: the server refused a trip action that was made offline.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{action}\" didn\'t go through: {reason}'**
+  String driverActionRefused(String action, String reason);
+
+  /// Passenger manifest shown from the last copy, without a connection.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline. List saved at {time}.'**
+  String driverManifestSaved(String time);
+
+  /// SOS reason chip in the driver app: someone threatens the driver.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m being threatened'**
+  String get sosReasonThreat;
+
+  /// SOS confirmation title in the driver app.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert sent'**
+  String get sosDriverSentTitle;
+
+  /// SOS confirmation body in the driver app.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky\'s operations team has your alert. If you\'re in danger now, call 191.'**
+  String get sosDriverSentBody;
+
+  /// Takes an optional photo off the form.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get driverPhotoRemove;
+
+  /// Driver incident report: title of the photo slot.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo of the scene (optional)'**
+  String get driverIncidentPhoto;
+
+  /// Driver incident report that could not be sent yet (no connection, or the server is busy).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t send it yet. Your report is saved on this phone and will go by itself.'**
+  String get driverIncidentWaiting;
+
+  /// Driver incident report: filed, only its photo is left.
+  ///
+  /// In en, this message translates to:
+  /// **'Report sent'**
+  String get driverIncidentPhotoLeftTitle;
+
+  /// Driver incident report: the photo is being sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Operations have your report. Sending the photo…'**
+  String get driverIncidentPhotoSending;
+
+  /// Driver incident report: the photo failed after the report was filed.
+  ///
+  /// In en, this message translates to:
+  /// **'Operations have your report, but the photo didn\'t go through.'**
+  String get driverIncidentPhotoLeftBody;
+
+  /// Driver incident report: retries the photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Send photo again'**
+  String get driverIncidentPhotoRetry;
+
+  /// Driver incident report: filed, and its photo waits for a connection.
+  ///
+  /// In en, this message translates to:
+  /// **'Report sent. The photo is saved on this phone and will go by itself.'**
+  String get driverIncidentPhotoWaiting;
+
+  /// Driver incident report: the server refused the photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Operations have your report, but they can\'t use this photo. Choose another one, or finish without it.'**
+  String get driverIncidentPhotoRefused;
+
+  /// Driver incident report: picks another photo after a refusal.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another photo'**
+  String get driverIncidentPhotoReplace;
+
+  /// Driver incident report: leaves without the photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish without photo'**
+  String get driverIncidentPhotoSkip;
+
+  /// Driver Trips tab: the screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Trips'**
+  String get driverTripsTitle;
+
+  /// Driver Trips tab: today's trips.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get driverTripsToday;
+
+  /// Driver Trips tab, Upcoming: empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No trips assigned to you after today.'**
+  String get driverNoUpcomingTrips;
+
+  /// Driver Trips tab, Past: empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your finished trips will show here.'**
+  String get driverNoPastTrips;
+
+  /// Driver lists: loads the next trips.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get driverTripsMore;
+
+  /// Driver lists: loading the next trips failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load more trips.'**
+  String get driverTripsMoreFailed;
+
+  /// Driver lists: a trip's day and time.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} · {time}'**
+  String driverDateTime(String date, String time);
+
+  /// Driver Earnings: shows one week.
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get driverRangeWeek;
+
+  /// Driver Earnings: shows one month.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get driverRangeMonth;
+
+  /// Driver Earnings: accessible name of the arrow to the week or month before.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier'**
+  String get driverRangePrevious;
+
+  /// Driver Earnings: accessible name of the arrow to the week or month after.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get driverRangeNext;
+
+  /// Driver Earnings: title of the list of trips in the chosen week or month.
+  ///
+  /// In en, this message translates to:
+  /// **'Trips · {count}'**
+  String driverRangeTrips(int count);
+
+  /// Driver Earnings: title of the trips list while it loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Trips'**
+  String get driverRangeTripsTitle;
+
+  /// Driver Earnings: the chosen week or month has none.
+  ///
+  /// In en, this message translates to:
+  /// **'No earnings in this period.'**
+  String get driverNoEarningsRange;
+
+  /// Driver Earnings: shares the chosen week or month as a CSV file.
+  ///
+  /// In en, this message translates to:
+  /// **'Share statement'**
+  String get driverStatementShare;
+
+  /// Driver Earnings: the statement couldn't be made or shared.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t make the statement. Try again.'**
+  String get driverStatementFailed;
+
+  /// Driver Earnings: subject line of the shared statement.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky earnings {range}'**
+  String driverStatementSubject(String range);
+
+  /// Driver document upload (D-02): insurance certificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Photograph the certificate for the vehicle you drive, and enter the date it expires.'**
+  String get driverDocsInsuranceHint;
+
+  /// Awaiting approval (D-03): title of the list of papers and where each stands.
+  ///
+  /// In en, this message translates to:
+  /// **'Your documents'**
+  String get driverAwaitingPapers;
+
+  /// Awaiting approval (D-03): the application was refused and some papers were sent back.
+  ///
+  /// In en, this message translates to:
+  /// **'Your driver application wasn\'t approved. The documents sent back are below, each with the reason. Upload them again, then contact TroSky support to be checked again.'**
+  String get driverRejectedPapersBody;
+
+  /// Awaiting approval (D-03): the account is on hold because the insurance expired.
+  ///
+  /// In en, this message translates to:
+  /// **'Renew your insurance'**
+  String get driverInsuranceBlockedTitle;
+
+  /// Awaiting approval (D-03): the account is on hold because the insurance expired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your insurance expired on {date}, so you can\'t take trips. Upload the new certificate. You can drive again as soon as TroSky confirms it.'**
+  String driverInsuranceBlockedBody(String date);
+
+  /// Awaiting approval (D-03): the account is on hold because the insurance expired; no date known.
+  ///
+  /// In en, this message translates to:
+  /// **'Your insurance has expired, so you can\'t take trips. Upload the new certificate. You can drive again as soon as TroSky confirms it.'**
+  String get driverInsuranceBlockedBodyNoDate;
+
+  /// Awaiting approval (D-03): the renewed insurance was uploaded and waits for review.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky is checking your new insurance certificate.'**
+  String get driverInsuranceInReview;
+
+  /// Button to the insurance upload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload insurance'**
+  String get driverInsuranceUpload;
+
+  /// Driver Home notice: a paper expires soon.
+  ///
+  /// In en, this message translates to:
+  /// **'{paper} expires on {date}. Upload the new one before then to keep driving.'**
+  String driverPaperExpires(String paper, String date);
+
+  /// Driver Home notice: a paper has expired.
+  ///
+  /// In en, this message translates to:
+  /// **'{paper} expired on {date}. Upload the new one.'**
+  String driverPaperExpired(String paper, String date);
+
+  /// Driver Home notice: insurance expired, still in the days allowed to renew it.
+  ///
+  /// In en, this message translates to:
+  /// **'Your insurance expired on {date}. Renew it by {renewBy}, or you won\'t be able to take trips.'**
+  String driverInsuranceRenewBy(String date, String renewBy);
+
+  /// Driver Home notice: an admin refused a paper.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky sent back a document: {paper}. Upload it again.'**
+  String driverPaperSentBack(String paper);
+
+  /// Driver Home notice: button to upload the paper.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload'**
+  String get driverPaperUpload;
+
+  /// Reason in the phone's fingerprint, face or PIN prompt before a withdrawal.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it\'s you to withdraw {amount}'**
+  String driverWithdrawProve(String amount);
+
+  /// Trip screen notice: the position comes from a mock-location app.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone is sending a made-up location. Turn off the fake location app so passengers can see the bus.'**
+  String get driverGpsFake;
+
+  /// Driver Earnings: the driver's own earnings goal for a week.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly goal'**
+  String get driverGoalTitle;
+
+  /// Driver Earnings: no weekly goal yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Set what you want to earn each week and watch your progress.'**
+  String get driverGoalEmpty;
+
+  /// Driver Earnings: opens the weekly goal dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a goal'**
+  String get driverGoalSet;
+
+  /// Driver Earnings: opens the weekly goal dialog to change it.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get driverGoalChange;
+
+  /// Driver Earnings: progress to the weekly goal.
+  ///
+  /// In en, this message translates to:
+  /// **'{earned} of {goal}'**
+  String driverGoalProgress(String earned, String goal);
+
+  /// Driver Earnings: the weekly goal is met.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal reached: {earned} of {goal}'**
+  String driverGoalReached(String earned, String goal);
+
+  /// Weekly goal dialog: the field's label.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount in cedis'**
+  String get driverGoalAmount;
+
+  /// Weekly goal dialog: the amount isn't valid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount above zero.'**
+  String get driverGoalInvalid;
+
+  /// Weekly goal dialog: saves it.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get driverGoalSave;
+
+  /// Weekly goal dialog: removes it.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove goal'**
+  String get driverGoalRemove;
 
   /// Booking details: opens the camera to scan the driver's boarding QR.
   ///
@@ -7733,6 +8639,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not now'**
   String get pushPrimerLater;
+
+  /// Pill on Search and Search Results: how many are travelling.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 passenger} other{{count} passengers}}'**
+  String searchPassengers(int count);
+
+  /// SnackBar after a departure time earlier today was picked.
+  ///
+  /// In en, this message translates to:
+  /// **'That time has passed. Choose a later one.'**
+  String get searchTimePassed;
+
+  /// Title of the passenger count sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'How many passengers?'**
+  String get passengersTitle;
+
+  /// Under the passenger count sheet's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Fares are shown for your group. Up to {max} seats in one booking.'**
+  String passengersBody(int max);
+
+  /// Over the Reserve button when the seats are changed after reserving got no answer from the server.
+  ///
+  /// In en, this message translates to:
+  /// **'We don\'t know yet if your seats were reserved. Tap Reserve again to find out.'**
+  String get seatsUnanswered;
+
+  /// Snack bar when 'Pick seats for us' finds fewer than the group needs.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {count, plural, =1{1 seat is} other{{count} seats are}} free for your group of {group}.'**
+  String seatsTooFew(int count, int group);
+
+  /// P-14: the server doesn't take a rating before the trip is completed.
+  ///
+  /// In en, this message translates to:
+  /// **'This trip hasn\'t been closed yet. Try again in a few minutes.'**
+  String get rateNotYet;
+
+  /// Link under the seat map: chooses seats, together if possible.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Pick a seat for me} other{Pick {count} seats for us}}'**
+  String seatsPickForMe(int count);
+
+  /// Under the seat map, and when a seat kept for long rides is tapped.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a short ride, so your seats are at the front, near the door.'**
+  String get seatsZoneFront;
+
+  /// Under the seat map, and when a seat kept for short rides is tapped.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a long ride, so your seats are at the back. The front is for people getting off sooner.'**
+  String get seatsZoneBack;
+
+  /// When a seat outside the ride's part of the vehicle is tapped.
+  ///
+  /// In en, this message translates to:
+  /// **'This seat is kept for another length of ride. Choose one of the bright seats.'**
+  String get seatsOtherRides;
+
+  /// Screen reader label of a faded seat.
+  ///
+  /// In en, this message translates to:
+  /// **'Seat {number}, kept for other rides'**
+  String seatLabelOtherRides(String number);
+
+  /// Under the price on Seat Selection.
+  ///
+  /// In en, this message translates to:
+  /// **'+ {fee} service fee'**
+  String seatsPlusFee(String fee);
+
+  /// Action beside Clear: say who rides on each seat.
+  ///
+  /// In en, this message translates to:
+  /// **'Riders'**
+  String get seatsRiders;
+
+  /// Screen reader label of the Riders action.
+  ///
+  /// In en, this message translates to:
+  /// **'Riders: say who is travelling'**
+  String get seatsRidersLabel;
+
+  /// Title of the riders sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is travelling?'**
+  String get ridersTitle;
+
+  /// Under the riders sheet's title.
+  ///
+  /// In en, this message translates to:
+  /// **'The driver sees these names. Leave a name empty to keep the one shown.'**
+  String get ridersBody;
+
+  /// Label above one seat's fields.
+  ///
+  /// In en, this message translates to:
+  /// **'SEAT {number}'**
+  String ridersSeat(String number);
+
+  /// Screen reader label of a name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, seat {number}'**
+  String ridersNameLabel(String number);
+
+  /// Hint in an emptied name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name'**
+  String get ridersNameHint;
+
+  /// Error under a rider's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name with at least 2 letters.'**
+  String get ridersNameError;
+
+  /// Screen reader label of a phone field.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone, seat {number}, optional'**
+  String ridersPhoneLabel(String number);
+
+  /// Hint in a rider's phone field.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number (optional)'**
+  String get ridersPhoneHint;
+
+  /// Saves the riders sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get ridersSave;
+
+  /// Banner on Payment when the booking costs something else than Seat Selection said.
+  ///
+  /// In en, this message translates to:
+  /// **'The fare changed from {before} to {after} while you were booking.'**
+  String paymentFareChanged(String before, String after);
 }
 
 class _AppLocalizationsDelegate

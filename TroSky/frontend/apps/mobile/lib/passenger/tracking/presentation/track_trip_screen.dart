@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -15,12 +14,18 @@ import 'package:trosky_ui/trosky_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/app_providers.dart';
+import '../../../app/feature_flag_providers.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../home/application/home_providers.dart';
+import '../../home/presentation/widgets/osm_attribution.dart';
 import '../../safety/domain/safety_args.dart';
+import '../../search/presentation/trip_view.dart' show vehicleLabel;
+import '../../seats/application/seat_providers.dart';
+import '../../trips/presentation/ticket_screen.dart' show seatNumberFor;
 import '../application/tracking_providers.dart';
+import '../application/trip_progress.dart';
 import '../data/trip_tracking_service.dart';
 import '../domain/track_status.dart';
 import '../domain/track_trip_args.dart';
@@ -43,58 +48,123 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
   /// download the same streets again on every trip.
   late final TileProvider _tiles = ref.read(mapTileProviderFactoryProvider)();
   StreamSubscription<TripTrackingUpdate>? _sub;
+  ProviderSubscription<TripTrackingService>? _service;
+  ProviderSubscription<TripProgress>? _progress;
+  Timer? _clock;
   LatLng? _busPosition;
   TripTrackingSource _source = TripTrackingSource.webSocket;
   LiveLocationResponse? _location;
   DateTime _lastRepaint = DateTime.fromMillisecondsSinceEpoch(0);
+  bool _mapReady = false;
+
+  /// The camera has framed the bus once; after that it is the rider's.
+  bool _framed = false;
+  bool _over = false;
+
+  /// Asking for the first position failed, so it isn't the bus that is quiet.
+  bool _noAnswer = false;
 
   // 10 Hz paint cap: drop ticks that arrive faster.
   static const _minRepaintGap = Duration(milliseconds: 100);
+
+  TripProgressControllerProvider get _progressProvider =>
+      tripProgressControllerProvider(widget.args);
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Held for as long as the screen: both providers are disposed once
+    // nothing listens to them, which would end the live updates.
+    _service = ref.listenManual(
+      tripTrackingServiceProvider(widget.args.trip.id),
+      (_, _) {},
+    );
+    _progress = ref.listenManual(_progressProvider, (_, _) {});
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _subscribe();
+      _refresh();
       ref.read(telemetryProvider).emit(TelemetryEvent('track_trip_opened'));
     });
+    // Asks how the trip is going, and moves the minutes and the "last seen"
+    // age along between answers.
+    _clock = Timer.periodic(tripProgressEvery, (_) => _onClock());
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _clock?.cancel();
     _sub?.cancel();
+    _progress?.close();
+    _service?.close();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    final service = ref.read(tripTrackingServiceProvider(widget.args.trip.id));
+    if (_over) return;
+    // Not on `inactive`: a phone call banner, the share sheet or the
+    // notification shade would cut the live updates.
     if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive ||
         state == AppLifecycleState.hidden) {
-      service.pause();
+      _service?.read().pause();
     } else if (state == AppLifecycleState.resumed) {
-      service.resume();
+      _service?.read().resume();
+      _refresh();
     }
   }
 
+  void _onClock() {
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (_over ||
+        (lifecycle != null && lifecycle != AppLifecycleState.resumed)) {
+      return;
+    }
+    setState(() {});
+    _refresh();
+  }
+
+  void _refresh() => unawaited(ref.read(_progressProvider.notifier).refresh());
+
   void _subscribe() {
-    final service = ref.read(tripTrackingServiceProvider(widget.args.trip.id));
-    _sub = service.start(widget.args.trip.id).listen(_onUpdate);
+    _sub = _service
+        ?.read()
+        .start(widget.args.trip.id)
+        .listen(_onUpdate, onError: _onNoAnswer);
+  }
+
+  /// No position from the server: because the bus hasn't shared one yet
+  /// (not found), or because the question got no answer.
+  void _onNoAnswer(Object failure) {
+    final noAnswer = failure is! NotFoundFailure;
+    if (!mounted || _noAnswer == noAnswer || _location != null) return;
+    setState(() => _noAnswer = noAnswer);
+  }
+
+  /// The trip ended for this rider: stop the live updates.
+  void _onOver(TrackStatusKind kind) {
+    if (_over) return;
+    setState(() => _over = true);
+    _clock?.cancel();
+    _service?.read().pause();
+    ref
+        .read(telemetryProvider)
+        .emit(TelemetryEvent('track_trip_ended', {'outcome': kind.name}));
   }
 
   void _onUpdate(TripTrackingUpdate update) {
+    if (_over) return;
     final now = DateTime.now();
     if (now.difference(_lastRepaint) < _minRepaintGap) return;
     _lastRepaint = now;
+    final position = LatLng(
+      update.location.latitude,
+      update.location.longitude,
+    );
     setState(() {
-      _busPosition = LatLng(
-        update.location.latitude,
-        update.location.longitude,
-      );
+      _busPosition = position;
       _location = update.location;
       final nowSource = update.source;
       if (_source != nowSource) {
@@ -114,68 +184,71 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
         _source = nowSource;
       }
     });
+    ref.read(_progressProvider.notifier).busAt(position);
+    if (!_framed) _frame();
   }
 
-  LatLng _destination() {
-    // Destination coords: take the matching stop from trip.stops (PR #90
-    // wire-up), else fall back to origin.
-    for (final s in widget.args.trip.stops) {
-      if (s.id == widget.args.trip.destinationStopId) {
-        return LatLng(s.latitude, s.longitude);
-      }
+  /// Shows the bus and the stop it is heading for.
+  void _frame() {
+    final bus = _busPosition;
+    if (bus == null || !_mapReady) return;
+    final stop = ref.read(_progressProvider).targetStop?.position;
+    // Before the stops have loaded there is only the bus to show; the next
+    // position frames it together with the stop.
+    _framed = stop != null;
+    if (stop == null || metersBetween(bus, stop) < atStopMeters) {
+      _map.move(bus, 15);
+      return;
     }
-    final stops = widget.args.trip.stops;
-    if (stops.isNotEmpty) {
-      return LatLng(stops.last.latitude, stops.last.longitude);
-    }
-    return const LatLng(5.56, -0.2); // Accra fallback
-  }
-
-  double _distanceM(LatLng from, LatLng to) {
-    const r = 6371000.0;
-    final dLat = (to.latitude - from.latitude) * math.pi / 180;
-    final dLng = (to.longitude - from.longitude) * math.pi / 180;
-    final a =
-        math.sin(dLat / 2) * math.sin(dLat / 2) +
-        math.cos(from.latitude * math.pi / 180) *
-            math.cos(to.latitude * math.pi / 180) *
-            math.sin(dLng / 2) *
-            math.sin(dLng / 2);
-    return r * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
+    _map.fitCamera(
+      CameraFit.bounds(
+        bounds: LatLngBounds.fromPoints([bus, stop]),
+        // Clear of the status chip and the bottom card, with room for a pin.
+        padding: const EdgeInsets.fromLTRB(60, 120, 60, 340),
+        maxZoom: 16,
+      ),
+    );
   }
 
   void _recentre() {
-    final bus = _busPosition;
-    if (bus == null) return;
-    final dest = _destination();
-    final bounds = LatLngBounds.fromPoints([bus, dest]);
-    _map.fitCamera(
-      CameraFit.bounds(bounds: bounds, padding: const EdgeInsets.all(80)),
-    );
+    _frame();
     ref
         .read(telemetryProvider)
         .emit(TelemetryEvent('track_trip_recenter_tapped'));
   }
 
+  /// "4", or "4, 5" for several seats; a dash until the seat map is known.
+  String _seatNumbers(TripSeatsResponse? seats) => {
+    for (final p in widget.args.booking.passengers)
+      seatNumberFor(p.seatId, seats),
+  }.join(', ');
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final env = ref.watch(envProvider);
-    final etaAsync = ref.watch(tripEtaProvider(widget.args.trip.id));
+    final progress = ref.watch(_progressProvider);
     final now = ref.watch(clockProvider)();
-    final destination = _destination();
-    final eta = etaAsync.value;
-    final distanceM = _busPosition != null
-        ? _distanceM(_busPosition!, destination)
-        : double.infinity;
+    final journey = progress.journey;
+    final stop = progress.targetStop?.position;
+    final bus = _busPosition;
     final status = trackStatusFor(
-      tripStatus: _location?.tripStatus ?? widget.args.trip.status,
-      departureAt: widget.args.trip.scheduledDepartureAt,
-      distanceToDestinationMeters: distanceM,
-      etaMinutes: eta?.durationMinutes ?? 0,
-      etaAt: eta?.etaAt ?? now,
+      tripStatus: progress.tripStatus,
+      bookingStatus: progress.booking.status,
+      distanceToTargetMeters: bus != null && stop != null
+          ? metersBetween(bus, stop)
+          : double.infinity,
+      etaAt: progress.etaAt,
+      target: progress.target,
       now: now,
     );
+    if (status.kind.isOver && !_over) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _onOver(status.kind);
+      });
+    }
+    final me = ref.watch(locationControllerProvider.select((s) => s.position));
+    final banner = _banner(l10n, status, now);
 
     return Scaffold(
       backgroundColor: TroskyColors.navyDeep,
@@ -183,15 +256,19 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
         children: [
           Positioned.fill(
             child: Semantics(
-              label: l10n.trackTripSemanticsMap(status.etaMinutes ?? 0),
+              label: l10n.trackTripSemanticsMap(_statusLabel(l10n, status)),
               child: FlutterMap(
                 mapController: _map,
                 options: MapOptions(
-                  initialCenter: _busPosition ?? destination,
+                  initialCenter: bus ?? stop ?? accra,
                   initialZoom: 13,
                   minZoom: 5,
                   maxZoom: 18,
                   backgroundColor: TroskyColors.background,
+                  onMapReady: () {
+                    _mapReady = true;
+                    if (!_framed) _frame();
+                  },
                 ),
                 children: [
                   TroskyMapStyle.muted(
@@ -203,9 +280,13 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
                   ),
                   PolylineLayer(
                     polylines: [
-                      if (_busPosition != null)
+                      // Straight between the stops, not along the road,
+                      // hence the dashes.
+                      if (journey.stops.length > 1)
                         Polyline(
-                          points: [_busPosition!, destination],
+                          points: [
+                            for (final stop in journey.stops) stop.position,
+                          ],
                           color: TroskyColors.green,
                           strokeWidth: 3,
                           pattern: StrokePattern.dashed(
@@ -216,13 +297,21 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
                   ),
                   MarkerLayer(
                     markers: [
-                      Marker(
-                        point: destination,
-                        width: 44,
-                        height: 44,
-                        child: const _DestinationPin(),
-                      ),
-                      if (_busPosition case final bus?)
+                      if (!progress.pickedUp)
+                        if (journey.pickup case final pickup?)
+                          _stopMarker(pickup, l10n.trackTripPickupPin),
+                      if (journey.dropOff case final dropOff?)
+                        _stopMarker(dropOff, l10n.trackTripDropOffPin),
+                      if (me != null)
+                        Marker(
+                          point: me,
+                          width: TroskyLocationDot.size.width,
+                          height: TroskyLocationDot.size.height,
+                          child: TroskyLocationDot(
+                            semanticsLabel: l10n.homeYouAreHere,
+                          ),
+                        ),
+                      if (bus != null)
                         Marker(
                           point: bus,
                           width: 44,
@@ -248,50 +337,104 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
                   TroskySpacing.s16,
                   0,
                 ),
-                child: _StatusChip(status: status),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _StatusChip(status: status),
+                    if (banner != null) ...[
+                      const SizedBox(height: TroskySpacing.s8),
+                      _FallbackBanner(message: banner),
+                    ],
+                  ],
+                ),
               ),
             ),
           ),
-          if (_source == TripTrackingSource.pollFallback)
-            Positioned(
-              top: 70,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: _FallbackBanner(message: l10n.trackTripFallbackBanner),
-              ),
-            ),
           Align(
             alignment: Alignment.bottomCenter,
-            child: _BottomCard(
-              booking: widget.args.booking,
-              trip: widget.args.trip,
-              liveFare: _location?.liveFarePerSeat,
-              ridersCount:
-                  _location?.ridersCount ?? widget.args.trip.ridersCount,
-              onShare: _openShareSheet,
-              onSos: () => _openSos(context),
-              onCall: _callDriver,
-              onMessage: _messageDriver,
-            ),
-          ),
-          Positioned(
-            right: TroskySpacing.s16,
-            bottom: 280,
-            child: Semantics(
-              button: true,
-              label: l10n.trackTripRecenter,
-              child: FloatingActionButton.small(
-                heroTag: 'recentre',
-                onPressed: _recentre,
-                backgroundColor: TroskyColors.surface,
-                foregroundColor: TroskyColors.navy,
-                child: const Icon(Icons.my_location),
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    TroskySpacing.s8,
+                    0,
+                    TroskySpacing.s12,
+                    TroskySpacing.s8,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      const Flexible(child: OsmAttribution()),
+                      TroskyMyLocationButton(
+                        semanticsLabel: l10n.trackTripRecenter,
+                        onPressed: bus == null ? null : _recentre,
+                      ),
+                    ],
+                  ),
+                ),
+                _BottomCard(
+                  trip: progress.trip,
+                  seat: _seatNumbers(
+                    ref.watch(tripSeatsProvider(widget.args.trip.id)).value,
+                  ),
+                  over: status.kind,
+                  liveFare: _location?.liveFarePerSeat,
+                  ridersCount:
+                      _location?.ridersCount ?? progress.trip.ridersCount,
+                  onShare: _openShareSheet,
+                  onRate: ref.watch(rateEnabledProvider)
+                      ? () => _rate(progress.booking)
+                      : null,
+                  onClose: () async => context.pop(),
+                  onSos: () => _openSos(context),
+                  onCall: _callDriver,
+                  onMessage: _messageDriver,
+                ),
+              ],
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Marker _stopMarker(StopResponse stop, String Function(String) label) =>
+      Marker(
+        point: stop.position,
+        width: 44,
+        height: 44,
+        child: Semantics(
+          label: label(stop.name),
+          child: const _DestinationPin(),
+        ),
+      );
+
+  /// What to say about the position itself, or null when it is live.
+  String? _banner(AppLocalizations l10n, TrackStatus status, DateTime now) {
+    if (status.kind.isOver) return null;
+    final location = _location;
+    if (location == null) {
+      return _noAnswer ? l10n.trackTripNoAnswer : l10n.trackTripNoPosition;
+    }
+    final age = now.difference(location.recordedAt);
+    if (location.isStale || age > positionStaleAfter) {
+      return age.inMinutes < 1
+          ? l10n.trackTripPositionOld
+          : l10n.trackTripLastSeen(age.inMinutes);
+    }
+    return _source == TripTrackingSource.pollFallback
+        ? l10n.trackTripFallbackBanner
+        : null;
+  }
+
+  Future<void> _rate(BookingResponse booking) async {
+    ref.read(telemetryProvider).emit(TelemetryEvent('track_trip_rate_tapped'));
+    context.pushReplacementNamed(
+      AppRoute.rate.name,
+      pathParameters: {'bookingId': booking.id},
+      extra: RateArgs(booking: booking, from: 'tracking'),
     );
   }
 
@@ -335,20 +478,26 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
 
     if (!mounted) return;
     // 3. Build the share text with the backend-issued URL.
-    final seat = widget.args.booking.passengers.isNotEmpty
-        ? widget.args.booking.passengers.first.seatId
-        : '';
-    final plate = widget.args.trip.vehicle?.registrationNumber ?? '';
-    final time = DateFormat('HH:mm', l10n.localeName).format(
-      ref.read(tripEtaProvider(widget.args.trip.id)).value?.etaAt ??
-          widget.args.trip.scheduledArrivalAt ??
-          widget.args.trip.scheduledDepartureAt,
+    final progress = ref.read(_progressProvider);
+    final booking = progress.booking;
+    final seat = _seatNumbers(
+      ref.read(tripSeatsProvider(widget.args.trip.id)).value,
     );
+    final plate = progress.trip.vehicle?.registrationNumber ?? '';
+    final time = DateFormat('HH:mm', l10n.localeName).format(
+      // When the rider gets off, not when the bus reaches their pickup.
+      ((progress.pickedUp ? progress.etaAt : null) ??
+              progress.trip.scheduledArrivalAt ??
+              progress.trip.scheduledDepartureAt)
+          .toLocal(),
+    );
+    final from = booking.boardingStopName ?? progress.trip.originStopName;
+    final to = booking.alightingStopName ?? progress.trip.destinationStopName;
     // Legacy multi-field share text kept for continuity; the share
     // URL is appended on its own line so recipients open the live
     // public tracker.
     final text =
-        '${l10n.trackTripShareText('${widget.args.trip.originStopName} → ${widget.args.trip.destinationStopName}', time, seat, plate)}\n${link.url}';
+        '${l10n.trackTripShareText('$from → $to', time, seat.contains('—') ? 'none' : seat, plate)}\n${link.url}';
     await SharePlus.instance.share(ShareParams(text: text));
   }
 
@@ -374,6 +523,11 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
               Text(
                 l10n.trackTripShareSheetTitle,
                 style: TroskyTypography.heading22ExtraBold,
+              ),
+              const SizedBox(height: TroskySpacing.s8),
+              Text(
+                l10n.trackTripShareSheetBody,
+                style: TroskyTypography.body14Regular,
               ),
               const SizedBox(height: TroskySpacing.s16),
               TroskyButton(
@@ -484,7 +638,7 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
   }
 
   Future<void> _callDriver() async {
-    final phone = widget.args.trip.driver?.phoneNumber;
+    final phone = ref.read(_progressProvider).trip.driver?.phoneNumber;
     if (phone == null) return;
     ref
         .read(telemetryProvider)
@@ -493,13 +647,34 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
   }
 
   Future<void> _messageDriver() async {
-    final phone = widget.args.trip.driver?.phoneNumber;
+    final phone = ref.read(_progressProvider).trip.driver?.phoneNumber;
     if (phone == null) return;
     ref
         .read(telemetryProvider)
         .emit(TelemetryEvent('track_trip_message_driver_tapped'));
     await launchUrl(Uri(scheme: 'sms', path: phone));
   }
+}
+
+String _statusLabel(AppLocalizations l10n, TrackStatus status) {
+  final pickup = status.target == TrackTarget.pickup;
+  final minutes = status.etaMinutes ?? 1;
+  return switch (status.kind) {
+    TrackStatusKind.boardingAtOrigin => l10n.trackTripStatusBoardingAtOrigin,
+    TrackStatusKind.onTheWay =>
+      pickup
+          ? l10n.trackTripStatusOnTheWayToPickup
+          : l10n.trackTripStatusOnTheWay,
+    TrackStatusKind.arrivingIn =>
+      pickup
+          ? l10n.trackTripStatusPickupIn(minutes)
+          : l10n.trackTripStatusArrivingIn(minutes),
+    TrackStatusKind.atYourStop =>
+      pickup ? l10n.trackTripStatusAtPickup : l10n.trackTripStatusAtYourStop,
+    TrackStatusKind.paused => l10n.trackTripStatusPaused,
+    TrackStatusKind.completed => l10n.trackTripStatusCompleted,
+    TrackStatusKind.cancelled => l10n.trackTripStatusCancelled,
+  };
 }
 
 class _StatusChip extends StatelessWidget {
@@ -510,28 +685,20 @@ class _StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final (label, time) = switch (status.kind) {
-      TrackStatusKind.boardingAtOrigin => (
-        l10n.trackTripStatusBoardingAtOrigin,
-        null,
-      ),
-      TrackStatusKind.arrivingIn => (
-        l10n.trackTripStatusArrivingIn(status.etaMinutes ?? 0),
-        status.etaAt == null
-            ? null
-            : l10n.trackTripEta(
-                DateFormat(
-                  'HH:mm',
-                  l10n.localeName,
-                ).format(status.etaAt!.toLocal()),
-              ),
-      ),
-      TrackStatusKind.atYourStop => (l10n.trackTripStatusAtYourStop, null),
-      TrackStatusKind.completed => (l10n.trackTripStatusCompleted, null),
-    };
+    final label = _statusLabel(l10n, status);
+    final time = status.etaAt == null
+        ? null
+        : l10n.trackTripEta(
+            DateFormat(
+              'HH:mm',
+              l10n.localeName,
+            ).format(status.etaAt!.toLocal()),
+          );
     return Semantics(
       label: '$label${time == null ? '' : ', $time'}',
       container: true,
+      liveRegion: true,
+      excludeSemantics: true,
       child: Container(
         decoration: BoxDecoration(
           color: TroskyColors.navyDeep,
@@ -553,10 +720,12 @@ class _StatusChip extends StatelessWidget {
               ),
             ),
             const SizedBox(width: TroskySpacing.s8),
-            Text(
-              label,
-              style: TroskyTypography.body14SemiBold.copyWith(
-                color: TroskyColors.white,
+            Flexible(
+              child: Text(
+                label,
+                style: TroskyTypography.body14SemiBold.copyWith(
+                  color: TroskyColors.white,
+                ),
               ),
             ),
             if (time != null) ...[
@@ -584,19 +753,26 @@ class _FallbackBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       liveRegion: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: TroskySpacing.s12,
-          vertical: TroskySpacing.s6,
-        ),
+      // White under the amber, so the map doesn't show through the words.
+      child: DecoratedBox(
         decoration: BoxDecoration(
-          color: TroskyColors.amberA15,
+          color: TroskyColors.surface,
           borderRadius: BorderRadius.circular(TroskyRadii.full),
         ),
-        child: Text(
-          message,
-          style: TroskyTypography.body12SemiBoldH133.copyWith(
-            color: TroskyColors.goldText,
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: TroskySpacing.s12,
+            vertical: TroskySpacing.s6,
+          ),
+          decoration: BoxDecoration(
+            color: TroskyColors.amberA15,
+            borderRadius: BorderRadius.circular(TroskyRadii.full),
+          ),
+          child: Text(
+            message,
+            style: TroskyTypography.body12SemiBoldH133.copyWith(
+              color: TroskyColors.textPrimary,
+            ),
           ),
         ),
       ),
@@ -645,21 +821,31 @@ class _BusPin extends StatelessWidget {
 
 class _BottomCard extends StatelessWidget {
   const _BottomCard({
-    required this.booking,
     required this.trip,
+    required this.seat,
+    required this.over,
     required this.liveFare,
     required this.ridersCount,
     required this.onShare,
+    required this.onRate,
+    required this.onClose,
     required this.onSos,
     required this.onCall,
     required this.onMessage,
   });
 
-  final BookingResponse booking;
   final TripDetailResponse trip;
+  final String seat;
+
+  /// Where the trip is: once it is over, Share gives way to Rate or Done.
+  final TrackStatusKind over;
   final double? liveFare;
   final int? ridersCount;
   final Future<void> Function() onShare;
+
+  /// Null when rating is switched off.
+  final Future<void> Function()? onRate;
+  final Future<void> Function() onClose;
   final Future<void> Function() onSos;
   final Future<void> Function() onCall;
   final Future<void> Function() onMessage;
@@ -670,10 +856,18 @@ class _BottomCard extends StatelessWidget {
     final driver = trip.driver;
     final name = driver?.fullName ?? '';
     final plate = trip.vehicle?.registrationNumber ?? '';
-    final type = trip.vehicle?.type.name ?? '';
-    final seat = booking.passengers.isNotEmpty
-        ? booking.passengers.first.seatId
-        : '';
+    final vehicle = [
+      if (plate.isNotEmpty) plate,
+      if (trip.vehicle case final vehicle?) vehicleLabel(l10n, vehicle.type),
+    ].join(' · ');
+    final (actionLabel, action) = switch (over) {
+      TrackStatusKind.completed when onRate != null => (
+        l10n.trackTripRate,
+        onRate!,
+      ),
+      _ when over.isOver => (l10n.trackTripDone, onClose),
+      _ => (l10n.trackTripShare, onShare),
+    };
     final fareLabel = liveFare == null
         ? '…'
         : '₵${liveFare!.toStringAsFixed(2)}';
@@ -710,16 +904,7 @@ class _BottomCard extends StatelessWidget {
             const SizedBox(height: TroskySpacing.s16),
             Row(
               children: [
-                CircleAvatar(
-                  radius: 22,
-                  backgroundColor: TroskyColors.whiteA10,
-                  child: Text(
-                    name.isNotEmpty ? name.characters.first.toUpperCase() : '',
-                    style: TroskyTypography.heading20Bold.copyWith(
-                      color: TroskyColors.white,
-                    ),
-                  ),
-                ),
+                _DriverAvatar(name: name, photoUrl: driver?.avatarUrl),
                 const SizedBox(width: TroskySpacing.s12),
                 Expanded(
                   child: Column(
@@ -733,7 +918,7 @@ class _BottomCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '$plate · $type',
+                        vehicle,
                         style: TroskyTypography.body13Regular.copyWith(
                           color: TroskyColors.whiteA55,
                         ),
@@ -778,7 +963,9 @@ class _BottomCard extends StatelessWidget {
                 Expanded(
                   child: _InfoTile(
                     label: l10n.trackTripSeat,
-                    value: l10n.trackTripSeatValue(seat),
+                    value: seat.contains('—')
+                        ? '—'
+                        : l10n.trackTripSeatValue(seat),
                     valueColor: TroskyColors.white,
                   ),
                 ),
@@ -789,9 +976,9 @@ class _BottomCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: TroskyButton(
-                    label: l10n.trackTripShare,
+                    label: actionLabel,
                     variant: TroskyButtonVariant.outline,
-                    onPressed: onShare,
+                    onPressed: action,
                   ),
                 ),
                 const SizedBox(width: TroskySpacing.s12),
@@ -806,6 +993,41 @@ class _BottomCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The driver's photo, so the rider can check who is at the wheel; their
+/// initial without one, or when it doesn't load.
+class _DriverAvatar extends StatelessWidget {
+  const _DriverAvatar({required this.name, required this.photoUrl});
+
+  final String name;
+  final String? photoUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final initial = Text(
+      name.isNotEmpty ? name.characters.first.toUpperCase() : '',
+      style: TroskyTypography.heading20Bold.copyWith(color: TroskyColors.white),
+    );
+    final url = photoUrl;
+    return ExcludeSemantics(
+      child: CircleAvatar(
+        radius: 22,
+        backgroundColor: TroskyColors.whiteA10,
+        child: url == null || url.isEmpty
+            ? initial
+            : ClipOval(
+                child: Image.network(
+                  url,
+                  width: 44,
+                  height: 44,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => initial,
+                ),
+              ),
       ),
     );
   }

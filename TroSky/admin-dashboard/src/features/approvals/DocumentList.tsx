@@ -104,9 +104,9 @@ export function Documents({
             </p>
           ) : null}
           {shownDocument ? (
-            <DocumentReview key={shown} kind={kind} document={shownDocument} />
+            <DocumentReview key={`review-${shown}`} kind={kind} document={shownDocument} />
           ) : null}
-          <DocumentViewer key={shown} documentId={shown} owner={owner} />
+          <DocumentViewer key={`view-${shown}`} documentId={shown} owner={owner} />
         </>
       ) : (
         <EmptyState

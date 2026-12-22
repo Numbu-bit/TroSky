@@ -16,7 +16,10 @@ import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 
 class _FakeSafety implements SafetyRepository {
-  final complaints = <FileComplaintRequest>[];
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
+  final filed = <FileComplaintRequest>[];
   Result<ComplaintResponse>? complaintAnswer;
   final List<(String?, TriggerSosRequest)> sosCalls = [];
 
@@ -55,6 +58,10 @@ class _FakeSafety implements SafetyRepository {
   }
 
   @override
+  Future<Result<SosAlertResponse>> markSosSafe(String alertId) async =>
+      const Err(NetworkFailure());
+
+  @override
   Future<Result<IncidentResponse>> reportIncident(
     String tripId,
     ReportIncidentRequest request, {
@@ -73,13 +80,13 @@ class _FakeSafety implements SafetyRepository {
   Future<Result<ComplaintResponse>> fileComplaint(
     FileComplaintRequest request,
   ) async {
-    complaints.add(request);
+    filed.add(request);
     return complaintAnswer ??
         Ok(
           ComplaintResponse(
             id: 'c1',
             category: request.category,
-            status: 'open',
+            status: ComplaintStatus.open,
             createdAt: DateTime.utc(2026, 12, 21),
           ),
         );
@@ -99,9 +106,16 @@ class _NoopOutbox extends SafetyOutbox {
   @override
   Future<void> ack(String id) async {}
   @override
-  Future<List<SafetyOutboxEntry>> pending() async => [];
+  Future<List<SafetyOutboxEntry>> pending({
+    bool? sos,
+    bool Function(String id)? skip,
+  }) async => [];
   @override
-  Future<void> replay(SafetyRepository repository, {DateTime? now}) async {}
+  Future<void> replay(
+    SafetyRepository repository, {
+    DateTime? now,
+    bool timed = false,
+  }) async {}
 }
 
 Widget _host({
@@ -130,7 +144,7 @@ Widget _host({
 
 void main() {
   testWidgets(
-    'the SOS screen renders with Emergency title + Call 191 + chips',
+    'the SOS screen renders with Emergency title, the four numbers and chips',
     (tester) async {
       tester.view.physicalSize = const Size(400, 1600);
       tester.view.devicePixelRatio = 1;
@@ -138,7 +152,10 @@ void main() {
       await tester.pumpWidget(_host(safety: _FakeSafety(), telemetry: _Tel()));
       await tester.pumpAndSettle();
       expect(find.text('Emergency'), findsOneWidget);
-      expect(find.text('Call 191'), findsOneWidget);
+      for (final number in ['112', '191', '192', '193']) {
+        expect(find.text(number), findsOneWidget);
+      }
+      expect(find.bySemanticsLabel('Call 193, Ambulance'), findsOneWidget);
       expect(find.text('Hold for 3 seconds'), findsOneWidget);
       // The four reason chips.
       expect(find.text('Driver danger'), findsOneWidget);

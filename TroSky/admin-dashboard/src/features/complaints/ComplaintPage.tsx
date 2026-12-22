@@ -274,7 +274,7 @@ function Decision({ complaint }: { complaint: Detail }) {
         description="It closes, and the passenger is told it was resolved."
         confirmLabel="Resolve"
         reason={{
-          label: 'Resolution note',
+          label: 'What was done (the passenger reads this)',
           required: true,
           maxLength: 1000,
           placeholder: 'e.g. We spoke to the driver; a warning has been recorded.',
@@ -293,7 +293,7 @@ function Decision({ complaint }: { complaint: Detail }) {
         confirmLabel="Dismiss"
         destructive
         reason={{
-          label: 'Why it is dismissed',
+          label: 'Why it is dismissed (the passenger reads this)',
           required: true,
           maxLength: 1000,
           placeholder: 'e.g. A duplicate of an earlier complaint.',

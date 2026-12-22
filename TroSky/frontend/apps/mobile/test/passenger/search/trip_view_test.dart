@@ -36,6 +36,20 @@ void main() {
     expect((card.fare?.price, card.fare?.soloPrice), ('₵12', '₵38'));
   });
 
+  test('a group sees what the whole group pays', () {
+    final card = tripCard(
+      l10n,
+      liveTrip(
+        id: 't',
+        departs: DateTime(2026, 10, 1, 9),
+      ).copyWith(fare: fareOf('6.50', solo: '13.00')),
+      bestMatch: false,
+      passengers: 4,
+    );
+    expect((card.fare?.price, card.fare?.soloPrice), ('₵26', '₵52'));
+    expect(card.fare?.saving, 'Save 50%');
+  });
+
   test('solo equal to current: no crossed-out price, no saving pill', () {
     final card = tripCard(
       l10n,
@@ -139,151 +153,32 @@ void main() {
     expect(vehicleLabel(l10n, null), 'Vehicle');
   });
 
-  group('when a vehicle reaches the passenger\'s stop', () {
-    final now = DateTime(2026, 10, 1, 8, 40);
-
-    test('on the road: now plus its live ETA', () {
-      final trip = liveTrip(
-        id: 't',
-        departs: DateTime(2026, 10, 1, 8),
-      ).copyWith(status: TripStatus.inProgress, vehicleEtaToPickupMinutes: 6);
-      expect(reachesPickupAt(trip, now), DateTime(2026, 10, 1, 8, 46));
-    });
-
-    test("not set off: departure plus the minutes before the pickup", () {
-      // A 45-minute route; the passenger rides the last 30 of it.
-      final trip = liveTrip(
-        id: 't',
-        departs: DateTime(2026, 10, 1, 9),
-      ).copyWith(rideMinutes: 30);
-      expect(reachesPickupAt(trip, now), DateTime(2026, 10, 1, 9, 15).toUtc());
-    });
-
-    test('boarding at the first stop: the departure', () {
-      final trip = liveTrip(id: 't', departs: DateTime(2026, 10, 1, 9));
-      expect(reachesPickupAt(trip, now), DateTime(2026, 10, 1, 9).toUtc());
-    });
-
-    test('getting off before the end of the route: unknown (G47)', () {
-      // ride_minutes runs to the passenger's stop, not the route's end, so
-      // the end's arrival less it would be late.
-      final trip = liveTrip(
-        id: 't',
-        departs: DateTime(2026, 10, 1, 9),
-      ).copyWith(rideMinutes: 20);
-      expect(reachesPickupAt(trip, now, alightingStopId: 's3'), isNull);
-      expect(
-        reachesPickupAt(trip, now, alightingStopId: trip.destinationStopId),
-        DateTime(2026, 10, 1, 9, 25).toUtc(),
-      );
-    });
-
-    test('a pickup mid-route with no stop offsets: unknown', () {
-      // The backend falls back to the whole route's minutes.
-      final trip = liveTrip(
-        id: 't',
-        departs: DateTime(2026, 10, 1, 9),
-      ).copyWith(pickupStopId: 's2');
-      expect(
-        reachesPickupAt(trip, now, alightingStopId: trip.destinationStopId),
-        isNull,
-      );
-    });
-
-    test('measured against the route estimate, not the set arrival', () {
-      // Estimated 45 min, but operations set the arrival 60 min out.
-      final trip = liveTrip(id: 't', departs: DateTime(2026, 10, 1, 9))
-          .copyWith(
-            rideMinutes: 30,
-            scheduledArrivalAt: DateTime(2026, 10, 1, 10).toUtc(),
-          );
-      expect(
-        reachesPickupAt(trip, now, alightingStopId: trip.destinationStopId),
-        DateTime(2026, 10, 1, 9, 15).toUtc(),
-      );
-      expect(
-        reachesPickupAt(
-          trip.copyWith(pickupStopId: 's2', rideMinutes: 45),
-          now,
-          alightingStopId: trip.destinationStopId,
-        ),
-        isNull,
-      );
-    });
-
-    test('unknown: passed, no live position, or no schedule', () {
-      final base = liveTrip(id: 't', departs: DateTime(2026, 10, 1, 9));
-      expect(
-        reachesPickupAt(base.copyWith(hasPassedPickup: true), now),
-        isNull,
-      );
-      expect(
-        reachesPickupAt(base.copyWith(status: TripStatus.inProgress), now),
-        isNull,
-      );
-      expect(reachesPickupAt(base.copyWith(rideMinutes: null), now), isNull);
-      expect(
-        reachesPickupAt(
-          base.copyWith(
-            estimatedDurationMinutes: null,
-            scheduledArrivalAt: null,
-          ),
-          now,
-        ),
-        isNull,
-      );
-    });
-
-    test('the card says when it gets to the stop', () {
-      final card = tripCard(
+  test('the card says when the vehicle gets to the stop (G47)', () {
+    final trip = liveTrip(
+      id: 't',
+      departs: DateTime(2026, 10, 1, 9),
+    ).copyWith(reachesPickupAt: DateTime(2026, 10, 1, 9, 15).toUtc());
+    expect(
+      tripCard(l10n, trip, bestMatch: false).badge,
+      'Reaches Accra Madina ~09:15 · 350 m from you',
+    );
+    expect(
+      tripCard(
         l10n,
-        liveTrip(
-          id: 't',
-          departs: DateTime(2026, 10, 1, 9),
-        ).copyWith(rideMinutes: 30),
+        trip.copyWith(reachesPickupAt: null),
         bestMatch: false,
-        now: now,
-      );
-      expect(card.badge, 'Reaches Accra Madina ~09:15 · 350 m from you');
-    });
+      ).badge,
+      'Board at Accra Madina · 350 m away',
+    );
+  });
 
-    test('"Soonest": the vehicle reaching the stop first leads, unknown '
-        'times last, passed ones stay apart', () {
-      final later = liveTrip(id: 'later', departs: DateTime(2026, 10, 1, 9));
-      final close = liveTrip(
-        id: 'close',
-        departs: DateTime(2026, 10, 1, 8, 20),
-      ).copyWith(status: TripStatus.inProgress, vehicleEtaToPickupMinutes: 3);
-      final unknown = liveTrip(
-        id: 'unknown',
-        departs: DateTime(2026, 10, 1, 8, 30),
-      ).copyWith(rideMinutes: null);
-      final early = liveTrip(
-        id: 'early',
-        departs: DateTime(2026, 10, 1, 8, 50),
-      );
-      final gone = liveTrip(
-        id: 'gone',
-        departs: DateTime(2026, 10, 1, 8),
-      ).copyWith(hasPassedPickup: true);
-      final trips = [unknown, later, gone, early, close];
-
-      final view = ResultsView.arrange(trips, soonestAt: now);
-      expect(view.upcoming.map((t) => t.tripId), [
-        'close',
-        'early',
-        'later',
-        'unknown',
-      ]);
-      expect(view.bestMatch?.tripId, 'close');
-      expect(view.passed.map((t) => t.tripId), ['gone']);
-      // Without it, the backend's order.
-      expect(ResultsView.arrange(trips).upcoming.map((t) => t.tripId), [
-        'unknown',
-        'later',
-        'early',
-        'close',
-      ]);
-    });
+  test('the best match has room for the whole group', () {
+    final trips = [
+      liveTrip(id: 'two', departs: DateTime(2026, 10, 1, 9), seats: 2),
+      liveTrip(id: 'four', departs: DateTime(2026, 10, 1, 9, 5), seats: 4),
+    ];
+    expect(ResultsView.arrange(trips).bestMatch?.tripId, 'two');
+    expect(ResultsView.arrange(trips, passengers: 3).bestMatch?.tripId, 'four');
+    expect(ResultsView.arrange(trips, passengers: 5).bestMatch, isNull);
   });
 }

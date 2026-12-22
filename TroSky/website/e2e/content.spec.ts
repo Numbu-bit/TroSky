@@ -193,9 +193,9 @@ test.describe("FAQ structured data", () => {
     expect(problems).toEqual([]);
   });
 
-  test("the FAQ page has every question from the content doc", () => {
+  test("the FAQ page has every question", () => {
     const faq = pages().find((p) => p.url === "/faq");
-    // 14 for passengers, 4 for drivers and owners, 1 for help.
-    expect(faq?.faqs).toHaveLength(19);
+    // 16 for passengers, 4 for drivers and owners, 3 for help.
+    expect(faq?.faqs).toHaveLength(23);
   });
 });

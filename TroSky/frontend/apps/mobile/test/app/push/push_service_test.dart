@@ -137,6 +137,13 @@ void main() {
     },
   );
 
+  test('a session ended before this run registered throws the token away '
+      'too', () async {
+    await push.sessionEnded();
+    expect(messaging.deletes, 1);
+    expect(devices.tokens, isEmpty);
+  });
+
   test('taps and foreground pushes reach the app', () async {
     messaging.launch = '/bookings/b1';
     await push.signedIn();

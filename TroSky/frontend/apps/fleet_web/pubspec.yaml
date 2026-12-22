@@ -27,6 +27,9 @@ dependencies:
     path: ../../packages/trosky_core
   trosky_ui:
     path: ../../packages/trosky_ui
+  # The map on Overview, as in apps/mobile (decision 13).
+  flutter_map: 8.3.2
+  latlong2: 0.10.1
   lucide_icons_flutter: 3.1.25
   url_launcher: 6.3.2
   # Already in the workspace (dio, shared_preferences): the browser's file

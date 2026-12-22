@@ -105,6 +105,18 @@ export const faqGroups: FaqGroup[] = [
         "Where can I use TroSky?",
         `You can use TroSky in ${facts.country} only. Please see the list of cities and routes on this website.`,
       ),
+      entry(
+        "payment-problem",
+        "passengers",
+        "What should I do if my payment does not go through?",
+        `Your seat is held for up to ${fig.seatHold} while you pay, so you can try again in that time. If money left your account but you have no ticket, open Help in the app and make a complaint.`,
+      ),
+      entry(
+        "lost-item",
+        "passengers",
+        "I left something in the vehicle. What should I do?",
+        `Contact the TroSky team as soon as you can${site.supportPhone ? ` on ${site.supportPhone}` : ""} or through the contact page. Give your name, the date, the route and what you left behind.`,
+      ),
     ],
   },
   {
@@ -115,7 +127,7 @@ export const faqGroups: FaqGroup[] = [
         "become-driver",
         "drivers",
         "How do I become a TroSky driver?",
-        "Download the app, sign up to drive and upload your driver’s licence, photo, police report and vehicle documents. The TroSky team checks them, and then you can start to accept trips.",
+        "Download the app, sign up to drive and upload your driver’s licence, Ghana Card, photo and vehicle documents. The TroSky team checks them, and then you can start to accept trips.",
       ),
       entry(
         "driver-pay",
@@ -141,6 +153,18 @@ export const faqGroups: FaqGroup[] = [
     id: "help",
     title: "Help",
     entries: [
+      entry(
+        "account-security",
+        "help",
+        "I think someone else is using my account. What should I do?",
+        "Change your password in the app. Then open Privacy & security in your profile, select Devices & sessions and sign out of all other devices. Never share your password or your sign-up code with anyone.",
+      ),
+      entry(
+        "delete-account",
+        "help",
+        "How do I delete my account?",
+        "In the app, open Privacy & security in your profile and select Delete account. If you cannot use the app, complete the form on the “Delete your account” page of this website.",
+      ),
       entry(
         "contact",
         "help",

@@ -107,7 +107,8 @@ class PushService {
   }
 
   Future<void> signingOut() async {
-    if (!_registered) return;
+    // An earlier run may have registered it: Firebase then refuses it.
+    if (!_registered) return sessionEnded();
     _registered = false;
     await _send(null);
     await _messaging.deleteToken();
@@ -116,10 +117,15 @@ class PushService {
   /// The backend ended the session (signed out elsewhere, suspended), so
   /// the token can't be removed there: throw it away instead. Firebase then
   /// refuses the backend's next push to it, which retires it there.
+  ///
+  /// Also when this run never registered: an earlier one may have. Bounded,
+  /// so signing out never waits on Firebase.
   Future<void> sessionEnded() async {
-    if (!_registered) return;
     _registered = false;
-    await _messaging.deleteToken();
+    await () async {
+      await _messaging.start();
+      await _messaging.deleteToken();
+    }().timeout(logoutTimeout);
   }
 
   void _listen() {

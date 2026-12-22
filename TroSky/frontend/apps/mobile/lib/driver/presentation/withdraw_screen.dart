@@ -8,6 +8,8 @@ import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../app/app_lock.dart';
+import '../../app/secure_window.dart';
 import '../../app/telemetry.dart';
 import '../../l10n/app_localizations.dart';
 import '../../passenger/wallet/domain/mobile_network.dart';
@@ -115,6 +117,30 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
     if (confirmed != true || !mounted) return;
 
     setState(() => _sending = true);
+    // Money leaves the wallet: the phone's owner has to be the one asking
+    // (decision 69). A phone without a screen lock has nothing to ask with.
+    final lock = ref.read(appLockProvider.notifier);
+    if (await lock.supported()) {
+      final check = await lock.confirm(l10n.driverWithdrawProve(cedis(amount)));
+      if (!mounted) return;
+      if (check != AppLockAuthResult.matched) {
+        setState(() => _sending = false);
+        ref
+            .read(telemetryProvider)
+            .emit(
+              TelemetryEvent('driver_withdraw_check_failed', {
+                'reason': check.name,
+              }),
+            );
+        if (check == AppLockAuthResult.unavailable) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(l10n.appLockUnavailable)));
+        }
+        return;
+      }
+    }
+    if (!mounted) return;
     // No automatic retry: the backend takes no idempotency key here, so a
     // retry could ask for the payout twice (backend-gaps, G40).
     final result = await ref
@@ -200,139 +226,146 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
         ? null
         : cedis(fromPesewas(pesewas));
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: TroskySystemUi.lightIcons,
-      child: Scaffold(
-        backgroundColor: TroskyColors.background,
-        body: RefreshIndicator(
-          color: TroskyColors.green,
-          onRefresh: () async {
-            ref
-              ..invalidate(driverWalletProvider)
-              ..invalidate(driverWithdrawalsProvider);
-            await ref.read(driverWalletProvider.future);
-          },
-          child: ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              const _Header(),
-              Transform.translate(
-                offset: const Offset(0, -TroskySpacing.s16),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: TroskySpacing.s16,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _BalanceCard(
-                        wallet: wallet,
-                        today: today,
-                        week: week,
-                        onRetry: () => ref.invalidate(driverWalletProvider),
-                      ),
-                      // Below the card, which overlaps the header: above it,
-                      // the card would cover the banner.
-                      const DriverOfflineBanner(),
-                      const SizedBox(height: TroskySpacing.s18),
-                      _FieldLabel(l10n.driverWithdrawAmount),
-                      const SizedBox(height: TroskySpacing.s8),
-                      _AmountField(
-                        controller: _amount,
-                        error: _tried && balance != null
-                            ? _amountError(balance)
-                            : null,
-                        onChanged: () => setState(() {}),
-                        onMax: balance == null
-                            ? null
-                            : () {
-                                _amount.text = fromPesewas(
-                                  toPesewas(balance) ?? 0,
-                                );
-                                setState(() {});
-                                ref
-                                    .read(telemetryProvider)
-                                    .emit(
-                                      TelemetryEvent('driver_withdraw_max'),
-                                    );
-                              },
-                      ),
-                      const SizedBox(height: TroskySpacing.s14),
-                      Row(
-                        children: [
-                          for (final (i, cedisValue)
-                              in WithdrawScreen.quickAmounts.indexed) ...[
-                            if (i > 0) const SizedBox(width: TroskySpacing.s8),
-                            Expanded(
-                              child: _QuickAmount(
-                                label: cedis(
-                                  '$cedisValue',
-                                ).replaceAll('.00', ''),
-                                selected: pesewas == cedisValue * 100,
-                                onTap: () {
-                                  _amount.text = '$cedisValue';
-                                  setState(() {});
-                                },
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: TroskySpacing.s18),
-                      _FieldLabel(l10n.driverWithdrawNumber),
-                      const SizedBox(height: TroskySpacing.s8),
-                      _NumberCard(
-                        controller: _phone,
-                        channel: _channel,
-                        error: _tried ? _phoneError : null,
-                        onChannel: (c) => setState(() => _channel = c),
-                        onChanged: () {
-                          // Follow the number's network as it is typed; the
-                          // driver can still switch it for a ported number.
-                          final number = tryNormalizePhoneNumber(_phone.text);
-                          final channel = switch (number == null
+    // Balance and payout number: no screenshots, hidden in the app switcher.
+    return TroskySecureScreen(
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: TroskySystemUi.lightIcons,
+        child: Scaffold(
+          backgroundColor: TroskyColors.background,
+          body: RefreshIndicator(
+            color: TroskyColors.green,
+            onRefresh: () async {
+              ref
+                ..invalidate(driverWalletProvider)
+                ..invalidate(driverWithdrawalsProvider);
+              await ref.read(driverWalletProvider.future);
+            },
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                const _Header(),
+                Transform.translate(
+                  offset: const Offset(0, -TroskySpacing.s16),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: TroskySpacing.s16,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _BalanceCard(
+                          wallet: wallet,
+                          today: today,
+                          week: week,
+                          onRetry: () => ref.invalidate(driverWalletProvider),
+                        ),
+                        // Below the card, which overlaps the header: above it,
+                        // the card would cover the banner.
+                        const DriverOfflineBanner(),
+                        const SizedBox(height: TroskySpacing.s18),
+                        _FieldLabel(l10n.driverWithdrawAmount),
+                        const SizedBox(height: TroskySpacing.s8),
+                        _AmountField(
+                          controller: _amount,
+                          error: _tried && balance != null
+                              ? _amountError(balance)
+                              : null,
+                          onChanged: () => setState(() {}),
+                          onMax: balance == null
                               ? null
-                              : networkOf(number)) {
-                            MobileNetwork.mtn => PaymentChannel.mtnMomo,
-                            MobileNetwork.telecel => PaymentChannel.telecelCash,
-                            _ => null,
-                          };
-                          if (_tried ||
-                              (channel != null && channel != _channel)) {
-                            setState(() => _channel = channel ?? _channel);
-                          }
-                        },
-                      ),
-                      const SizedBox(height: TroskySpacing.s8),
-                      Padding(
-                        padding: const EdgeInsets.only(left: TroskySpacing.s4),
-                        child: Text(
-                          l10n.driverWithdrawNote,
-                          style: TroskyTypography.body11Regular.copyWith(
-                            color: TroskyColors.textSecondary,
+                              : () {
+                                  _amount.text = fromPesewas(
+                                    toPesewas(balance) ?? 0,
+                                  );
+                                  setState(() {});
+                                  ref
+                                      .read(telemetryProvider)
+                                      .emit(
+                                        TelemetryEvent('driver_withdraw_max'),
+                                      );
+                                },
+                        ),
+                        const SizedBox(height: TroskySpacing.s14),
+                        Row(
+                          children: [
+                            for (final (i, cedisValue)
+                                in WithdrawScreen.quickAmounts.indexed) ...[
+                              if (i > 0)
+                                const SizedBox(width: TroskySpacing.s8),
+                              Expanded(
+                                child: _QuickAmount(
+                                  label: cedis(
+                                    '$cedisValue',
+                                  ).replaceAll('.00', ''),
+                                  selected: pesewas == cedisValue * 100,
+                                  onTap: () {
+                                    _amount.text = '$cedisValue';
+                                    setState(() {});
+                                  },
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: TroskySpacing.s18),
+                        _FieldLabel(l10n.driverWithdrawNumber),
+                        const SizedBox(height: TroskySpacing.s8),
+                        _NumberCard(
+                          controller: _phone,
+                          channel: _channel,
+                          error: _tried ? _phoneError : null,
+                          onChannel: (c) => setState(() => _channel = c),
+                          onChanged: () {
+                            // Follow the number's network as it is typed; the
+                            // driver can still switch it for a ported number.
+                            final number = tryNormalizePhoneNumber(_phone.text);
+                            final channel = switch (number == null
+                                ? null
+                                : networkOf(number)) {
+                              MobileNetwork.mtn => PaymentChannel.mtnMomo,
+                              MobileNetwork.telecel =>
+                                PaymentChannel.telecelCash,
+                              _ => null,
+                            };
+                            if (_tried ||
+                                (channel != null && channel != _channel)) {
+                              setState(() => _channel = channel ?? _channel);
+                            }
+                          },
+                        ),
+                        const SizedBox(height: TroskySpacing.s8),
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            left: TroskySpacing.s4,
+                          ),
+                          child: Text(
+                            l10n.driverWithdrawNote,
+                            style: TroskyTypography.body11Regular.copyWith(
+                              color: TroskyColors.textSecondary,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: TroskySpacing.s16),
-                      TroskyButton(
-                        label: buttonAmount == null
-                            ? l10n.driverWithdraw
-                            : l10n.driverWithdrawAmountCta(buttonAmount),
-                        variant: TroskyButtonVariant.primary,
-                        loading: _sending,
-                        onPressed: _sending || balance == null
-                            ? null
-                            : () => _submit(balance),
-                      ),
-                      const SizedBox(height: TroskySpacing.s18),
-                      _FieldLabel(l10n.driverRecentWithdrawals),
-                      const SizedBox(height: TroskySpacing.s10),
-                      const _History(),
-                    ],
+                        const SizedBox(height: TroskySpacing.s16),
+                        TroskyButton(
+                          label: buttonAmount == null
+                              ? l10n.driverWithdraw
+                              : l10n.driverWithdrawAmountCta(buttonAmount),
+                          variant: TroskyButtonVariant.primary,
+                          loading: _sending,
+                          onPressed: _sending || balance == null
+                              ? null
+                              : () => _submit(balance),
+                        ),
+                        const SizedBox(height: TroskySpacing.s18),
+                        _FieldLabel(l10n.driverRecentWithdrawals),
+                        const SizedBox(height: TroskySpacing.s10),
+                        const _History(),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

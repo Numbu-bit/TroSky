@@ -36,6 +36,7 @@ enum ProfileSection {
   transactions,
   helpCentre,
   reportProblem,
+  myReports,
   about,
 }
 
@@ -55,6 +56,7 @@ String profileSectionName(ProfileSection s) => switch (s) {
   ProfileSection.transactions => 'transactions',
   ProfileSection.helpCentre => 'help_centre',
   ProfileSection.reportProblem => 'report_problem',
+  ProfileSection.myReports => 'my_reports',
   ProfileSection.about => 'about',
 };
 

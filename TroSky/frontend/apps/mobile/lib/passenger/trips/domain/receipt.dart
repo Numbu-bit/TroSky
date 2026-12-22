@@ -1,0 +1,61 @@
+import 'package:intl/intl.dart';
+import 'package:trosky_api/trosky_api.dart';
+
+import '../../../l10n/app_localizations.dart';
+import '../../booking/presentation/booking_format.dart';
+
+/// Money changed hands for it: a receipt can be shared.
+bool hasReceipt(BookingStatus status) => switch (status) {
+  BookingStatus.confirmed ||
+  BookingStatus.completed ||
+  BookingStatus.refundPending ||
+  BookingStatus.refunded => true,
+  _ => false,
+};
+
+/// The booking as plain text to send on or keep: only what the backend
+/// said, never a sum made up here. It carries no phone numbers and no
+/// passenger names. TroSky's own numbered PDF needs the backend (gap G62).
+String receiptText(
+  AppLocalizations l10n,
+  BookingResponse booking, {
+  PaymentResponse? payment,
+}) {
+  final trip = booking.trip;
+  final from = booking.boardingStopName ?? trip?.originStopName;
+  final to = booking.alightingStopName ?? trip?.destinationStopName;
+  final when = DateFormat('EEE d MMM y, HH:mm', l10n.localeName);
+  final paidAt = payment?.completedAt ?? payment?.createdAt;
+  return [
+    l10n.receiptHeading(booking.bookingReference),
+    if (from != null && to != null) '$from → $to',
+    if (trip != null) when.format(trip.scheduledDepartureAt.toLocal()),
+    if (trip?.vehicleRegistrationNumber case final plate?)
+      l10n.receiptVehicle(plate),
+    '',
+    l10n.receiptFare(booking.passengerCount, cedis(l10n, booking.fareAmount)),
+    if ((double.tryParse(booking.platformFee) ?? 0) > 0)
+      l10n.receiptFee(cedis(l10n, booking.platformFee)),
+    l10n.receiptTotal(cedis(l10n, booking.totalAmount)),
+    if (payment != null && paidAt != null)
+      l10n.receiptPaid(
+        paymentChannelLabel(l10n, payment.channel),
+        when.format(paidAt.toLocal()),
+      ),
+    if (booking.status == BookingStatus.refunded)
+      l10n.bookingRefunded(cedis(l10n, booking.totalAmount)),
+    if (booking.status == BookingStatus.refundPending)
+      l10n.bookingRefundRequested(cedis(l10n, booking.totalAmount)),
+    '',
+    l10n.receiptFooter,
+  ].join('\n');
+}
+
+String paymentChannelLabel(AppLocalizations l10n, PaymentChannel channel) =>
+    switch (channel) {
+      PaymentChannel.mtnMomo => l10n.walletBrandMtnMomo,
+      PaymentChannel.telecelCash => l10n.walletBrandTelecelCash,
+      PaymentChannel.airteltigoMoney => l10n.walletBrandAirteltigo,
+      PaymentChannel.card => l10n.receiptCard,
+      PaymentChannel.wallet => l10n.payWallet,
+    };

@@ -24,6 +24,7 @@ import '../../l10n/app_localizations.dart';
 import '../../passenger/account/application/photo_picker.dart';
 import '../application/driver_documents.dart';
 import '../application/driver_providers.dart';
+import 'widgets/driver_photo_slot.dart';
 import 'widgets/driver_widgets.dart';
 
 String documentKindTitle(AppLocalizations l10n, DriverDocumentKind kind) =>
@@ -32,6 +33,7 @@ String documentKindTitle(AppLocalizations l10n, DriverDocumentKind kind) =>
       DriverDocumentKind.ghanaCard => l10n.driverDocGhanaCard,
       DriverDocumentKind.photo => l10n.driverDocPhoto,
       DriverDocumentKind.policeReport => l10n.driverDocPolice,
+      DriverDocumentKind.insurance => l10n.driverDocInsurance,
     };
 
 String _kindHint(AppLocalizations l10n, DriverDocumentKind kind) =>
@@ -40,13 +42,30 @@ String _kindHint(AppLocalizations l10n, DriverDocumentKind kind) =>
       DriverDocumentKind.ghanaCard => l10n.driverDocsGhanaCardHint,
       DriverDocumentKind.photo => l10n.driverDocsPhotoHint,
       DriverDocumentKind.policeReport => l10n.driverDocsPoliceHint,
+      DriverDocumentKind.insurance => l10n.driverDocsInsuranceHint,
     };
 
 IconData _kindIcon(DriverDocumentKind kind) => switch (kind) {
   DriverDocumentKind.licence => Icons.badge_outlined,
   DriverDocumentKind.ghanaCard => Icons.credit_card_outlined,
   DriverDocumentKind.photo => Icons.face_outlined,
-  DriverDocumentKind.policeReport => Icons.description_outlined,
+  DriverDocumentKind.policeReport ||
+  DriverDocumentKind.insurance => Icons.description_outlined,
+};
+
+/// A paper's status word and its colour.
+(String, TroskyTagTone) documentStateTag(
+  AppLocalizations l10n,
+  DriverDocumentState state,
+) => switch (state) {
+  DriverDocumentState.missing => (
+    l10n.driverDocsNotUploaded,
+    TroskyTagTone.gray,
+  ),
+  DriverDocumentState.pending => (l10n.driverDocsInReview, TroskyTagTone.amber),
+  DriverDocumentState.approved => (l10n.driverDocApproved, TroskyTagTone.green),
+  DriverDocumentState.rejected => (l10n.driverDocRejected, TroskyTagTone.red),
+  DriverDocumentState.expired => (l10n.driverDocExpired, TroskyTagTone.red),
 };
 
 Widget _secureScaffold(String title, Widget body) => TroskySecureScreen(
@@ -189,25 +208,7 @@ class _KindCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final (label, tone) = switch (standing.state) {
-      DriverDocumentState.missing => (
-        l10n.driverDocsNotUploaded,
-        TroskyTagTone.gray,
-      ),
-      DriverDocumentState.pending => (
-        l10n.driverDocsInReview,
-        TroskyTagTone.amber,
-      ),
-      DriverDocumentState.approved => (
-        l10n.driverDocApproved,
-        TroskyTagTone.green,
-      ),
-      DriverDocumentState.rejected => (
-        l10n.driverDocRejected,
-        TroskyTagTone.red,
-      ),
-      DriverDocumentState.expired => (l10n.driverDocExpired, TroskyTagTone.red),
-    };
+    final (label, tone) = documentStateTag(l10n, standing.state);
     final action = switch (standing.state) {
       DriverDocumentState.missing => l10n.driverDocsUpload,
       DriverDocumentState.rejected ||
@@ -392,6 +393,7 @@ class _DriverDocumentUploadScreenState
         filename: photo.filename,
         contentType: photo.contentType,
         expiryDate: _expiry,
+        side: _kind.wireSide(side),
       );
       if (!mounted) return;
       if (result case Err(:final failure)) {
@@ -426,6 +428,7 @@ class _DriverDocumentUploadScreenState
         );
     ref
       ..invalidate(driverDocumentsProvider)
+      ..invalidate(driverInsuranceProvider)
       ..invalidate(driverProfileProvider);
     messenger.showSnackBar(SnackBar(content: Text(l10n.driverDocsSent)));
     if (mounted) context.pop();
@@ -455,7 +458,7 @@ class _DriverDocumentUploadScreenState
           ),
           const SizedBox(height: TroskySpacing.s16),
           for (final side in _kind.sides) ...[
-            _PhotoSlot(
+            DriverPhotoSlot(
               key: Key('driverDocSlot_$side'),
               title: _sideTitle(l10n, side),
               icon: _kindIcon(_kind),
@@ -524,124 +527,6 @@ class _DriverDocumentUploadScreenState
             loading: _sending,
             onPressed: _ready ? _submit : null,
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// One photo to add, then the photo with a Retake button (as on P-21b).
-class _PhotoSlot extends StatelessWidget {
-  const _PhotoSlot({
-    super.key,
-    required this.title,
-    required this.icon,
-    required this.photo,
-    required this.onCamera,
-    this.onGallery,
-  });
-
-  final String title;
-  final IconData icon;
-  final UploadPhoto? photo;
-  final VoidCallback onCamera;
-
-  /// Null for the selfie, which must be taken now.
-  final VoidCallback? onGallery;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final photo = this.photo;
-    final buttonStyle = OutlinedButton.styleFrom(
-      minimumSize: const Size(48, 48),
-      foregroundColor: TroskyColors.ink,
-      side: const BorderSide(color: TroskyColors.border),
-    );
-    return Container(
-      padding: const EdgeInsets.all(TroskySpacing.s14),
-      decoration: BoxDecoration(
-        color: TroskyColors.surface,
-        borderRadius: BorderRadius.circular(TroskyRadii.r18),
-        boxShadow: TroskyShadows.card,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 22, color: TroskyColors.navySlate),
-              const SizedBox(width: TroskySpacing.s10),
-              Expanded(
-                child: Text(
-                  title,
-                  style: TroskyTypography.heading14Bold.copyWith(
-                    color: TroskyColors.textPrimary,
-                  ),
-                ),
-              ),
-              if (photo != null)
-                Semantics(
-                  label: l10n.ghanaCardPhotoAdded,
-                  child: const Icon(
-                    Icons.check_circle,
-                    color: TroskyColors.green,
-                    size: 22,
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: TroskySpacing.s12),
-          if (photo != null) ...[
-            ClipRRect(
-              borderRadius: BorderRadius.circular(TroskyRadii.r12),
-              child: ExcludeSemantics(
-                child: Image.memory(
-                  Uint8List.fromList(photo.bytes),
-                  height: 140,
-                  fit: BoxFit.cover,
-                  gaplessPlayback: true,
-                  errorBuilder: (_, _, _) => const SizedBox(
-                    height: 140,
-                    child: Center(
-                      child: Icon(
-                        Icons.image_outlined,
-                        color: TroskyColors.textSecondary,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: TroskySpacing.s8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: onCamera,
-                icon: const Icon(Icons.refresh, size: 18),
-                label: Text(l10n.ghanaCardRetake),
-              ),
-            ),
-          ] else
-            Wrap(
-              spacing: TroskySpacing.s8,
-              runSpacing: TroskySpacing.s8,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: onCamera,
-                  style: buttonStyle,
-                  icon: const Icon(Icons.photo_camera_outlined, size: 18),
-                  label: Text(l10n.ghanaCardTakePhoto),
-                ),
-                if (onGallery case final onGallery?)
-                  OutlinedButton.icon(
-                    onPressed: onGallery,
-                    style: buttonStyle,
-                    icon: const Icon(Icons.photo_library_outlined, size: 18),
-                    label: Text(l10n.ghanaCardChooseGallery),
-                  ),
-              ],
-            ),
         ],
       ),
     );

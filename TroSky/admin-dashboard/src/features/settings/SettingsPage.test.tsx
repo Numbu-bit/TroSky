@@ -1,8 +1,9 @@
 // Loaded up front: the screen these tests open is lazy.
 import './SettingsPage'
 
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 
+import { platformState } from '@/api/demo/db/platform'
 import { ADMIN, renderApp, staffWith } from '@/test/render'
 
 type User = ReturnType<typeof renderApp>['user']
@@ -54,6 +55,62 @@ describe('Settings', () => {
       await screen.findByText('Platform fee per seat: back to the default.'),
     ).toBeInTheDocument()
     expect(await screen.findByLabelText('Platform fee per seat')).toHaveValue('0.50')
+  })
+
+  it('shows a setting’s changes, and puts back a value from before one', async () => {
+    const { user } = renderApp('/settings', { as: ADMIN })
+    const target = await screen.findByLabelText('Approval target')
+    await user.clear(target)
+    await user.type(target, '36')
+    await user.click(within(card(target)).getByRole('button', { name: 'Save' }))
+    await confirmWith(user, 'More reviewers.')
+    await screen.findByText('Approval target saved.')
+
+    const box = card(await screen.findByLabelText('Approval target'))
+    await user.click(within(box).getByRole('button', { name: 'History' }))
+    const changes = await screen.findByRole('list', { name: 'Changes' })
+    const [latest, earlier] = within(changes).getAllByRole('listitem')
+    expect(latest).toHaveTextContent('the default → 36 hours')
+    expect(latest).toHaveTextContent(ADMIN.full_name)
+    expect(latest).toHaveTextContent('“More reviewers.”')
+    expect(earlier).toHaveTextContent('72 hours → 48 hours')
+
+    await user.click(within(earlier!).getByRole('button', { name: 'Put back 72 hours' }))
+    const dialog = await screen.findByRole('alertdialog', {
+      name: 'Put approval target back to 72 hours?',
+    })
+    expect(dialog).toHaveTextContent('It is 36 hours now.')
+    await user.click(within(dialog).getByRole('button', { name: 'Put back' }))
+    await waitFor(() => expect(screen.getByLabelText('Approval target')).toHaveValue('72'))
+    expect(platformState().audit[0]).toMatchObject({
+      entity_id: 'approval_target_hours',
+      before: { value: 36 },
+      after: { value: 72 },
+    })
+    expect(platformState().audit[0]!.reason).toMatch(/^Put back from before /)
+  })
+
+  it('does not put a value back over a newer change', async () => {
+    const { user } = renderApp('/settings', { as: ADMIN })
+    const box = card(await screen.findByLabelText('Approval target'))
+    await user.click(within(box).getByRole('button', { name: 'History' }))
+    const changes = await screen.findByRole('list', { name: 'Changes' })
+    await user.click(within(changes).getAllByRole('button', { name: 'Put back 72 hours' })[0]!)
+    const dialog = await screen.findByRole('alertdialog')
+    platformState().settings.set('approval_target_hours', {
+      value: 24,
+      updated_by: ADMIN.id,
+      updated_at: new Date().toISOString(),
+    })
+    await user.click(within(dialog).getByRole('button', { name: 'Put back' }))
+    expect(await screen.findByText(/It was just changed to 24 hours/)).toBeInTheDocument()
+    expect(platformState().settings.get('approval_target_hours')?.value).toBe(24)
+  })
+
+  it('keeps the history from those who can’t read the audit log', async () => {
+    renderApp('/settings', { as: staffWith('system_settings:manage') })
+    await screen.findByLabelText('Approval target')
+    expect(screen.queryByRole('button', { name: 'History' })).toBeNull()
   })
 
   it('turns a feature flag off, and checks a rollout', async () => {

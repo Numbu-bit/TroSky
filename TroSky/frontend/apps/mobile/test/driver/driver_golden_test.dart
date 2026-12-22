@@ -2,18 +2,29 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/app/feature_flag_providers.dart';
 import 'package:mobile/app/trosky_mobile_app.dart';
+import 'package:mobile/driver/application/driver_providers.dart';
+import 'package:mobile/driver/application/weekly_goal.dart';
 import 'package:mobile/driver/presentation/active_trip_screen.dart';
 import 'package:mobile/driver/presentation/incident_report_screen.dart';
+import 'package:mobile/driver/presentation/widgets/driver_sos_button.dart';
 import 'package:mobile/driver/presentation/withdraw_screen.dart';
+import 'package:mobile/passenger/account/application/photo_picker.dart';
 import 'package:trosky_api/trosky_api.dart';
+import 'package:trosky_auth/trosky_auth.dart';
+import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 import 'driver_money_requests_test.dart' show push;
+import 'driver_papers_test.dart' show expiredInsurance, sendBackPhoto;
+import 'driver_safety_test.dart'
+    show holdSos, FakeDriverSafety, FakeIncidentPicker, openFilledReport;
 import 'driver_screens_test.dart' show goOnline, openDriverHome, settle;
+import 'trip_actions_test.dart' show flaky, flakyTrips;
 
 /// The driver screens at the design frame, 390 x 844, in mock mode. The
 /// derived ones (D-01 sign-up, D-02 documents, D-03 approval, the Trips tab)
@@ -111,6 +122,26 @@ void main() {
     await settle(tester);
   });
 
+  _goldenTest(
+    'D3: actions waiting for a connection (decision 65)',
+    'driver_trip_waiting_390',
+    (tester) async {
+      await openDriverHome(
+        tester,
+        size: _frame,
+        now: _now,
+        overrides: [flakyTrips()],
+      );
+      await goOnline(tester);
+      await tester.tap(find.text('Open'));
+      await settle(tester);
+      flaky.failure = const NetworkFailure();
+      await tester.ensureVisible(find.text('Start Trip'));
+      await tester.tap(find.text('Start Trip'));
+      await settle(tester);
+    },
+  );
+
   _goldenTest('D4: Earnings', 'driver_earnings_390', (tester) async {
     await _home(tester);
     await tester.tap(find.text('Earnings').last);
@@ -122,6 +153,32 @@ void main() {
     await tester.tap(find.text('Trips'));
     await settle(tester);
   });
+
+  for (final tab in ['Upcoming', 'Past']) {
+    _goldenTest(
+      'Derived: Trips tab, $tab (decision 67)',
+      'driver_trips_${tab.toLowerCase()}_390',
+      (tester) async {
+        await _home(tester);
+        await tester.tap(find.text('Trips'));
+        await settle(tester);
+        await tester.tap(find.text(tab));
+        await settle(tester);
+      },
+    );
+  }
+
+  _goldenTest(
+    'D4: Earnings for a month (decision 67)',
+    'driver_earnings_month_390',
+    (tester) async {
+      await _home(tester);
+      await tester.tap(find.text('Earnings').last);
+      await settle(tester);
+      await tester.tap(find.text('Month'));
+      await settle(tester);
+    },
+  );
 
   _goldenTest('D-10: Profile tab (Figma D5)', 'driver_profile_390', (
     tester,
@@ -182,6 +239,33 @@ void main() {
   });
 
   _goldenTest(
+    'D-03: not approved, a document sent back (decision 68)',
+    'driver_rejected_390',
+    (tester) async {
+      final w = await openDriverHome(tester, size: _frame, now: _now);
+      sendBackPhoto(w);
+      w.backend.setDriverStatus(
+        MockBackend.driverPhone,
+        ApprovalStatus.rejected,
+      );
+      await _go(tester, '/driver/awaiting-approval');
+    },
+  );
+
+  _goldenTest(
+    'D1: Home reminds of expired insurance (decision 68)',
+    'driver_home_insurance_390',
+    (tester) async {
+      final w = await openDriverHome(tester, size: _frame, now: _now);
+      w.backend.insurance = expiredInsurance;
+      ProviderScope.containerOf(
+        tester.element(find.byType(TroskyMobileApp)),
+      ).invalidate(driverInsuranceProvider);
+      await settle(tester);
+    },
+  );
+
+  _goldenTest(
     'D-02: documents, what each paper needs',
     'driver_documents_390',
     (tester) async {
@@ -224,6 +308,102 @@ void main() {
       over: ActiveTripScreen,
     );
   });
+
+  _goldenTest(
+    'D8: the report is in, its photo is not (decision 66)',
+    'driver_incident_photo_left_390',
+    (tester) async {
+      await openDriverHome(
+        tester,
+        size: _frame,
+        now: _now,
+        overrides: [
+          photoPickerProvider.overrideWithValue(FakeIncidentPicker()),
+          safetyRepositoryProvider.overrideWithValue(
+            FakeDriverSafety()
+              ..photoFailure = const ValidationFailure(
+                code: 'FILE_VALIDATION_ERROR',
+                message: '',
+              ),
+          ),
+        ],
+      );
+      await openFilledReport(tester);
+    },
+  );
+
+  _goldenTest('SOS: hold to send (decision 66)', 'driver_sos_hold_390', (
+    tester,
+  ) async {
+    await openDriverHome(
+      tester,
+      size: _frame,
+      now: _now,
+      overrides: [sosEnabledProvider.overrideWithValue(true)],
+    );
+    await tester.tap(find.byType(DriverSosButton));
+    await settle(tester);
+  });
+
+  for (final (name, failure) in [
+    ('sent', null),
+    ('failed', const NetworkFailure()),
+  ]) {
+    _goldenTest('SOS: $name (decision 66)', 'driver_sos_${name}_390', (
+      tester,
+    ) async {
+      await openDriverHome(
+        tester,
+        size: _frame,
+        now: _now,
+        overrides: [
+          sosEnabledProvider.overrideWithValue(true),
+          safetyRepositoryProvider.overrideWithValue(
+            FakeDriverSafety()..sosFailure = failure,
+          ),
+        ],
+      );
+      await holdSos(tester);
+    });
+  }
+
+  _goldenTest(
+    'D1: Home with SOS on the map (decision 66)',
+    'driver_home_sos_390',
+    (tester) => openDriverHome(
+      tester,
+      size: _frame,
+      now: _now,
+      overrides: [sosEnabledProvider.overrideWithValue(true)],
+    ),
+  );
+
+  _goldenTest('D3: the trip with SOS (decision 66)', 'driver_trip_sos_390', (
+    tester,
+  ) async {
+    await openDriverHome(
+      tester,
+      size: _frame,
+      now: _now,
+      overrides: [sosEnabledProvider.overrideWithValue(true)],
+    );
+    await goOnline(tester);
+    await tester.tap(find.text('Open'));
+    await settle(tester);
+  });
+
+  _goldenTest(
+    'D4: Earnings with a weekly goal (decision 69)',
+    'driver_earnings_goal_390',
+    (tester) async {
+      await _home(tester);
+      await ProviderScope.containerOf(
+        tester.element(find.byType(TroskyMobileApp)),
+      ).read(weeklyGoalProvider.notifier).set(50000);
+      await tester.tap(find.text('Earnings').last);
+      await settle(tester);
+    },
+  );
 
   _goldenTest('D9: withdraw', 'driver_withdraw_390', (tester) async {
     await _home(tester);

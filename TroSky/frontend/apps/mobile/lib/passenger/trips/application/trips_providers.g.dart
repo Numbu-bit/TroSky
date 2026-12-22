@@ -330,3 +330,86 @@ final class BookingPaymentFamily extends $Family
   @override
   String toString() => r'bookingPaymentProvider';
 }
+
+/// Whether the passenger has rated [bookingId] (`GET /bookings/{id}/rating`);
+/// null when that can't be told.
+
+@ProviderFor(bookingRated)
+final bookingRatedProvider = BookingRatedFamily._();
+
+/// Whether the passenger has rated [bookingId] (`GET /bookings/{id}/rating`);
+/// null when that can't be told.
+
+final class BookingRatedProvider
+    extends $FunctionalProvider<AsyncValue<bool?>, bool?, FutureOr<bool?>>
+    with $FutureModifier<bool?>, $FutureProvider<bool?> {
+  /// Whether the passenger has rated [bookingId] (`GET /bookings/{id}/rating`);
+  /// null when that can't be told.
+  BookingRatedProvider._({
+    required BookingRatedFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: noRetry,
+         name: r'bookingRatedProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$bookingRatedHash();
+
+  @override
+  String toString() {
+    return r'bookingRatedProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<bool?> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<bool?> create(Ref ref) {
+    final argument = this.argument as String;
+    return bookingRated(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is BookingRatedProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$bookingRatedHash() => r'd180a2178683c81146d53edea62db77e09b63bc9';
+
+/// Whether the passenger has rated [bookingId] (`GET /bookings/{id}/rating`);
+/// null when that can't be told.
+
+final class BookingRatedFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<bool?>, String> {
+  BookingRatedFamily._()
+    : super(
+        retry: noRetry,
+        name: r'bookingRatedProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Whether the passenger has rated [bookingId] (`GET /bookings/{id}/rating`);
+  /// null when that can't be told.
+
+  BookingRatedProvider call(String bookingId) =>
+      BookingRatedProvider._(argument: bookingId, from: this);
+
+  @override
+  String toString() => r'bookingRatedProvider';
+}

@@ -24,15 +24,18 @@ class TripTrackingUpdate {
 /// polling based on what the backend lets through.
 ///
 /// Strategy:
-///   1. Try WebSocket first with ``?token=<access>`` auth (the backend
-///      requires query-param auth because WS handshakes can't carry an
-///      Authorization header).
+///   1. Try WebSocket first with a one-time ``?ticket=`` (a handshake can't
+///      carry an Authorization header, and the access token must not travel
+///      in a URL: B5). A new ticket for every connection.
 ///   2. On any connect error, or if the socket drops twice within 30 s,
 ///      fall back to polling ``GET /trips/{id}/location`` every 5 s and
 ///      stay on polling until the backoff retries WebSocket.
 ///   3. Retry WebSocket once a minute while polling.
 ///   4. Exponential backoff with jitter (1 s → 30 s cap) on every
 ///      WebSocket reconnect attempt.
+///   5. A socket only pushes the *next* ping, so ask for the last position
+///      once on connecting, and again after [silenceBeforePoll] without a
+///      frame (a parked bus, or a socket that died without closing).
 ///
 /// Call [start] to begin, [pause] to stop both pipes while the screen is
 /// backgrounded, [resume] to come back online, and [dispose] to tear
@@ -55,12 +58,13 @@ class LiveTripTrackingService implements TripTrackingService {
   LiveTripTrackingService({
     required this.env,
     required TrackingRepository repository,
-    required this.accessToken,
+    required this.socketTicket,
     this.openSocket = _defaultOpener,
     this.pollInterval = const Duration(seconds: 5),
     this.webSocketRetryEvery = const Duration(seconds: 60),
     this.wsConnectTimeout = const Duration(seconds: 5),
     this.dropWindow = const Duration(seconds: 30),
+    this.silenceBeforePoll = const Duration(seconds: 20),
     this.dropsToTriggerFallback = 2,
     Random? random,
   }) : _repo = repository,
@@ -68,12 +72,16 @@ class LiveTripTrackingService implements TripTrackingService {
 
   final Env env;
   final TrackingRepository _repo;
-  final Future<String?> Function() accessToken;
+
+  /// A one-time ticket for the next connection, or null when none could be
+  /// had (offline, signed out, rate limited).
+  final Future<String?> Function() socketTicket;
   final TripTrackingSocketOpener openSocket;
   final Duration pollInterval;
   final Duration webSocketRetryEvery;
   final Duration wsConnectTimeout;
   final Duration dropWindow;
+  final Duration silenceBeforePoll;
   final int dropsToTriggerFallback;
   final Random _random;
 
@@ -86,6 +94,12 @@ class LiveTripTrackingService implements TripTrackingService {
   Timer? _pollTimer;
   Timer? _wsRetryTimer;
   Timer? _backoffTimer;
+  Timer? _silenceTimer;
+
+  /// Counts connection attempts, so one overtaken by a pause, a resume or a
+  /// newer attempt closes its socket instead of using it.
+  int _attempt = 0;
+  DateTime? _newest;
   final List<DateTime> _recentDrops = [];
   int _backoffAttempt = 0;
   bool _paused = false;
@@ -102,6 +116,7 @@ class LiveTripTrackingService implements TripTrackingService {
   void pause() {
     if (_disposed) return;
     _paused = true;
+    _attempt++;
     _teardownSocket();
     _pollTimer?.cancel();
     _pollTimer = null;
@@ -113,14 +128,16 @@ class LiveTripTrackingService implements TripTrackingService {
 
   @override
   void resume() {
-    if (_disposed || _tripId == null) return;
+    if (_disposed || _tripId == null || !_paused) return;
     _paused = false;
     _attemptWebSocket();
   }
 
   @override
   void dispose() {
+    if (_disposed) return;
     _disposed = true;
+    _attempt++;
     _teardownSocket();
     _pollTimer?.cancel();
     _wsRetryTimer?.cancel();
@@ -128,25 +145,31 @@ class LiveTripTrackingService implements TripTrackingService {
     _out.close();
   }
 
-  Uri _wsUri(String tripId, String token) {
+  Uri _wsUri(String tripId, String ticket) {
     final base = env.wsBaseUrl;
     // base is like "wss://host/api/v1" — append the WS path.
-    return Uri.parse('$base/ws/trips/$tripId/track?token=$token');
+    return Uri.parse(
+      '$base/ws/trips/$tripId/track',
+    ).replace(queryParameters: {'ticket': ticket});
   }
 
   Future<void> _attemptWebSocket() async {
     if (_paused || _disposed || _tripId == null) return;
-    final token = await accessToken();
-    if (token == null || token.isEmpty) {
+    final attempt = ++_attempt;
+    final ticket = await socketTicket();
+    if (attempt != _attempt) return;
+    if (ticket == null || ticket.isEmpty) {
       _switchToPolling();
+      _scheduleBackoff();
       return;
     }
+    WebSocketChannel? opened;
     try {
-      final channel = openSocket(_wsUri(_tripId!, token));
+      final channel = opened = openSocket(_wsUri(_tripId!, ticket));
       // Treat the ready future as a connect timeout.
       await channel.ready.timeout(wsConnectTimeout);
-      if (_paused || _disposed) {
-        await channel.sink.close();
+      if (attempt != _attempt) {
+        unawaited(channel.sink.close());
         return;
       }
       _teardownSocket();
@@ -156,16 +179,23 @@ class LiveTripTrackingService implements TripTrackingService {
       _backoffAttempt = 0;
       _wsRetryTimer?.cancel();
       _wsRetryTimer = null;
+      // Or it would replace this socket when it fires.
+      _backoffTimer?.cancel();
+      _backoffTimer = null;
       _socketSub = channel.stream.listen(
         _onSocketMessage,
         onError: (_) => _onSocketClosed(),
         onDone: _onSocketClosed,
         cancelOnError: true,
       );
+      unawaited(_pollNow());
+      _watchSilence();
     } on Object catch (error, stack) {
-      // H5: redact the error string so a WS URL that ever carries a
-      // ?token= query (deprecated path, see backend B1) does not leak
-      // the token through the dev log channel.
+      // One that connects after the timeout would stay open, unseen, and
+      // count towards the server's limit of sockets per rider.
+      unawaited(opened?.sink.close());
+      if (attempt != _attempt) return;
+      // H5: the error can quote the URL, ticket included: redact it.
       developer.log(
         'ws_connect_failed',
         name: 'trosky.tracking',
@@ -179,6 +209,7 @@ class LiveTripTrackingService implements TripTrackingService {
 
   void _onSocketMessage(dynamic data) {
     if (data is! String) return;
+    _watchSilence();
     try {
       final map = jsonDecode(data) as Map<String, dynamic>;
       _emit(LiveLocationResponse.fromJson(map), TripTrackingSource.webSocket);
@@ -208,7 +239,15 @@ class LiveTripTrackingService implements TripTrackingService {
     }
   }
 
+  void _watchSilence() {
+    _silenceTimer?.cancel();
+    if (_socket == null) return;
+    _silenceTimer = Timer.periodic(silenceBeforePoll, (_) => _pollNow());
+  }
+
   void _teardownSocket() {
+    _silenceTimer?.cancel();
+    _silenceTimer = null;
     _socketSub?.cancel();
     _socketSub = null;
     final socket = _socket;
@@ -227,8 +266,18 @@ class LiveTripTrackingService implements TripTrackingService {
   Future<void> _pollNow() async {
     if (_paused || _disposed || _tripId == null) return;
     final result = await _repo.tripLocation(_tripId!);
+    if (_paused || _disposed) return;
     if (result case Ok(:final value)) {
-      _emit(value, TripTrackingSource.pollFallback);
+      _emit(
+        value,
+        _socket == null
+            ? TripTrackingSource.pollFallback
+            : TripTrackingSource.webSocket,
+      );
+    } else if (result case Err(:final failure) when !_out.isClosed) {
+      // The screen tells a bus that hasn't shared a position yet (not
+      // found) from a question that got no answer.
+      _out.addError(failure);
     }
   }
 
@@ -256,6 +305,10 @@ class LiveTripTrackingService implements TripTrackingService {
 
   void _emit(LiveLocationResponse location, TripTrackingSource source) {
     if (_out.isClosed) return;
+    // A poll and a frame can cross: never move the bus back in time.
+    final newest = _newest;
+    if (newest != null && location.recordedAt.isBefore(newest)) return;
+    _newest = location.recordedAt;
     _out.add(TripTrackingUpdate(location: location, source: source));
   }
 }

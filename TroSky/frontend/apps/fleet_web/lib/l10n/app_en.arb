@@ -293,9 +293,9 @@
       }
     }
   },
-  "kpiRevenue": "Revenue, all time",
+  "kpiRevenue": "Passenger fares, all time",
   "@kpiRevenue": {
-    "description": "F-04 card."
+    "description": "Overview and Account: the fares passengers paid."
   },
   "kpiRating": "Average rating, {count} ratings",
   "@kpiRating": {
@@ -638,9 +638,9 @@
   "@docFile": {
     "description": "F-06 field."
   },
-  "docFileHint": "PDF, JPG or PNG, up to 10 MB",
+  "docFileHint": "PDF, JPG or PNG, up to 5 MB. Bigger photos are made smaller for you.",
   "@docFileHint": {
-    "description": "F-06 with no file."
+    "description": "Under the file chooser."
   },
   "docFileChoose": "Choose file",
   "@docFileChoose": {
@@ -666,9 +666,13 @@
   "@docWrongType": {
     "description": "F-06 wrong file type."
   },
-  "docTooLarge": "The file must be 10 MB or smaller.",
+  "docTooLarge": "The file must be 5 MB or smaller.",
   "@docTooLarge": {
-    "description": "F-06 file too large or empty."
+    "description": "Error."
+  },
+  "docPreparing": "Getting your photo ready…",
+  "@docPreparing": {
+    "description": "F-06, while a big photo is made smaller."
   },
   "docUnreadable": "We couldn't read that file. Choose it again.",
   "@docUnreadable": {
@@ -961,33 +965,33 @@
   "@earningsTitle": {
     "description": "V4 page title."
   },
-  "earningsSubtitle": "All your fleets combined",
+  "earningsSubtitle": "Passenger fares, all your fleets combined",
   "@earningsSubtitle": {
-    "description": "V4 line under the title."
+    "description": "Under Earnings' title."
   },
   "earningsEmpty": "No fleets yet, so nothing earned yet.",
   "@earningsEmpty": {
     "description": "V4 when the owner has no fleet."
   },
-  "earningsTotal": "Total fleet revenue",
+  "earningsTotal": "Total passenger fares",
   "@earningsTotal": {
-    "description": "V4 navy card label."
+    "description": "V4: above the big number."
   },
-  "earningsAllTime": "All time, from completed trips. TroSky's fee is not included.",
+  "earningsAllTime": "All time, from completed bookings. This is what passengers paid, before the driver's share, and not your payout. TroSky's booking fee isn't included.",
   "@earningsAllTime": {
-    "description": "V4 under the total: what it covers."
+    "description": "V4: under the big number."
   },
   "earningsTrips": "Trips completed",
   "@earningsTrips": {
     "description": "V4 and V7: completed trips."
   },
-  "earningsPerTrip": "Per completed trip",
+  "earningsPerTrip": "Fares per completed trip",
   "@earningsPerTrip": {
-    "description": "V4: average revenue per completed trip."
+    "description": "V4: average fares per completed trip."
   },
-  "earningsByFleet": "Revenue by fleet",
+  "earningsByFleet": "Fares by fleet",
   "@earningsByFleet": {
-    "description": "V4 card title."
+    "description": "V4: the split by fleet."
   },
   "earningsFleetTrips": "{count, plural, =1{1 trip completed} other{{count} trips completed}}",
   "@earningsFleetTrips": {
@@ -1178,6 +1182,381 @@
       },
       "date": {
         "type": "String"
+      }
+    }
+  },
+  "signInWithCode": "Sign in with a code",
+  "@signInWithCode": {
+    "description": "Link on F-01 to the code sign-in."
+  },
+  "signInForgot": "Forgot password?",
+  "@signInForgot": {
+    "description": "Link on F-01 to the password reset."
+  },
+  "signInBack": "Back to sign in",
+  "@signInBack": {
+    "description": "Link back to F-01."
+  },
+  "signInIdle": "You were signed out because this page wasn't used for {minutes} minutes.",
+  "@signInIdle": {
+    "description": "On F-01 after an idle sign-out.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "codeTitle": "Sign in with a code",
+  "@codeTitle": {
+    "description": "Title of the code sign-in."
+  },
+  "codeSubtitle": "We'll send a 6-digit code to the phone or email on your account.",
+  "@codeSubtitle": {
+    "description": "Under the title of the code sign-in."
+  },
+  "codeSend": "Send code",
+  "@codeSend": {
+    "description": "Asks for a code."
+  },
+  "codeSent": "If {target} has a TroSky account, a 6-digit code is on its way to its phone or email.",
+  "@codeSent": {
+    "description": "After asking for a code; the same whether or not there is an account.",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "codeLabel": "6-digit code",
+  "@codeLabel": {
+    "description": "The code field."
+  },
+  "codeResend": "Send a new code",
+  "@codeResend": {
+    "description": "Asks for another code."
+  },
+  "codeIdentifierMissing": "Enter your phone number or email.",
+  "@codeIdentifierMissing": {
+    "description": "Error: nothing typed."
+  },
+  "codeMissing": "Enter the 6-digit code.",
+  "@codeMissing": {
+    "description": "Error: the code is not 6 digits."
+  },
+  "codeWrong": "That code is wrong or has expired. Check it, or send a new one.",
+  "@codeWrong": {
+    "description": "Error: the code was refused, for whatever reason: wrong, expired, too many tries, or no account."
+  },
+  "forgotTitle": "Reset your password",
+  "@forgotTitle": {
+    "description": "Title of the password reset."
+  },
+  "forgotSave": "Save new password",
+  "@forgotSave": {
+    "description": "Sets the new password."
+  },
+  "forgotDone": "Your password is changed",
+  "@forgotDone": {
+    "description": "After a reset."
+  },
+  "forgotDoneBody": "Every device was signed out. Sign in with your new password.",
+  "@forgotDoneBody": {
+    "description": "After a reset."
+  },
+  "passwordNew": "New password",
+  "@passwordNew": {
+    "description": "The new password field."
+  },
+  "passwordCurrent": "Current password",
+  "@passwordCurrent": {
+    "description": "The current password field."
+  },
+  "passwordConfirm": "Repeat the new password",
+  "@passwordConfirm": {
+    "description": "The confirmation field."
+  },
+  "passwordRule": "At least 8 characters, with a capital letter, a small letter and a number.",
+  "@passwordRule": {
+    "description": "The password rule, under the field."
+  },
+  "passwordWeak": "Use at least 8 characters, with a capital letter, a small letter and a number.",
+  "@passwordWeak": {
+    "description": "Error: the password breaks the rule."
+  },
+  "passwordMismatch": "The two new passwords don't match.",
+  "@passwordMismatch": {
+    "description": "Error."
+  },
+  "passwordSame": "Choose a password that's different from the current one.",
+  "@passwordSame": {
+    "description": "Error."
+  },
+  "passwordCurrentWrong": "That isn't your current password.",
+  "@passwordCurrentWrong": {
+    "description": "Error."
+  },
+  "passwordChangeUnsure": "We lost the connection, so the password may already have changed. If Save says your current password is wrong, try the new one.",
+  "@passwordChangeUnsure": {
+    "description": "Error: no answer came back to a password change."
+  },
+  "passwordCurrentMissing": "Enter your current password.",
+  "@passwordCurrentMissing": {
+    "description": "Error."
+  },
+  "passwordChange": "Change password",
+  "@passwordChange": {
+    "description": "Opens the change password form, and its title."
+  },
+  "passwordChanged": "Password changed. Your other devices were signed out.",
+  "@passwordChanged": {
+    "description": "After a change."
+  },
+  "securityTitle": "Security",
+  "@securityTitle": {
+    "description": "The security card on Account."
+  },
+  "devicesTitle": "Where you're signed in",
+  "@devicesTitle": {
+    "description": "The sessions list on Account."
+  },
+  "devicesThis": "This browser",
+  "@devicesThis": {
+    "description": "Chip on the session in use."
+  },
+  "devicesActive": "Active now",
+  "@devicesActive": {
+    "description": "Under the session in use."
+  },
+  "devicesLast": "Last active {date}",
+  "@devicesLast": {
+    "description": "Under another session.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "devicesUnknown": "Unknown device",
+  "@devicesUnknown": {
+    "description": "A session without a device name."
+  },
+  "devicesBrowser": "Web browser",
+  "@devicesBrowser": {
+    "description": "A session from a browser."
+  },
+  "devicesSignOutLabel": "Sign out {device}",
+  "@devicesSignOutLabel": {
+    "description": "What a screen reader says for a session's Sign out.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "devicesSignOutOthers": "Sign out other devices",
+  "@devicesSignOutOthers": {
+    "description": "Signs out every other session."
+  },
+  "devicesSignOutOneTitle": "Sign out {device}?",
+  "@devicesSignOutOneTitle": {
+    "description": "Confirm title.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "devicesSignOutOneBody": "It will need your password or a code to sign in again.",
+  "@devicesSignOutOneBody": {
+    "description": "Confirm body."
+  },
+  "devicesSignOutOthersTitle": "Sign out all other devices?",
+  "@devicesSignOutOthersTitle": {
+    "description": "Confirm title."
+  },
+  "devicesSignOutOthersBody": "Phones and browsers using this account, the TroSky app included, will need to sign in again. This browser stays signed in.",
+  "@devicesSignOutOthersBody": {
+    "description": "Confirm body."
+  },
+  "devicesSignedOut": "{count, plural, =1{1 device signed out} other{{count} devices signed out}}",
+  "@devicesSignedOut": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "devicesShowAll": "Show all {count}",
+  "@devicesShowAll": {
+    "description": "Shows the whole sessions list.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "idleTitle": "Are you still there?",
+  "@idleTitle": {
+    "description": "The idle warning."
+  },
+  "idleBody": "To protect your company's data, you'll be signed out in less than {minutes} minutes.",
+  "@idleBody": {
+    "description": "The idle warning.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "idleStay": "Stay signed in",
+  "@idleStay": {
+    "description": "Keeps the session."
+  },
+  "edit": "Edit",
+  "@edit": {
+    "description": "Opens a form to change something."
+  },
+  "fleetEditTitle": "Edit fleet",
+  "@fleetEditTitle": {
+    "description": "Title of the edit form for a fleet."
+  },
+  "fleetEditLabel": "Edit {name}",
+  "@fleetEditLabel": {
+    "description": "What a screen reader says for a fleet's Edit.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "vehicleEditTitle": "Edit {plate}",
+  "@vehicleEditTitle": {
+    "description": "Title of the edit form for a vehicle.",
+    "placeholders": {
+      "plate": {
+        "type": "String"
+      }
+    }
+  },
+  "vehicleEditNote": "The registration number and type can't be changed here. If one is wrong, contact TroSky.",
+  "@vehicleEditNote": {
+    "description": "In the edit form for a vehicle."
+  },
+  "vehicleKeepValue": "The make, model and year can be changed but not left empty.",
+  "@vehicleKeepValue": {
+    "description": "Error: a saved value was removed."
+  },
+  "vehicleCapacityBelowSeats": "The seat layout has {seats} seats. Take seats out of the layout first.",
+  "@vehicleCapacityBelowSeats": {
+    "description": "Error: fewer passengers than seats.",
+    "placeholders": {
+      "seats": {
+        "type": "int"
+      }
+    }
+  },
+  "seatsEditNote": "Once passengers have booked seats in this vehicle, TroSky may refuse a new layout.",
+  "@seatsEditNote": {
+    "description": "In the seat layout editor, when a layout exists."
+  },
+  "seatsEditRefused": "TroSky couldn't change this layout. A vehicle with bookings keeps the layout it has.",
+  "@seatsEditRefused": {
+    "description": "Error: the server failed on a layout that already existed."
+  },
+  "searchVehicles": "Search registration, make or model",
+  "@searchVehicles": {
+    "description": "The search field on Vehicles."
+  },
+  "searchDrivers": "Search name, phone or registration",
+  "@searchDrivers": {
+    "description": "The search field on Drivers."
+  },
+  "filterStatus": "Status",
+  "@filterStatus": {
+    "description": "What a screen reader says for the status filter."
+  },
+  "filterAll": "All statuses",
+  "@filterAll": {
+    "description": "The status filter's first choice."
+  },
+  "searchNone": "Nothing matches",
+  "@searchNone": {
+    "description": "A search or filter with no results."
+  },
+  "searchClear": "Clear search",
+  "@searchClear": {
+    "description": "Shows every row again."
+  },
+  "showMore": "Show more ({count} left)",
+  "@showMore": {
+    "description": "Shows more rows of a long table.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportCsv": "Export CSV",
+  "@exportCsv": {
+    "description": "Downloads the list as a spreadsheet file."
+  },
+  "exportFailed": "The file couldn't be saved. Try again.",
+  "@exportFailed": {
+    "description": "The browser refused the download."
+  },
+  "exportFares": "Fares (GHS)",
+  "@exportFares": {
+    "description": "CSV column."
+  },
+  "exportFleet": "Fleet",
+  "@exportFleet": {
+    "description": "CSV column."
+  },
+  "exportRating": "Average rating",
+  "@exportRating": {
+    "description": "CSV column."
+  },
+  "mapPin": "{plate}, {status}, last seen {time}",
+  "@mapPin": {
+    "description": "What a screen reader says for a vehicle on the map.",
+    "placeholders": {
+      "plate": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "mapZoomIn": "Zoom in",
+  "@mapZoomIn": {
+    "description": "Map button."
+  },
+  "mapZoomOut": "Zoom out",
+  "@mapZoomOut": {
+    "description": "Map button."
+  },
+  "mapShowAll": "Show all",
+  "@mapShowAll": {
+    "description": "Map button: every vehicle in view again."
+  },
+  "liveOutOfDate": "Couldn't refresh. This may be out of date.",
+  "@liveOutOfDate": {
+    "description": "F-04, over the map and list when the last refresh failed."
+  },
+  "mapSomeMissing": "{shown} of {total} vehicles sent a position. The rest are in the list.",
+  "@mapSomeMissing": {
+    "description": "Under the map.",
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
       }
     }
   }

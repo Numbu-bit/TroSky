@@ -42,8 +42,8 @@ const indexing = process.env.SITE_INDEXING === "on";
 // Security headers for every page (pre-launch checklist items 4 and 5).
 // The CSP blocks framing, plugins, foreign form targets and any network call
 // except to this site and the TroSky API. Scripts are limited to this origin;
-// Next.js needs 'unsafe-inline' for its bootstrap script until a nonce-based
-// CSP is added with the proxy (see docs/security.md).
+// Next.js needs 'unsafe-inline' for its bootstrap script: a nonce would stop
+// every page from being prerendered (see docs/security.md).
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
@@ -55,12 +55,15 @@ const csp = [
   "base-uri 'self'",
   "form-action 'self'",
   "object-src 'none'",
+  // Only where the site itself is served over https (not `npm start` on a laptop).
+  ...(process.env.NEXT_PUBLIC_SITE_URL?.startsWith("https://") ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
 
 const securityHeaders = [
   { key: "Content-Security-Policy", value: csp },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
   ...(isProd ? [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" }] : []),
@@ -72,7 +75,11 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   // /partners became /fleet-owners (2026-12-13); old links and bookmarks still work.
   async redirects() {
-    return [{ source: "/partners", destination: "/fleet-owners", permanent: true }];
+    return [
+      { source: "/partners", destination: "/fleet-owners", permanent: true },
+      // Route pages live under /routes/…; the list of them is by city.
+      { source: "/routes", destination: "/where-we-run", permanent: false },
+    ];
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

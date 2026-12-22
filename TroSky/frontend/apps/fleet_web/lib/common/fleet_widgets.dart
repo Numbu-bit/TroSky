@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
@@ -165,9 +167,13 @@ class FleetTextButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.color = TroskyColors.greenDark,
+    this.spoken,
   });
 
   final String label;
+
+  /// What a screen reader says instead, when [label] alone is unclear.
+  final String? spoken;
   final VoidCallback? onPressed;
   final Color color;
 
@@ -179,7 +185,7 @@ class FleetTextButton extends StatelessWidget {
       minimumSize: const Size(48, 48),
       textStyle: TroskyTypography.body13SemiBold,
     ),
-    child: Text(label),
+    child: Text(label, semanticsLabel: spoken),
   );
 }
 
@@ -254,8 +260,9 @@ class FleetMessage extends StatelessWidget {
 }
 
 /// One table: A:Fleet's header row (11/600, +0.04em, grey) and rows with a
-/// line under each. On a narrow window it scrolls sideways.
-class FleetTable extends StatelessWidget {
+/// line under each. On a narrow window it scrolls sideways. A long table
+/// shows [pageSize] rows, then "Show more".
+class FleetTable extends StatefulWidget {
   const FleetTable({
     super.key,
     required this.columns,
@@ -278,6 +285,14 @@ class FleetTable extends StatelessWidget {
   final List<String>? rowLabels;
 
   static const double _minWidth = 640;
+  static const int pageSize = 50;
+
+  @override
+  State<FleetTable> createState() => _FleetTableState();
+}
+
+class _FleetTableState extends State<FleetTable> {
+  int _shown = FleetTable.pageSize;
 
   @override
   Widget build(BuildContext context) {
@@ -294,7 +309,7 @@ class FleetTable extends StatelessWidget {
         children: [
           for (var i = 0; i < cells.length; i++)
             Expanded(
-              flex: flex?[i] ?? 1,
+              flex: widget.flex?[i] ?? 1,
               child: Padding(
                 padding: const EdgeInsets.only(right: TroskySpacing.s20),
                 child: Align(alignment: Alignment.centerLeft, child: cells[i]),
@@ -305,7 +320,7 @@ class FleetTable extends StatelessWidget {
     );
 
     final header = line([
-      for (final c in columns)
+      for (final c in widget.columns)
         Text(
           c.toUpperCase(),
           style: TroskyTypography.body11SemiBoldLs4.copyWith(
@@ -314,33 +329,46 @@ class FleetTable extends StatelessWidget {
         ),
     ], header: true);
 
+    final rows = math.min(_shown, widget.rows.length);
+    final left = widget.rows.length - rows;
     final table = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ExcludeSemantics(child: header),
-        for (var i = 0; i < rows.length; i++)
-          if (onRowTap == null)
-            line(rows[i], header: false)
+        for (var i = 0; i < rows; i++)
+          if (widget.onRowTap == null)
+            line(widget.rows[i], header: false)
           else
             Semantics(
               button: true,
-              label: rowLabels?[i],
-              excludeSemantics: rowLabels != null,
+              label: widget.rowLabels?[i],
+              excludeSemantics: widget.rowLabels != null,
               child: InkWell(
-                onTap: () => onRowTap!(i),
-                child: line(rows[i], header: false),
+                onTap: () => widget.onRowTap!(i),
+                child: line(widget.rows[i], header: false),
               ),
             ),
       ],
     );
 
-    return LayoutBuilder(
-      builder: (context, constraints) => constraints.maxWidth >= _minWidth
-          ? table
-          : SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: SizedBox(width: _minWidth, child: table),
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) =>
+              constraints.maxWidth >= FleetTable._minWidth
+              ? table
+              : SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: SizedBox(width: FleetTable._minWidth, child: table),
+                ),
+        ),
+        if (left > 0)
+          FleetTextButton(
+            label: AppLocalizations.of(context).showMore(left),
+            onPressed: () => setState(() => _shown += FleetTable.pageSize),
+          ),
+      ],
     );
   }
 }
@@ -372,5 +400,25 @@ class FleetCell extends StatelessWidget {
                   ? TroskyColors.textSecondary
                   : TroskyColors.ink,
             ),
+  );
+}
+
+/// Something to know before going on, on a pale amber ground.
+class FleetNote extends StatelessWidget {
+  const FleetNote(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(TroskySpacing.s14),
+    decoration: BoxDecoration(
+      color: TroskyColors.amberA10,
+      borderRadius: BorderRadius.circular(TroskyRadii.r12),
+    ),
+    child: Text(
+      text,
+      style: TroskyTypography.body13Medium.copyWith(color: TroskyColors.ink),
+    ),
   );
 }

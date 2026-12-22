@@ -70,8 +70,11 @@ class TokenManager implements SessionTokens {
         return Ok(value.accessToken);
       case Err(:final failure):
         if (endsSession(failure)) {
-          await clear();
-          _ended.add(failure);
+          try {
+            await clear();
+          } finally {
+            _ended.add(failure);
+          }
         }
         return Err(failure);
     }
