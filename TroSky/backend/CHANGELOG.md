@@ -7,6 +7,15 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Security
 
+- **Request limits on signed-in routes count per person.** Most counted per IP address, as the limiter
+  ran before the caller was known. Phones on one mobile network share addresses, so a busy hour could
+  stop a driver's GPS pings, ticket scans or a passenger's SOS because of strangers. A test now fails if a
+  new route gets this wrong.
+- **Sign-in codes are harder to guess.** Wrong tries sent at once each count, so five tries is five; a
+  code works once even when sent twice together; and codes are compared in constant time.
+- **At most 10 codes in 24 hours** per phone number or email and purpose (`OTP_MAX_PER_DAY`), then 429
+  with the wait in `details.cooldown_seconds`. A code that couldn't be sent doesn't count. This caps both
+  guessing and what texts can cost.
 - **Large money actions need a second admin.** A wallet adjustment or a payout of GH₵1,000 or more
   (`SECOND_APPROVAL_FROM_AMOUNT`), and any change to `platform_fee_flat_per_seat`,
   `platform_fee_percent` or `driver_earnings_share_percent`, isn't done when an admin asks for it:
@@ -50,6 +59,15 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   Refreshing a token isn't activity. A client can send `X-Last-Activity` (when the person last clicked
   or typed, epoch milliseconds or ISO 8601) so its background polling doesn't keep the session alive;
   without it every request counts. Passengers', drivers' and fleet owners' sessions are unchanged.
+- **Deleting an account doesn't lose money or a seat.** For everyone, not only drivers,
+  `DELETE /users/me` answers 409 `ACCOUNT_HAS_BOOKINGS` (`details.booking_references`) while a booking's
+  trip isn't over or a refund is on its way, and 409 `ACCOUNT_HAS_BALANCE` while the wallet has money in
+  it or a withdrawal isn't paid out yet. Drivers keep `DRIVER_HAS_BALANCE` and `DRIVER_ON_TRIP`.
+- **A deleted account's saved details go with it (G77).** Emergency contacts, saved mobile money numbers
+  and favourites at once; the profile photo within the hour (`erase_deleted_accounts`, also for accounts
+  deleted before). With `ACCOUNT_ERASE_AFTER_DAYS` set, the name, phone number, email, birth date and
+  gender are erased that many days after the deletion. **It is unset by default**, because erasing can't
+  be undone and the owner has to choose the period. Trips, payments and safety records stay.
 
 ### Fixed
 
@@ -128,6 +146,31 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   on 20 Dec, where demo trips nobody starts stayed "scheduled" until they were cancelled 2 hours late.
 
 ### Added
+
+- **Stops from Kaneshie to Kasoa, found by other spellings, and only where trips run.** The
+  passenger app searched for Kasoa, Old Barrier or Bortianor and found nothing: staging had ten demo
+  stops.
+  - `scripts/data/accra_places.csv`: 190 trotro places around Accra, Tema and Kasoa, positions from
+    a 2015 World Bank trotro survey (CC BY 4.0) and OpenStreetMap (© OpenStreetMap contributors,
+    ODbL); credits and how far to trust them in `scripts/data/README.md`.
+    `python -m scripts.import_stops --codes GA-ODORKOR,CR-KASOA` (or `--all`, `--dry-run`) adds them
+    through `RouteService.create_stop`, so each gets its website address. It skips codes in use and
+    places with a stop within 20 m.
+  - Stops have `other_names` (up to ten, 2 to 100 characters each), set by
+    `POST`/`PATCH /admin/stops` and returned on every stop. `GET /stops?q=` matches them too
+    ("Kwame Nkrumah Circle" finds Circle), and treats `%` and `_` as plain characters.
+  - `GET /stops`, `GET /stops?q=` and `GET /stops/nearby` leave out stops no active route uses,
+    for passengers and visitors. Admins and staff still get every active stop, to build routes
+    through new ones. An expired token gets the passenger view rather than 401.
+  - The demo seed adds the nine stops on the road to Kasoa and two routes, **Kaneshie → Kasoa** and
+    **Kasoa → Kaneshie** (25 km, 60 minutes, two Toyota Hiace each, every 30 minutes). The GH₵12.00
+    fare is a test-server value: the owner sets the real one.
+  - The demo seed moves five misplaced stops: Airport Junction (2.1 km off), Madina, Circle,
+    Kaneshie (about 1 km) and Tema Station (now the main station at Community 1, 3.2 km away). It
+    moves only stops still where the old seed put them, and the move re-measures their routes.
+  - `scripts/render-start.sh` runs the demo seed when any demo route runs low on trips or has none,
+    so the new routes get their timetable at the next start.
+  - Migration `20261222_0036` adds `stops.other_names`.
 
 - **`GET /sos/active`**: the caller's own SOS that is still open, or null, so the app can offer "I'm
   safe now" after they left the screen that sent it.

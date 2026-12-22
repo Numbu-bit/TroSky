@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Request, status
 
+from app.api.auth_dependencies import get_current_principal
 from app.api.dependencies import AuthServiceDep, CurrentPrincipal, RedisClient
 from app.core.client_ip import resolve_client_ip
 from app.core.config import get_settings
@@ -214,7 +215,7 @@ async def revoke_session(
     "/ws/ticket",
     response_model=WsTicketResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(rate_limit("auth:ws_ticket"))],
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("auth:ws_ticket"))],
 )
 async def issue_websocket_ticket(
     principal: CurrentPrincipal, redis: RedisClient

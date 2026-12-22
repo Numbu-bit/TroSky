@@ -368,7 +368,7 @@ class TestResendToUnregisteredTarget:
 
         assert SandboxSmsProvider.get_sent_messages(_UNREGISTERED_E164) == []
         assert SandboxSmsProvider.get_sent_messages(_UNREGISTERED) == []
-        challenge = await OtpRepository(db_session).get_latest_active_challenge(
+        challenge = await OtpRepository(db_session).lock_latest_active_challenge(
             _UNREGISTERED_E164, OtpPurpose.REGISTRATION
         )
         assert challenge is None
@@ -526,7 +526,7 @@ class TestCodesByEmail:
         await _email_mode(db_session, redis).resend_otp(_PHONE, OtpPurpose.LOGIN, OtpChannel.SMS)
 
         assert SandboxSmsProvider.get_sent_messages(_PHONE_E164) == []
-        challenge = await OtpRepository(db_session).get_latest_active_challenge(
+        challenge = await OtpRepository(db_session).lock_latest_active_challenge(
             _PHONE_E164, OtpPurpose.LOGIN
         )
         assert challenge is None

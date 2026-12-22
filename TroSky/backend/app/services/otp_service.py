@@ -8,6 +8,7 @@ concern, never the source of truth for correctness.
 
 from __future__ import annotations
 
+import hmac
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -34,6 +35,8 @@ from app.repositories.otp_repository import OtpRepository
 from app.utilities.phone import InvalidPhoneNumberError, normalize_phone_number
 
 logger = get_logger(__name__)
+
+_DAY_SECONDS = 24 * 60 * 60
 
 _OTP_MESSAGE_TEMPLATE = "Your TroSky verification code is {code}. It expires in {minutes} minutes."
 # (subject, message) by purpose, so a reset code does not read like a
@@ -88,14 +91,19 @@ class OtpService:
     def _cooldown_key(self, target: str, purpose: OtpPurpose) -> str:
         return f"otp:cooldown:{purpose.value}:{target}"
 
+    def _daily_key(self, target: str, purpose: OtpPurpose) -> str:
+        return f"otp:daily:{purpose.value}:{target}"
+
     async def hold_cooldown(self, *, target: str, purpose: OtpPurpose) -> None:
         """Start the resend cooldown for ``target``, or raise if it is running.
 
         Used on its own when a request is answered without sending a code, so
-        that request is indistinguishable from one that did send.
+        that request is indistinguishable from one that did send. Each also
+        counts towards the day's limit.
         """
+        target = normalize_otp_target(target)
         acquired = await self._redis.set(
-            self._cooldown_key(normalize_otp_target(target), purpose),
+            self._cooldown_key(target, purpose),
             "1",
             nx=True,
             ex=self._settings.OTP_RESEND_COOLDOWN_SECONDS,
@@ -104,6 +112,19 @@ class OtpService:
             raise RateLimitExceededError(
                 "Please wait before requesting another code.",
                 details={"cooldown_seconds": self._settings.OTP_RESEND_COOLDOWN_SECONDS},
+            )
+        await self._count_towards_the_day(target, purpose)
+
+    async def _count_towards_the_day(self, target: str, purpose: OtpPurpose) -> None:
+        """Raise once ``target`` has asked for ``OTP_MAX_PER_DAY`` codes. The
+        day runs from the first one."""
+        key = self._daily_key(target, purpose)
+        # Created with its expiry, so the count can never be left without one.
+        await self._redis.set(key, "0", nx=True, ex=_DAY_SECONDS)
+        if await self._redis.incr(key) > self._settings.OTP_MAX_PER_DAY:
+            raise RateLimitExceededError(
+                "Too many codes requested today. Please try again tomorrow.",
+                details={"cooldown_seconds": max(await self._redis.ttl(key), 1)},
             )
 
     async def request_otp(
@@ -185,13 +206,14 @@ class OtpService:
                 raise ProviderError(f"The code could not be sent by {channel.value}.")
         except Exception:
             # Nothing was delivered, so asking again must not have to wait
-            # out the cooldown.
+            # out the cooldown, nor count towards the day.
             await self._redis.delete(self._cooldown_key(target, purpose))
+            await self._redis.decr(self._daily_key(target, purpose))
             raise
 
     async def verify_otp(self, *, target: str, purpose: OtpPurpose, code: str) -> OtpChallenge:
         target = normalize_otp_target(target)
-        challenge = await self._repo.get_latest_active_challenge(target, purpose)
+        challenge = await self._repo.lock_latest_active_challenge(target, purpose)
         if challenge is None:
             raise OtpNotFoundError()
 
@@ -201,7 +223,7 @@ class OtpService:
         if challenge.attempts >= challenge.max_attempts:
             raise OtpAttemptsExceededError()
 
-        if hash_otp_code(code, self._settings) != challenge.code_hash:
+        if not hmac.compare_digest(hash_otp_code(code, self._settings), challenge.code_hash):
             await self._repo.increment_attempts(challenge)
             keep_writes_on_failure(self._session)
             raise OtpInvalidError()

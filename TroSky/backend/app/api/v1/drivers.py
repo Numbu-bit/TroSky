@@ -14,6 +14,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
 
+from app.api.auth_dependencies import get_current_principal
 from app.api.dependencies import (
     CurrentPrincipal,
     DbSession,
@@ -85,7 +86,7 @@ async def get_my_driver_profile(
 @router.put(
     "/me/availability",
     response_model=DriverAvailabilityResponse,
-    dependencies=[Depends(rate_limit("drivers:availability"))],
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("drivers:availability"))],
 )
 async def set_my_availability(
     body: DriverAvailabilityRequest,
@@ -113,7 +114,7 @@ async def update_my_driver_profile(
     "/me/documents",
     response_model=DriverDocumentResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(rate_limit("drivers:document_upload"))],
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("drivers:document_upload"))],
 )
 async def upload_my_document(
     principal: CurrentPrincipal,

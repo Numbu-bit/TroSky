@@ -297,6 +297,9 @@ class Settings(BaseSettings):
     OTP_EXPIRATION_SECONDS: int = Field(default=300, gt=0)
     OTP_RESEND_COOLDOWN_SECONDS: int = Field(default=60, gt=0)
     OTP_MAX_ATTEMPTS: int = Field(default=5, gt=0)
+    # Codes one phone number or email may ask for in 24 hours, per purpose:
+    # caps what TroSky pays for texts, and how many codes can be guessed at.
+    OTP_MAX_PER_DAY: int = Field(default=10, gt=0)
     # How verification codes (registration, login, password reset) reach
     # the user. "email" sends them to the account's email address instead
     # of by SMS -- for running without a paid SMS provider. Registration
@@ -387,6 +390,12 @@ class Settings(BaseSettings):
     GPS_STALE_THRESHOLD_SECONDS: int = Field(default=30, gt=0)
     GPS_MAX_PLAUSIBLE_SPEED_KMH: int = Field(default=140, gt=0)
     GPS_RAW_RETENTION_DAYS: int = Field(default=30, gt=0)
+
+    # --- Deleted accounts ------------------------------------------------
+    # Days after someone deletes their account until their name, phone
+    # number, email, birth date and gender are erased. Unset: kept. Erasing
+    # can't be undone, and turning it on covers accounts deleted before.
+    ACCOUNT_ERASE_AFTER_DAYS: int | None = Field(default=None, ge=0)
 
     # --- Trips changing status on their own (app.services.trip_autopilot) --
     # Off: only drivers and admins change a trip's status, as before 0.22.0.

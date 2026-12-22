@@ -15,7 +15,7 @@ from collections.abc import Collection
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from sqlalchemy import func, not_, or_, select
+from sqlalchemy import and_, func, not_, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -29,7 +29,7 @@ from app.models.bookings import (
     ReservationStatus,
     SeatReservation,
 )
-from app.models.trips import Trip
+from app.models.trips import Trip, TripStatus
 from app.repositories.seat_holds import booking_aboard, lapsed_hold, seat_taken
 from app.repositories.trip_view_repository import ACTIVE_TRIP_STATUSES
 from app.utilities.references import readable_code
@@ -420,6 +420,34 @@ class BookingRepository:
             )
             .order_by(Booking.created_at)
             .with_for_update()
+        )
+        return list(result.scalars().all())
+
+    async def open_for_passenger(self, passenger_id: uuid.UUID) -> list[Booking]:
+        """Bookings the passenger still has something to gain or lose from:
+        any on a trip that isn't over, and refunds on their way. One left
+        confirmed on a trip that ended doesn't count."""
+        result = await self._session.execute(
+            select(Booking)
+            .join(Trip, Trip.id == Booking.trip_id)
+            .where(
+                Booking.passenger_id == passenger_id,
+                or_(
+                    Booking.status == BookingStatus.REFUND_PENDING,
+                    and_(
+                        Booking.status.in_(
+                            [
+                                BookingStatus.AWAITING_ACCEPTANCE,
+                                BookingStatus.PENDING,
+                                BookingStatus.PAYMENT_PENDING,
+                                BookingStatus.CONFIRMED,
+                            ]
+                        ),
+                        Trip.status.not_in([TripStatus.COMPLETED, TripStatus.CANCELLED]),
+                    ),
+                ),
+            )
+            .order_by(Booking.created_at)
         )
         return list(result.scalars().all())
 

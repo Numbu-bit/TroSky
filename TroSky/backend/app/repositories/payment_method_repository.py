@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.payments import PaymentMethod
@@ -49,6 +49,9 @@ class PaymentMethodRepository:
             select(func.count(PaymentMethod.id)).where(PaymentMethod.user_id == user_id)
         )
         return int(result.scalar_one())
+
+    async def delete_all_for_user(self, user_id: uuid.UUID) -> None:
+        await self._session.execute(delete(PaymentMethod).where(PaymentMethod.user_id == user_id))
 
     async def clear_default(self, user_id: uuid.UUID) -> None:
         # Flushed straight away: the partial unique index allows one default
