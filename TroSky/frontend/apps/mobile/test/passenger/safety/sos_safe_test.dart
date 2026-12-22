@@ -11,6 +11,7 @@ import 'package:mobile/l10n/app_localizations.dart';
 import 'package:mobile/passenger/safety/application/safety_providers.dart';
 import 'package:mobile/passenger/safety/data/safety_outbox.dart';
 import 'package:mobile/passenger/safety/domain/safety_args.dart';
+import 'package:mobile/passenger/safety/presentation/emergency_numbers.dart';
 import 'package:mobile/passenger/safety/presentation/sos_screen.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
@@ -103,11 +104,13 @@ void main() {
   late _Safety safety;
   late _MemoryOutbox outbox;
   late _Tel telemetry;
+  late List<String> opened;
 
   setUp(() {
     safety = _Safety();
     outbox = _MemoryOutbox();
     telemetry = _Tel();
+    opened = [];
   });
 
   /// Opens SOS from a page under it, and holds the button.
@@ -130,6 +133,9 @@ void main() {
           safetyRepositoryProvider.overrideWithValue(safety),
           telemetryProvider.overrideWithValue(telemetry),
           safetyOutboxProvider.overrideWithValue(outbox),
+          openPhoneAppProvider.overrideWithValue(
+            (uri) async => opened.add('$uri'),
+          ),
         ],
         child: MaterialApp(
           theme: TroskyTheme.light(),
@@ -320,11 +326,41 @@ void main() {
     expect(find.text('Close'), findsOneWidget);
   });
 
+  testWidgets('the alert fails: call any service, or text the location', (
+    tester,
+  ) async {
+    safety.sosFailure = const NetworkFailure();
+    await send(tester, size: const Size(360, 640), textScale: 1.3);
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.text('Send a text instead'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Send a text instead'));
+    await tester.ensureVisible(find.text('193'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('193'));
+    await tester.pumpAndSettle();
+    expect(opened.last, 'tel:193');
+    final text = Uri.parse(opened.first);
+    expect(text.scheme, 'sms');
+    expect(
+      Uri.decodeComponent(text.query),
+      'body=I need help. Please call me now. I am here: '
+      'https://maps.google.com/?q=5.6,-0.2',
+    );
+    expect(opened.first, isNot(contains('+')));
+  });
+
   group('goldens at 390 x 844', () {
     Future<void> golden(String name) => expectLater(
       find.byType(SosScreen),
       matchesGoldenFile('goldens/$name.png'),
     );
+
+    testWidgets('failed', (tester) async {
+      safety.sosFailure = const NetworkFailure();
+      await send(tester);
+      await golden('sos_failed_390');
+    }, tags: 'golden');
 
     testWidgets('sent', (tester) async {
       await send(tester);

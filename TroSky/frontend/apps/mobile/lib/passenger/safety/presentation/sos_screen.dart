@@ -14,13 +14,13 @@ import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/safety_providers.dart';
 import '../data/safety_outbox.dart';
 import '../domain/safety_args.dart';
+import 'emergency_numbers.dart';
 
 const Duration _holdDuration = Duration(seconds: 3);
 
@@ -338,9 +338,28 @@ class _SosScreenState extends ConsumerState<SosScreen>
 
   void _close() => unawaited(Navigator.of(context).maybePop());
 
-  Future<void> _call191() async {
-    ref.read(telemetryProvider).emit(TelemetryEvent('sos_call_911_tapped'));
-    await launchUrl(Uri(scheme: 'tel', path: '191'));
+  Future<void> _call(EmergencyService service) async {
+    ref
+        .read(telemetryProvider)
+        .emit(TelemetryEvent('sos_call_tapped', {'service': service.name}));
+    await ref.read(openPhoneAppProvider)(
+      Uri(scheme: 'tel', path: service.number),
+    );
+  }
+
+  /// No data connection: a text with the location, from the phone's own
+  /// messages app, to whoever the person picks.
+  Future<void> _textForHelp() async {
+    ref.read(telemetryProvider).emit(TelemetryEvent('sos_text_tapped'));
+    final l10n = AppLocalizations.of(context);
+    await ref.read(openPhoneAppProvider)(
+      helpTextUri(switch (_coords) {
+        (final lat?, final lng?) => l10n.sosTextBodyWithPlace(
+          'https://maps.google.com/?q=$lat,$lng',
+        ),
+        _ => l10n.sosTextBody,
+      }),
+    );
   }
 
   @override
@@ -360,7 +379,7 @@ class _SosScreenState extends ConsumerState<SosScreen>
                   safe: _safe,
                   onMarkSafe: _markSafe,
                   onClose: _close,
-                  onCall191: _call191,
+                  onCall: _call,
                 )
               : _HoldView(
                   hold: _hold,
@@ -372,14 +391,37 @@ class _SosScreenState extends ConsumerState<SosScreen>
                   onReasonChanged: (r) => setState(() => _reason = r),
                   onHoldStart: _onHoldStart,
                   onHoldEnd: _onHoldEnd,
-                  onCall191: _call191,
+                  onCall: _call,
                   onRetry: _submit,
+                  onText: _textForHelp,
                   l10n: l10n,
                 ),
         ),
       ),
     );
   }
+}
+
+/// Fills the screen, and scrolls when a small phone or large text needs
+/// more than it has.
+class _FillOrScroll extends StatelessWidget {
+  const _FillOrScroll({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => SingleChildScrollView(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: constraints.maxHeight),
+        child: IntrinsicHeight(
+          child: Padding(
+            padding: const EdgeInsets.all(TroskySpacing.s20),
+            child: child,
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _HoldView extends StatelessWidget {
@@ -393,8 +435,9 @@ class _HoldView extends StatelessWidget {
     required this.onReasonChanged,
     required this.onHoldStart,
     required this.onHoldEnd,
-    required this.onCall191,
+    required this.onCall,
     required this.onRetry,
+    required this.onText,
     required this.l10n,
   });
 
@@ -407,14 +450,14 @@ class _HoldView extends StatelessWidget {
   final ValueChanged<SosReason> onReasonChanged;
   final VoidCallback onHoldStart;
   final VoidCallback onHoldEnd;
-  final VoidCallback onCall191;
+  final ValueChanged<EmergencyService> onCall;
   final VoidCallback onRetry;
+  final VoidCallback onText;
   final AppLocalizations l10n;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(TroskySpacing.s20),
+    return _FillOrScroll(
       child: Column(
         children: [
           Row(
@@ -486,6 +529,16 @@ class _HoldView extends StatelessWidget {
               variant: TroskyButtonVariant.primary,
               onPressed: onRetry,
             ),
+            TextButton(
+              onPressed: onText,
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+              child: Text(
+                l10n.sosTextInstead,
+                style: TroskyTypography.body14SemiBold.copyWith(
+                  color: TroskyColors.whiteA90,
+                ),
+              ),
+            ),
           ],
           const Spacer(),
           Text(
@@ -509,15 +562,7 @@ class _HoldView extends StatelessWidget {
             ],
           ),
           const SizedBox(height: TroskySpacing.s20),
-          OutlinedButton(
-            onPressed: onCall191,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: TroskyColors.surface,
-              side: const BorderSide(color: TroskyColors.whiteA40),
-              minimumSize: const Size.fromHeight(48),
-            ),
-            child: Text(l10n.sosCall191),
-          ),
+          EmergencyNumbers(onCall: onCall),
         ],
       ),
     );
@@ -588,7 +633,7 @@ class _ConfirmationView extends StatelessWidget {
     required this.safe,
     required this.onMarkSafe,
     required this.onClose,
-    required this.onCall191,
+    required this.onCall,
   });
 
   final SosAlertResponse alert;
@@ -598,7 +643,7 @@ class _ConfirmationView extends StatelessWidget {
   final _Safe safe;
   final VoidCallback onMarkSafe;
   final VoidCallback onClose;
-  final VoidCallback onCall191;
+  final ValueChanged<EmergencyService> onCall;
 
   @override
   Widget build(BuildContext context) {
@@ -609,8 +654,7 @@ class _ConfirmationView extends StatelessWidget {
       _Safe.refused => l10n.sosSafeRefused,
       _ => null,
     };
-    return Padding(
-      padding: const EdgeInsets.all(TroskySpacing.s20),
+    return _FillOrScroll(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -651,15 +695,7 @@ class _ConfirmationView extends StatelessWidget {
             ),
           ],
           const Spacer(),
-          OutlinedButton(
-            onPressed: onCall191,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: TroskyColors.surface,
-              side: const BorderSide(color: TroskyColors.whiteA40),
-              minimumSize: const Size.fromHeight(48),
-            ),
-            child: Text(l10n.sosCall191),
-          ),
+          EmergencyNumbers(onCall: onCall),
           const SizedBox(height: TroskySpacing.s8),
           if (problem != null) ...[
             const SizedBox(height: TroskySpacing.s8),

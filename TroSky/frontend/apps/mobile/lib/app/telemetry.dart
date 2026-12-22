@@ -331,7 +331,8 @@ const Map<String, Set<String>> _telemetrySchema = {
   'sos_send_failed': {'reason'},
   'sos_marked_safe': {},
   'sos_safe_failed': {'reason'},
-  'sos_call_911_tapped': {},
+  'sos_call_tapped': {'service'},
+  'sos_text_tapped': {},
 
   // Search
   'search_favourite_chip_tapped': {'kind'},

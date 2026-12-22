@@ -3762,11 +3762,53 @@ abstract class AppLocalizations {
   /// **'Other'**
   String get sosReasonOther;
 
-  /// Tertiary button to dial Ghana Police emergency line.
+  /// P-12: under 112, the number for every emergency service.
   ///
   /// In en, this message translates to:
-  /// **'Call 191'**
-  String get sosCall191;
+  /// **'Any'**
+  String get sosCallAny;
+
+  /// P-12: under 191.
+  ///
+  /// In en, this message translates to:
+  /// **'Police'**
+  String get sosCallPolice;
+
+  /// P-12: under 192.
+  ///
+  /// In en, this message translates to:
+  /// **'Fire'**
+  String get sosCallFire;
+
+  /// P-12: under 193.
+  ///
+  /// In en, this message translates to:
+  /// **'Ambulance'**
+  String get sosCallAmbulance;
+
+  /// P-12: screen reader label of an emergency number.
+  ///
+  /// In en, this message translates to:
+  /// **'Call {number}, {service}'**
+  String sosCallSemantics(String number, String service);
+
+  /// P-12: after a failed alert, opens the phone's messages app with a text.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a text instead'**
+  String get sosTextInstead;
+
+  /// Text message written for the person, without a location.
+  ///
+  /// In en, this message translates to:
+  /// **'I need help. Please call me now.'**
+  String get sosTextBody;
+
+  /// Text message written for the person, with a map link.
+  ///
+  /// In en, this message translates to:
+  /// **'I need help. Please call me now. I am here: {link}'**
+  String sosTextBodyWithPlace(String link);
 
   /// P-12 confirmation title.
   ///

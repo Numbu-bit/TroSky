@@ -2176,7 +2176,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sosReasonOther => 'Other';
 
   @override
-  String get sosCall191 => 'Call 191';
+  String get sosCallAny => 'Any';
+
+  @override
+  String get sosCallPolice => 'Police';
+
+  @override
+  String get sosCallFire => 'Fire';
+
+  @override
+  String get sosCallAmbulance => 'Ambulance';
+
+  @override
+  String sosCallSemantics(String number, String service) {
+    return 'Call $number, $service';
+  }
+
+  @override
+  String get sosTextInstead => 'Send a text instead';
+
+  @override
+  String get sosTextBody => 'I need help. Please call me now.';
+
+  @override
+  String sosTextBodyWithPlace(String link) {
+    return 'I need help. Please call me now. I am here: $link';
+  }
 
   @override
   String get sosConfirmationTitle => 'Help is on the way';

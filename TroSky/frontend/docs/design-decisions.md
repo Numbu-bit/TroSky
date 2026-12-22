@@ -1302,6 +1302,12 @@ seeing an open alert.
   later needs an endpoint that returns the caller's open alert.
 - **Goldens:** `test/passenger/safety/goldens/sos_sent_390.png`, `sos_safe_queued_390.png`,
   `sos_safe_told_390.png`.
+- **Every emergency number (audit 03 #16):** "Call 191" became four buttons: 112 (any), 191 (police),
+  192 (fire), 193 (ambulance). One tap opens the dialler with the number.
+- **"Send a text instead"** after a failed alert opens the phone's messages app with a written text
+  and a map link when the location is known: a text can go through where mobile data doesn't. The
+  person picks who gets it; the app sends nothing itself.
+- The SOS screen scrolls when a small phone or large text needs it. Golden: `sos_failed_390.png`.
 
 ## 65. Driver trip actions survive a bad connection (22 Dec 2026)
 

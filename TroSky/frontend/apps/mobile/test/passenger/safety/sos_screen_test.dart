@@ -141,7 +141,7 @@ Widget _host({
 
 void main() {
   testWidgets(
-    'the SOS screen renders with Emergency title + Call 191 + chips',
+    'the SOS screen renders with Emergency title, the four numbers and chips',
     (tester) async {
       tester.view.physicalSize = const Size(400, 1600);
       tester.view.devicePixelRatio = 1;
@@ -149,7 +149,10 @@ void main() {
       await tester.pumpWidget(_host(safety: _FakeSafety(), telemetry: _Tel()));
       await tester.pumpAndSettle();
       expect(find.text('Emergency'), findsOneWidget);
-      expect(find.text('Call 191'), findsOneWidget);
+      for (final number in ['112', '191', '192', '193']) {
+        expect(find.text(number), findsOneWidget);
+      }
+      expect(find.bySemanticsLabel('Call 193, Ambulance'), findsOneWidget);
       expect(find.text('Hold for 3 seconds'), findsOneWidget);
       // The four reason chips.
       expect(find.text('Driver danger'), findsOneWidget);
