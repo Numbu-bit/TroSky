@@ -89,6 +89,10 @@ DEFAULT_RULES: dict[str, RateLimitRule] = {
     "shared_trips:read": RateLimitRule("shared_trips:read", limit=120, window_seconds=60),
     "bookings:create": RateLimitRule("bookings:create", limit=30, window_seconds=3600),
     "bookings:share": RateLimitRule("bookings:share", limit=20, window_seconds=3600),
+    # Each builds a PDF.
+    "bookings:receipt": RateLimitRule("bookings:receipt", limit=20, window_seconds=3600),
+    # Writing back to support on a report.
+    "complaints:reply": RateLimitRule("complaints:reply", limit=20, window_seconds=3600),
     # Phone number -> driver name: slow enough that it cannot be used to
     # walk the phone-number space.
     "fleets:driver_lookup": RateLimitRule("fleets:driver_lookup", limit=30, window_seconds=300),

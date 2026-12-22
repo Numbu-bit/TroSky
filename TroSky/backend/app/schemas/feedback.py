@@ -77,11 +77,18 @@ class ComplaintResponse(ApiModel):
 
 
 class ComplaintMessageResponse(ApiModel):
-    """A message from TroSky support about the complaint."""
+    """One message in the conversation about the complaint."""
 
     id: uuid.UUID
     body: str
+    from_support: bool = Field(
+        ..., description="True: TroSky support wrote it. False: the person who filed it did."
+    )
     created_at: datetime
+
+
+class ComplaintReplyRequest(RequestModel):
+    body: str = Field(..., min_length=1, max_length=2000)
 
 
 class ComplaintDecisionRequest(RequestModel):

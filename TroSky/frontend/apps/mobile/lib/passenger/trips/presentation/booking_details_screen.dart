@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:trosky_api/trosky_api.dart';
+import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
@@ -130,18 +131,42 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
     ),
   );
 
+  /// The receipt is being fetched: a second tap waits for the first.
+  bool _sharingReceipt = false;
+
+  /// The PDF receipt, or the text one when it can't be had.
   Future<void> _shareReceipt(BookingResponse booking) async {
     final l10n = AppLocalizations.of(context);
     // How it was paid, when that can be read; the rest is on the booking.
-    final payment = await ref.read(bookingPaymentProvider(booking.id).future);
-    if (!mounted) return;
-    ref.read(telemetryProvider).emit(TelemetryEvent('receipt_shared'));
-    await SharePlus.instance.share(
-      ShareParams(
-        text: receiptText(l10n, booking, payment: payment),
-        subject: l10n.receiptHeading(booking.bookingReference),
-      ),
-    );
+    if (_sharingReceipt) return;
+    setState(() => _sharingReceipt = true);
+    try {
+      final (pdf, payment) = await (
+        ref.read(bookingRepositoryProvider).receipt(booking.id),
+        ref.read(bookingPaymentProvider(booking.id).future),
+      ).wait;
+      if (!mounted) return;
+      final bytes = pdf.valueOrNull;
+      ref
+          .read(telemetryProvider)
+          .emit(
+            TelemetryEvent('receipt_shared', {
+              'format': bytes == null ? 'text' : 'pdf',
+            }),
+          );
+      final subject = l10n.receiptHeading(booking.bookingReference);
+      await SharePlus.instance.share(
+        bytes == null
+            // Offline, or the server couldn't make it: the same facts as text.
+            ? ShareParams(
+                text: receiptText(l10n, booking, payment: payment),
+                subject: subject,
+              )
+            : receiptShareParams(bytes, booking.bookingReference, subject),
+      );
+    } finally {
+      if (mounted) setState(() => _sharingReceipt = false);
+    }
   }
 
   void _bookAgain(SearchPrefill journey) {

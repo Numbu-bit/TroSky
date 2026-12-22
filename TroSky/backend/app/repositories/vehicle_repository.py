@@ -289,3 +289,14 @@ class VehicleRepository:
             .order_by(VehicleSeat.row_number, VehicleSeat.column_number)
         )
         return list(result.scalars().all())
+
+    async def seat_numbers(self, seat_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, str]:
+        """The number painted on each seat, retired seat maps included."""
+        if not seat_ids:
+            return {}
+        rows = await self._session.execute(
+            select(VehicleSeat.id, VehicleSeat.seat_number).where(
+                VehicleSeat.id.in_(list(seat_ids))
+            )
+        )
+        return {row.id: row.seat_number for row in rows}

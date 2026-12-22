@@ -7122,7 +7122,7 @@
      "complaints"
     ],
     "summary": "List Complaint Messages",
-    "description": "Messages from TroSky support about your complaint, oldest first. Each\nnew one also arrives as a notification.",
+    "description": "The conversation about your complaint, oldest first: messages from\nTroSky support and your own replies (``from_support``). Each new message\nfrom support also arrives as a notification.",
     "operationId": "list_complaint_messages_api_v1_complaints__complaint_id__messages_get",
     "security": [
      {
@@ -7152,6 +7152,63 @@
           "$ref": "#/components/schemas/ComplaintMessageResponse"
          },
          "title": "Response List Complaint Messages Api V1 Complaints  Complaint Id  Messages Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "complaints"
+    ],
+    "summary": "Reply To Complaint",
+    "description": "Write to TroSky support about a complaint you filed. Writing on a\nresolved one opens it again; a dismissed one answers 409\n``COMPLAINT_CLOSED``.",
+    "operationId": "reply_to_complaint_api_v1_complaints__complaint_id__messages_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "complaint_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Complaint Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ComplaintReplyRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ComplaintMessageResponse"
         }
        }
       }
@@ -17112,6 +17169,51 @@
      }
     }
    }
+  },
+  "/api/v1/bookings/{booking_id}/receipt": {
+   "get": {
+    "tags": [
+     "bookings"
+    ],
+    "summary": "Get Booking Receipt",
+    "description": "A numbered PDF receipt for a booking you paid for: the fare, TroSky's\nfee, how it was paid, and what was refunded since. The number stays the\nsame however often you ask. 409 ``BOOKING_NOT_PAID`` before payment. Only\nfor the passenger who booked (404 for anyone else).",
+    "operationId": "get_booking_receipt_api_v1_bookings__booking_id__receipt_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "booking_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Booking Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The receipt, a PDF.",
+      "content": {
+       "application/pdf": {}
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -21669,6 +21771,7 @@
      "vehicle_condition",
      "safety",
      "payment",
+     "lost_item",
      "other"
     ],
     "title": "ComplaintCategory"
@@ -21703,6 +21806,11 @@
       "type": "string",
       "title": "Body"
      },
+     "from_support": {
+      "type": "boolean",
+      "title": "From Support",
+      "description": "True: TroSky support wrote it. False: the person who filed it did."
+     },
      "created_at": {
       "type": "string",
       "format": "date-time",
@@ -21713,23 +21821,30 @@
     "required": [
      "id",
      "body",
+     "from_support",
      "created_at"
     ],
     "title": "ComplaintMessageResponse",
-    "description": "A message from TroSky support about the complaint."
+    "description": "One message in the conversation about the complaint."
    },
    "ComplaintNoteKind": {
     "type": "string",
     "enum": [
      "internal",
-     "message"
+     "message",
+     "reply"
     ],
     "title": "ComplaintNoteKind"
    },
    "ComplaintNoteRequest": {
     "properties": {
      "kind": {
-      "$ref": "#/components/schemas/ComplaintNoteKind",
+      "type": "string",
+      "enum": [
+       "internal",
+       "message"
+      ],
+      "title": "Kind",
       "description": "'internal' for the team; 'message' is sent to the passenger."
      },
      "body": {
@@ -37253,6 +37368,22 @@
      "expires_at"
     ],
     "title": "WsTicketResponse"
+   },
+   "ComplaintReplyRequest": {
+    "properties": {
+     "body": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Body"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "body"
+    ],
+    "title": "ComplaintReplyRequest"
    }
   },
   "securitySchemes": {

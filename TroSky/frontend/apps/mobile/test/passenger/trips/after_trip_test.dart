@@ -1,6 +1,8 @@
 // Booking details once a trip is paid or over (decision 61): rate it, share
 // the receipt, book it again.
 
+import 'dart:typed_data';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -115,7 +117,30 @@ void main() {
     expect(banners.at, hasLength(1));
   });
 
-  testWidgets('Share receipt sends the text', (tester) async {
+  testWidgets('Share receipt sends the PDF, named after the booking', (
+    tester,
+  ) async {
+    final phone = PhoneCalls(tester);
+    final world = withHistory();
+    final bookings = ScriptedBookings(world)
+      ..receiptPdf = Uint8List.fromList('%PDF-1.7 receipt'.codeUnits);
+    await openTrips(
+      tester,
+      world: world,
+      overrides: [...afterTripOn(FakeReports()), bookings.provider],
+      size: const Size(390, 1200),
+    );
+    await openBooking(tester, 'Madina', 'Circle');
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Share receipt'));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pumpAndSettle();
+    expect(phone.files.single, endsWith('receipt-TS-8KQ2.pdf'));
+    expect(phone.shared, isEmpty);
+  });
+
+  testWidgets('no PDF to be had: Share receipt sends the text', (tester) async {
     final phone = PhoneCalls(tester);
     await openTrips(
       tester,

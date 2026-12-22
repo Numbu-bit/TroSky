@@ -428,7 +428,7 @@ passed), a `sort=soonest` that ranks by it across all pages, and an optional
 `max_wait_minutes` that leaves out vehicles reaching the pickup later than that. The app will then
 use the server's time and sort.
 
-### G60, G61, G62 — After the trip: lost items, answering support, receipts
+### G60, G61, G62 — After the trip: lost items, answering support, receipts (done, used since decision 91)
 
 **Needed by:** Get help with this trip, My reports and Share receipt (decision 61).
 

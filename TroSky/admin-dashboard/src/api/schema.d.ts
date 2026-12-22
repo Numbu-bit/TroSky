@@ -2445,12 +2445,19 @@ export interface paths {
         };
         /**
          * List Complaint Messages
-         * @description Messages from TroSky support about your complaint, oldest first. Each
-         *     new one also arrives as a notification.
+         * @description The conversation about your complaint, oldest first: messages from
+         *     TroSky support and your own replies (``from_support``). Each new message
+         *     from support also arrives as a notification.
          */
         get: operations["list_complaint_messages_api_v1_complaints__complaint_id__messages_get"];
         put?: never;
-        post?: never;
+        /**
+         * Reply To Complaint
+         * @description Write to TroSky support about a complaint you filed. Writing on a
+         *     resolved one opens it again; a dismissed one answers 409
+         *     ``COMPLAINT_CLOSED``.
+         */
+        post: operations["reply_to_complaint_api_v1_complaints__complaint_id__messages_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5155,6 +5162,29 @@ export interface paths {
         patch: operations["admin_update_enquiry_api_v1_admin_website_enquiries__enquiry_id__patch"];
         trace?: never;
     };
+    "/api/v1/bookings/{booking_id}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Booking Receipt
+         * @description A numbered PDF receipt for a booking you paid for: the fare, TroSky's
+         *     fee, how it was paid, and what was refunded since. The number stays the
+         *     same however often you ask. 409 ``BOOKING_NOT_PAID`` before payment. Only
+         *     for the passenger who booked (404 for anyone else).
+         */
+        get: operations["get_booking_receipt_api_v1_bookings__booking_id__receipt_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6898,7 +6928,7 @@ export interface components {
          * ComplaintCategory
          * @enum {string}
          */
-        ComplaintCategory: "driver_conduct" | "vehicle_condition" | "safety" | "payment" | "other";
+        ComplaintCategory: "driver_conduct" | "vehicle_condition" | "safety" | "payment" | "lost_item" | "other";
         /** ComplaintDecisionRequest */
         ComplaintDecisionRequest: {
             /** Notes */
@@ -6906,7 +6936,7 @@ export interface components {
         };
         /**
          * ComplaintMessageResponse
-         * @description A message from TroSky support about the complaint.
+         * @description One message in the conversation about the complaint.
          */
         ComplaintMessageResponse: {
             /**
@@ -6917,6 +6947,11 @@ export interface components {
             /** Body */
             body: string;
             /**
+             * From Support
+             * @description True: TroSky support wrote it. False: the person who filed it did.
+             */
+            from_support: boolean;
+            /**
              * Created At
              * Format: date-time
              */
@@ -6926,11 +6961,15 @@ export interface components {
          * ComplaintNoteKind
          * @enum {string}
          */
-        ComplaintNoteKind: "internal" | "message";
+        ComplaintNoteKind: "internal" | "message" | "reply";
         /** ComplaintNoteRequest */
         ComplaintNoteRequest: {
-            /** @description 'internal' for the team; 'message' is sent to the passenger. */
-            kind: components["schemas"]["ComplaintNoteKind"];
+            /**
+             * Kind
+             * @description 'internal' for the team; 'message' is sent to the passenger.
+             * @enum {string}
+             */
+            kind: "internal" | "message";
             /** Body */
             body: string;
         };
@@ -12763,6 +12802,11 @@ export interface components {
              */
             expires_at: string;
         };
+        /** ComplaintReplyRequest */
+        ComplaintReplyRequest: {
+            /** Body */
+            body: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -17014,6 +17058,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ComplaintMessageResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reply_to_complaint_api_v1_complaints__complaint_id__messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaint_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComplaintReplyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintMessageResponse"];
                 };
             };
             /** @description Validation Error */
@@ -21726,6 +21805,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WebsiteEnquiryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_booking_receipt_api_v1_bookings__booking_id__receipt_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The receipt, a PDF. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
                 };
             };
             /** @description Validation Error */

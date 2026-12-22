@@ -35,13 +35,21 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, Index, UniqueConstraint, text
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    Sequence,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy import Enum as PgEnum
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import TIMESTAMP, Boolean, Numeric, SmallInteger, String
 
-from app.models.base import UUIDAuditBase, enum_values
+from app.models.base import Base, UUIDAuditBase, enum_values
 from app.providers.payments.base import PaymentChannel
 
 
@@ -214,6 +222,37 @@ class RefundRequest(UUIDAuditBase):
     )
 
     __mapper_args__ = {"version_id_col": version}  # noqa: RUF012 - SQLAlchemy special attribute
+
+
+receipt_number_seq = Sequence("receipt_number_seq", metadata=Base.metadata)
+
+
+class Receipt(UUIDAuditBase):
+    """The number given to a paid booking's receipt, the first time someone
+    asks for it: the same receipt always carries the same number."""
+
+    __tablename__ = "receipts"
+
+    booking_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("bookings.id", ondelete="RESTRICT"), nullable=False
+    )
+    number: Mapped[int] = mapped_column(
+        BigInteger,
+        receipt_number_seq,
+        server_default=receipt_number_seq.next_value(),
+        nullable=False,
+    )
+    issued_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("booking_id", name="uq_receipts_booking_id"),
+        UniqueConstraint("number", name="uq_receipts_number"),
+    )
+
+    @property
+    def label(self) -> str:
+        """As printed: ``TSR-2026-000123``."""
+        return f"TSR-{self.issued_at.year}-{self.number:06d}"
 
 
 class PaymentMethod(UUIDAuditBase):

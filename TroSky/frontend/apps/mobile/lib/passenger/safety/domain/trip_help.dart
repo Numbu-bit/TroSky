@@ -13,8 +13,7 @@ class TripHelpArgs {
 /// What a passenger can need help with once a trip is booked or over. Each
 /// is filed as a complaint on the booking.
 enum TripHelpTopic {
-  /// The backend has no category for it yet (gap G60): the subject says so.
-  lostItem(ComplaintCategory.other, 'Lost item'),
+  lostItem(ComplaintCategory.lostItem, 'Lost item'),
   driver(ComplaintCategory.driverConduct, 'Driver conduct'),
   vehicle(ComplaintCategory.vehicleCondition, 'Vehicle condition'),
   safety(ComplaintCategory.safety, 'Safety concern'),

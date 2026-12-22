@@ -141,6 +141,13 @@ export const COMPLAINTS: Record<ComplaintRec['category'], [string, string][]> = 
     ],
     ['Door opened while moving', 'The sliding door opened on its own twice while we were moving.'],
   ],
+  lost_item: [
+    [
+      'Left my umbrella on the bus',
+      'A black umbrella with a red strap, under seat 4. I got down at Circle.',
+    ],
+    ['Lost my phone', 'A blue Tecno phone. I think it fell between the seats at the back.'],
+  ],
   payment: [
     [
       'Charged twice for one booking',

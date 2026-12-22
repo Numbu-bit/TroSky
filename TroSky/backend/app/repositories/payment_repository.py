@@ -18,6 +18,7 @@ from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,6 +27,7 @@ from app.models.payments import (
     PaymentPurpose,
     PaymentStatus,
     PaymentWebhookEvent,
+    Receipt,
     RefundRequest,
     RefundStatus,
     WithdrawalRequest,
@@ -109,6 +111,39 @@ class PaymentRepository:
             .order_by(Payment.completed_at.desc())
         )
         return list(result.scalars().all())
+
+    async def latest_paid_for_booking(self, booking_id: uuid.UUID) -> Payment | None:
+        """The payment that paid for the booking, refunded since or not."""
+        result = await self._session.execute(
+            select(Payment)
+            .where(
+                Payment.booking_id == booking_id,
+                Payment.status.in_(
+                    (
+                        PaymentStatus.SUCCESSFUL,
+                        PaymentStatus.PARTIALLY_REFUNDED,
+                        PaymentStatus.REFUNDED,
+                    )
+                ),
+            )
+            .order_by(Payment.completed_at.desc().nulls_last(), Payment.created_at.desc())
+            .limit(1)
+        )
+        return result.scalar_one_or_none()
+
+    async def receipt_for_booking(self, booking_id: uuid.UUID) -> Receipt:
+        """The booking's receipt number, given out on first use. Two requests
+        at once get the same one."""
+        existing = select(Receipt).where(Receipt.booking_id == booking_id)
+        receipt = (await self._session.execute(existing)).scalar_one_or_none()
+        if receipt is None:
+            await self._session.execute(
+                insert(Receipt)
+                .values(booking_id=booking_id, issued_at=datetime.now(UTC))
+                .on_conflict_do_nothing(constraint="uq_receipts_booking_id")
+            )
+            receipt = (await self._session.execute(existing)).scalar_one()
+        return receipt
 
     async def find_stale_processing_payments(
         self, *, older_than: datetime, limit: int

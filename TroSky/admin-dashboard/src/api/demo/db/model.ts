@@ -246,7 +246,7 @@ export interface WithdrawalRec {
 
 export interface ComplaintNoteRec {
   id: string
-  kind: 'internal' | 'message'
+  kind: 'internal' | 'message' | 'reply'
   body: string
   author_id: string | null
   created_at: Iso

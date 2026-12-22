@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:trosky_api/trosky_api.dart';
 
 import '../../../app/app_language.dart';
@@ -16,7 +19,8 @@ bool hasReceipt(BookingStatus status) => switch (status) {
 
 /// The booking as plain text to send on or keep: only what the backend
 /// said, never a sum made up here. It carries no phone numbers and no
-/// passenger names. TroSky's own numbered PDF needs the backend (gap G62).
+/// passenger names. Shared when the
+/// numbered PDF (`GET /bookings/{id}/receipt`) can't be had.
 String receiptText(
   AppLocalizations l10n,
   BookingResponse booking, {
@@ -60,3 +64,19 @@ String paymentChannelLabel(AppLocalizations l10n, PaymentChannel channel) =>
       PaymentChannel.card => l10n.receiptCard,
       PaymentChannel.wallet => l10n.payWallet,
     };
+
+/// What Share hands over for the PDF receipt [pdf]: a file named
+/// `receipt-<reference>.pdf`. The name is passed twice, as for a ticket's
+/// picture (`ticketShareParams`).
+ShareParams receiptShareParams(
+  Uint8List pdf,
+  String bookingReference,
+  String subject,
+) {
+  final name = 'receipt-$bookingReference.pdf';
+  return ShareParams(
+    files: [XFile.fromData(pdf, mimeType: 'application/pdf', name: name)],
+    fileNameOverrides: [name],
+    subject: subject,
+  );
+}

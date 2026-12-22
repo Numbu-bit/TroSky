@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/passenger/trips/presentation/booking_details_screen.dart';
@@ -179,4 +181,14 @@ class ScriptedBookings implements BookingRepository {
   @override
   Future<Result<void>> revokeShareLinks(String bookingId) =>
       _inner.revokeShareLinks(bookingId);
+
+  /// The PDF for every booking, when set; else the server has none.
+  Uint8List? receiptPdf;
+
+  @override
+  Future<Result<Uint8List>> receipt(String bookingId) async =>
+      switch (receiptPdf) {
+        final pdf? => Ok(pdf),
+        null => _inner.receipt(bookingId),
+      };
 }

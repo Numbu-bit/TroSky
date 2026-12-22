@@ -1652,3 +1652,14 @@ passenger's Home has, and for passengers to be able to turn their maps too.
    avoid it. Hidden when there is none or it can't be read.
 4. **New refusals have words:** too many unpaid bookings, too many trusted contacts, and an account that
    can't be deleted yet because of a trip, a refund, wallet money or pay on hold.
+## 91. Receipts as a PDF, and answering support (22 Dec 2026)
+
+Finishes what decision 61 left to the backend (G60 to G62).
+
+1. **Share receipt sends TroSky's numbered PDF.** Offline, or when the server can't make it, the text
+   summary goes instead, so the row always does something.
+2. **A report shows both sides:** each message is headed "TroSky support" or "You", oldest first. The
+   reply box is under them, in the page's own field and button. What was typed stays if sending fails.
+3. **A resolved report can be answered, and opens again;** the page says so above the box. A closed
+   (dismissed) one has no box and says to send a new report.
+4. **A lost item has its own category**, so support can filter it.

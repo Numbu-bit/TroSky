@@ -2437,6 +2437,34 @@ class AppLocalizationsFr extends AppLocalizations {
       'Nous n’avons pas pu charger les réponses. Tirez vers le bas pour réessayer.';
 
   @override
+  String get reportReplyYou => 'Vous';
+
+  @override
+  String get reportReplySupport => 'Assistance TroSky';
+
+  @override
+  String get reportReplyLabel => 'Répondre à l’assistance';
+
+  @override
+  String get reportReplyHint =>
+      'Ajoutez un détail ou répondez à notre question';
+
+  @override
+  String get reportReplyReopens =>
+      'Pas encore résolu ? Écrivez-nous et nous rouvrirons ce signalement.';
+
+  @override
+  String get reportReplySend => 'Envoyer la réponse';
+
+  @override
+  String get reportReplyFailed =>
+      'Nous n’avons pas pu envoyer votre réponse. Réessayez.';
+
+  @override
+  String get reportReplyClosed =>
+      'Ce signalement est fermé et n’accepte plus de réponses. Pour autre chose, envoyez un nouveau signalement.';
+
+  @override
   String get rateAlready => 'Vous avez déjà noté ce trajet.';
 
   @override

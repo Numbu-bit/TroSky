@@ -20,6 +20,7 @@ class ComplaintCategory(StrEnum):
     VEHICLE_CONDITION = "vehicle_condition"
     SAFETY = "safety"
     PAYMENT = "payment"
+    LOST_ITEM = "lost_item"
     OTHER = "other"
 
 
@@ -42,7 +43,8 @@ class ComplaintPriority(StrEnum):
 
 class ComplaintNoteKind(StrEnum):
     INTERNAL = "internal"  # for the support team only
-    MESSAGE = "message"  # to the passenger who filed the complaint
+    MESSAGE = "message"  # to the person who filed the complaint
+    REPLY = "reply"  # from the person who filed it, to the team
 
 
 class Rating(UUIDAuditBase):
@@ -153,7 +155,8 @@ class Complaint(UUIDAuditBase):
 
 
 class ComplaintNote(UUIDAuditBase):
-    """An internal note on a complaint, or a message to the passenger."""
+    """An internal note on a complaint, a message to the person who filed it,
+    or their reply."""
 
     __tablename__ = "complaint_notes"
 

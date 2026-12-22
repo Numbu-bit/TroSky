@@ -267,3 +267,8 @@ Notable changes to the TroSky admin dashboard, newest last. The dashboard as fir
 - Both show on the overview and in the notifications while something waits.
 - `openapi.json` is up to date with the backend: website messages asking to delete an account show as
   "Delete an account".
+## 2026-12-22 - Lost items, and what passengers write back
+
+- **"Lost item" is a complaint category** of its own, with a filter.
+- **A passenger's reply shows in the complaint** as "From the passenger". Writing back on a resolved
+  complaint opens it again (In review), so it returns to the open list.

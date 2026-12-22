@@ -4,6 +4,7 @@ import {
   CircleSlash,
   Eye,
   Lock,
+  MessageSquareReply,
   Send,
   UserCheck,
   UserMinus,
@@ -58,6 +59,17 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
+const NOTE = {
+  internal: { tone: 'neutral', icon: Lock, label: 'Internal note', box: 'bg-card' },
+  message: {
+    tone: 'success',
+    icon: Send,
+    label: 'Sent to the passenger',
+    box: 'border-brand/40 bg-success-soft/40',
+  },
+  reply: { tone: 'info', icon: MessageSquareReply, label: 'From the passenger', box: 'bg-card' },
+} as const
+
 function Thread({ complaint }: { complaint: Detail }) {
   const add = useAddComplaintNote(complaint.id)
   const [kind, setKind] = useState<'internal' | 'message'>('internal')
@@ -78,25 +90,20 @@ function Thread({ complaint }: { complaint: Detail }) {
   return (
     <Section
       title="Notes and messages"
-      description="Internal notes stay with the team; messages go to the passenger."
+      description="Internal notes stay with the team; messages go to the passenger, whose replies show here."
     >
       {complaint.notes.length ? (
         <ol className="space-y-3">
           {complaint.notes.map((note) => (
-            <li
-              key={note.id}
-              className={cn(
-                'rounded-lg border p-3 text-sm',
-                note.kind === 'message' ? 'border-brand/40 bg-success-soft/40' : 'bg-card',
-              )}
-            >
+            <li key={note.id} className={cn('rounded-lg border p-3 text-sm', NOTE[note.kind].box)}>
               <p className="mb-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 <StatusBadge
-                  tone={note.kind === 'message' ? 'success' : 'neutral'}
-                  icon={note.kind === 'message' ? Send : Lock}
-                  label={note.kind === 'message' ? 'Sent to the passenger' : 'Internal note'}
+                  tone={NOTE[note.kind].tone}
+                  icon={NOTE[note.kind].icon}
+                  label={NOTE[note.kind].label}
                 />
-                {note.author_name ?? 'An admin'} · {formatDateTime(note.created_at)}
+                {note.author_name ?? (note.kind === 'reply' ? 'The passenger' : 'An admin')} ·{' '}
+                {formatDateTime(note.created_at)}
               </p>
               <p className="whitespace-pre-wrap">{note.body}</p>
             </li>

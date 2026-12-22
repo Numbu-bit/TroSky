@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/passenger/booking/application/booking_watch.dart';
@@ -146,6 +148,10 @@ class PolledBookings implements BookingRepository {
   @override
   Future<Result<void>> revokeShareLinks(String bookingId) =>
       _inner.revokeShareLinks(bookingId);
+
+  @override
+  Future<Result<Uint8List>> receipt(String bookingId) =>
+      _inner.receipt(bookingId);
 }
 
 /// No connection, as Dio reports it.

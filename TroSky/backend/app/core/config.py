@@ -179,6 +179,11 @@ class Settings(BaseSettings):
     # section 4A: "Bus fare: GHS 8, Platform fee: GHS 0.50"). Charged on top
     # of the operator's fare, so the operator is always paid in full.
     # The flat component is per seat; the percentage applies to the fare.
+    # Who issues receipts (GET /bookings/{id}/receipt). The address and the
+    # tax identification number are printed only once they are set.
+    RECEIPT_ISSUER_NAME: str = "TroSky"
+    RECEIPT_ISSUER_ADDRESS: str = ""
+    RECEIPT_ISSUER_TIN: str = ""
     PLATFORM_FEE_FLAT_PER_SEAT: Decimal = Field(default=Decimal("0.50"), ge=0)
     PLATFORM_FEE_PERCENT: Decimal = Field(default=Decimal("0"), ge=0, le=100)
 

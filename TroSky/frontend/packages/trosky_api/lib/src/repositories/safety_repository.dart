@@ -63,10 +63,18 @@ abstract interface class SafetyRepository {
   /// `GET /complaints/{id}`. 404 for someone else's.
   Future<Result<ComplaintResponse>> complaint(String complaintId);
 
-  /// `GET /complaints/{id}/messages`: what support wrote back, oldest
-  /// first. There is no endpoint to answer yet (backend gap G61).
+  /// `GET /complaints/{id}/messages`: what support and the caller wrote,
+  /// oldest first.
   Future<Result<List<ComplaintMessageResponse>>> complaintMessages(
     String complaintId,
+  );
+
+  /// `POST /complaints/{id}/messages`: write back to support, 1 to 2000
+  /// characters. A resolved report goes back to `in_review`; 409
+  /// `COMPLAINT_CLOSED` when it was dismissed.
+  Future<Result<ComplaintMessageResponse>> replyToComplaint(
+    String complaintId,
+    String body,
   );
 }
 
@@ -176,5 +184,17 @@ class LiveSafetyRepository implements SafetyRepository {
       for (final message in data! as List)
         ComplaintMessageResponse.fromJson(jsonObject(message)),
     ],
+  );
+
+  @override
+  Future<Result<ComplaintMessageResponse>> replyToComplaint(
+    String complaintId,
+    String body,
+  ) => apiCall(
+    () => _dio.post<Object?>(
+      '/complaints/$complaintId/messages',
+      data: {'body': body},
+    ),
+    (data) => ComplaintMessageResponse.fromJson(jsonObject(data)),
   );
 }

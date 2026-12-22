@@ -103,7 +103,7 @@ link.
 | Your password was changed | `POST /users/me/change-password` | `type: "password_changed"` | null | `account` |
 | Your email address was changed | `POST /users/me/change-email/confirm` | `type: "email_changed"` | null | `account` |
 
-The app has no `/complaints/:complaintId` screen yet.
+The app opens `/complaints/:complaintId` on the report, where the person can write back.
 
 ## Demo inbox on staging
 

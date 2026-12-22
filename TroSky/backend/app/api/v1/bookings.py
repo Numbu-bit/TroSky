@@ -12,7 +12,7 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi import APIRouter, Depends, Query, Request, Response, status
 
 from app.api.dependencies import (
     BookingServiceDep,
@@ -24,7 +24,7 @@ from app.api.dependencies import (
     TicketServiceDep,
     get_current_principal,
 )
-from app.api.payment_dependencies import PaymentMethodServiceDep
+from app.api.payment_dependencies import PaymentMethodServiceDep, ReceiptServiceDep
 from app.api.tracking_dependencies import BoardingServiceDep
 from app.api.trip_dependencies import TripSearchServiceDep
 from app.api.v1.routes import search_result_response
@@ -219,6 +219,30 @@ async def get_booking(
         booking_id, requesting_user_id=principal.user_id, is_privileged=is_privileged
     )
     return await _booking_response(service, booking)
+
+
+@router.get(
+    "/{booking_id}/receipt",
+    response_class=Response,
+    responses={200: {"content": {"application/pdf": {}}, "description": "The receipt, a PDF."}},
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("bookings:receipt"))],
+)
+async def get_booking_receipt(
+    booking_id: uuid.UUID, principal: CurrentPrincipal, receipts: ReceiptServiceDep
+) -> Response:
+    """A numbered PDF receipt for a booking you paid for: the fare, TroSky's
+    fee, how it was paid, and what was refunded since. The number stays the
+    same however often you ask. 409 ``BOOKING_NOT_PAID`` before payment. Only
+    for the passenger who booked (404 for anyone else)."""
+    receipt = await receipts.for_booking(booking_id, passenger_id=principal.user_id)
+    return Response(
+        content=receipt.pdf,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{receipt.filename}"',
+            "Cache-Control": "private, no-store",
+        },
+    )
 
 
 @router.post("/{booking_id}/cancel", response_model=BookingResponse)

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:trosky_core/trosky_core.dart';
 
 import '../client/interceptors.dart';
@@ -691,6 +693,15 @@ class MockBookingRepository implements BookingRepository {
         ),
       };
 
+  /// Mock mode has no PDF: the app shares the receipt as text.
+  @override
+  Future<Result<Uint8List>> receipt(String bookingId) async => const Err(
+    UnknownFailure(
+      code: 'NOT_IMPLEMENTED',
+      message: 'Receipts need the live backend.',
+    ),
+  );
+
   // Step 21/close-stubs-C: booking share links. Mock mode returns
   // NOT_IMPLEMENTED so widget tests supply their own fakes.
   @override
@@ -1053,10 +1064,29 @@ class MockSafetyRepository implements SafetyRepository {
     );
   }
 
+  /// What was written back in this run of the app, by complaint.
+  final Map<String, List<ComplaintMessageResponse>> _replies = {};
+
   @override
   Future<Result<List<ComplaintMessageResponse>>> complaintMessages(
     String complaintId,
-  ) async => const Ok([]);
+  ) async => Ok([...?_replies[complaintId]]);
+
+  @override
+  Future<Result<ComplaintMessageResponse>> replyToComplaint(
+    String complaintId,
+    String body,
+  ) async {
+    if (latency > Duration.zero) await Future<void>.delayed(latency);
+    final reply = ComplaintMessageResponse(
+      id: 'mock-reply-${DateTime.now().microsecondsSinceEpoch}',
+      body: body,
+      fromSupport: false,
+      createdAt: DateTime.now().toUtc(),
+    );
+    (_replies[complaintId] ??= []).add(reply);
+    return Ok(reply);
+  }
 
   @override
   Future<Result<IncidentResponse>> uploadIncidentPhoto(

@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:trosky_api/trosky_api.dart';
+import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
@@ -159,7 +160,8 @@ class _ReportRow extends StatelessWidget {
   }
 }
 
-/// One report: what was said, and support's messages, oldest first.
+/// One report: what was said, the messages both ways, oldest first, and a
+/// box to write back.
 class ReportDetailsScreen extends ConsumerWidget {
   const ReportDetailsScreen({super.key, required this.reportId});
 
@@ -247,6 +249,15 @@ class ReportDetailsScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Text(
+                        message.fromSupport
+                            ? l10n.reportReplySupport
+                            : l10n.reportReplyYou,
+                        style: TroskyTypography.body12SemiBold.copyWith(
+                          color: TroskyColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: TroskySpacing.s2),
                       text(message.body),
                       const SizedBox(height: TroskySpacing.s2),
                       note(_date(l10n, message.createdAt)),
@@ -256,6 +267,120 @@ class ReportDetailsScreen extends ConsumerWidget {
               if (notes.isNotEmpty) text(notes),
             ],
           ),
+        ),
+        const SizedBox(height: TroskySpacing.s14),
+        if (report.status == ComplaintStatus.dismissed)
+          note(l10n.reportReplyClosed)
+        else
+          _ReplyBox(report: report),
+      ],
+    );
+  }
+}
+
+/// Writes back to support (`POST /complaints/{id}/messages`). What was
+/// typed stays until it is sent.
+class _ReplyBox extends ConsumerStatefulWidget {
+  const _ReplyBox({required this.report});
+
+  final ComplaintResponse report;
+
+  @override
+  ConsumerState<_ReplyBox> createState() => _ReplyBoxState();
+}
+
+class _ReplyBoxState extends ConsumerState<_ReplyBox> {
+  final _body = TextEditingController();
+  bool _sending = false;
+  bool _failed = false;
+
+  @override
+  void dispose() {
+    _body.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final body = _body.text.trim();
+    if (body.isEmpty || _sending) return;
+    setState(() {
+      _sending = true;
+      _failed = false;
+    });
+    final telemetry = ref.read(telemetryProvider);
+    final result = await ref
+        .read(safetyRepositoryProvider)
+        .replyToComplaint(widget.report.id, body);
+    telemetry.emit(switch (result) {
+      Ok() => TelemetryEvent('report_reply_sent'),
+      Err(:final failure) => TelemetryEvent('report_reply_failed', {
+        'reason': failure.code,
+      }),
+    });
+    if (!mounted) return;
+    final closed =
+        result is Err<ComplaintMessageResponse> &&
+        result.failure.code == 'COMPLAINT_CLOSED';
+    setState(() {
+      _sending = false;
+      _failed = result is Err && !closed;
+    });
+    if (result is Err && !closed) return;
+    if (!closed) _body.clear();
+    // Sent, or closed by support meanwhile: show the report as it is now.
+    ref.invalidate(reportDetailsProvider(widget.report.id));
+    ref.invalidate(myReportsProvider);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          l10n.reportReplyLabel,
+          style: TroskyTypography.body14SemiBold.copyWith(
+            color: TroskyColors.textPrimary,
+          ),
+        ),
+        if (widget.report.status == ComplaintStatus.resolved) ...[
+          const SizedBox(height: TroskySpacing.s2),
+          Text(
+            l10n.reportReplyReopens,
+            style: TroskyTypography.body13Regular.copyWith(
+              color: TroskyColors.textSecondary,
+            ),
+          ),
+        ],
+        const SizedBox(height: TroskySpacing.s8),
+        TextField(
+          controller: _body,
+          enabled: !_sending,
+          minLines: 2,
+          maxLines: 6,
+          maxLength: 1000,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(hintText: l10n.reportReplyHint),
+          onChanged: (_) => setState(() {}),
+        ),
+        if (_failed) ...[
+          const SizedBox(height: TroskySpacing.s8),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              l10n.reportReplyFailed,
+              style: TroskyTypography.body14Regular.copyWith(
+                color: TroskyColors.textRed,
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: TroskySpacing.s12),
+        TroskyButton(
+          label: l10n.reportReplySend,
+          variant: TroskyButtonVariant.primary,
+          onPressed: _body.text.trim().isEmpty || _sending ? null : _send,
         ),
       ],
     );

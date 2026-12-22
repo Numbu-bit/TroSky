@@ -2408,6 +2408,32 @@ class AppLocalizationsEn extends AppLocalizations {
       'We couldn\'t load the replies. Pull down to try again.';
 
   @override
+  String get reportReplyYou => 'You';
+
+  @override
+  String get reportReplySupport => 'TroSky support';
+
+  @override
+  String get reportReplyLabel => 'Reply to support';
+
+  @override
+  String get reportReplyHint => 'Add a detail or answer our question';
+
+  @override
+  String get reportReplyReopens =>
+      'Not solved yet? Write back and we\'ll open this report again.';
+
+  @override
+  String get reportReplySend => 'Send reply';
+
+  @override
+  String get reportReplyFailed => 'We couldn\'t send your reply. Try again.';
+
+  @override
+  String get reportReplyClosed =>
+      'This report is closed, so it takes no more replies. For something new, send a new report.';
+
+  @override
   String get rateAlready => 'You\'ve already rated this trip.';
 
   @override

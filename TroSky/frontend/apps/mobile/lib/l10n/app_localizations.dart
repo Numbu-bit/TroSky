@@ -4174,6 +4174,54 @@ abstract class AppLocalizations {
   /// **'We couldn\'t load the replies. Pull down to try again.'**
   String get reportDetailsRepliesError;
 
+  /// One report: heads a message the person wrote.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get reportReplyYou;
+
+  /// One report: heads a message support wrote.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky support'**
+  String get reportReplySupport;
+
+  /// One report: label of the reply box.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply to support'**
+  String get reportReplyLabel;
+
+  /// One report: hint in the reply box.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a detail or answer our question'**
+  String get reportReplyHint;
+
+  /// One report: above the reply box of a resolved report.
+  ///
+  /// In en, this message translates to:
+  /// **'Not solved yet? Write back and we\'ll open this report again.'**
+  String get reportReplyReopens;
+
+  /// One report: sends the reply.
+  ///
+  /// In en, this message translates to:
+  /// **'Send reply'**
+  String get reportReplySend;
+
+  /// One report: the reply failed to send.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t send your reply. Try again.'**
+  String get reportReplyFailed;
+
+  /// One report: support closed it meanwhile, or it was dismissed.
+  ///
+  /// In en, this message translates to:
+  /// **'This report is closed, so it takes no more replies. For something new, send a new report.'**
+  String get reportReplyClosed;
+
   /// Rate: the backend already has a rating.
   ///
   /// In en, this message translates to:

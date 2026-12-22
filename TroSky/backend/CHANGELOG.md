@@ -192,6 +192,14 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
     in-progress ones are kept whatever their age (G76).
   - Migration `20261222_0037` adds the kind and `website_enquiries.account_type`.
 
+- **PDF receipts.** `GET /bookings/{id}/receipt` gives the passenger a numbered PDF (`TSR-YYYY-000123`) for
+  a booking they paid for: fare, fee, how it was paid and any refund. The number is given the first time and
+  never changes. 409 `BOOKING_NOT_PAID` before payment. `RECEIPT_ISSUER_NAME`, `RECEIPT_ISSUER_ADDRESS` and
+  `RECEIPT_ISSUER_TIN` say who issued it; the last two are left out until they are set.
+- **People can answer support.** `POST /complaints/{id}/messages` for the person who filed the complaint;
+  each message now says `from_support`. Writing on a resolved complaint opens it again; a dismissed one
+  answers 409 `COMPLAINT_CLOSED`.
+- **`lost_item`** is a complaint category.
 - **Stops from Kaneshie to Kasoa, found by other spellings, and only where trips run.** The
   passenger app searched for Kasoa, Old Barrier or Bortianor and found nothing: staging had ten demo
   stops.

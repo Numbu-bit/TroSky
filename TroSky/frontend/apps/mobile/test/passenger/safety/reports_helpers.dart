@@ -1,6 +1,8 @@
 // Support reports for the after-the-trip tests (decision 61): the whole app
 // in mock mode with the safety repository replaced.
 
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app/feature_flag_providers.dart';
@@ -75,6 +77,26 @@ class FakeReports implements SafetyRepository {
   ) async => repliesFail
       ? const Err(NetworkFailure())
       : Ok(replies[complaintId] ?? const []);
+
+  /// What was written back, oldest first.
+  final written = <String>[];
+
+  @override
+  Future<Result<ComplaintMessageResponse>> replyToComplaint(
+    String complaintId,
+    String body,
+  ) async {
+    if (_next() case final failure?) return Err(failure);
+    written.add(body);
+    final reply = ComplaintMessageResponse(
+      id: 'mine${written.length}',
+      body: body,
+      fromSupport: false,
+      createdAt: DateTime(2026, 10, 15, 9, 30),
+    );
+    replies[complaintId] = [...?replies[complaintId], reply];
+    return Ok(reply);
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -152,12 +174,26 @@ class PhoneCalls {
   PhoneCalls(WidgetTester tester) {
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(_share, (call) async {
-      shared.add((call.arguments as Map)['text'] as String);
+      final arguments = call.arguments as Map;
+      if (arguments['text'] case final String text) shared.add(text);
+      files.addAll([...?(arguments['paths'] as List?)?.cast<String>()]);
       return 'ok';
     });
-    addTearDown(() => messenger.setMockMethodCallHandler(_share, null));
+    // A shared file is written to the phone's temporary folder first.
+    final folder = Directory.systemTemp.createTempSync('trosky_share');
+    messenger.setMockMethodCallHandler(_paths, (_) async => folder.path);
+    addTearDown(() {
+      messenger
+        ..setMockMethodCallHandler(_share, null)
+        ..setMockMethodCallHandler(_paths, null);
+      folder.deleteSync(recursive: true);
+    });
   }
 
   static const _share = MethodChannel('dev.fluttercommunity.plus/share');
+  static const _paths = MethodChannel('plugins.flutter.io/path_provider');
   final shared = <String>[];
+
+  /// The files' paths.
+  final files = <String>[];
 }
