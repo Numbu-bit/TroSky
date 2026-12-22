@@ -1642,17 +1642,11 @@ abstract class AppLocalizations {
   /// **'Enter the 6-digit code.'**
   String get codeMissing;
 
-  /// Error: the code was refused.
+  /// Error: the code was refused, for whatever reason: wrong, expired, too many tries, or no account.
   ///
   /// In en, this message translates to:
   /// **'That code is wrong or has expired. Check it, or send a new one.'**
   String get codeWrong;
-
-  /// Error: the code's attempts are used up.
-  ///
-  /// In en, this message translates to:
-  /// **'Too many wrong codes. Send a new one.'**
-  String get codeTooMany;
 
   /// Title of the password reset.
   ///
@@ -1725,6 +1719,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'That isn\'t your current password.'**
   String get passwordCurrentWrong;
+
+  /// Error: no answer came back to a password change.
+  ///
+  /// In en, this message translates to:
+  /// **'We lost the connection, so the password may already have changed. If Save says your current password is wrong, try the new one.'**
+  String get passwordChangeUnsure;
 
   /// Error.
   ///

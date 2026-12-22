@@ -150,10 +150,15 @@ class _IdleSignOutState extends ConsumerState<IdleSignOut>
   Widget build(BuildContext context) => Stack(
     children: [
       // The page keeps its place in the tree, so what was typed stays.
-      ExcludeSemantics(excluding: _warning, child: widget.child),
+      // Nothing in it can be read out or pressed from the keyboard while
+      // the warning covers it.
+      ExcludeSemantics(
+        excluding: _warning,
+        child: ExcludeFocus(excluding: _warning, child: widget.child),
+      ),
       if (_warning) ...[
         const Positioned.fill(
-          child: ModalBarrier(dismissible: false, color: Colors.black54),
+          child: ModalBarrier(dismissible: false, color: TroskyColors.blackA55),
         ),
         Positioned.fill(child: _Warning(onStay: _stay)),
       ],

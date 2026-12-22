@@ -87,7 +87,7 @@ class _SecurityCardState extends ConsumerState<SecurityCard> {
       }),
     );
     if (!mounted) return;
-    setState(_busy.clear);
+    setState(() => _busy.removeAll(sessions.map((s) => s.id)));
     ref.invalidate(deviceSessionsProvider);
     messenger.showSnackBar(
       SnackBar(
@@ -233,6 +233,7 @@ class _Session extends StatelessWidget {
               excludeSemantics: true,
               button: true,
               enabled: onSignOut != null,
+              onTap: onSignOut,
               child: FleetTextButton(
                 label: l10n.signOut,
                 color: TroskyColors.redDark,

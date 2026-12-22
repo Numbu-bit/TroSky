@@ -1274,17 +1274,19 @@ All from endpoints the backend already has. Derived from F-01, F-08's dialog and
 no new colours, sizes or icons.
 
 1. **Sign in with a code (F-01).** `POST /auth/resend-otp` (login), then `/auth/otp-login`. Phone or
-   email. What the page says after asking is the same whether or not the account exists, and a
-   number with no account reads as a wrong code.
+   email. What the page says after asking is the same whether or not the account exists, and every
+   refused code reads the same. The API itself still answers differently (G73).
 2. **Forgot password (F-01).** `POST /auth/password/forgot`, then the code and the new password to
    `/auth/password/reset`. The rule shown is the backend's (8 characters, capital, small, number).
-3. **Security card on Account (F-12).** Change password (`POST /users/me/change-password`, one
-   Idempotency-Key per pair of passwords), and "Where you're signed in" from `GET /auth/sessions`:
+3. **Security card on Account (F-12).** Change password (`POST /users/me/change-password`; the
+   Idempotency-Key is sent but not used by the backend yet, G72, so a lost answer says the
+   password may already have changed), and "Where you're signed in" from `GET /auth/sessions`:
    sign out one device or all the others (`DELETE /auth/sessions/{id}`), never this browser. Five
    show at first, then "Show all".
 4. **Idle sign-out.** 30 minutes without a click, scroll or key signs out; a warning shows 2
    minutes before. It reads the clock, so a laptop that slept signs out on waking. The sign-in
-   page says why.
+   page says why. The browser forgets both tokens, but the access token has usually expired by
+   then, so the logout call is refused and the session stays listed until it expires (G74).
 5. **The logo.** The console used `TroskyLogo.mark`, whose dark box is baked into the JPEG, on a white
    pill: a black rectangle. It uses `TroskyLogo.bright` now; the sign-in pill drops its second
    "TroSky", which the logo already says.

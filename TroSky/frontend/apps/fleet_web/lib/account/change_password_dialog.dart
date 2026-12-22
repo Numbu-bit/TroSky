@@ -36,7 +36,7 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
   String? _error;
 
   /// One key per pair of passwords, so pressing again after a lost answer
-  /// repeats the same request.
+  /// repeats the same request (once the backend uses it, G72).
   ({String key, String passwords})? _attempt;
 
   @override
@@ -97,6 +97,8 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
         setState(() {
           _busy = false;
           _error = switch (failure) {
+            // The backend doesn't use the Idempotency-Key here yet (G72).
+            NetworkFailure() || TimeoutFailure() => l10n.passwordChangeUnsure,
             AppFailure(code: 'INVALID_CREDENTIALS') =>
               l10n.passwordCurrentWrong,
             AppFailure(code: 'PASSWORD_UNCHANGED') => l10n.passwordSame,

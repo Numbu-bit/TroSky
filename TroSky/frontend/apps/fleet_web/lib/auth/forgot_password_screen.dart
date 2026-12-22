@@ -72,6 +72,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           _target = target;
           _code.clear();
         case Err(:final failure):
+          // Asked again too soon: a code sent before still works, so let
+          // them type it.
+          if (failure is RateLimitedFailure) _target = target;
           _error = failureCopy(l10n, failure);
       }
     });

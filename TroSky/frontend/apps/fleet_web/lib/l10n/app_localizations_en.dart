@@ -913,9 +913,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'That code is wrong or has expired. Check it, or send a new one.';
 
   @override
-  String get codeTooMany => 'Too many wrong codes. Send a new one.';
-
-  @override
   String get forgotTitle => 'Reset your password';
 
   @override
@@ -954,6 +951,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passwordCurrentWrong => 'That isn\'t your current password.';
+
+  @override
+  String get passwordChangeUnsure =>
+      'We lost the connection, so the password may already have changed. If Save says your current password is wrong, try the new one.';
 
   @override
   String get passwordCurrentMissing => 'Enter your current password.';

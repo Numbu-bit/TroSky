@@ -19,12 +19,16 @@ String failureCopy(AppLocalizations l10n, Object failure) => switch (failure) {
   _ => l10n.errorGeneric,
 };
 
-/// Why a code was refused. A number with no account reads the same as a
-/// wrong code, so the page doesn't say which numbers have one.
+/// Why a code was refused. One text for all of them: a number with no
+/// account never runs out of tries, so "too many" would say it has one.
 String codeFailureCopy(AppLocalizations l10n, Object failure) =>
     switch (failure) {
-      AppFailure(code: 'OTP_ATTEMPTS_EXCEEDED') => l10n.codeTooMany,
-      AppFailure(code: 'OTP_INVALID' || 'OTP_EXPIRED' || 'OTP_NOT_FOUND') ||
+      AppFailure(
+        code: 'OTP_INVALID' ||
+            'OTP_EXPIRED' ||
+            'OTP_NOT_FOUND' ||
+            'OTP_ATTEMPTS_EXCEEDED',
+      ) ||
       NotFoundFailure() => l10n.codeWrong,
       _ => failureCopy(l10n, failure),
     };

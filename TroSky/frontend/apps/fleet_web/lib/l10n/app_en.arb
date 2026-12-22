@@ -1241,11 +1241,7 @@
   },
   "codeWrong": "That code is wrong or has expired. Check it, or send a new one.",
   "@codeWrong": {
-    "description": "Error: the code was refused."
-  },
-  "codeTooMany": "Too many wrong codes. Send a new one.",
-  "@codeTooMany": {
-    "description": "Error: the code's attempts are used up."
+    "description": "Error: the code was refused, for whatever reason: wrong, expired, too many tries, or no account."
   },
   "forgotTitle": "Reset your password",
   "@forgotTitle": {
@@ -1294,6 +1290,10 @@
   "passwordCurrentWrong": "That isn't your current password.",
   "@passwordCurrentWrong": {
     "description": "Error."
+  },
+  "passwordChangeUnsure": "We lost the connection, so the password may already have changed. If Save says your current password is wrong, try the new one.",
+  "@passwordChangeUnsure": {
+    "description": "Error: no answer came back to a password change."
   },
   "passwordCurrentMissing": "Enter your current password.",
   "@passwordCurrentMissing": {

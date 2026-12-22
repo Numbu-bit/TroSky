@@ -42,6 +42,15 @@ class _RefusedReset extends MockAuthRepository {
   ) async => Err(failure);
 }
 
+/// Refuses to send a code: one was sent less than a minute ago.
+class _TooSoon extends MockAuthRepository {
+  _TooSoon(super.backend, {required super.tokens});
+
+  @override
+  Future<Result<MessageResponse>> resendOtp(ResendOtpRequest request) async =>
+      const Err(RateLimitedFailure(code: 'RATE_LIMITED', message: ''));
+}
+
 class _Sessions extends MockDeviceSessionRepository {
   bool offline = false;
 
@@ -103,6 +112,27 @@ void main() {
       await tapText(tester, 'Sign in');
       expect(find.textContaining('That code is wrong'), findsOneWidget);
     });
+  });
+
+  testWidgets('asked for a code too soon: one sent before can be typed', (
+    tester,
+  ) async {
+    await pumpFleetApp(
+      tester,
+      overrides: [
+        authRepositoryProvider.overrideWith(
+          (ref) => _TooSoon(
+            ref.watch(mockBackendProvider),
+            tokens: () => ref.read(tokenManagerProvider),
+          ),
+        ),
+      ],
+    );
+    await tapText(tester, 'Sign in with a code');
+    await tester.enterText(find.byType(TextField).first, '0271234567');
+    await tapText(tester, 'Send code');
+    expect(find.text('Send a new code'), findsOneWidget);
+    expect(find.textContaining('Wait'), findsOneWidget);
   });
 
   group('F-01 forgot password', () {
@@ -185,7 +215,7 @@ void main() {
 
       users.answer = const Err(NetworkFailure());
       await fill('Trosky2025', 'Trosky2026');
-      expect(find.textContaining("Can't reach TroSky"), findsOneWidget);
+      expect(find.textContaining('may already have changed'), findsOneWidget);
       users.answer = const Err(
         UnauthorizedFailure(code: 'INVALID_CREDENTIALS', message: ''),
       );
@@ -283,6 +313,23 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.space);
       await tester.pumpAndSettle();
       expect(find.text('Are you still there?'), findsNothing);
+    });
+
+    testWidgets('the keyboard can not press what the warning covers', (
+      tester,
+    ) async {
+      await pump(tester);
+      final button = find.text('Vehicles').first;
+      final focus = Focus.of(tester.element(button))..requestFocus();
+      await tester.pumpAndSettle();
+      expect(focus.hasFocus, isTrue);
+      await pass(tester, const Duration(minutes: 28));
+      expect(find.text('Are you still there?'), findsOneWidget);
+      expect(focus.hasFocus, isFalse);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.text('Are you still there?'), findsNothing);
+      expect(find.text('On the road now'), findsOneWidget);
     });
 
     testWidgets('a click or a scroll starts the time again', (tester) async {
