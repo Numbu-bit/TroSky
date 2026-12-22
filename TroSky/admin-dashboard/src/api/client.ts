@@ -1,5 +1,6 @@
 import createClient from 'openapi-fetch'
 
+import { lastActive } from '@/app/auth/idle'
 import { apiOrigin } from '@/lib/env'
 
 import { ApiError } from './errors'
@@ -16,9 +17,17 @@ export function onSessionEnded(listener: () => void): void {
   sessionEnded = listener
 }
 
+/**
+ * The access token, and when the admin last touched the dashboard: the
+ * backend ends a session after 30 idle minutes, counted from that time, not
+ * from the dashboard's own background requests.
+ */
 function authorize(request: Request): Request {
   const token = tokenStore.access
-  if (token) request.headers.set('Authorization', `Bearer ${token}`)
+  if (!token) return request
+  request.headers.set('Authorization', `Bearer ${token}`)
+  const active = lastActive()
+  if (active !== null) request.headers.set('X-Last-Activity', String(active))
   return request
 }
 

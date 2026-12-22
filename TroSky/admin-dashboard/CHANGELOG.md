@@ -246,3 +246,11 @@ Notable changes to the TroSky admin dashboard, newest last. The dashboard as fir
 - **Closing a complaint says that the passenger reads the note.**
 - **Idle sign-out:** `VITE_IDLE_SIGN_OUT_MINUTES` is 30 unless it is a number (5 at least; 0 is off),
   and it also works in browsers that block storage.
+
+## 2026-12-22 - The backend knows when the admin was last active
+
+- **Every API request sends `X-Last-Activity`**: when the admin last touched the dashboard, in any
+  tab (the time the idle sign-out already keeps). The backend ends a team member's session after 30
+  idle minutes, counted from that time, so background refreshes and polling no longer keep an
+  unattended session open. Nothing is sent before a first touch or when signed out; the backend
+  then counts from the request itself.
