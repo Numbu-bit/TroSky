@@ -7,7 +7,13 @@ from datetime import datetime
 
 from pydantic import Field
 
-from app.models.safety import IncidentSeverity, IncidentStatus, IncidentType, SosAlertStatus
+from app.models.safety import (
+    IncidentSeverity,
+    IncidentStatus,
+    IncidentType,
+    SosAlertStatus,
+    SosReason,
+)
 from app.schemas.common import ApiModel, RequestModel
 
 
@@ -49,6 +55,9 @@ class IncidentDecisionRequest(RequestModel):
 class TriggerSosRequest(RequestModel):
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
+    reason: SosReason | None = Field(
+        default=None, description="What is wrong, when the person said. Shown to the team."
+    )
 
 
 class SosAlertResponse(ApiModel):
@@ -57,6 +66,7 @@ class SosAlertResponse(ApiModel):
         ..., description="Null for an alert raised outside a trip (POST /sos)."
     )
     triggered_by: uuid.UUID
+    reason: SosReason | None
     status: SosAlertStatus
     acknowledged_by: uuid.UUID | None
     acknowledged_at: datetime | None
