@@ -206,6 +206,32 @@ void main() {
     expect(find.byType(TroskyCompassButton), findsNothing);
   });
 
+  testWidgets('facing north keeps the bus and the stop above the card', (
+    tester,
+  ) async {
+    await open(tester, size: const Size(400, 800));
+    // The middle of the space the framing keeps clear, on the map.
+    Offset framed() {
+      final camera = mapCamera(tester);
+      return camera.projectAtZoom(
+        camera.screenOffsetToLatLng(
+          Offset(
+            camera.nonRotatedSize.width / 2,
+            camera.nonRotatedSize.height / 2 - 110,
+          ),
+        ),
+      );
+    }
+
+    await twistMap(tester, 150);
+    final before = framed();
+    await tester.tap(find.byType(TroskyCompassButton));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(mapCamera(tester).rotation, 0);
+    expect((framed() - before).distance, lessThan(1));
+  });
+
   testWidgets('fits a small phone at 1.3x text', (tester) async {
     final world = TrackWorld()..booking = trackBooking(from: 'm');
     await open(

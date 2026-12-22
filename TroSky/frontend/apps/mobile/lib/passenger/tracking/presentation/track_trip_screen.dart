@@ -191,6 +191,9 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
     if (!_framed) _frame();
   }
 
+  /// Clear of the status chip and the bottom card, with room for a pin.
+  static const EdgeInsets _clear = EdgeInsets.fromLTRB(60, 120, 60, 340);
+
   /// Shows the bus and the stop it is heading for.
   void _frame() {
     final bus = _busPosition;
@@ -206,8 +209,7 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
     _map.fitCamera(
       CameraFit.bounds(
         bounds: LatLngBounds.fromPoints([bus, stop]),
-        // Clear of the status chip and the bottom card, with room for a pin.
-        padding: const EdgeInsets.fromLTRB(60, 120, 60, 340),
+        padding: _clear,
         maxZoom: 16,
       ),
     );
@@ -378,7 +380,12 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
                       Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          MapCompass(controller: _map, map: 'tracking'),
+                          MapCompass(
+                            controller: _map,
+                            map: 'tracking',
+                            // The middle of what [_frame] keeps clear.
+                            pivot: Offset(0, (_clear.top - _clear.bottom) / 2),
+                          ),
                           TroskyMyLocationButton(
                             semanticsLabel: l10n.trackTripRecenter,
                             onPressed: bus == null ? null : _recentre,

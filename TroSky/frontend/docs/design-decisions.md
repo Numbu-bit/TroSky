@@ -1620,7 +1620,8 @@ passenger's Home has, and for passengers to be able to turn their maps too.
 1. **Driver Home, the trip and a booking request** (D1 to D3) show the map with the cards in a panel
    over it (`DriverMapPanel`). It opens on half the screen, drags down to 20 % and up to 92 %, and the
    map fills the rest. It was 220, 180 and 200 px. Pulling the panel down past its lowest point
-   refreshes. A request opens the panel tall enough for Accept and Decline.
+   refreshes. On a request, Accept and Decline stay at the bottom of the screen, under the panel, so a
+   long request never hides them while the seconds count down.
 2. **The work moved to the top of the panel**, as a bigger map leaves less room under it. Home: the
    next trip, the boarding QR and an assigned trip come before the numbers. The trip: Start, Pause and
    Complete and "Navigate in Google Maps" come before the manifest. (D1 and D3 have them after.)
@@ -1632,6 +1633,7 @@ passenger's Home has, and for passengers to be able to turn their maps too.
    map pictures, so they turn too; a map drawn on the phone (vector tiles) would keep them upright.
 5. **The driver's map opens no GPS stream.** The geolocator plugin has one per app: the map's would
    replace the trip's, which runs in the background for passengers. The map shows the trip's fixes
-   (`driverMapFixProvider`); without a trip, the position from when the app opened or my-location.
+   (`driverMapFixProvider`) or the phone's own answer (app open, my-location), whichever is newer.
+   Signing out forgets the trip's last position.
 6. **New:** `TroskyCompassButton` (my-location's disc) with lucide "navigation-2" in red; the string
    `mapFaceNorth`; the events `map_north_tapped` {map} and `driver_map_locate_tapped`.

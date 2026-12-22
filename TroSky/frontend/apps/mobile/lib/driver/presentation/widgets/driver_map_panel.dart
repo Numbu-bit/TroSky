@@ -55,6 +55,11 @@ class _DriverMapPanelState extends State<DriverMapPanel> {
   /// The panel's share of the screen once it has moved; null before.
   final ValueNotifier<double?> _share = ValueNotifier(null);
 
+  /// Kept while the size stays the same: the sheet takes a new list for a
+  /// change and lets go of the finger dragging it, on every rebuild (once a
+  /// second under a request's countdown).
+  List<double> _snapSizes = const [DriverMapPanel.rest];
+
   @override
   void initState() {
     super.initState();
@@ -87,6 +92,7 @@ class _DriverMapPanelState extends State<DriverMapPanel> {
         DriverMapPanel.rest,
         math.min(needed / height, DriverMapPanel.highest - 0.01),
       );
+      if (_snapSizes.single != rest) _snapSizes = [rest];
       return Stack(
         children: [
           ValueListenableBuilder(
@@ -115,7 +121,7 @@ class _DriverMapPanelState extends State<DriverMapPanel> {
             minChildSize: DriverMapPanel.lowest,
             maxChildSize: DriverMapPanel.highest,
             snap: true,
-            snapSizes: [rest],
+            snapSizes: _snapSizes,
             builder: (context, scroll) => _Panel(
               scroll: scroll,
               onRefresh: widget.onRefresh,

@@ -10,6 +10,7 @@ import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 
 import '../../app/app_providers.dart';
+import '../../app/signed_in_user.dart';
 import '../../app/telemetry.dart';
 import '../../passenger/home/application/home_providers.dart';
 import '../../passenger/home/data/location_service.dart';
@@ -360,9 +361,13 @@ class TripLocationReporter extends Notifier<TripLocationState> {
             }
             _pending = fix;
             _latest = fix;
-            ref
-                .read(driverMapFixProvider.notifier)
-                .show(LatLng(fix.latitude, fix.longitude));
+            // As for the server: a very rough fix would only make the map jump.
+            final accuracy = fix.accuracyMeters;
+            if (accuracy == null || accuracy <= worstAccuracyMeters) {
+              ref
+                  .read(driverMapFixProvider.notifier)
+                  .show(LatLng(fix.latitude, fix.longitude), at: _now());
+            }
             unawaited(_send());
           },
           onError: (Object error) {
@@ -474,17 +479,24 @@ class TripLocationReporter extends Notifier<TripLocationState> {
 /// of its own: the geolocator plugin has one stream per app, so the map's
 /// would take the place of the one above, without its foreground service,
 /// and passengers would lose the bus once the driver opens another app.
-class DriverMapFix extends Notifier<LatLng?> {
+///
+/// It stays after the trip, with its time, so the map can tell when the
+/// phone has answered since.
+class DriverMapFix extends Notifier<MapFix?> {
   @override
-  LatLng? build() => null;
+  MapFix? build() {
+    // The next driver on this phone never sees the last one's trip.
+    ref.watch(signedInUserIdProvider);
+    return null;
+  }
 
-  void show(LatLng position) => state = position;
-
-  /// A newer position came from elsewhere (my-location).
-  void clear() => state = null;
+  void show(LatLng position, {required DateTime at}) =>
+      state = (position: position, at: at);
 }
 
-final driverMapFixProvider = NotifierProvider<DriverMapFix, LatLng?>(
+typedef MapFix = ({LatLng position, DateTime at});
+
+final driverMapFixProvider = NotifierProvider<DriverMapFix, MapFix?>(
   DriverMapFix.new,
 );
 

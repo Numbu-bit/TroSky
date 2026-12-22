@@ -293,156 +293,176 @@ class _RequestBody extends StatelessWidget {
       if (r.durationMinutes case final minutes?)
         l10n.driverDurationMin(minutes),
     ].join(' · ');
-    return DriverMapPanel(
-      // Accept and Decline show without dragging: the seconds count down.
-      minRestHeight: 400,
-      child: Padding(
-        padding: const EdgeInsets.all(TroskySpacing.s14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            DriverCard(
-              shadow: TroskyShadows.incomingRequestCard,
-              padding: const EdgeInsets.symmetric(
-                horizontal: TroskySpacing.s18,
-                vertical: TroskySpacing.s16,
-              ),
+    return Column(
+      children: [
+        Expanded(
+          child: DriverMapPanel(
+            // The usual request shows whole without dragging.
+            minRestHeight: 320,
+            child: Padding(
+              padding: const EdgeInsets.all(TroskySpacing.s14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.only(bottom: TroskySpacing.s14),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(color: TroskyColors.border),
-                      ),
+                  DriverCard(
+                    shadow: TroskyShadows.incomingRequestCard,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: TroskySpacing.s18,
+                      vertical: TroskySpacing.s16,
                     ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(
-                          child: Column(
+                        Container(
+                          padding: const EdgeInsets.only(
+                            bottom: TroskySpacing.s14,
+                          ),
+                          decoration: BoxDecoration(
+                            border: Border(
+                              bottom: BorderSide(color: TroskyColors.border),
+                            ),
+                          ),
+                          child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _Label(l10n.driverRoute),
-                              Text(
-                                l10n.driverRouteArrow(from, to),
-                                style: TroskyTypography.heading18ExtraBold
-                                    .copyWith(color: TroskyColors.textPrimary),
-                              ),
-                              const SizedBox(height: TroskySpacing.s2),
-                              Text(
-                                details,
-                                style: TroskyTypography.body12Regular.copyWith(
-                                  color: TroskyColors.textSecondary,
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    _Label(l10n.driverRoute),
+                                    Text(
+                                      l10n.driverRouteArrow(from, to),
+                                      style: TroskyTypography.heading18ExtraBold
+                                          .copyWith(
+                                            color: TroskyColors.textPrimary,
+                                          ),
+                                    ),
+                                    const SizedBox(height: TroskySpacing.s2),
+                                    Text(
+                                      details,
+                                      style: TroskyTypography.body12Regular
+                                          .copyWith(
+                                            color: TroskyColors.textSecondary,
+                                          ),
+                                    ),
+                                  ],
                                 ),
+                              ),
+                              const SizedBox(width: TroskySpacing.s10),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  _Label(l10n.driverEstimatedEarning),
+                                  Text(
+                                    cedis(r.driverEarning),
+                                    style: TroskyTypography.heading24ExtraBold
+                                        .copyWith(
+                                          color: TroskyColors.textGreen,
+                                        ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
                         ),
-                        const SizedBox(width: TroskySpacing.s10),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
+                        const SizedBox(height: TroskySpacing.s14),
+                        Row(
                           children: [
-                            _Label(l10n.driverEstimatedEarning),
-                            Text(
-                              cedis(r.driverEarning),
-                              style: TroskyTypography.heading24ExtraBold
-                                  .copyWith(color: TroskyColors.textGreen),
+                            Expanded(
+                              child: Text(
+                                r.passengerName == null
+                                    ? l10n.driverRequestSeats(r.passengerCount)
+                                    : l10n.driverRequestSeatsFor(
+                                        r.passengerCount,
+                                        r.passengerName!,
+                                      ),
+                                style: TroskyTypography.heading13SemiBold
+                                    .copyWith(color: TroskyColors.textPrimary),
+                              ),
                             ),
+                            if (trip case final trip?)
+                              TroskyChip(
+                                label: l10n.driverSeatsOf(
+                                  trip.seatsBooked,
+                                  trip.seatsTotal,
+                                ),
+                                color: TroskyChipColor.green,
+                              ),
                           ],
                         ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: TroskySpacing.s14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          r.passengerName == null
-                              ? l10n.driverRequestSeats(r.passengerCount)
-                              : l10n.driverRequestSeatsFor(
-                                  r.passengerCount,
-                                  r.passengerName!,
+                        if (r.seatNumbers.isNotEmpty) ...[
+                          const SizedBox(height: TroskySpacing.s8),
+                          Wrap(
+                            spacing: TroskySpacing.s6,
+                            runSpacing: TroskySpacing.s6,
+                            children: [
+                              for (final seat in r.seatNumbers)
+                                TroskyChip(
+                                  label: l10n.driverSeatLabel(seat),
+                                  color: TroskyChipColor.amber,
                                 ),
-                          style: TroskyTypography.heading13SemiBold.copyWith(
-                            color: TroskyColors.textPrimary,
+                            ],
                           ),
-                        ),
-                      ),
-                      if (trip case final trip?)
-                        TroskyChip(
-                          label: l10n.driverSeatsOf(
-                            trip.seatsBooked,
-                            trip.seatsTotal,
+                        ],
+                        if (r.attempt > 1) ...[
+                          const SizedBox(height: TroskySpacing.s10),
+                          Text(
+                            l10n.driverRequestMoved,
+                            style: TroskyTypography.body12Regular.copyWith(
+                              color: TroskyColors.textLink,
+                            ),
                           ),
-                          color: TroskyChipColor.green,
-                        ),
-                    ],
-                  ),
-                  if (r.seatNumbers.isNotEmpty) ...[
-                    const SizedBox(height: TroskySpacing.s8),
-                    Wrap(
-                      spacing: TroskySpacing.s6,
-                      runSpacing: TroskySpacing.s6,
-                      children: [
-                        for (final seat in r.seatNumbers)
-                          TroskyChip(
-                            label: l10n.driverSeatLabel(seat),
-                            color: TroskyChipColor.amber,
-                          ),
+                        ],
                       ],
                     ),
-                  ],
-                  if (r.attempt > 1) ...[
-                    const SizedBox(height: TroskySpacing.s10),
+                  ),
+                  if (waiting > 0) ...[
+                    const SizedBox(height: TroskySpacing.s12),
                     Text(
-                      l10n.driverRequestMoved,
+                      l10n.driverMoreRequests(waiting),
+                      textAlign: TextAlign.center,
                       style: TroskyTypography.body12Regular.copyWith(
-                        color: TroskyColors.textLink,
+                        color: TroskyColors.textSecondary,
                       ),
                     ),
                   ],
                 ],
               ),
             ),
-            const SizedBox(height: TroskySpacing.s12),
-            Row(
-              children: [
-                Expanded(
-                  child: _AnswerButton(
-                    label: l10n.driverDecline,
-                    filled: false,
-                    busy: false,
-                    onPressed: busy ? null : onDecline,
-                  ),
+          ),
+        ),
+        // Under the panel, however long the request: the seconds count down.
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            TroskySpacing.s14,
+            TroskySpacing.s12,
+            TroskySpacing.s14,
+            TroskySpacing.s14 + MediaQuery.paddingOf(context).bottom,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: _AnswerButton(
+                  label: l10n.driverDecline,
+                  filled: false,
+                  busy: false,
+                  onPressed: busy ? null : onDecline,
                 ),
-                const SizedBox(width: TroskySpacing.s10),
-                Expanded(
-                  flex: 2,
-                  child: _AnswerButton(
-                    label: l10n.driverAcceptRequest,
-                    filled: true,
-                    busy: answering,
-                    onPressed: busy ? null : onAccept,
-                  ),
-                ),
-              ],
-            ),
-            if (waiting > 0) ...[
-              const SizedBox(height: TroskySpacing.s12),
-              Text(
-                l10n.driverMoreRequests(waiting),
-                textAlign: TextAlign.center,
-                style: TroskyTypography.body12Regular.copyWith(
-                  color: TroskyColors.textSecondary,
+              ),
+              const SizedBox(width: TroskySpacing.s10),
+              Expanded(
+                flex: 2,
+                child: _AnswerButton(
+                  label: l10n.driverAcceptRequest,
+                  filled: true,
+                  busy: answering,
+                  onPressed: busy ? null : onAccept,
                 ),
               ),
             ],
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }

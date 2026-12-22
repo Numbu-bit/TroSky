@@ -137,6 +137,13 @@ class LocationController extends _$LocationController {
 
   LatLng? _area;
 
+  /// When the phone last answered with [LocationState.position]: the driver's
+  /// map weighs it against the trip's own GPS.
+  DateTime? get positionAt => _positionAt;
+  DateTime? _positionAt;
+
+  void _answered() => _positionAt = ref.read(clockProvider)();
+
   LocationState _at(LatLng? position, {bool locating = false}) {
     final area = _area;
     if (position != null &&
@@ -218,6 +225,7 @@ class LocationController extends _$LocationController {
           return;
         }
         _live = true;
+        _answered();
         state = _at(position, locating: state.locating);
       },
       // A failed or closed stream must not block my-location (or, where it
@@ -296,9 +304,11 @@ class LocationController extends _$LocationController {
     state = _at(before, locating: true);
     final last = await _service.lastKnownPosition();
     if (last != null && before == null) {
+      _answered();
       state = _at(last, locating: true);
     }
     final current = await _service.currentPosition();
+    if (current != null) _answered();
     final shown = state.position;
     // While following, the live fix is more precise than this one.
     final keepLive =

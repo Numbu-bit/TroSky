@@ -5,24 +5,76 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:mobile/app/app_language.dart';
 import 'package:mobile/app/trosky_mobile_app.dart';
 import 'package:mobile/driver/application/trip_location_reporter.dart';
 import 'package:mobile/driver/presentation/active_trip_screen.dart';
 import 'package:mobile/driver/presentation/ride_request_screen.dart';
 import 'package:mobile/driver/presentation/widgets/driver_map.dart';
 import 'package:mobile/driver/presentation/widgets/driver_map_panel.dart';
+import 'package:mobile/l10n/app_localizations.dart';
+import 'package:mobile/passenger/home/data/location_service.dart';
+import 'package:trosky_api/trosky_api.dart';
+import 'package:trosky_auth/trosky_auth.dart';
+import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 import '../helpers/fakes.dart';
 import '../helpers/map_gestures.dart';
 import 'driver_screens_test.dart' show goOnline, openDriverHome, settle;
+import 'trip_actions_test.dart' show FlakyTrips;
 
 const LatLng _circle = LatLng(5.5717, -0.2107);
 
-DriverMapFix _gps(WidgetTester tester) => ProviderScope.containerOf(
-  tester.element(find.byType(TroskyMobileApp)),
-).read(driverMapFixProvider.notifier);
+ProviderContainer _container(WidgetTester tester) =>
+    ProviderScope.containerOf(tester.element(find.byType(TroskyMobileApp)));
+
+/// The trip's GPS sees the vehicle at [position].
+void _gps(WidgetTester tester, LatLng position, {required DateTime at}) =>
+    _container(
+      tester,
+    ).read(driverMapFixProvider.notifier).show(position, at: at);
+
+/// The mock request, as long as they come: moved here from another trip,
+/// with long stop names and a seat for each passenger.
+class _LongRequest extends FlakyTrips {
+  _LongRequest(super.backend, {required super.tokens});
+
+  @override
+  Future<Result<Paginated<BookingRequestResponse>>> bookingRequests({
+    String? tripId,
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    final result = await super.bookingRequests(
+      tripId: tripId,
+      limit: limit,
+      offset: offset,
+    );
+    return switch (result) {
+      Ok(:final value) => Ok(
+        Paginated(
+          total: value.total,
+          limit: value.limit,
+          offset: value.offset,
+          items: [
+            for (final r in value.items)
+              r.copyWith(
+                attempt: 2,
+                passengerCount: 6,
+                seatNumbers: ['1', '2', '3', '4', '5', '6'],
+                originStopName: 'Kwame Nkrumah Interchange (Circle)',
+                destinationStopName: 'Madina Zongo Junction',
+              ),
+          ],
+        ),
+      ),
+      final failure => failure,
+    };
+  }
+}
 
 /// How much of the screen under the header the map shows.
 double _mapShare(WidgetTester tester) {
@@ -103,8 +155,8 @@ void main() {
 
   testWidgets("the map follows the trip's GPS until it is moved; my-location "
       'follows again', (tester) async {
-    await openDriverHome(tester);
-    _gps(tester).show(_circle);
+    final TestWorld world = await openDriverHome(tester);
+    _gps(tester, _circle, at: world.now);
     await settle(tester);
     expect(mapCamera(tester).center, _circle);
     expect(mapCamera(tester).zoom, DriverMap.zoom);
@@ -113,7 +165,7 @@ void main() {
     await tester.pumpAndSettle();
     final dragged = mapCamera(tester).center;
     const next = LatLng(5.58, -0.21);
-    _gps(tester).show(next);
+    _gps(tester, next, at: world.now);
     await settle(tester);
     expect(mapCamera(tester).center, dragged);
     final dot = tester.widget<MarkerLayer>(find.byType(MarkerLayer)).markers;
@@ -123,6 +175,34 @@ void main() {
     await tester.pump();
     expect(mapCamera(tester).center, next);
     await settle(tester);
+  });
+
+  testWidgets('after a trip, a newer answer from the phone wins over the '
+      "trip's last position", (tester) async {
+    final TestWorld world = await openDriverHome(tester);
+    _gps(tester, _circle, at: world.now);
+    await settle(tester);
+    expect(mapCamera(tester).center, _circle);
+
+    const madina = LatLng(5.6698, -0.1667);
+    world
+      ..now = world.now.add(const Duration(hours: 1))
+      ..location.permission = LocationPermissionStatus.granted
+      ..location.dialogAnswer = LocationPermissionStatus.granted
+      ..location.position = madina;
+    await tester.tap(find.byType(TroskyMyLocationButton));
+    await tester.pumpAndSettle();
+    expect(mapCamera(tester).center, madina);
+  });
+
+  testWidgets("signing out forgets the trip's last position", (tester) async {
+    final TestWorld world = await openDriverHome(tester);
+    final container = _container(tester);
+    _gps(tester, _circle, at: world.now);
+    expect(container.read(driverMapFixProvider), isNotNull);
+    await container.read(sessionControllerProvider.notifier).signOut();
+    await tester.pumpAndSettle();
+    expect(container.read(driverMapFixProvider), isNull);
   });
 
   // The plugin has one GPS stream per app: the map's would take the place
@@ -172,6 +252,67 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('a long request in French at 1.3 still shows its buttons', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await openDriverHome(
+      tester,
+      size: const Size(360, 806),
+      overrides: [
+        driverTripRepositoryProvider.overrideWith(
+          (ref) => _LongRequest(
+            ref.watch(mockBackendProvider),
+            tokens: () => ref.read(tokenManagerProvider),
+          ),
+        ),
+      ],
+    );
+    addTearDown(() => Intl.defaultLocale = null);
+    await goOnline(tester, keepRequest: true);
+    await _container(
+      tester,
+    ).read(languageProvider.notifier).choose(const Locale('fr'));
+    await tester.pump(const Duration(seconds: 1));
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(DriverMapPanel)),
+    );
+    expect(l10n.localeName, 'fr');
+    expect(find.text(l10n.driverRequestMoved), findsOneWidget);
+    for (final label in [l10n.driverAcceptRequest, l10n.driverDecline]) {
+      expect(find.text(label).hitTestable(), findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("a request's countdown leaves the panel in the driver's hand", (
+    tester,
+  ) async {
+    await openDriverHome(tester);
+    await goOnline(tester, keepRequest: true);
+    await tester.pump(const Duration(seconds: 1));
+    final handle = find.byType(TroskySheetHandle);
+    final start = tester.getCenter(handle);
+    final gesture = await tester.startGesture(start);
+    for (var i = 0; i < 10; i++) {
+      await gesture.moveBy(const Offset(0, 12));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final held = tester.getCenter(handle).dy;
+    expect(held, greaterThan(start.dy + 60));
+    // Held still while the seconds count down.
+    for (var i = 0; i < 25; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(tester.getCenter(handle).dy, held);
+    await gesture.moveBy(const Offset(0, 30));
+    await tester.pump();
+    expect(tester.getCenter(handle).dy, closeTo(held + 30, 1));
+    await gesture.up();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+  });
 
   testWidgets('sideways, nothing overflows', (tester) async {
     await openDriverHome(tester, size: const Size(806, 360));

@@ -35,12 +35,21 @@ bool movedByHand(MapEvent event) => switch (event.source) {
 /// A twist of less than [straightenBelow] is a slip while zooming, so the
 /// map goes back by itself.
 class MapCompass extends ConsumerStatefulWidget {
-  const MapCompass({super.key, required this.controller, required this.map});
+  const MapCompass({
+    super.key,
+    required this.controller,
+    required this.map,
+    this.pivot = Offset.zero,
+  });
 
   final MapController controller;
 
   /// Which map, for analytics: home, tracking or driver.
   final String map;
+
+  /// What the map turns around, from its middle: for a screen that frames
+  /// things off the middle, so facing north keeps them in view.
+  final Offset pivot;
 
   static const double straightenBelow = 8;
 
@@ -88,13 +97,15 @@ class _MapCompassState extends ConsumerState<MapCompass>
     }
   }
 
-  void _onTurn() => widget.controller.rotate(
-    _from * (1 - Curves.easeInOut.transform(_turn.value)),
-  );
+  void _onTurn() =>
+      _turnTo(_from * (1 - Curves.easeInOut.transform(_turn.value)));
+
+  void _turnTo(double degrees) =>
+      widget.controller.rotateAroundPoint(degrees, offset: widget.pivot);
 
   void _faceNorth() {
     if (MediaQuery.disableAnimationsOf(context)) {
-      widget.controller.rotate(0);
+      _turnTo(0);
       return;
     }
     _from = _rotation;

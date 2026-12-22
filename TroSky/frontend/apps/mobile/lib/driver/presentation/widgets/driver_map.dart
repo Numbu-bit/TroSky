@@ -48,16 +48,24 @@ class _DriverMapState extends ConsumerState<DriverMap> {
   /// hand turns it off, my-location turns it back on.
   bool _following = true;
 
-  /// Where the driver is drawn: the newest of the trip's GPS and the
-  /// phone's own answer.
+  /// Where the driver is drawn: see [_newest].
   LatLng? _shown;
 
   @override
   void initState() {
     super.initState();
-    _shown =
-        ref.read(driverMapFixProvider) ??
-        ref.read(locationControllerProvider).position;
+    _shown = _newest();
+  }
+
+  /// The newer of the trip's GPS and the phone's own answer.
+  LatLng? _newest() {
+    final fix = ref.read(driverMapFixProvider);
+    final phone = ref.read(locationControllerProvider).position;
+    if (fix == null) return phone;
+    final phoneAt = ref.read(locationControllerProvider.notifier).positionAt;
+    return phone != null && phoneAt != null && phoneAt.isAfter(fix.at)
+        ? phone
+        : fix.position;
   }
 
   @override
@@ -66,7 +74,8 @@ class _DriverMapState extends ConsumerState<DriverMap> {
     super.dispose();
   }
 
-  void _onPosition(LatLng? next) {
+  void _onPosition() {
+    final next = _newest();
     if (next == null) return;
     final first = _shown == null;
     setState(() => _shown = next);
@@ -91,17 +100,15 @@ class _DriverMapState extends ConsumerState<DriverMap> {
     setState(() => _following = true);
     _centre();
     // The trip's GPS already says where the driver is.
-    if (ref.read(tripLocationReporterProvider.notifier).freshFix() != null) {
+    if (ref.read(tripLocationReporterProvider) is TripLocationSending &&
+        ref.read(tripLocationReporterProvider.notifier).freshFix() != null) {
       return;
     }
     final outcome = await ref
         .read(locationControllerProvider.notifier)
         .locate();
     if (!mounted) return;
-    if (outcome == LocateOutcome.located) {
-      ref.read(driverMapFixProvider.notifier).clear();
-      _onPosition(ref.read(locationControllerProvider).position);
-    }
+    if (outcome == LocateOutcome.located) _onPosition();
     showLocateProblem(context, ref, outcome);
   }
 
@@ -110,11 +117,11 @@ class _DriverMapState extends ConsumerState<DriverMap> {
     final l10n = AppLocalizations.of(context);
     final env = ref.watch(envProvider);
     ref
-      ..listen(driverMapFixProvider, (_, next) => _onPosition(next))
-      ..listen(locationControllerProvider.select((s) => s.position), (_, next) {
-        // During a trip its GPS is newer and more precise.
-        if (ref.read(driverMapFixProvider) == null) _onPosition(next);
-      });
+      ..listen(driverMapFixProvider, (_, _) => _onPosition())
+      ..listen(
+        locationControllerProvider.select((s) => s.position),
+        (_, _) => _onPosition(),
+      );
     final position = _shown;
     const bottom = DriverMapPanel.overlap + TroskySpacing.s12;
     return Stack(
