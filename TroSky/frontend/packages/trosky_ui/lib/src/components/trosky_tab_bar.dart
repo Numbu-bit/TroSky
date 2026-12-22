@@ -49,7 +49,7 @@ class TroskyTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: TroskyColors.surface,
         border: Border(
           top: BorderSide(color: TroskyColors.border, width: TroskyBorders.w1),
@@ -107,7 +107,7 @@ class _Tab extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               item.icon(
-                selected ? TroskyColors.green : TroskyColors.textSecondary,
+                selected ? TroskyColors.textGreen : TroskyColors.textSecondary,
               ),
               const SizedBox(height: TroskySpacing.s2),
               Text(
@@ -116,7 +116,7 @@ class _Tab extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TroskyTypography.body11Medium.copyWith(
                   color: selected
-                      ? TroskyColors.green
+                      ? TroskyColors.textGreen
                       : TroskyColors.textSecondary,
                 ),
               ),
@@ -126,7 +126,7 @@ class _Tab extends StatelessWidget {
                   width: 16,
                   height: 3,
                   decoration: BoxDecoration(
-                    color: TroskyColors.green,
+                    color: TroskyColors.textGreen,
                     borderRadius: BorderRadius.circular(TroskyRadii.r2),
                   ),
                 ),

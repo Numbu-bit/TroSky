@@ -6,6 +6,8 @@
 // The avatar shows the profile photo when there is one, the initial
 // otherwise; picking a photo comes in a later change.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +17,7 @@ import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../app/appearance.dart';
 import '../../../app/feature_flag_providers.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
@@ -224,6 +227,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   title: l10n.profileRowPrivacySecurity,
                                   onTap: _openPrivacySecurity,
                                 ),
+                                if (ref.watch(darkModeEnabledProvider))
+                                  ProfileMenuRow(
+                                    icon: Icons.dark_mode_outlined,
+                                    title: l10n.appearanceTitle,
+                                    onTap: () =>
+                                        unawaited(showAppearanceSheet(context)),
+                                  ),
                                 ProfileMenuRow(
                                   icon: Icons.language_outlined,
                                   title: l10n.profileRowLanguage,
@@ -654,7 +664,7 @@ class _VerifyCard extends StatelessWidget {
                     child: Text(
                       action,
                       style: TroskyTypography.body12Bold.copyWith(
-                        color: TroskyColors.ink,
+                        color: TroskyColors.onAmber,
                       ),
                     ),
                   ),

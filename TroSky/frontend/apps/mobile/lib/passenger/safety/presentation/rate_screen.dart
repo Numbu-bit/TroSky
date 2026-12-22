@@ -132,7 +132,7 @@ class _RateScreenState extends ConsumerState<RateScreen> {
                     child: Text(
                       driverName.characters.first.toUpperCase(),
                       style: TroskyTypography.heading22ExtraBold.copyWith(
-                        color: TroskyColors.ink,
+                        color: TroskyColors.textPrimary,
                       ),
                     ),
                   ),
@@ -144,7 +144,7 @@ class _RateScreenState extends ConsumerState<RateScreen> {
                         Text(
                           driverName,
                           style: TroskyTypography.heading18Bold.copyWith(
-                            color: TroskyColors.ink,
+                            color: TroskyColors.textPrimary,
                           ),
                         ),
                         Text(
@@ -186,7 +186,7 @@ class _RateScreenState extends ConsumerState<RateScreen> {
                 Text(
                   l10n.rateDetailsLabel,
                   style: TroskyTypography.body14SemiBold.copyWith(
-                    color: TroskyColors.ink,
+                    color: TroskyColors.textPrimary,
                   ),
                 ),
                 for (final detail in RateDetail.values)
@@ -216,7 +216,7 @@ class _RateScreenState extends ConsumerState<RateScreen> {
                       ? l10n.rateNotYet
                       : l10n.rateSubmitFailure,
                   style: TroskyTypography.body14Regular.copyWith(
-                    color: TroskyColors.red,
+                    color: TroskyColors.textRed,
                   ),
                 ),
               ],

@@ -110,7 +110,7 @@ class _ReportRow extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         border: divided
-            ? const Border(top: BorderSide(color: TroskyColors.border))
+            ? Border(top: BorderSide(color: TroskyColors.border))
             : null,
       ),
       child: InkWell(
@@ -149,11 +149,7 @@ class _ReportRow extends StatelessWidget {
               ),
               const SizedBox(width: TroskySpacing.s8),
               _StatusChip(status: report.status),
-              const Icon(
-                Icons.chevron_right,
-                size: 18,
-                color: TroskyColors.chevron,
-              ),
+              Icon(Icons.chevron_right, size: 18, color: TroskyColors.chevron),
             ],
           ),
         ),
@@ -219,7 +215,7 @@ class ReportDetailsScreen extends ConsumerWidget {
               Text(
                 report.subject,
                 style: TroskyTypography.heading15Bold.copyWith(
-                  color: TroskyColors.ink,
+                  color: TroskyColors.textPrimary,
                 ),
               ),
               const SizedBox(height: TroskySpacing.s2),

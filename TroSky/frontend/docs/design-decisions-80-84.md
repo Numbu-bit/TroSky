@@ -1,10 +1,11 @@
-# Design decisions 80 to 84: contrast, sizes and shared states (22 Dec 2026)
+# Design decisions 80 to 86: contrast, sizes and shared states (22 Dec 2026)
 
 The continuation of `design-decisions.md` for the design and accessibility part of the 20 Dec audit,
 kept in its own file because several changes landed that night.
 
 ## 80. Darker text and button colours
-In its own change, waiting for the owner.
+Not taken as the default. The owner decided on 22 Dec 2026 that today's colours stay in light mode
+everywhere, and that the darker green and red belong to dark mode (decision 85).
 
 ## 81. Text people can read, buttons they can hit (audit 12, 22 Dec 2026)
 The design is drawn on a 312 px wide screen and used 1:1 (decision 2), so its 9 to 11 px text is
@@ -83,3 +84,38 @@ The design draws no pressed or loading motion, so cards and rows felt dead under
 5. **In tests,** `pumpAndSettle` never returns while a skeleton is showing. Pump a fixed time, or
    turn on reduce motion as `fleet_web/test/states_test.dart` does.
 6. **Kill switch:** none; revert this change alone.
+
+## 85. Dark mode, off until the owner turns it on (22 Dec 2026)
+The design has no dark screens, so this is derived, approved by the owner, and ships switched off. Light mode is unchanged:
+it keeps today's green, red and gold, and every golden screen matches pixel for pixel.
+
+1. **Flag:** `--dart-define=DARK_MODE_ENABLED=true`. Off (the default), the app is always light and
+   there is no setting. On, Profile has an Appearance row: Same as my phone (the default), Light or
+   Dark. The choice is kept on the phone. Drivers get it too; the fleet console stays light.
+2. **How it works:** the neutral tokens (`surface`, `background`, `border`, `textPrimary`,
+   `textSecondary` and a few more) are getters with a light and a dark value.
+   `TroskyAppearanceScope` switches them and redraws the app without losing the screen or what was
+   typed. They can no longer be used inside `const`.
+3. **Which token to use for text and icons**
+
+| On | Use |
+|---|---|
+| a card or the screen | `textPrimary`, `textSecondary`, `textGreen`, `textGreenOnTint`, `textRed`, `textRedOnTint`, `textGold`, `textAmber`, `textSuccess`, `textBlue`, `textLink`, `iconNavy`, `iconSlate` |
+| amber | `onAmber`, `onAmberNavy` |
+| a navy or green header, a filled button | `white` and the `whiteA…` tokens |
+| the white QR card | `textMuted`, `greenOnWhite` |
+| the white box of the map credit | `textOnWhite` |
+| a green header | `white`, `onGreenCaption`, `onGreenLabel` |
+
+4. **Dark palette:** sosBackground behind, navy cards, white text.
+   - **The darker green and red are the dark colours of buttons and headers** (the owner's choice):
+     `buttonGreen` is greenDark, `buttonRed` and "Go Offline" are redDark, and `greenHeader` and
+     `spendingSummary` go one step darker. White on them is 5.08:1 and 5.76:1.
+   - **They can't be the text colours on navy:** greenDark is 3.03:1, redDark 2.67:1 and
+     amberTextDeep 2.54:1 on a card, where small text needs 4.5:1. Text uses splashGreenBright
+     (5.99:1), `redLight` (6.73:1) and amber (8.30:1).
+   - All are existing tokens but `redLight` (#FF8A80). The owner approved it and the look as a
+     whole on 22 Dec 2026 (G81). Switching the flag on is still the owner's call.
+5. **Stays light on purpose:** the QR code's white card, so scanners read it. The map tiles also
+   stay light, because our map source has no dark version (G82).
+6. `packages/trosky_ui/test/appearance_test.dart` holds the dark text pairs at 4.5:1.

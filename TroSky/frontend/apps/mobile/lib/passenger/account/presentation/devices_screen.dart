@@ -270,7 +270,7 @@ class _SessionRow extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         border: divided
-            ? const Border(top: BorderSide(color: TroskyColors.border))
+            ? Border(top: BorderSide(color: TroskyColors.border))
             : null,
       ),
       child: Padding(
@@ -285,7 +285,7 @@ class _SessionRow extends StatelessWidget {
             Icon(
               web ? Icons.computer_outlined : Icons.smartphone_outlined,
               size: 22,
-              color: TroskyColors.navySlate,
+              color: TroskyColors.iconSlate,
             ),
             const SizedBox(width: TroskySpacing.s10),
             Expanded(
@@ -341,7 +341,7 @@ class _SessionRow extends StatelessWidget {
                       key: ValueKey('devicesSignOut-${session.id}'),
                       onPressed: onSignOut,
                       style: TextButton.styleFrom(
-                        foregroundColor: TroskyColors.red,
+                        foregroundColor: TroskyColors.textRed,
                         minimumSize: const Size(48, 48),
                       ),
                       child: Text(

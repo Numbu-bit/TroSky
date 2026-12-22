@@ -243,7 +243,7 @@ class _Header extends StatelessWidget {
                   child: Text(
                     '$seconds',
                     style: TroskyTypography.heading20ExtraBold.copyWith(
-                      color: TroskyColors.ink,
+                      color: TroskyColors.onAmber,
                     ),
                   ),
                 ),
@@ -313,7 +313,7 @@ class _RequestBody extends StatelessWidget {
                   children: [
                     Container(
                       padding: const EdgeInsets.only(bottom: TroskySpacing.s14),
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         border: Border(
                           bottom: BorderSide(color: TroskyColors.border),
                         ),
@@ -329,7 +329,9 @@ class _RequestBody extends StatelessWidget {
                                 Text(
                                   l10n.driverRouteArrow(from, to),
                                   style: TroskyTypography.heading18ExtraBold
-                                      .copyWith(color: TroskyColors.ink),
+                                      .copyWith(
+                                        color: TroskyColors.textPrimary,
+                                      ),
                                 ),
                                 const SizedBox(height: TroskySpacing.s2),
                                 Text(
@@ -350,7 +352,7 @@ class _RequestBody extends StatelessWidget {
                               Text(
                                 cedis(r.driverEarning),
                                 style: TroskyTypography.heading24ExtraBold
-                                    .copyWith(color: TroskyColors.green),
+                                    .copyWith(color: TroskyColors.textGreen),
                               ),
                             ],
                           ),
@@ -402,7 +404,7 @@ class _RequestBody extends StatelessWidget {
                       Text(
                         l10n.driverRequestMoved,
                         style: TroskyTypography.body12Regular.copyWith(
-                          color: TroskyColors.blue,
+                          color: TroskyColors.textLink,
                         ),
                       ),
                     ],
@@ -489,7 +491,7 @@ class _AnswerButton extends StatelessWidget {
     label: label,
     excludeSemantics: true,
     child: Material(
-      color: filled ? TroskyColors.green : TroskyColors.redA08,
+      color: filled ? TroskyColors.buttonGreen : TroskyColors.redA08,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(TroskyRadii.r26),
         side: filled
@@ -526,7 +528,7 @@ class _AnswerButton extends StatelessWidget {
                             .copyWith(
                               color: filled
                                   ? TroskyColors.white
-                                  : TroskyColors.red,
+                                  : TroskyColors.textRed,
                             ),
                   ),
           ),

@@ -141,7 +141,7 @@ class FleetFormError extends StatelessWidget {
       child: Text(
         text,
         style: TroskyTypography.body13Medium.copyWith(
-          color: TroskyColors.redDark,
+          color: TroskyColors.textRedOnTint,
         ),
       ),
     ),

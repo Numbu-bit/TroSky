@@ -104,7 +104,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
                   booking: booking,
                   child: TroskyStateView(
                     icon: TroskyIcons.ticket(
-                      color: TroskyColors.navySlate,
+                      color: TroskyColors.iconSlate,
                       size: 36,
                     ),
                     title: l10n.ticketEmpty,
@@ -222,7 +222,7 @@ class _StaleCacheBanner extends StatelessWidget {
           message,
           textAlign: TextAlign.center,
           style: TroskyTypography.body12SemiBoldH133.copyWith(
-            color: TroskyColors.goldText,
+            color: TroskyColors.textGold,
           ),
         ),
       ),
@@ -277,7 +277,7 @@ class _PageIndicator extends StatelessWidget {
                         height: 6,
                         decoration: BoxDecoration(
                           color: i == current
-                              ? TroskyColors.navy
+                              ? TroskyColors.selectedFill
                               : TroskyColors.border,
                           borderRadius: BorderRadius.circular(TroskyRadii.full),
                         ),
@@ -749,7 +749,7 @@ class _CantScanExpanderState extends State<_CantScanExpander> {
                 l10n.ticketCantScan,
                 textAlign: TextAlign.center,
                 style: TroskyTypography.body13Medium.copyWith(
-                  color: TroskyColors.blueDark,
+                  color: TroskyColors.textBlue,
                 ),
               ),
             ),

@@ -213,7 +213,7 @@ class _AlertRow extends ConsumerWidget {
           decoration: BoxDecoration(
             border: first
                 ? null
-                : const Border(top: BorderSide(color: TroskyColors.border)),
+                : Border(top: BorderSide(color: TroskyColors.border)),
           ),
           child: Row(
             children: [
@@ -226,7 +226,7 @@ class _AlertRow extends ConsumerWidget {
                     Text(
                       l10n.alertsRowTitle(plate, title),
                       style: TroskyTypography.body13SemiBold.copyWith(
-                        color: TroskyColors.ink,
+                        color: TroskyColors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: TroskySpacing.s2),
@@ -243,7 +243,7 @@ class _AlertRow extends ConsumerWidget {
               Text(
                 l10n.alertsOpen,
                 style: TroskyTypography.body12SemiBold.copyWith(
-                  color: TroskyColors.greenDark,
+                  color: TroskyColors.textGreenOnTint,
                 ),
               ),
             ],

@@ -29,6 +29,7 @@ export 'src/icons/trosky_icons.dart';
 export 'src/logo/payment_brand_logo.dart';
 export 'src/logo/trosky_logo.dart';
 export 'src/painting/svg_painting.dart';
+export 'src/theme/trosky_appearance.dart';
 export 'src/theme/trosky_system_ui.dart';
 export 'src/theme/trosky_theme.dart';
 export 'src/tokens/trosky_borders.dart';

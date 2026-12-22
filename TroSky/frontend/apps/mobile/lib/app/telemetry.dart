@@ -267,6 +267,7 @@ const Map<String, Set<String>> _telemetrySchema = {
   'trusted_contact_removed': {},
   'profile_signout_tapped': {},
   'profile_language_opened': {},
+  'profile_appearance_set': {'mode'},
   'profile_about_opened': {},
   'profile_report_problem_opened': {},
   'about_terms_tapped': {},

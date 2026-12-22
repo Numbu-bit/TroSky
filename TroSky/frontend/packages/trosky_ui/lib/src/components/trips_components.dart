@@ -51,7 +51,7 @@ class TroskySpendingSummaryCard extends StatelessWidget {
           Text(
             title,
             style: TroskyTypography.body12Regular.copyWith(
-              color: TroskyColors.whiteA80,
+              color: TroskyColors.onGreenLabel,
             ),
           ),
           const SizedBox(height: TroskySpacing.s4),
@@ -80,7 +80,7 @@ class TroskySpendingSummaryCard extends StatelessWidget {
                     Text(
                       label,
                       style: TroskyTypography.body11Regular.copyWith(
-                        color: TroskyColors.whiteA70,
+                        color: TroskyColors.onGreenCaption,
                       ),
                     ),
                   ],
@@ -145,7 +145,9 @@ class TroskySegmentedTabs extends StatelessWidget {
                           vertical: TroskySpacing.s11,
                         ),
                         decoration: BoxDecoration(
-                          color: i == selected ? TroskyColors.green : null,
+                          color: i == selected
+                              ? TroskyColors.buttonGreen
+                              : null,
                           borderRadius: BorderRadius.circular(TroskyRadii.r10),
                         ),
                         alignment: Alignment.center,
@@ -177,37 +179,37 @@ class TroskySegmentedTabs extends StatelessWidget {
 /// variants don't, so red text is [TroskyColors.redDark] and the amber
 /// statuses are ink with an amber [dot] (decision 30).
 enum TroskyTagTone {
-  green(TroskyColors.greenA08, TroskyColors.greenDark, TroskyColors.green),
-  red(TroskyColors.redA08, TroskyColors.redDark, TroskyColors.red),
-  amber(
-    TroskyColors.amberA10,
-    TroskyColors.ink,
-    TroskyColors.amber,
-    dotOnTag: true,
-  ),
-  gray(
-    TroskyColors.border,
-    TroskyColors.textSecondary,
-    TroskyColors.textSecondary,
-  );
-
-  const TroskyTagTone(
-    this.background,
-    this.text,
-    this.dot, {
-    this.dotOnTag = false,
-  });
+  green,
+  red,
+  amber,
+  gray;
 
   /// Behind a row's tag (P13).
-  final Color background;
-  final Color text;
+  Color get background => switch (this) {
+    green => TroskyColors.greenA08,
+    red => TroskyColors.redA08,
+    amber => TroskyColors.amberA10,
+    gray => TroskyColors.border,
+  };
+
+  Color get text => switch (this) {
+    green => TroskyColors.textGreenOnTint,
+    red => TroskyColors.textRedOnTint,
+    amber => TroskyColors.textPrimary,
+    gray => TroskyColors.textSecondary,
+  };
 
   /// The status colour, as a dot before the words on the white chip.
-  final Color dot;
+  Color get dot => switch (this) {
+    green => TroskyColors.green,
+    red => TroskyColors.red,
+    amber => TroskyColors.amber,
+    gray => TroskyColors.textSecondary,
+  };
 
   /// The text alone doesn't carry the colour, so the row's tag has the dot
   /// too.
-  final bool dotOnTag;
+  bool get dotOnTag => this == amber;
 }
 
 /// The status chip in Booking details' header (P-16): a white pill, so its
@@ -454,7 +456,7 @@ class TroskyHeldBookingCard extends StatelessWidget {
         color: TroskyColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(TroskyRadii.r16),
-          side: const BorderSide(color: TroskyColors.border),
+          side: BorderSide(color: TroskyColors.border),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -503,7 +505,7 @@ class TroskyHeldBookingCard extends StatelessWidget {
                 Text(
                   action,
                   style: TroskyTypography.heading14Bold.copyWith(
-                    color: TroskyColors.greenDark,
+                    color: TroskyColors.textGreenOnTint,
                   ),
                 ),
               ],
@@ -659,7 +661,7 @@ class TroskyJourneyCard extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(
+                SizedBox(
                   width: 24,
                   child: Column(
                     children: [
@@ -676,7 +678,7 @@ class TroskyJourneyCard extends StatelessWidget {
                         ),
                       ),
                       _Stop(
-                        color: TroskyColors.navy,
+                        color: TroskyColors.iconNavy,
                         halo: TroskyColors.border,
                       ),
                       SizedBox(height: TroskySpacing.s2),
@@ -739,7 +741,7 @@ class _StopLine extends StatelessWidget {
           child: Text(
             name,
             style: TroskyTypography.heading15Bold.copyWith(
-              color: TroskyColors.ink,
+              color: TroskyColors.textPrimary,
             ),
           ),
         ),
@@ -749,7 +751,7 @@ class _StopLine extends StatelessWidget {
             time,
             style: strong
                 ? TroskyTypography.heading16ExtraBold.copyWith(
-                    color: TroskyColors.ink,
+                    color: TroskyColors.textPrimary,
                   )
                 : TroskyTypography.body14Medium.copyWith(
                     color: TroskyColors.textSecondary,
@@ -776,7 +778,9 @@ class TroskyRefundNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = prominent ? TroskyColors.greenDark : TroskyColors.ink;
+    final color = prominent
+        ? TroskyColors.textGreenOnTint
+        : TroskyColors.textPrimary;
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: TroskySpacing.s16,
@@ -868,7 +872,7 @@ class TroskyRadioOption extends StatelessWidget {
                 child: Text(
                   label,
                   style: TroskyTypography.body14Medium.copyWith(
-                    color: TroskyColors.ink,
+                    color: TroskyColors.textPrimary,
                   ),
                 ),
               ),
@@ -906,7 +910,7 @@ class TroskyRefundBox extends StatelessWidget {
           Text(
             title,
             style: TroskyTypography.body14Bold.copyWith(
-              color: TroskyColors.greenDark,
+              color: TroskyColors.textGreenOnTint,
             ),
           ),
           const SizedBox(height: TroskySpacing.s4),

@@ -48,7 +48,7 @@ class FleetDropdown<T> extends StatelessWidget {
             dropdownColor: TroskyColors.surface,
             icon: TroskyIcons.chevronDown(color: TroskyColors.textSecondary),
             style: TroskyTypography.body14Regular.copyWith(
-              color: TroskyColors.ink,
+              color: TroskyColors.textPrimary,
             ),
             onChanged: onChanged == null
                 ? null

@@ -493,7 +493,7 @@ class _RateBannerState extends ConsumerState<_RateBanner> {
                     child: Text(
                       l10n.rateBannerTitleWithDriver(driverFirst),
                       style: TroskyTypography.body14SemiBold.copyWith(
-                        color: TroskyColors.ink,
+                        color: TroskyColors.textPrimary,
                       ),
                     ),
                   ),

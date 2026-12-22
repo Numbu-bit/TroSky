@@ -5,6 +5,98 @@ import 'dart:ui';
 
 /// Every colour used by the Figma Make designs.
 abstract final class TroskyColors {
+  /// Whether the roles below give their dark values (decision 85). Only
+  /// `TroskyAppearanceScope` sets it.
+  static bool get isDark => _dark;
+  static bool _dark = false;
+
+  /// Switches the roles. Widgets that are already built need a rebuild, so
+  /// outside `TroskyAppearanceScope` and tests, don't call this.
+  // ignore: use_setters_to_change_properties, avoid_positional_boolean_parameters
+  static void useDark(bool dark) => _dark = dark;
+
+  // Text and icon roles (decision 85): in light each is the token the design
+  // uses; in dark, a lighter one that reads on navy. For text and icons on
+  // cards and screens. On a fixed colour (amber, a green button, a navy
+  // header) use the plain token, which never changes.
+
+  /// Links, prices and "good" text: green, or splashGreenBright in dark.
+  static Color get textGreen => _dark ? splashGreenBright : green;
+
+  /// Green text on a green tint, and the green text the design already draws
+  /// darker: greenDark, or riderMint in dark.
+  static Color get textGreenOnTint => _dark ? riderMint : greenDark;
+
+  /// Errors and "danger" text: red, or [redLight] in dark.
+  static Color get textRed => _dark ? redLight : red;
+
+  /// Red text on a red tint: redDark, or [redLight] in dark.
+  static Color get textRedOnTint => _dark ? redLight : redDark;
+
+  /// Gold text (amber chip, "Drops to", ratings): goldText, or amber in dark.
+  static Color get textGold => _dark ? amber : goldText;
+
+  /// Notices on an amber tint: amberTextDeep, or amber in dark.
+  static Color get textAmber => _dark ? amber : amberTextDeep;
+
+  /// The second line of a notice on amber: amberTextMid, or amber in dark.
+  static Color get textAmberSoft => _dark ? amber : amberTextMid;
+
+  /// Money that came in: success, or splashGreenBright in dark.
+  static Color get textSuccess => _dark ? splashGreenBright : success;
+
+  // Colours behind white text (the owner's choice, 22 Dec 2026): today's
+  // colour in light, one step darker in dark, where a bright block glares.
+
+  /// Small green buttons and the chosen tab: green, or greenDark in dark.
+  static Color get buttonGreen => _dark ? greenDark : green;
+
+  /// Captions on a green header: whiteA70, or whiteA95 in dark.
+  static Color get onGreenCaption => _dark ? whiteA95 : whiteA70;
+
+  /// The title over the month's spending: whiteA80, or whiteA95 in dark.
+  static Color get onGreenLabel => _dark ? whiteA95 : whiteA80;
+
+  /// Red buttons: red, or redDark in dark.
+  static Color get buttonRed => _dark ? redDark : red;
+
+  /// "Go Offline" on the driver's map: redA90, or redDark in dark.
+  static Color get goOfflineButton => _dark ? redDark : redA90;
+
+  /// Informative blue text: blueDark, or skyLink in dark.
+  static Color get textBlue => _dark ? skyLink : blueDark;
+
+  /// "See all" and "Change" links, and blue icons: blue, or skyLink in dark.
+  static Color get textLink => _dark ? skyLink : blue;
+
+  /// A chosen pill, time or step: navy, or blue in dark, where navy is the
+  /// card behind it. Its text stays white.
+  static Color get selectedFill => _dark ? blue : navy;
+
+  // On a colour that is the same in both looks.
+
+  /// Ink text and icons on amber.
+  static const Color onAmber = ink;
+
+  /// Navy text and icons on amber (the driver's QR buttons and balance).
+  static const Color onAmberNavy = navy;
+
+  /// textSecondary's light value, for the map credit, whose box stays white.
+  static const Color textOnWhite = Color(0xFF5B6472);
+
+  /// The code's note on the white QR card.
+  static const Color greenOnWhite = greenDark;
+
+  /// Icons drawn in navy: white in dark.
+  static Color get iconNavy => _dark ? white : navy;
+
+  /// Icons drawn in navySlate: white in dark.
+  static Color get iconSlate => _dark ? white : navySlate;
+
+  /// Red text in dark mode. The one colour here that the design does not
+  /// have: its reds are too dark to read on navy (design gap G81).
+  static const Color redLight = Color(0xFFFF8A80);
+
   // Core palette (globals.css variables)
   /// `--green` · Primary brand green: primary buttons, active dots, links, available seats, map pins
   /// Used on: Splash, P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11, P12, P13, P14, P15, P16, D1, D2, D3, D4, D5, D6, D7, D8, D9, A:Analytics, A:Demand, A:Drivers, A:Fleet, A:Fraud, A:Login, A:Overview, A:Reports, AcraMap
@@ -40,23 +132,24 @@ abstract final class TroskyColors {
 
   /// `--txt` · Primary text (same value as ink)
   /// Used on: P1, P2, P3, P4, P5, P6, P7, P9, P10, P11, P12, P13, P14, P16, D1, D2, D3, D4, D5, D7, D8, D9, A:Analytics, A:Demand, A:Drivers, A:Fleet, A:Fraud, A:Login, A:Overview, A:Reports
-  static const Color textPrimary = Color(0xFF1D2027);
+  static Color get textPrimary => _dark ? white : const Color(0xFF1D2027);
 
   /// `--txt-2` · Secondary text, labels, placeholder text, icons
   /// Used on: P4, P5, P6, P7, P9, P10, P11, P12, P13, P14, P16, D1, D2, D3, D4, D5, D7, D8, D9, A:Analytics, A:Demand, A:Drivers, A:Fleet, A:Fraud, A:Login, A:Overview, A:Reports, Chip
-  static const Color textSecondary = Color(0xFF5B6472);
+  static Color get textSecondary => _dark ? whiteA65 : const Color(0xFF5B6472);
 
   /// `--border` · Input and card borders, dividers, inactive progress
   /// Used on: P4, P5, P6, P7, P9, P10, P11, P14, P16, D1, D2, D3, D4, D5, D8, D9, A:Analytics, A:Drivers, A:Fleet, A:Fraud, A:Login, A:Overview, A:Reports, Chip
-  static const Color border = Color(0xFFE4E8EE);
+  static Color get border => _dark ? whiteA12 : const Color(0xFFE4E8EE);
 
   /// `--surface` · Cards, inputs, bottom sheets
   /// Used on: Splash, P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11, P12, P13, P14, P15, P16, D1, D2, D3, D4, D5, D6, D7, D8, D9, A:Analytics, A:Demand, A:Drivers, A:Fleet, A:Fraud, A:Login, A:Overview, A:Reports, A:Shell, AcraMap, BusPin
-  static const Color surface = Color(0xFFFFFFFF);
+  static Color get surface => _dark ? navy : const Color(0xFFFFFFFF);
 
   /// `--bg` · Screen background
   /// Used on: P4, P5, P6, P7, P9, P10, P11, P12, P13, P14, P16, D1, D2, D3, D4, D5, D7, D8, D9, A:Demand, A:Drivers, A:Fraud, A:Login, A:Overview, A:Reports, A:Shell
-  static const Color background = Color(0xFFF5F7FA);
+  static Color get background =>
+      _dark ? sosBackground : const Color(0xFFF5F7FA);
 
   /// `--green-lt` · Tinted backgrounds (same value as greenA12)
   /// Used on: D2, Chip
@@ -186,7 +279,7 @@ abstract final class TroskyColors {
 
   /// Admin detail labels (performance, documents)
   /// Used on: A:Drivers, A:Reports
-  static const Color textBody = Color(0xFF3D4552);
+  static Color get textBody => _dark ? whiteA85 : const Color(0xFF3D4552);
 
   /// Muted captions (QR scanner captions, search results)
   /// Used on: P6, D6
@@ -194,7 +287,7 @@ abstract final class TroskyColors {
 
   /// List chevrons; ticket reference code (P12)
   /// Used on: P11, P12, D1
-  static const Color chevron = Color(0xFFC0C8D2);
+  static Color get chevron => _dark ? whiteA40 : const Color(0xFFC0C8D2);
 
   /// Taken seat headrest (P7)
   /// Used on: P7
@@ -210,11 +303,11 @@ abstract final class TroskyColors {
 
   /// QR card border and placeholder (P12)
   /// Used on: P12
-  static const Color qrFrame = Color(0xFFE8EAF0);
+  static Color get qrFrame => _dark ? whiteA12 : const Color(0xFFE8EAF0);
 
   /// Admin list dividers
   /// Used on: A:Drivers, A:Reports
-  static const Color dividerSubtle = Color(0xFFF0F2F5);
+  static Color get dividerSubtle => _dark ? whiteA08 : const Color(0xFFF0F2F5);
 
   /// "Share Trip Link" text on the dark SOS screen
   /// Used on: P15
@@ -635,7 +728,7 @@ abstract final class TroskyColors {
   static const Color redTint18 = Color(0x18E23D3D);
 
   /// Every token by name, for the design gallery and tests.
-  static const Map<String, Color> all = <String, Color>{
+  static Map<String, Color> get all => <String, Color>{
     'green': green,
     'greenDark': greenDark,
     'blue': blue,

@@ -157,7 +157,7 @@ class _CancelBookingSheetState extends ConsumerState<CancelBookingSheet> {
               child: Text(
                 l10n.cancelSheetTitle,
                 style: TroskyTypography.heading22ExtraBold.copyWith(
-                  color: TroskyColors.ink,
+                  color: TroskyColors.textPrimary,
                 ),
               ),
             ),
@@ -199,7 +199,7 @@ class _CancelBookingSheetState extends ConsumerState<CancelBookingSheet> {
                 child: Text(
                   error,
                   style: TroskyTypography.body13Medium.copyWith(
-                    color: TroskyColors.red,
+                    color: TroskyColors.textRed,
                   ),
                 ),
               ),

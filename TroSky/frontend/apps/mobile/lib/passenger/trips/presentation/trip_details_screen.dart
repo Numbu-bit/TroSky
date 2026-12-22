@@ -717,7 +717,7 @@ class _IconAction extends StatelessWidget {
             color: TroskyColors.border,
             borderRadius: BorderRadius.circular(TroskyRadii.full),
           ),
-          child: Icon(icon, size: 20, color: TroskyColors.navy),
+          child: Icon(icon, size: 20, color: TroskyColors.iconNavy),
         ),
       ),
     );
@@ -822,7 +822,7 @@ class _Actions extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: TroskyColors.surface,
         border: Border(top: BorderSide(color: TroskyColors.border)),
       ),
@@ -867,7 +867,7 @@ class _Actions extends ConsumerWidget {
                   child: TroskyTextLink(
                     prompt: '',
                     action: l10n.tripDetailsCancelBooking,
-                    actionColor: TroskyColors.red,
+                    actionColor: TroskyColors.textRed,
                     actionStyle: TroskyTypography.body13Bold,
                     onPressed: () => _onCancel(context, ref),
                   ),

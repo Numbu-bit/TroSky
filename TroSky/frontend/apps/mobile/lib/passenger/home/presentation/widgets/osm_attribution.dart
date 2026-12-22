@@ -39,7 +39,7 @@ class OsmAttribution extends StatelessWidget {
           child: Text(
             text,
             style: TroskyTypography.body10Regular.copyWith(
-              color: TroskyColors.textSecondary,
+              color: TroskyColors.textOnWhite,
             ),
           ),
         ),

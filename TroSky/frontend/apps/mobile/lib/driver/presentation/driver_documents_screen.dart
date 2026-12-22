@@ -173,7 +173,7 @@ class _DriverDocumentsScreenState extends ConsumerState<DriverDocumentsScreen> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(
+            Icon(
               Icons.lock_outline,
               size: 16,
               color: TroskyColors.textSecondary,
@@ -224,7 +224,7 @@ class _KindCard extends ConsumerWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(_kindIcon(kind), size: 22, color: TroskyColors.navySlate),
+                Icon(_kindIcon(kind), size: 22, color: TroskyColors.iconSlate),
                 const SizedBox(width: TroskySpacing.s10),
                 Expanded(
                   child: Column(
@@ -259,7 +259,7 @@ class _KindCard extends ConsumerWidget {
             Text(
               l10n.driverDocsRejectedReason(standing.rejectionReason!),
               style: TroskyTypography.body13Regular.copyWith(
-                color: TroskyColors.red,
+                color: TroskyColors.textRed,
               ),
             ),
           ],
@@ -270,7 +270,9 @@ class _KindCard extends ConsumerWidget {
               onPressed: () => _open(context),
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size(48, 48),
-                foregroundColor: urgent ? TroskyColors.green : TroskyColors.ink,
+                foregroundColor: urgent
+                    ? TroskyColors.textGreen
+                    : TroskyColors.textPrimary,
                 side: BorderSide(
                   color: urgent ? TroskyColors.green : TroskyColors.border,
                 ),
@@ -479,7 +481,7 @@ class _DriverDocumentUploadScreenState
                   minimumSize: const Size.fromHeight(54),
                   alignment: Alignment.centerLeft,
                   backgroundColor: TroskyColors.surface,
-                  side: const BorderSide(
+                  side: BorderSide(
                     color: TroskyColors.border,
                     width: TroskyBorders.w1p5,
                   ),
@@ -508,7 +510,7 @@ class _DriverDocumentUploadScreenState
                 error,
                 key: const Key('driverDocError'),
                 style: TroskyTypography.body13Regular.copyWith(
-                  color: TroskyColors.red,
+                  color: TroskyColors.textRed,
                 ),
               ),
             ),

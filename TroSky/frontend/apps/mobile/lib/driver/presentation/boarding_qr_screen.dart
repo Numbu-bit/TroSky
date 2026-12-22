@@ -306,7 +306,7 @@ class _Header extends StatelessWidget {
                   Text(
                     '${boarded ?? '–'}/${capacity ?? '–'}',
                     style: TroskyTypography.heading20ExtraBoldH100.copyWith(
-                      color: TroskyColors.green,
+                      color: TroskyColors.textGreen,
                     ),
                   ),
                   const SizedBox(height: TroskySpacing.s1),
@@ -422,7 +422,7 @@ class _CodePanel extends StatelessWidget {
               l10n.driverCodeChanges,
               textAlign: TextAlign.center,
               style: TroskyTypography.body12SemiBold.copyWith(
-                color: TroskyColors.greenDark,
+                color: TroskyColors.greenOnWhite,
               ),
             ),
           ),
@@ -654,7 +654,7 @@ class _BottomButton extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: primary
                         ? TroskyTypography.heading13Bold.copyWith(
-                            color: TroskyColors.navy,
+                            color: TroskyColors.onAmberNavy,
                           )
                         : TroskyTypography.body13SemiBold.copyWith(
                             color: TroskyColors.whiteA85,

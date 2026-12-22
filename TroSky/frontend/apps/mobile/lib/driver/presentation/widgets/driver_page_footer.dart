@@ -33,7 +33,7 @@ class DriverPageFooter extends StatelessWidget {
           onPressed: page.loadingMore ? null : onMore,
           style: TextButton.styleFrom(
             minimumSize: const Size(double.infinity, 48),
-            foregroundColor: TroskyColors.green,
+            foregroundColor: TroskyColors.textGreen,
           ),
           child: page.loadingMore
               ? const LinearProgressIndicator(

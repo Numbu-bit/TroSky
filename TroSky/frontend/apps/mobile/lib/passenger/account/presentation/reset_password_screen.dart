@@ -242,7 +242,7 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
                   Text(
                     l10n.resetFailure,
                     style: TroskyTypography.body14Regular.copyWith(
-                      color: TroskyColors.red,
+                      color: TroskyColors.textRed,
                     ),
                   ),
                 ],

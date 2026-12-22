@@ -183,7 +183,7 @@ class TroskyInlineError extends StatelessWidget {
         onPressed: onRetry,
         style: TextButton.styleFrom(
           minimumSize: const Size(48, 48),
-          foregroundColor: dark ? TroskyColors.white : TroskyColors.green,
+          foregroundColor: dark ? TroskyColors.white : TroskyColors.textGreen,
           textStyle: TroskyTypography.body14Bold,
         ),
         child: Text(retryLabel),
@@ -205,7 +205,7 @@ class TroskyLoadingBlocks extends StatelessWidget {
     this.gap = TroskySpacing.s12,
     this.radius = TroskyRadii.r16,
     this.padding = EdgeInsets.zero,
-    this.color = TroskyColors.border,
+    this.color,
   });
 
   final String label;
@@ -214,7 +214,9 @@ class TroskyLoadingBlocks extends StatelessWidget {
   final double gap;
   final double radius;
   final EdgeInsets padding;
-  final Color color;
+
+  /// The border grey when null.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Semantics(

@@ -213,7 +213,7 @@ class _Found extends StatelessWidget {
                   Text(
                     driver.fullName ?? l10n.driverNoName,
                     style: TroskyTypography.body14SemiBold.copyWith(
-                      color: TroskyColors.ink,
+                      color: TroskyColors.textPrimary,
                     ),
                   ),
                   Text(
@@ -254,7 +254,7 @@ Future<void> confirmUnassign(
       title: Text(
         l10n.unassignTitle,
         style: TroskyTypography.heading20ExtraBold.copyWith(
-          color: TroskyColors.ink,
+          color: TroskyColors.textPrimary,
         ),
       ),
       content: Text(

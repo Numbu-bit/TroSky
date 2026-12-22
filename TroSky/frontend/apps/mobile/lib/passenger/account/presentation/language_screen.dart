@@ -52,9 +52,9 @@ class _LanguageScreenState extends ConsumerState<LanguageScreen> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.language_outlined,
-                          color: TroskyColors.ink,
+                          color: TroskyColors.textPrimary,
                         ),
                         const SizedBox(width: TroskySpacing.s12),
                         Expanded(
@@ -64,7 +64,7 @@ class _LanguageScreenState extends ConsumerState<LanguageScreen> {
                               Text(
                                 l10n.languageEnglishName,
                                 style: TroskyTypography.body14SemiBold.copyWith(
-                                  color: TroskyColors.ink,
+                                  color: TroskyColors.textPrimary,
                                 ),
                               ),
                               const SizedBox(height: 2),

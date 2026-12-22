@@ -372,7 +372,7 @@ class ShowHideToggle extends StatelessWidget {
             child: Text(
               shown ? l10n.passwordHide : l10n.passwordShow,
               style: TroskyTypography.body13SemiBold.copyWith(
-                color: TroskyColors.green,
+                color: TroskyColors.textGreen,
               ),
             ),
           ),

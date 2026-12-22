@@ -119,7 +119,7 @@ class _TrustedContactsScreenState extends ConsumerState<TrustedContactsScreen> {
         padding: const EdgeInsets.all(TroskySpacing.s14),
       ),
       Ok(:final value) when value.isEmpty => TroskyStateView(
-        icon: TroskyIcons.userRound(color: TroskyColors.navySlate, size: 36),
+        icon: TroskyIcons.userRound(color: TroskyColors.iconSlate, size: 36),
         title: l10n.trustedContactsEmptyTitle,
         message: l10n.trustedContactsEmptyBody,
         actionKey: const Key('trustedContactsAddEmpty'),
@@ -179,7 +179,7 @@ class _TrustedContactsScreenState extends ConsumerState<TrustedContactsScreen> {
             ? FloatingActionButton.extended(
                 key: const Key('trustedContactsAdd'),
                 onPressed: _add,
-                backgroundColor: TroskyColors.green,
+                backgroundColor: TroskyColors.buttonGreen,
                 foregroundColor: TroskyColors.white,
                 icon: const Icon(Icons.person_add_alt_1_outlined),
                 label: Text(l10n.trustedContactsAdd),
@@ -220,7 +220,7 @@ class _ContactRow extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         border: divided
-            ? const Border(top: BorderSide(color: TroskyColors.border))
+            ? Border(top: BorderSide(color: TroskyColors.border))
             : null,
       ),
       child: Padding(
@@ -232,11 +232,7 @@ class _ContactRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(
-              Icons.person_outline,
-              size: 22,
-              color: TroskyColors.navySlate,
-            ),
+            Icon(Icons.person_outline, size: 22, color: TroskyColors.iconSlate),
             const SizedBox(width: TroskySpacing.s10),
             Expanded(
               child: Column(
@@ -277,7 +273,7 @@ class _ContactRow extends StatelessWidget {
             IconButton(
               tooltip: l10n.trustedContactsRemove,
               onPressed: onRemove,
-              icon: const Icon(
+              icon: Icon(
                 Icons.delete_outline,
                 color: TroskyColors.textSecondary,
               ),
@@ -426,7 +422,7 @@ class _AddContactSheetState extends ConsumerState<_AddContactSheet> {
                 Text(
                   failure,
                   style: TroskyTypography.body13Regular.copyWith(
-                    color: TroskyColors.red,
+                    color: TroskyColors.textRed,
                   ),
                 ),
               ],

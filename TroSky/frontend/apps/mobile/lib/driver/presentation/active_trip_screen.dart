@@ -388,7 +388,7 @@ class _GpsNotice extends ConsumerWidget {
     return TroskyInfoBanner(
       text: state.gpsOff ? l10n.driverGpsOff : l10n.driverGpsDenied,
       action: l10n.driverGpsFix,
-      actionColor: TroskyColors.green,
+      actionColor: TroskyColors.textGreen,
       onAction: () async {
         final location = ref.read(locationServiceProvider);
         if (state.gpsOff) {
@@ -489,12 +489,12 @@ class _Header extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      TroskyIcons.qrCode(color: TroskyColors.ink, size: 16),
+                      TroskyIcons.qrCode(color: TroskyColors.onAmber, size: 16),
                       const SizedBox(width: TroskySpacing.s6),
                       Text(
                         l10n.driverShowQr,
                         style: TroskyTypography.body12Bold.copyWith(
-                          color: TroskyColors.ink,
+                          color: TroskyColors.onAmber,
                         ),
                       ),
                     ],
@@ -577,7 +577,7 @@ class _Manifest extends StatelessWidget {
             child: Text(
               l10n.driverManifestSaved(clockTime(context, at)),
               style: TroskyTypography.body12Regular.copyWith(
-                color: TroskyColors.amberTextDeep,
+                color: TroskyColors.textAmber,
               ),
             ),
           ),
@@ -619,7 +619,7 @@ class _ManifestRow extends StatelessWidget {
       decoration: BoxDecoration(
         border: first
             ? null
-            : const Border(top: BorderSide(color: TroskyColors.border)),
+            : Border(top: BorderSide(color: TroskyColors.border)),
       ),
       child: Row(
         children: [
@@ -632,7 +632,7 @@ class _ManifestRow extends StatelessWidget {
             ),
             child: Center(
               child: TroskyIcons.user(
-                color: p.boarded ? TroskyColors.green : TroskyColors.goldText,
+                color: p.boarded ? TroskyColors.green : TroskyColors.textGold,
               ),
             ),
           ),
@@ -670,7 +670,7 @@ class _ManifestRow extends StatelessWidget {
               onPressed: busy ? null : onDropOff,
               style: TextButton.styleFrom(
                 minimumSize: const Size(48, 48),
-                foregroundColor: TroskyColors.green,
+                foregroundColor: TroskyColors.textGreen,
               ),
               child: busy
                   ? const SizedBox.square(
@@ -739,7 +739,9 @@ class _Steps extends StatelessWidget {
               label: label,
               excludeSemantics: true,
               child: Material(
-                color: filled ? TroskyColors.green : TroskyColors.greenA08,
+                color: filled
+                    ? TroskyColors.buttonGreen
+                    : TroskyColors.greenA08,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(TroskyRadii.r25),
                   side: filled
@@ -762,7 +764,7 @@ class _Steps extends StatelessWidget {
                                 strokeWidth: 2,
                                 color: filled
                                     ? TroskyColors.white
-                                    : TroskyColors.green,
+                                    : TroskyColors.textGreen,
                               ),
                             )
                           : Text(
@@ -774,7 +776,7 @@ class _Steps extends StatelessWidget {
                                       .copyWith(
                                         color: filled
                                             ? TroskyColors.white
-                                            : TroskyColors.green,
+                                            : TroskyColors.textGreen,
                                       ),
                             ),
                     ),

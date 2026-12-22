@@ -279,7 +279,7 @@ class _TesterMenuSheetState extends ConsumerState<TesterMenuSheet> {
               child: Text(
                 l10n.testerMenuTitle,
                 style: TroskyTypography.heading22ExtraBold.copyWith(
-                  color: TroskyColors.ink,
+                  color: TroskyColors.textPrimary,
                 ),
               ),
             ),
@@ -378,7 +378,7 @@ class _BuildInfoBlock extends StatelessWidget {
             child: Text(
               value,
               style: TroskyTypography.body12SemiBoldH133.copyWith(
-                color: TroskyColors.ink,
+                color: TroskyColors.textPrimary,
               ),
             ),
           ),

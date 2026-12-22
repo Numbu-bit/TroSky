@@ -191,7 +191,7 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
         if (covered)
           Positioned.fill(
             child: lock == AppLockState.checking
-                ? const ColoredBox(color: TroskyColors.surface)
+                ? ColoredBox(color: TroskyColors.surface)
                 // Its own messenger (no snackbars from the app's work land
                 // on the lock) and Navigator (SOS opens over the lock
                 // screen, never over the app).
@@ -428,7 +428,7 @@ class _AppLockSwitchTileState extends ConsumerState<AppLockSwitchTile> {
                   child: Icon(
                     Icons.fingerprint,
                     size: 20,
-                    color: TroskyColors.navySlate,
+                    color: TroskyColors.iconSlate,
                   ),
                 ),
                 const SizedBox(width: TroskySpacing.s10),

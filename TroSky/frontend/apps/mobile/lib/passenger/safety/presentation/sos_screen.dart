@@ -508,7 +508,7 @@ class _HoldView extends StatelessWidget {
                       ? null
                       : () => Navigator.of(context).pop(),
                   tooltip: l10n.sosClose,
-                  icon: const Icon(Icons.close, color: TroskyColors.surface),
+                  icon: Icon(Icons.close, color: TroskyColors.white),
                 ),
               ),
               Expanded(
@@ -518,7 +518,7 @@ class _HoldView extends StatelessWidget {
                     l10n.sosTitle,
                     textAlign: TextAlign.center,
                     style: TroskyTypography.heading22ExtraBold.copyWith(
-                      color: TroskyColors.surface,
+                      color: TroskyColors.white,
                     ),
                   ),
                 ),
@@ -556,7 +556,7 @@ class _HoldView extends StatelessWidget {
                 waiting ? l10n.sosSendWaiting : l10n.sosSendFailed,
                 textAlign: TextAlign.center,
                 style: TroskyTypography.body14SemiBold.copyWith(
-                  color: TroskyColors.surface,
+                  color: TroskyColors.white,
                 ),
               ),
             ),
@@ -636,7 +636,7 @@ class _HoldButton extends StatelessWidget {
             child: CircularProgressIndicator(
               value: progress,
               strokeWidth: 8,
-              color: TroskyColors.surface,
+              color: TroskyColors.white,
               backgroundColor: TroskyColors.whiteA20,
             ),
           ),
@@ -651,7 +651,7 @@ class _HoldButton extends StatelessWidget {
             child: Text(
               'SOS',
               style: TroskyTypography.heading42ExtraBoldH100.copyWith(
-                color: TroskyColors.surface,
+                color: TroskyColors.white,
               ),
             ),
           ),
@@ -696,7 +696,7 @@ class _ConfirmationView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: TroskySpacing.s20),
-          Icon(Icons.verified_outlined, color: TroskyColors.surface, size: 64),
+          Icon(Icons.verified_outlined, color: TroskyColors.white, size: 64),
           const SizedBox(height: TroskySpacing.s16),
           Text(
             told
@@ -706,7 +706,7 @@ class _ConfirmationView extends StatelessWidget {
                 : l10n.sosConfirmationTitle,
             textAlign: TextAlign.center,
             style: TroskyTypography.heading22ExtraBold.copyWith(
-              color: TroskyColors.surface,
+              color: TroskyColors.white,
             ),
           ),
           const SizedBox(height: TroskySpacing.s8),
@@ -742,7 +742,7 @@ class _ConfirmationView extends StatelessWidget {
                 problem,
                 textAlign: TextAlign.center,
                 style: TroskyTypography.body14SemiBold.copyWith(
-                  color: TroskyColors.surface,
+                  color: TroskyColors.white,
                 ),
               ),
             ),

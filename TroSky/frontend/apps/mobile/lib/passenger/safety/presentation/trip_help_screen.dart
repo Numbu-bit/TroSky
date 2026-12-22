@@ -142,7 +142,7 @@ class _TripHelpScreenState extends ConsumerState<TripHelpScreen> {
               Text(
                 l10n.tripHelpTopicLabel,
                 style: TroskyTypography.body14SemiBold.copyWith(
-                  color: TroskyColors.ink,
+                  color: TroskyColors.textPrimary,
                 ),
               ),
               const SizedBox(height: TroskySpacing.s8),
@@ -182,7 +182,7 @@ class _TripHelpScreenState extends ConsumerState<TripHelpScreen> {
                 Text(
                   l10n.tripHelpSafetyBody,
                   style: TroskyTypography.body13Medium.copyWith(
-                    color: TroskyColors.redDark,
+                    color: TroskyColors.textRedOnTint,
                   ),
                 ),
               ],
@@ -190,7 +190,7 @@ class _TripHelpScreenState extends ConsumerState<TripHelpScreen> {
               Text(
                 l10n.reportDescriptionLabel,
                 style: TroskyTypography.body14SemiBold.copyWith(
-                  color: TroskyColors.ink,
+                  color: TroskyColors.textPrimary,
                 ),
               ),
               const SizedBox(height: TroskySpacing.s8),
@@ -213,7 +213,7 @@ class _TripHelpScreenState extends ConsumerState<TripHelpScreen> {
                   child: Text(
                     l10n.reportSubmitFailure,
                     style: TroskyTypography.body14Regular.copyWith(
-                      color: TroskyColors.red,
+                      color: TroskyColors.textRed,
                     ),
                   ),
                 ),

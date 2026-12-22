@@ -171,7 +171,7 @@ class _TroskyInputFieldState extends State<TroskyInputField> {
                 note,
                 style: TroskyTypography.body12Regular.copyWith(
                   color: error != null
-                      ? TroskyColors.red
+                      ? TroskyColors.textRed
                       : TroskyColors.textSecondary,
                 ),
               ),
@@ -210,7 +210,7 @@ class TroskyPhonePrefix extends StatelessWidget {
         child: Container(
           constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.only(right: TroskySpacing.s12),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             border: Border(
               right: BorderSide(
                 color: TroskyColors.border,
@@ -247,7 +247,7 @@ class TroskyTextDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const line = Expanded(
+    final line = Expanded(
       child: SizedBox(height: 1, child: ColoredBox(color: TroskyColors.border)),
     );
     return Row(
@@ -317,7 +317,7 @@ class TroskyInfoNote extends StatelessWidget {
                   TextSpan(
                     text: highlight,
                     style: TroskyTypography.body12Bold.copyWith(
-                      color: TroskyColors.green,
+                      color: TroskyColors.textGreen,
                     ),
                   ),
                   TextSpan(text: after),
@@ -339,7 +339,7 @@ class TroskyTextLink extends StatelessWidget {
     required this.prompt,
     required this.action,
     required this.onPressed,
-    this.actionColor = TroskyColors.green,
+    this.actionColor,
     this.actionStyle,
   });
 
@@ -348,7 +348,7 @@ class TroskyTextLink extends StatelessWidget {
   final VoidCallback? onPressed;
 
   /// Green by default; "Back to Home" on Payment (P-07) is blue.
-  final Color actionColor;
+  final Color? actionColor;
 
   /// Inter 13/600 by default.
   final TextStyle? actionStyle;
@@ -372,7 +372,7 @@ class TroskyTextLink extends StatelessWidget {
                   TextSpan(
                     text: action,
                     style: (actionStyle ?? TroskyTypography.body13SemiBold)
-                        .copyWith(color: actionColor),
+                        .copyWith(color: actionColor ?? TroskyColors.textGreen),
                   ),
                 ],
               ),

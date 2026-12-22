@@ -389,7 +389,7 @@ class _IncidentReportScreenState extends ConsumerState<IncidentReportScreen> {
                       Text(
                         l10n.driverIncidentPickType,
                         style: TroskyTypography.body12Regular.copyWith(
-                          color: TroskyColors.red,
+                          color: TroskyColors.textRed,
                         ),
                       ),
                     ],
@@ -439,7 +439,7 @@ class _IncidentReportScreenState extends ConsumerState<IncidentReportScreen> {
                       Text(
                         error,
                         style: TroskyTypography.body12Regular.copyWith(
-                          color: TroskyColors.red,
+                          color: TroskyColors.textRed,
                         ),
                       ),
                     ],
@@ -509,7 +509,7 @@ class _PhotoLeft extends StatelessWidget {
                 Text(
                   error,
                   style: TroskyTypography.body12Regular.copyWith(
-                    color: TroskyColors.red,
+                    color: TroskyColors.textRed,
                   ),
                 ),
               ],
@@ -629,8 +629,8 @@ class _TypeGrid extends StatelessWidget {
         ),
         IncidentType.passengerIssue => (
           l10n.driverIncidentPassenger,
-          TroskyIcons.user(color: TroskyColors.blue, size: 24),
-          TroskyColors.blue,
+          TroskyIcons.user(color: TroskyColors.textLink, size: 24),
+          TroskyColors.textLink,
           TroskyColors.blueA10,
         ),
         _ => (
@@ -679,7 +679,7 @@ class _TypeGrid extends StatelessWidget {
                         color: !on
                             ? TroskyColors.textPrimary
                             : color == TroskyColors.amber
-                            ? TroskyColors.amberTextDeep
+                            ? TroskyColors.textAmber
                             : color,
                       ),
                     ),
@@ -796,7 +796,7 @@ class _AboardNote extends StatelessWidget {
       ),
       child: Row(
         children: [
-          TroskyIcons.userRound(color: TroskyColors.amberTextDeep),
+          TroskyIcons.userRound(color: TroskyColors.textAmber),
           const SizedBox(width: TroskySpacing.s10),
           Expanded(
             child: Column(
@@ -805,13 +805,13 @@ class _AboardNote extends StatelessWidget {
                 Text(
                   l10n.driverIncidentAboard(count),
                   style: TroskyTypography.body13SemiBold.copyWith(
-                    color: TroskyColors.amberTextDeep,
+                    color: TroskyColors.textAmber,
                   ),
                 ),
                 Text(
                   l10n.driverIncidentAboardHint,
                   style: TroskyTypography.body12Regular.copyWith(
-                    color: TroskyColors.amberTextMid,
+                    color: TroskyColors.textAmberSoft,
                   ),
                 ),
               ],

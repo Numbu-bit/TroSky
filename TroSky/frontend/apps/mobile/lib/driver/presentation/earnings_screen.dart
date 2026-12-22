@@ -322,7 +322,7 @@ class _TotalCard extends StatelessWidget {
               label: l10n.driverWithdrawToMomo,
               excludeSemantics: true,
               child: Material(
-                color: TroskyColors.green,
+                color: TroskyColors.buttonGreen,
                 borderRadius: BorderRadius.circular(TroskyRadii.r20),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(TroskyRadii.r20),
@@ -496,7 +496,7 @@ class _RangeTrips extends StatelessWidget {
                   onPressed: sharing ? null : onShare,
                   style: TextButton.styleFrom(
                     minimumSize: const Size(48, 48),
-                    foregroundColor: TroskyColors.green,
+                    foregroundColor: TroskyColors.textGreen,
                   ),
                   child: Text(l10n.driverStatementShare),
                 ),
@@ -528,9 +528,7 @@ class _RangeTrips extends StatelessWidget {
                   decoration: BoxDecoration(
                     border: i == 0
                         ? null
-                        : const Border(
-                            top: BorderSide(color: TroskyColors.border),
-                          ),
+                        : Border(top: BorderSide(color: TroskyColors.border)),
                   ),
                   child: Row(
                     children: [
@@ -577,7 +575,7 @@ class _RangeTrips extends StatelessWidget {
                       Text(
                         cedis(trip.amount),
                         style: TroskyTypography.body13Bold.copyWith(
-                          color: TroskyColors.ink,
+                          color: TroskyColors.textPrimary,
                         ),
                       ),
                     ],

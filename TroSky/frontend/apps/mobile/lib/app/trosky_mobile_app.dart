@@ -10,6 +10,7 @@ import '../driver/presentation/widgets/trip_location_host.dart';
 import '../l10n/app_localizations.dart';
 import '../passenger/safety/application/safety_providers.dart';
 import '../passenger/trips/application/ticket_providers.dart';
+import 'appearance.dart';
 import 'app_lock_gate.dart';
 import 'crash_reporting.dart';
 import 'push/push_service.dart';
@@ -121,25 +122,32 @@ class _TroskyMobileAppState extends ConsumerState<TroskyMobileApp> {
         ref.read(routerProvider).goNamed(AppRoute.signIn.name);
       }
     });
-    return MaterialApp.router(
-      title: 'TroSky',
-      debugShowCheckedModeBanner: false,
-      theme: TroskyTheme.light(),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      routerConfig: ref.watch(routerProvider),
-      // Dark status bar icons unless the screen on top declares its own
-      // style; the innermost AnnotatedRegion wins. While the server wakes,
-      // its bar is on top, under dark icons.
-      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-        value: TroskySystemUi.darkIcons,
-        // The app lock (decision 53) covers everything, the server's bar
-        // and a forced update (decision 48) included; SOS stays reachable
-        // from it.
-        child: AppLockGate(
-          child: TroskyPrivacyCover(
-            child: UpdateGate(
-              child: ServerWakeBar(child: TripLocationHost(child: child!)),
+    final dark = isDarkAppearance(
+      ref.watch(appearanceProvider),
+      MediaQuery.platformBrightnessOf(context),
+    );
+    return TroskyAppearanceScope(
+      dark: dark,
+      builder: (_) => MaterialApp.router(
+        title: 'TroSky',
+        debugShowCheckedModeBanner: false,
+        theme: TroskyTheme.current(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: ref.watch(routerProvider),
+        // Dark status bar icons unless the screen on top declares its own
+        // style; the innermost AnnotatedRegion wins. While the server wakes,
+        // its bar is on top, under dark icons.
+        builder: (_, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: TroskySystemUi.darkIcons,
+          // The app lock (decision 53) covers everything, the server's bar
+          // and a forced update (decision 48) included; SOS stays reachable
+          // from it.
+          child: AppLockGate(
+            child: TroskyPrivacyCover(
+              child: UpdateGate(
+                child: ServerWakeBar(child: TripLocationHost(child: child!)),
+              ),
             ),
           ),
         ),

@@ -424,7 +424,7 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
       return const SizedBox.shrink();
     }
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: TroskyColors.surface,
         border: Border(top: BorderSide(color: TroskyColors.border)),
       ),
@@ -464,7 +464,7 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
                 TroskyTextLink(
                   prompt: '',
                   action: l10n.cancelConfirm,
-                  actionColor: TroskyColors.red,
+                  actionColor: TroskyColors.textRed,
                   actionStyle: TroskyTypography.body13Bold,
                   onPressed: () => _cancel(shown),
                 ),
@@ -550,7 +550,7 @@ class _VehicleCard extends StatelessWidget {
                     Text(
                       plate,
                       style: TroskyTypography.heading15Bold.copyWith(
-                        color: TroskyColors.ink,
+                        color: TroskyColors.textPrimary,
                       ),
                     ),
                     if (vehicle?.makeModel case final model?)
@@ -570,7 +570,7 @@ class _VehicleCard extends StatelessWidget {
                     Text(
                       name,
                       style: TroskyTypography.heading14Bold.copyWith(
-                        color: TroskyColors.ink,
+                        color: TroskyColors.textPrimary,
                       ),
                     ),
                     if (rating != null)
@@ -580,7 +580,7 @@ class _VehicleCard extends StatelessWidget {
                         child: Text(
                           '★ $rating',
                           style: TroskyTypography.body12SemiBold.copyWith(
-                            color: TroskyColors.goldText,
+                            color: TroskyColors.textGold,
                           ),
                         ),
                       ),
@@ -589,7 +589,7 @@ class _VehicleCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: TroskySpacing.s14),
-          const Divider(height: 1, color: TroskyColors.border),
+          Divider(height: 1, color: TroskyColors.border),
           const SizedBox(height: TroskySpacing.s14),
           Row(
             children: [
@@ -602,7 +602,7 @@ class _VehicleCard extends StatelessWidget {
                     Text(
                       seats,
                       style: TroskyTypography.heading15Bold.copyWith(
-                        color: TroskyColors.ink,
+                        color: TroskyColors.textPrimary,
                       ),
                     ),
                   ],
@@ -658,7 +658,7 @@ class _Cancelled extends StatelessWidget {
                                 : TroskyColors.greenA10,
                             icon: requested
                                 ? TroskyIcons.clock(
-                                    color: TroskyColors.goldText,
+                                    color: TroskyColors.textGold,
                                     size: 36,
                                   )
                                 : TroskyIcons.checkCircle(
@@ -675,7 +675,7 @@ class _Cancelled extends StatelessWidget {
                                   : l10n.cancelledTitle,
                               textAlign: TextAlign.center,
                               style: TroskyTypography.heading24ExtraBold
-                                  .copyWith(color: TroskyColors.ink),
+                                  .copyWith(color: TroskyColors.textPrimary),
                             ),
                           ),
                           const SizedBox(height: TroskySpacing.s8),

@@ -281,7 +281,7 @@ class _GhanaCardScreenState extends ConsumerState<GhanaCardScreen> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(
+            Icon(
               Icons.lock_outline,
               size: 16,
               color: TroskyColors.textSecondary,
@@ -305,7 +305,7 @@ class _GhanaCardScreenState extends ConsumerState<GhanaCardScreen> {
               error,
               key: const Key('ghanaCardError'),
               style: TroskyTypography.body13Regular.copyWith(
-                color: TroskyColors.red,
+                color: TroskyColors.textRed,
               ),
             ),
           ),
@@ -362,7 +362,7 @@ class _PhotoSlot extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, size: 22, color: TroskyColors.navySlate),
+              Icon(icon, size: 22, color: TroskyColors.iconSlate),
               const SizedBox(width: TroskySpacing.s10),
               Expanded(
                 child: Column(
@@ -405,7 +405,7 @@ class _PhotoSlot extends StatelessWidget {
                   height: 140,
                   fit: BoxFit.cover,
                   gaplessPlayback: true,
-                  errorBuilder: (_, _, _) => const SizedBox(
+                  errorBuilder: (_, _, _) => SizedBox(
                     height: 140,
                     child: Center(
                       child: Icon(
@@ -435,8 +435,8 @@ class _PhotoSlot extends StatelessWidget {
                   onPressed: onCamera,
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(48, 48),
-                    foregroundColor: TroskyColors.ink,
-                    side: const BorderSide(color: TroskyColors.border),
+                    foregroundColor: TroskyColors.textPrimary,
+                    side: BorderSide(color: TroskyColors.border),
                   ),
                   icon: const Icon(Icons.photo_camera_outlined, size: 18),
                   label: Text(l10n.ghanaCardTakePhoto),
@@ -446,8 +446,8 @@ class _PhotoSlot extends StatelessWidget {
                     onPressed: onGallery,
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(48, 48),
-                      foregroundColor: TroskyColors.ink,
-                      side: const BorderSide(color: TroskyColors.border),
+                      foregroundColor: TroskyColors.textPrimary,
+                      side: BorderSide(color: TroskyColors.border),
                     ),
                     icon: const Icon(Icons.photo_library_outlined, size: 18),
                     label: Text(l10n.ghanaCardChooseGallery),
