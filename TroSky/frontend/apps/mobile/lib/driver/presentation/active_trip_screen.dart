@@ -14,6 +14,7 @@ import '../../app/telemetry.dart';
 import '../../l10n/app_localizations.dart';
 import '../../passenger/home/application/home_providers.dart';
 import '../../passenger/home/data/location_service.dart';
+import '../application/driver_history.dart';
 import '../application/driver_navigation.dart';
 import '../application/driver_providers.dart';
 import '../application/trip_actions.dart';
@@ -177,7 +178,11 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _Header(trip: trip, aboard: aboard, tripId: widget.tripId),
+            _Header(
+              trip: trip ?? knownDriverTrip(ref, widget.tripId),
+              aboard: aboard,
+              tripId: widget.tripId,
+            ),
             const DriverOfflineBanner(),
             const TripActionsNotice(),
             _GpsNotice(tripId: widget.tripId),

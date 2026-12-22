@@ -229,3 +229,10 @@ String clockTime(BuildContext context, DateTime at) =>
       TimeOfDay.fromDateTime(at.toLocal()),
       alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
     );
+
+/// "Wed 16 Dec · 08:30" in the phone's time zone.
+String dayAndTime(BuildContext context, DateTime at) =>
+    AppLocalizations.of(context).driverDateTime(
+      DateFormat('E d MMM').format(at.toLocal()),
+      clockTime(context, at),
+    );

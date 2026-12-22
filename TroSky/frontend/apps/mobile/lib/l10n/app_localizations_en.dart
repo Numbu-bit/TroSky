@@ -3488,6 +3488,64 @@ class AppLocalizationsEn extends AppLocalizations {
   String get driverIncidentPhotoSkip => 'Finish without photo';
 
   @override
+  String get driverTripsTitle => 'Trips';
+
+  @override
+  String get driverTripsToday => 'Today';
+
+  @override
+  String get driverNoUpcomingTrips => 'No trips assigned to you after today.';
+
+  @override
+  String get driverNoPastTrips => 'Your finished trips will show here.';
+
+  @override
+  String get driverTripsMore => 'Show more';
+
+  @override
+  String get driverTripsMoreFailed => 'Couldn\'t load more trips.';
+
+  @override
+  String driverDateTime(String date, String time) {
+    return '$date · $time';
+  }
+
+  @override
+  String get driverRangeWeek => 'Week';
+
+  @override
+  String get driverRangeMonth => 'Month';
+
+  @override
+  String get driverRangePrevious => 'Earlier';
+
+  @override
+  String get driverRangeNext => 'Later';
+
+  @override
+  String driverRangeTrips(int count) {
+    return 'Trips · $count';
+  }
+
+  @override
+  String get driverRangeTripsTitle => 'Trips';
+
+  @override
+  String get driverNoEarningsRange => 'No earnings in this period.';
+
+  @override
+  String get driverStatementShare => 'Share statement';
+
+  @override
+  String get driverStatementFailed =>
+      'Couldn\'t make the statement. Try again.';
+
+  @override
+  String driverStatementSubject(String range) {
+    return 'TroSky earnings $range';
+  }
+
+  @override
   String get bookingScanToBoard => 'Scan to board';
 
   @override

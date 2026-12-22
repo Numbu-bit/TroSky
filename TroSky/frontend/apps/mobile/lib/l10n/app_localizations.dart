@@ -6054,6 +6054,108 @@ abstract class AppLocalizations {
   /// **'Finish without photo'**
   String get driverIncidentPhotoSkip;
 
+  /// Driver Trips tab: the screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Trips'**
+  String get driverTripsTitle;
+
+  /// Driver Trips tab: today's trips.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get driverTripsToday;
+
+  /// Driver Trips tab, Upcoming: empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No trips assigned to you after today.'**
+  String get driverNoUpcomingTrips;
+
+  /// Driver Trips tab, Past: empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your finished trips will show here.'**
+  String get driverNoPastTrips;
+
+  /// Driver lists: loads the next trips.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get driverTripsMore;
+
+  /// Driver lists: loading the next trips failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load more trips.'**
+  String get driverTripsMoreFailed;
+
+  /// Driver lists: a trip's day and time.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} · {time}'**
+  String driverDateTime(String date, String time);
+
+  /// Driver Earnings: shows one week.
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get driverRangeWeek;
+
+  /// Driver Earnings: shows one month.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get driverRangeMonth;
+
+  /// Driver Earnings: accessible name of the arrow to the week or month before.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier'**
+  String get driverRangePrevious;
+
+  /// Driver Earnings: accessible name of the arrow to the week or month after.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get driverRangeNext;
+
+  /// Driver Earnings: title of the list of trips in the chosen week or month.
+  ///
+  /// In en, this message translates to:
+  /// **'Trips · {count}'**
+  String driverRangeTrips(int count);
+
+  /// Driver Earnings: title of the trips list while it loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Trips'**
+  String get driverRangeTripsTitle;
+
+  /// Driver Earnings: the chosen week or month has none.
+  ///
+  /// In en, this message translates to:
+  /// **'No earnings in this period.'**
+  String get driverNoEarningsRange;
+
+  /// Driver Earnings: shares the chosen week or month as a CSV file.
+  ///
+  /// In en, this message translates to:
+  /// **'Share statement'**
+  String get driverStatementShare;
+
+  /// Driver Earnings: the statement couldn't be made or shared.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t make the statement. Try again.'**
+  String get driverStatementFailed;
+
+  /// Driver Earnings: subject line of the shared statement.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky earnings {range}'**
+  String driverStatementSubject(String range);
+
   /// Booking details: opens the camera to scan the driver's boarding QR.
   ///
   /// In en, this message translates to:

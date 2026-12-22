@@ -119,15 +119,22 @@ class MockDriverWorld {
   Result<List<ManifestEntryResponse>> manifest(String tripId) =>
       _assigned(tripId).map((t) => [for (final p in t.passengers) p.entry()]);
 
+  /// Without [from] and [to], the current period up to today.
   Result<EarningsSummaryResponse> earnings({
     EarningsPeriod period = EarningsPeriod.week,
+    DateTime? from,
+    DateTime? to,
   }) {
-    final today = _day(_now());
-    final start = switch (period) {
-      EarningsPeriod.day => today,
-      EarningsPeriod.week => today.subtract(Duration(days: today.weekday - 1)),
-      EarningsPeriod.month => DateTime(today.year, today.month),
-    };
+    final today = _day(to ?? _now());
+    final start = from != null
+        ? _day(from)
+        : switch (period) {
+            EarningsPeriod.day => today,
+            EarningsPeriod.week => today.subtract(
+              Duration(days: today.weekday - 1),
+            ),
+            EarningsPeriod.month => DateTime(today.year, today.month),
+          };
     final buckets = <EarningsBucketResponse>[];
     var total = 0.0;
     var trips = 0;
@@ -703,19 +710,85 @@ class MockDriverWorld {
         amount: (3 * 12 * _driverShare).toStringAsFixed(2),
       ),
     );
-    for (var d = 1; d <= 9; d++) {
+    const pastRiders = [
+      'Ama Owusu',
+      'Kwabena Asante',
+      'Efua Mensah',
+      'Yaw Darko',
+      'Akua Boadu',
+      'Kojo Amoah',
+      'Abena Ofori',
+      'Kwame Osei',
+      'Esi Quaye',
+      'Kofi Badu',
+    ];
+    // Past trips, one a day: they have receipts and earned money.
+    for (var d = 1; d <= 24; d++) {
+      final count = 6 + d % 5;
+      final trip = _Trip(
+        this,
+        routeName: 'Madina – Accra Central',
+        from: 'Madina Zongo Junction',
+        to: 'Accra Central (Circle)',
+        departure: now.subtract(Duration(days: d, hours: 2)),
+        fare: '14.00',
+        status: TripStatus.completed,
+        answer: TripAnswer.accepted,
+      );
+      for (var i = 0; i < count; i++) {
+        trip.passengers.add(
+          _Passenger(
+              this,
+              name: pastRiders[i],
+              phone: '+23320•••${5100 + i}',
+              seat: '${i + 1}',
+              pickup: trip.from,
+              dropoff: trip.to,
+              reference: 'TSK-${5000 + d * 20 + i}',
+            )
+            ..boardedAt = trip.departure
+            ..alightedAt = trip.departure.add(const Duration(minutes: 50)),
+        );
+      }
+      trip
+        ..actualDeparture = trip.departure
+        ..actualArrival = trip.departure.add(const Duration(minutes: 55));
+      _trips.add(trip);
       _earned.add(
         EarningsTripResponse(
-          tripId: _id(),
-          routeName: 'Madina – Accra Central',
-          originStopName: 'Madina Zongo Junction',
-          destinationStopName: 'Accra Central (Circle)',
-          departureAt: now.subtract(Duration(days: d, hours: 2)),
-          passengers: 6 + d % 5,
-          amount: ((6 + d % 5) * 14 * _driverShare).toStringAsFixed(2),
+          tripId: trip.id,
+          routeName: trip.routeName,
+          originStopName: trip.from,
+          destinationStopName: trip.to,
+          departureAt: trip.departure,
+          passengers: count,
+          amount: (count * 14 * _driverShare).toStringAsFixed(2),
         ),
       );
     }
+    _trips.addAll([
+      _Trip(
+        this,
+        routeName: 'Accra Central – Madina',
+        from: 'Accra Central (Circle)',
+        to: 'Madina Zongo Junction',
+        departure: now.subtract(const Duration(days: 2, hours: 5)),
+        fare: '14.00',
+        status: TripStatus.cancelled,
+        answer: TripAnswer.accepted,
+      ),
+      for (var d = 1; d <= 3; d++)
+        _Trip(
+          this,
+          routeName: 'Madina – Accra Central',
+          from: 'Madina Zongo Junction',
+          to: 'Accra Central (Circle)',
+          departure: DateTime(now.year, now.month, now.day + d, 6, 30),
+          fare: '14.00',
+          status: TripStatus.scheduled,
+          answer: TripAnswer.accepted,
+        ),
+    ]);
     _requests.add(
       _Request(
         bookingId: _id(),

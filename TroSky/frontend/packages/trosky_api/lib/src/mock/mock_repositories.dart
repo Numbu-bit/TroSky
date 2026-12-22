@@ -479,7 +479,7 @@ class MockDriverTripRepository implements DriverTripRepository {
     EarningsPeriod period = EarningsPeriod.week,
     DateTime? from,
     DateTime? to,
-  }) => _run((w) => w.earnings(period: period));
+  }) => _run((w) => w.earnings(period: period, from: from, to: to));
 
   @override
   Future<Result<Paginated<EarningsTripResponse>>> earningsTrips({

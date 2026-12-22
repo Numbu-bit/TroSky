@@ -150,6 +150,32 @@ void main() {
     await settle(tester);
   });
 
+  for (final tab in ['Upcoming', 'Past']) {
+    _goldenTest(
+      'Derived: Trips tab, $tab (decision 67)',
+      'driver_trips_${tab.toLowerCase()}_390',
+      (tester) async {
+        await _home(tester);
+        await tester.tap(find.text('Trips'));
+        await settle(tester);
+        await tester.tap(find.text(tab));
+        await settle(tester);
+      },
+    );
+  }
+
+  _goldenTest(
+    'D4: Earnings for a month (decision 67)',
+    'driver_earnings_month_390',
+    (tester) async {
+      await _home(tester);
+      await tester.tap(find.text('Earnings').last);
+      await settle(tester);
+      await tester.tap(find.text('Month'));
+      await settle(tester);
+    },
+  );
+
   _goldenTest('D-10: Profile tab (Figma D5)', 'driver_profile_390', (
     tester,
   ) async {

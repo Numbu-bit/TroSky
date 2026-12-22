@@ -147,12 +147,6 @@ final driverEarningsWeekProvider = _driverData<Result<EarningsSummaryResponse>>(
       ),
 );
 
-/// What each of today's trips earned, for Earnings (D4).
-final driverEarningsTripsProvider =
-    _driverData<Result<Paginated<EarningsTripResponse>>>(
-      (ref) => ref.read(driverTripRepositoryProvider).earningsTrips(limit: 50),
-    );
-
 /// Monday of [day]'s week, at midnight.
 DateTime weekStart(DateTime day) {
   final midnight = DateTime(day.year, day.month, day.day);

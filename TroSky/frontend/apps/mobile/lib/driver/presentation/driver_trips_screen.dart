@@ -6,55 +6,59 @@ import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 import '../../app/routes.dart';
+import '../../app/telemetry.dart';
 import '../../l10n/app_localizations.dart';
+import '../application/driver_history.dart';
 import '../application/driver_providers.dart';
 import '../application/trip_actions.dart';
+import 'widgets/driver_page_footer.dart';
 import 'widgets/driver_widgets.dart';
 
-/// Trips tab: today's assigned trips, each opening the trip (D3).
-/// Derived from the D3/D4 lists.
-class DriverTripsScreen extends ConsumerWidget {
+enum _Tab { today, upcoming, past }
+
+/// Trips tab: today's assigned trips, the ones after today, and the ones
+/// finished or cancelled (decision 67). A trip opens its screen (D3); a
+/// finished one from Past opens its payment receipts (D7). Derived from the
+/// D3/D4 lists.
+class DriverTripsScreen extends ConsumerStatefulWidget {
   const DriverTripsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final trips = ref.watch(driverTodayTripsProvider);
-    final result = trips.value;
-    final Widget body;
-    if (trips.isLoading && result == null) {
-      body = const DriverCard(child: DriverCardLoading());
-    } else if (result == null || result.failureOrNull != null) {
-      body = DriverCard(
-        child: DriverCardError(
-          failure: result?.failureOrNull,
-          onRetry: () => ref.invalidate(driverTodayTripsProvider),
-        ),
-      );
-    } else if (result.valueOrNull!.items.isEmpty) {
-      body = DriverCard(
-        child: Text(
-          l10n.driverNoTripToday,
-          style: TroskyTypography.body13Regular.copyWith(
-            color: TroskyColors.textSecondary,
-          ),
-        ),
-      );
-    } else {
-      final items = withDriverActions(
-        result.valueOrNull!.items,
-        ref.watch(tripActionsProvider).done,
-      );
-      body = DriverCard(
-        padding: const EdgeInsets.symmetric(horizontal: TroskySpacing.s16),
-        child: Column(
-          children: [
-            for (final (i, trip) in items.indexed)
-              _TripRow(trip: trip, first: i == 0),
-          ],
-        ),
-      );
+  ConsumerState<DriverTripsScreen> createState() => _DriverTripsScreenState();
+}
+
+class _DriverTripsScreenState extends ConsumerState<DriverTripsScreen> {
+  _Tab _tab = _Tab.today;
+
+  void _select(int index) {
+    final tab = _Tab.values[index];
+    if (tab == _tab) return;
+    ref
+        .read(telemetryProvider)
+        .emit(TelemetryEvent('driver_trips_tab', {'tab': tab.name}));
+    setState(() => _tab = tab);
+  }
+
+  Future<void> _refresh() async {
+    switch (_tab) {
+      case _Tab.today:
+        ref.invalidate(driverTodayTripsProvider);
+        await ref.read(driverTodayTripsProvider.future);
+      case _Tab.upcoming:
+        await _reload(DriverTripsList.upcoming);
+      case _Tab.past:
+        await _reload(DriverTripsList.past);
     }
+  }
+
+  Future<void> _reload(DriverTripsList list) async {
+    ref.invalidate(driverTripsListProvider(list));
+    await ref.read(driverTripsListProvider(list).future);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: TroskySystemUi.lightIcons,
       child: Scaffold(
@@ -73,7 +77,7 @@ class DriverTripsScreen extends ConsumerWidget {
               child: Semantics(
                 header: true,
                 child: Text(
-                  l10n.driverTodaysTrips,
+                  l10n.driverTripsTitle,
                   style: TroskyTypography.heading22ExtraBold.copyWith(
                     color: TroskyColors.white,
                   ),
@@ -83,13 +87,27 @@ class DriverTripsScreen extends ConsumerWidget {
             Expanded(
               child: RefreshIndicator(
                 color: TroskyColors.green,
-                onRefresh: () async {
-                  ref.invalidate(driverTodayTripsProvider);
-                  await ref.read(driverTodayTripsProvider.future);
-                },
+                onRefresh: _refresh,
                 child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(TroskySpacing.s14),
-                  children: [body],
+                  children: [
+                    TroskySegmentedTabs(
+                      labels: [
+                        l10n.driverTripsToday,
+                        l10n.tripsTabUpcoming,
+                        l10n.tripsTabPast,
+                      ],
+                      selected: _tab.index,
+                      onSelected: _select,
+                    ),
+                    const SizedBox(height: TroskySpacing.s10),
+                    switch (_tab) {
+                      _Tab.today => const _Today(),
+                      _Tab.upcoming => const _Listed(DriverTripsList.upcoming),
+                      _Tab.past => const _Listed(DriverTripsList.past),
+                    },
+                  ],
                 ),
               ),
             ),
@@ -100,11 +118,121 @@ class DriverTripsScreen extends ConsumerWidget {
   }
 }
 
+class _Today extends ConsumerWidget {
+  const _Today();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final trips = ref.watch(driverTodayTripsProvider);
+    final result = trips.value;
+    if (trips.isLoading && result == null) {
+      return const DriverCard(child: DriverCardLoading());
+    }
+    if (result == null || result.failureOrNull != null) {
+      return DriverCard(
+        child: DriverCardError(
+          failure: result?.failureOrNull,
+          onRetry: () => ref.invalidate(driverTodayTripsProvider),
+        ),
+      );
+    }
+    final items = withDriverActions(
+      result.valueOrNull!.items,
+      ref.watch(tripActionsProvider).done,
+    );
+    if (items.isEmpty) {
+      return _Empty(AppLocalizations.of(context).driverNoTripToday);
+    }
+    return _Rows([
+      for (final (i, trip) in items.indexed)
+        _TripRow(trip: trip, first: i == 0, dated: false),
+    ]);
+  }
+}
+
+class _Listed extends ConsumerWidget {
+  const _Listed(this.list);
+
+  final DriverTripsList list;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final provider = driverTripsListProvider(list);
+    final trips = ref.watch(provider);
+    final result = trips.value;
+    if (trips.isLoading && result == null) {
+      return const DriverCard(child: DriverCardLoading());
+    }
+    final page = result?.valueOrNull;
+    if (page == null) {
+      return DriverCard(
+        child: DriverCardError(
+          failure: result?.failureOrNull,
+          onRetry: () => ref.invalidate(provider),
+        ),
+      );
+    }
+    if (page.items.isEmpty && !page.hasMore) {
+      return _Empty(switch (list) {
+        DriverTripsList.upcoming => l10n.driverNoUpcomingTrips,
+        DriverTripsList.past => l10n.driverNoPastTrips,
+      });
+    }
+    return _Rows([
+      for (final (i, trip) in page.items.indexed)
+        _TripRow(trip: trip, first: i == 0, dated: true),
+      DriverPageFooter(
+        page: page,
+        onMore: () => ref.read(provider.notifier).loadMore(),
+      ),
+    ]);
+  }
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => DriverCard(
+    child: Text(
+      text,
+      style: TroskyTypography.body13Regular.copyWith(
+        color: TroskyColors.textSecondary,
+      ),
+    ),
+  );
+}
+
+class _Rows extends StatelessWidget {
+  const _Rows(this.children);
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => DriverCard(
+    padding: const EdgeInsets.symmetric(horizontal: TroskySpacing.s16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    ),
+  );
+}
+
 class _TripRow extends StatelessWidget {
-  const _TripRow({required this.trip, required this.first});
+  const _TripRow({
+    required this.trip,
+    required this.first,
+    required this.dated,
+  });
 
   final DriverTripSummary trip;
   final bool first;
+
+  /// Upcoming and Past name the day; Today doesn't.
+  final bool dated;
 
   @override
   Widget build(BuildContext context) {
@@ -119,15 +247,27 @@ class _TripRow extends StatelessWidget {
       TripStatus.scheduled => (l10n.driverTripScheduled, TroskyChipColor.blue),
       _ => (l10n.driverTripUnderWay, TroskyChipColor.green),
     };
+    final at = dated
+        ? dayAndTime(context, trip.scheduledDepartureAt)
+        : clockTime(context, trip.scheduledDepartureAt);
+    // A cancelled trip of the past has nothing to open: no receipts, and
+    // the trip screen only knows today's.
+    final target = switch (trip.status) {
+      TripStatus.cancelled when dated => null,
+      TripStatus.completed when dated => AppRoute.driverReceipts,
+      _ => AppRoute.driverTrip,
+    };
     return Semantics(
-      button: true,
-      label: '$route, ${clockTime(context, trip.scheduledDepartureAt)}, $chip',
+      button: target != null,
+      label: '$route, $at, $chip',
       excludeSemantics: true,
       child: InkWell(
-        onTap: () => context.pushNamed(
-          AppRoute.driverTrip.name,
-          pathParameters: {'tripId': trip.tripId},
-        ),
+        onTap: target == null
+            ? null
+            : () => context.pushNamed(
+                target.name,
+                pathParameters: {'tripId': trip.tripId},
+              ),
         child: Container(
           constraints: const BoxConstraints(minHeight: 56),
           padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s12),
@@ -150,7 +290,7 @@ class _TripRow extends StatelessWidget {
                     ),
                     Text(
                       l10n.driverTimeSeats(
-                        clockTime(context, trip.scheduledDepartureAt),
+                        at,
                         trip.seatsBooked,
                         trip.seatsTotal,
                       ),
@@ -161,6 +301,7 @@ class _TripRow extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(width: TroskySpacing.s8),
               TroskyChip(label: chip, color: color),
             ],
           ),
