@@ -364,6 +364,8 @@ void main() {
     );
 
     await reveal(tester, find.text('₵100'), WithdrawScreen);
+    // Only the pesewas go: not the first ",00" (decision 88).
+    expect(find.text('₵1,000'), findsOneWidget);
     await tester.tap(find.text('₵100'));
     await settle(tester);
     await reveal(tester, find.text('Withdraw ₵100.00'), WithdrawScreen);

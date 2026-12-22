@@ -297,7 +297,7 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
                                 child: _QuickAmount(
                                   label: cedis(
                                     '$cedisValue',
-                                  ).replaceFirst(RegExp('[.,]00'), ''),
+                                  ).replaceFirst(RegExp(r'[.,]00(?=\D*$)'), ''),
                                   selected: pesewas == cedisValue * 100,
                                   onTap: () {
                                     _amount.text = '$cedisValue';
