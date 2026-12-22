@@ -62,6 +62,9 @@ switch and the topic's switch are both on**:
 | No other vehicle yet | None was found in `NO_SHOW_WAIT_HOURS`; the team decides | `booking_id`, `action: "awaiting_next_vehicle"` | `/bookings/{booking_id}` |
 | Your ticket has ended | They missed their last vehicle; no refund | `booking_id`, `action: "ticket_ended"` | `/bookings/{booking_id}` |
 | Booking not accepted | No trip could take it | `booking_id`, `action: "search_again"`, `origin_stop_id`, `origin_stop_name`, `destination_stop_id`, `destination_stop_name` | `/search?origin_stop_id=…&origin_stop_name=…&destination_stop_id=…&destination_stop_name=…` |
+| A seat is free / {n} seats are free | Their turn on the waiting list came; the seats aren't held | `waiting_list_id`, `trip_id`, `travel_date`, `action: "seat_free"`, the stop ids and names as above | The same search link, with `&travel_date=YYYY-MM-DD` |
+| No seat came free | The hours they waited for passed | `waiting_list_id`, `action: "waiting_list_ended"`, the stop ids and names | The same search link |
+| Your route is here | A route they asked for was added | `action: "route_added"` | `/search` |
 | Booking confirmed | Payment went through | `booking_id` | `/bookings/{booking_id}` |
 | Trip cancelled | The trip was cancelled | `booking_id`, `trip_id` | `/bookings/{booking_id}` |
 | You're at {stop} | Got off; offers a ride on | `booking_id`, `stop_id`, `stop_name`, `action: "onward_trips"` | `/search?origin_stop_id={stop_id}&origin_stop_name={stop_name}` |
@@ -69,7 +72,7 @@ switch and the topic's switch are both on**:
 
 All `booking_updates`, except "Your driver reported …", which is `safety` and so always sent.
 
-The two Search links carry each stop's name beside its id, percent-encoded (a space is `%20`), so the app can fill in the Search form without another request. "You're at {stop}" has no destination: the passenger has arrived. Notifications stored before the names were added keep links with the ids only.
+The Search links carry each stop's name beside its id, percent-encoded (a space is `%20`), so the app can fill in the Search form without another request. "You're at {stop}" has no destination: the passenger has arrived. Notifications stored before the names were added keep links with the ids only.
 
 ### Drivers
 
@@ -108,6 +111,7 @@ link.
 | We couldn't verify your Ghana Card | An admin rejected it; the body gives the reason | `type: "ghana_card_reviewed"`, `status: "rejected"` | `/profile/ghana-card` | `account` |
 | Your password was changed | `POST /users/me/change-password` | `type: "password_changed"` | null | `account` |
 | Your email address was changed | `POST /users/me/change-email/confirm` | `type: "email_changed"` | null | `account` |
+| Your phone number was changed | `POST /users/me/change-phone/confirm` | `type: "phone_changed"` | null | `account` |
 
 The app opens `/complaints/:complaintId` on the report, where the person can write back.
 

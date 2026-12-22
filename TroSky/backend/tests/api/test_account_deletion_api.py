@@ -15,6 +15,7 @@ from sqlalchemy import func, select, update
 from app.core.config import get_settings
 from app.core.database import get_session_factory
 from app.models.bookings import Booking, BookingStatus
+from app.models.demand import RouteRequest
 from app.models.identity import EmergencyContact, FavouritePlace, User, UserProfile
 from app.models.payments import PaymentMethod, WalletReferenceType
 from app.models.trips import Trip, TripStatus
@@ -165,9 +166,15 @@ class TestAllowed:
         ):
             saved = await client.post(f"/api/v1/users/me/{path}", headers=passenger, json=body)
             assert saved.status_code == 201, (path, saved.text)
+        asked = await client.post(
+            "/api/v1/route-requests",
+            headers=passenger,
+            json={"origin_name": "Aburi", "destination_name": "Tema"},
+        )
+        assert asked.status_code == 200, asked.text
         assert (await _delete(client, passenger)).status_code == 200
         async with get_session_factory()() as session:
-            for model in (EmergencyContact, FavouritePlace, PaymentMethod):
+            for model in (EmergencyContact, FavouritePlace, PaymentMethod, RouteRequest):
                 left = await session.scalar(
                     select(func.count()).select_from(model).where(model.user_id == user_id)
                 )

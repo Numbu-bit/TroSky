@@ -7,11 +7,44 @@ from collections.abc import Collection, Sequence
 from datetime import time
 from decimal import Decimal
 
-from sqlalchemy import ColumnElement, exists, func, or_, select, update
+from sqlalchemy import ColumnElement, exists, func, literal, or_, select, union_all, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.selectable import Subquery
 
 from app.models.routes import DayOfWeek, Route, RouteSchedule, RouteStop, Stop
 from app.utilities.geo import latlng_to_wkt
+
+# Sits after any real sequence number, so a route's destination always
+# orders last even when it is missing from route_stops.
+_LAST_POSITION = 2_147_483_647
+
+
+def route_stop_positions() -> Subquery:
+    """Every stop a route serves, with its order along the route.
+
+    Routes created through the admin API list origin, intermediates and
+    destination in ``route_stops``; routes inserted directly may carry only
+    their endpoints on ``routes``. Taking the union of both makes the order
+    well defined either way. A stop appearing twice (origin at -1 and again
+    at sequence 0) is harmless, because callers only ask whether *some*
+    valid ordering exists.
+    """
+    first = select(
+        Route.id.label("route_id"),
+        Route.origin_stop_id.label("stop_id"),
+        literal(-1).label("position"),
+    )
+    middle = select(
+        RouteStop.route_id.label("route_id"),
+        RouteStop.stop_id.label("stop_id"),
+        RouteStop.sequence_number.label("position"),
+    )
+    last = select(
+        Route.id.label("route_id"),
+        Route.destination_stop_id.label("stop_id"),
+        literal(_LAST_POSITION).label("position"),
+    )
+    return union_all(first, middle, last).subquery("route_stop_positions")
 
 
 def _escape_like(text: str) -> str:
@@ -82,6 +115,24 @@ class StopRepository:
             select(Stop.id, Stop.name).where(Stop.id.in_(list(stop_ids)))
         )
         return {row.id: row.name for row in result.all()}
+
+    async def on_one_route(self, origin_id: uuid.UUID, destination_id: uuid.UUID) -> bool:
+        """Whether an active route passes the first stop and then the second."""
+        positions = route_stop_positions()
+        board, alight = positions.alias("board"), positions.alias("alight")
+        found = await self._session.scalar(
+            select(Route.id)
+            .join(board, board.c.route_id == Route.id)
+            .join(alight, alight.c.route_id == Route.id)
+            .where(
+                Route.is_active.is_(True),
+                board.c.stop_id == origin_id,
+                alight.c.stop_id == destination_id,
+                board.c.position < alight.c.position,
+            )
+            .limit(1)
+        )
+        return found is not None
 
     async def search_by_name(
         self, query: str, *, limit: int = 20, served_only: bool = False

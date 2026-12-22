@@ -36,11 +36,14 @@ def deep_link_for(data: Mapping[str, Any]) -> str | None:
     if action == "onward_trips":
         # They've arrived, so there's no destination to fill in.
         return _search_link(origin=(data.get("stop_id"), data.get("stop_name")))
-    if action == "search_again":
+    if action in ("search_again", "seat_free", "waiting_list_ended"):
         return _search_link(
             origin=(data.get("origin_stop_id"), data.get("origin_stop_name")),
             destination=(data.get("destination_stop_id"), data.get("destination_stop_name")),
+            travel_date=data.get("travel_date"),
         )
+    if action == "route_added":
+        return _search_link()
 
     # Drivers
     if (
@@ -66,10 +69,16 @@ def deep_link_for(data: Mapping[str, Any]) -> str | None:
     return None
 
 
-def _search_link(*, origin: tuple[Any, Any], destination: tuple[Any, Any] = (None, None)) -> str:
+def _search_link(
+    *,
+    origin: tuple[Any, Any] = (None, None),
+    destination: tuple[Any, Any] = (None, None),
+    travel_date: Any = None,
+) -> str:
     """``/search`` with whichever stops are known, each as its id and name
     (``origin_stop_id``, ``origin_stop_name``, then the same for the
-    destination). A name is only sent with its id. Spaces are ``%20``, not
+    destination), and the day when it is one to come. A name is only sent
+    with its id. Spaces are ``%20``, not
     ``+``, so every URL parser reads them the same way."""
     query: dict[str, str] = {}
     for end, (stop_id, name) in (("origin", origin), ("destination", destination)):
@@ -78,4 +87,6 @@ def _search_link(*, origin: tuple[Any, Any], destination: tuple[Any, Any] = (Non
         query[f"{end}_stop_id"] = str(stop_id)
         if isinstance(name, str) and name:
             query[f"{end}_stop_name"] = name
+    if isinstance(travel_date, str) and travel_date:
+        query["travel_date"] = travel_date
     return f"/search?{urlencode(query, quote_via=quote)}" if query else "/search"

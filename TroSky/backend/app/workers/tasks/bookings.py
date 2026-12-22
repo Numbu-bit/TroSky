@@ -10,9 +10,13 @@
   ``BookingAcceptanceService.expire_unanswered``).
 * ``find_next_vehicles`` -- a paid booking whose passengers missed their
   vehicle is put on the next one with room (see ``NoShowService``).
+* ``offer_free_seats`` -- people on the waiting list are told, in turn, when
+  a seat comes free (see ``WaitingListService``).
 """
 
 from __future__ import annotations
+
+from collections import Counter
 
 from app.core.database import transactional_session
 from app.core.logging import get_logger
@@ -20,6 +24,7 @@ from app.core.redis import get_redis_client
 from app.services.booking_acceptance_service import BookingAcceptanceService
 from app.services.booking_service import BookingService
 from app.services.no_show_service import NoShowService
+from app.services.waiting_list_service import WaitingListService
 from app.workers.celery_app import celery_app
 from app.workers.loop import run_task
 
@@ -67,4 +72,27 @@ async def _find_next_vehicles_async() -> dict[str, int]:
 def find_next_vehicles() -> dict[str, int]:
     counts = run_task(_find_next_vehicles_async())
     logger.info("find_next_vehicles_task_complete", **counts)
+    return counts
+
+
+async def _offer_free_seats_async() -> dict[str, int]:
+    redis = get_redis_client()
+    async with transactional_session() as session:
+        stretches = await WaitingListService(session, redis).stretches()
+    totals: Counter[str] = Counter(booked=0, expired=0, offered=0)
+    for stretch in stretches:
+        # Its own transaction, so nobody leaving the list waits for the
+        # whole run, and one that fails doesn't undo the others.
+        try:
+            async with transactional_session() as session:
+                totals.update(await WaitingListService(session, redis).offer_free_seats(stretch))
+        except Exception:
+            logger.exception("offer_free_seats_stretch_failed")
+    return dict(totals)
+
+
+@celery_app.task(name="app.workers.tasks.bookings.offer_free_seats")
+def offer_free_seats() -> dict[str, int]:
+    counts = run_task(_offer_free_seats_async())
+    logger.info("offer_free_seats_task_complete", **counts)
     return counts

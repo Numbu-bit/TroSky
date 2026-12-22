@@ -192,6 +192,20 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
     in-progress ones are kept whatever their age (G76).
   - Migration `20261222_0037` adds the kind and `website_enquiries.account_type`.
 
+- **Waiting list.** When every vehicle between two stops is full, `POST /waiting-list` (stops, day, hours,
+  seats) puts the passenger in a queue; `GET /waiting-list` shows their places and `DELETE
+  /waiting-list/{id}` leaves. A job every 30 seconds tells whoever is first about a vehicle with room for
+  all their seats. It is then their turn for `WAITING_LIST_OFFER_MINUTES` (10); the seat isn't held from
+  other passengers, and the message says so. A turn let go sends them to the back, and the third ends the
+  wait. `GET /admin/waiting-list` (`routes:manage`) counts people and seats per stretch and day.
+- **Route requests.** `POST /route-requests` asks for a ride TroSky doesn't run, `GET
+  /route-requests/mine` lists the caller's. The team sees them counted per pair of places, without names
+  (`GET /admin/route-requests`, `/notes`), and `POST /admin/route-requests/decision` sets everyone's
+  status; `added` tells them. Migration `20261222_0043` for both.
+- **Changing the phone number: `POST /users/me/change-phone`** with `new_phone_number` and
+  `current_password` sends a code; `/confirm` with it switches the account. The code is texted to the new
+  number, or emailed to the account's address while `OTP_DELIVERY_CHANNEL=email`, and then the new number
+  doesn't count as verified. The old number gets a text.
 - **No-shows.** `POST /driver-trips/{trip_id}/passengers/{booking_passenger_id}/no-show` (and the same under
   `/admin/trips/…`, `trips:manage`): the vehicle came and the passenger wasn't there. 409
   `TRIP_NOT_ON_THE_ROAD`, `NOT_AT_PICKUP_YET`, `PASSENGER_BOARDED`, `BOOKING_NOT_PAID`. There is no refund:

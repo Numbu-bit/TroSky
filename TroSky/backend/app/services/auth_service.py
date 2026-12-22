@@ -64,7 +64,11 @@ from app.services.otp_service import OtpService, normalize_otp_target
 from app.services.session_limits import is_team, session_ended, why_ended
 from app.services.unverified_accounts import forget_unproven_details, release_unverified_holder
 from app.utilities.password_policy import PasswordPolicyError, validate_password_policy
-from app.utilities.phone import InvalidPhoneNumberError, normalize_phone_number
+from app.utilities.phone import (
+    InvalidPhoneNumberError,
+    mask_phone_number,
+    normalize_phone_number,
+)
 from app.utilities.regions import country_at, country_names
 
 logger = get_logger(__name__)
@@ -850,3 +854,101 @@ class AuthService:
             )
         except Exception:
             logger.warning("email_change_notice_failed", exc_info=True)
+
+    @staticmethod
+    def _new_number(raw: str) -> str:
+        try:
+            return normalize_phone_number(raw)
+        except InvalidPhoneNumberError:
+            raise ValidationAppError(
+                "Enter a valid phone number.", code="INVALID_PHONE_NUMBER"
+            ) from None
+
+    async def _refuse_taken_number(self, number: str, user: User) -> None:
+        taken = await self._users.get_by_phone(number)
+        if taken is not None and taken.id != user.id:
+            raise ConflictError(
+                "An account with this phone number already exists.",
+                code="PHONE_ALREADY_REGISTERED",
+            )
+
+    async def start_phone_change(
+        self, user_id: uuid.UUID, *, new_phone_number: str, current_password: str
+    ) -> tuple[OtpChannel, str]:
+        """Send a code to the new number, proving the current password first.
+        Where codes go by email (``OTP_DELIVERY_CHANNEL``) it goes to the
+        account's address instead: that proves the owner, not the number.
+        Returns the channel and where the code went."""
+        user = await self._user_with_password(user_id, current_password)
+        number = self._new_number(new_phone_number)
+        if user.phone_number == number:
+            raise ConflictError("That is already your phone number.", code="PHONE_UNCHANGED")
+        if self._codes_by_email and user.email is None:
+            raise ConflictError(
+                "Add an email address first: verification codes are sent by email.",
+                code="EMAIL_REQUIRED",
+            )
+        await self._refuse_taken_number(number, user)
+        channel, sent_to = (
+            (OtpChannel.EMAIL, user.email)
+            if self._codes_by_email and user.email is not None
+            else (OtpChannel.SMS, number)
+        )
+        await self._otp.request_otp(
+            target=number,
+            channel=channel,
+            purpose=OtpPurpose.PHONE_CHANGE,
+            user_id=user.id,
+            deliver_to=sent_to,
+        )
+        logger.info("phone_change_requested", user_id=str(user.id))
+        return channel, sent_to
+
+    async def confirm_phone_change(
+        self, user_id: uuid.UUID, *, new_phone_number: str, code: str
+    ) -> User:
+        """Switch the account to the new number with the code. It counts as
+        verified only when the code was texted to it. The old number is told,
+        in case it wasn't the owner who asked."""
+        number = self._new_number(new_phone_number)
+        challenge = await self._otp.verify_otp(
+            target=number, purpose=OtpPurpose.PHONE_CHANGE, code=code
+        )
+        if challenge.user_id != user_id:
+            # Someone else's request for the same number: as if no code.
+            raise OtpNotFoundError()
+        user = await self._users.get_by_id(user_id)
+        if user is None:
+            raise NotFoundError("User not found.")
+        await self._refuse_taken_number(number, user)
+        old_number = user.phone_number
+        try:
+            await self._users.update_phone(user, number, proven=challenge.channel == OtpChannel.SMS)
+        except DuplicateUserError:
+            raise ConflictError(
+                "An account with this phone number already exists.",
+                code="PHONE_ALREADY_REGISTERED",
+            ) from None
+
+        await self._tell_old_number(old_number)
+        await NotificationService(self._session, self._settings).notify(
+            user.id,
+            topic=NotificationTopic.ACCOUNT,
+            title="Your phone number was changed",
+            body=f"Your TroSky account now uses {mask_phone_number(number)}. "
+            "Sign in with it from now on.",
+            data={"type": "phone_changed"},
+        )
+        logger.info("phone_changed", user_id=str(user.id))
+        return user
+
+    async def _tell_old_number(self, old_number: str) -> None:
+        """Best effort: a text that fails must not undo a confirmed change."""
+        try:
+            await self._sms_provider.send_sms(
+                old_number,
+                "The phone number on your TroSky account was just changed, so this number is no "
+                "longer used for it. If this wasn't you, contact TroSky support at once.",
+            )
+        except Exception:
+            logger.warning("phone_change_notice_failed", exc_info=True)

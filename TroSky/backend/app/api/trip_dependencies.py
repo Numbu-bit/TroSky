@@ -12,11 +12,13 @@ from app.services.booking_acceptance_service import BookingAcceptanceService
 from app.services.booking_service import BookingService
 from app.services.no_show_service import NoShowService
 from app.services.rating_service import RatingService
+from app.services.route_request_service import RouteRequestService
 from app.services.route_service import RouteService
 from app.services.system_settings_service import effective_settings
 from app.services.ticket_service import TicketService
 from app.services.trip_search_service import TripSearchService
 from app.services.trip_service import TripService
+from app.services.waiting_list_service import WaitingListService
 
 
 def get_route_service(db: DbSession, redis: RedisClient) -> RouteService:
@@ -51,6 +53,14 @@ async def get_no_show_service(db: DbSession, redis: RedisClient) -> NoShowServic
     return NoShowService(db, redis, await effective_settings(db))
 
 
+async def get_waiting_list_service(db: DbSession, redis: RedisClient) -> WaitingListService:
+    return WaitingListService(db, redis, await effective_settings(db))
+
+
+def get_route_request_service(db: DbSession) -> RouteRequestService:
+    return RouteRequestService(db)
+
+
 def get_ticket_service(db: DbSession) -> TicketService:
     return TicketService(db)
 
@@ -68,5 +78,7 @@ BookingAcceptanceServiceDep = Annotated[
 ]
 AlightingServiceDep = Annotated[AlightingService, Depends(get_alighting_service)]
 NoShowServiceDep = Annotated[NoShowService, Depends(get_no_show_service)]
+WaitingListServiceDep = Annotated[WaitingListService, Depends(get_waiting_list_service)]
+RouteRequestServiceDep = Annotated[RouteRequestService, Depends(get_route_request_service)]
 TicketServiceDep = Annotated[TicketService, Depends(get_ticket_service)]
 RatingServiceDep = Annotated[RatingService, Depends(get_rating_service)]

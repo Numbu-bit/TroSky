@@ -9,7 +9,7 @@ from decimal import Decimal
 
 from pydantic import EmailStr, Field, field_validator, model_validator
 
-from app.models.identity import FavouritePlaceKind
+from app.models.identity import FavouritePlaceKind, OtpChannel
 from app.schemas.common import ApiModel, RequestModel
 
 
@@ -293,6 +293,27 @@ class ChangeEmailRequest(RequestModel):
 class ChangeEmailConfirmRequest(RequestModel):
     new_email: EmailStr = Field(..., description="The address the code was sent to.")
     code: str = Field(..., min_length=4, max_length=10)
+
+
+class ChangePhoneRequest(RequestModel):
+    new_phone_number: str = Field(..., min_length=5, max_length=32, examples=["+233201234567"])
+    current_password: str = Field(..., min_length=1, max_length=128)
+
+
+class ChangePhoneConfirmRequest(RequestModel):
+    new_phone_number: str = Field(
+        ..., min_length=5, max_length=32, description="The number being changed to."
+    )
+    code: str = Field(..., min_length=4, max_length=10)
+
+
+class PhoneChangeStartedResponse(ApiModel):
+    message: str
+    channel: OtpChannel = Field(
+        ..., description="sms: the code went to the new number; email: to the account's address."
+    )
+    otp_sent_to: str
+    expires_in_seconds: int
 
 
 class EmailChangeStartedResponse(ApiModel):

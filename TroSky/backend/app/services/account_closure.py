@@ -9,7 +9,8 @@ Refused while the person would lose something:
   out yet.
 
 Then what no record needs goes at once: emergency contacts, saved mobile
-money numbers, favourite journeys and places. The profile photo and, when
+money numbers, favourite journeys and places, waiting list places and route
+requests. The profile photo and, when
 ``ACCOUNT_ERASE_AFTER_DAYS`` is set, the name, number and email follow in
 the hourly job (app/workers/tasks/accounts.py).
 """
@@ -26,6 +27,7 @@ from app.core.exceptions import ConflictError
 from app.models.drivers import Driver
 from app.models.identity import User
 from app.repositories.booking_repository import BookingRepository
+from app.repositories.demand_repository import RouteRequestRepository, WaitingListRepository
 from app.repositories.payment_method_repository import PaymentMethodRepository
 from app.repositories.profile_repository import (
     EmergencyContactRepository,
@@ -76,6 +78,8 @@ class AccountClosure:
         await PaymentMethodRepository(self._session).delete_all_for_user(user.id)
         await FavouriteRouteRepository(self._session).delete_all_for_user(user.id)
         await FavouritePlaceRepository(self._session).delete_all_for_user(user.id)
+        await WaitingListRepository(self._session).delete_all_for_user(user.id)
+        await RouteRequestRepository(self._session).delete_all_for_user(user.id)
         if user.profile is not None:
             user.profile.avatar_url = None
 

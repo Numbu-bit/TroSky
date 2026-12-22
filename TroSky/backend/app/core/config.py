@@ -311,6 +311,17 @@ class Settings(BaseSettings):
     NO_SHOW_MAX_MISSES: int = Field(default=2, ge=0, le=10)
     NO_SHOW_MIN_GAP_MINUTES: int = Field(default=10, ge=0, le=240)
     NO_SHOW_WAIT_HOURS: int = Field(default=72, ge=1, le=24 * 14)
+    # The waiting list for a stretch whose vehicles are all full
+    # (app/services/waiting_list_service.py). A free seat is one person's turn
+    # for WAITING_LIST_OFFER_MINUTES; letting WAITING_LIST_MAX_MISSED turns go
+    # by ends their wait. A person can wait for WAITING_LIST_MAX rides at once,
+    # up to WAITING_LIST_DAYS_AHEAD days ahead. Only vehicles reaching the
+    # pickup in WAITING_LIST_MIN_GAP_MINUTES or more count.
+    WAITING_LIST_OFFER_MINUTES: int = Field(default=10, ge=1, le=24 * 60)
+    WAITING_LIST_MAX_MISSED: int = Field(default=3, ge=1, le=20)
+    WAITING_LIST_MAX: int = Field(default=5, ge=1, le=50)
+    WAITING_LIST_DAYS_AHEAD: int = Field(default=30, ge=1, le=90)
+    WAITING_LIST_MIN_GAP_MINUTES: int = Field(default=10, ge=0, le=240)
     # Trips offered to a passenger who has reached their stop: those leaving
     # from it within this many minutes.
     ONWARD_TRIPS_WINDOW_MINUTES: int = Field(default=120, ge=5, le=24 * 60)

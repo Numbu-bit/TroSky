@@ -54,7 +54,7 @@ from app.repositories.trip_repository import TripRepository
 from app.services.booking_acceptance_service import BookingAcceptanceService
 from app.services.notification_service import NotificationService
 from app.services.ticket_service import TicketService
-from app.services.vehicle_position import has_reached, latest_position
+from app.services.vehicle_position import has_reached, latest_position, reaches_stop_at
 
 logger = get_logger(__name__)
 
@@ -248,9 +248,7 @@ class NoShowService:
         for trip in trips:
             if trip.id == booking.trip_id:
                 continue
-            leaves = trip.actual_departure_at or max(trip.scheduled_departure_at, now)
-            minutes = geometries[trip.route_id].minutes_from_start(boards_at) or 0
-            at = leaves + timedelta(minutes=minutes)
+            at = reaches_stop_at(trip, geometries[trip.route_id], boards_at, now)
             if at >= earliest:
                 reaches.append((at, trip))
         return [trip for _, trip in sorted(reaches, key=lambda pair: pair[0])]

@@ -11,11 +11,12 @@ import uuid
 from collections.abc import Collection
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import ColumnElement, and_, func, or_, select
+from sqlalchemy import ColumnElement, and_, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.models.drivers import Driver
 from app.models.identity import (
     Permission,
     Role,
@@ -240,6 +241,23 @@ class UserRepository:
                 await self._session.flush()
         except IntegrityError as exc:
             raise DuplicateUserError("email") from exc
+
+    async def update_phone(self, user: User, phone_number: str, *, proven: bool) -> None:
+        """Give the account a new number. ``proven``: a code sent to that
+        number came back."""
+        old_number, user.phone_number = user.phone_number, phone_number
+        user.phone_verified_at = datetime.now(UTC) if proven else None
+        try:
+            async with self._session.begin_nested():
+                await self._session.flush()
+        except IntegrityError as exc:
+            raise DuplicateUserError("phone number") from exc
+        # A driver's record keeps its own copy, unless they gave another.
+        await self._session.execute(
+            update(Driver)
+            .where(Driver.user_id == user.id, Driver.phone_number == old_number)
+            .values(phone_number=phone_number)
+        )
 
     async def update_password(self, user: User, password_hash: str) -> None:
         user.password_hash = password_hash

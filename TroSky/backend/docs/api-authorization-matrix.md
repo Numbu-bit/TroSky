@@ -32,6 +32,9 @@ per-row below for that reason, not because it's excluded.
 |---|---|
 | `GET/PATCH/DELETE /users/me`, `/users/me/notification-preferences`, `/users/me/emergency-contacts*`, `/users/me/favourite-routes*`, `/users/me/favourite-places*`, `POST /users/me/devices` | Always the caller's own record — there is no "get other user's profile" route. |
 | `POST /users/me/change-password`, `/users/me/change-email`, `/users/me/change-email/confirm` | The caller's own account, and only with its current password (the confirm step with the code emailed to the new address). Rate-limited per IP (`account:*`). |
+| `POST /users/me/change-phone`, `/users/me/change-phone/confirm` | The same for the phone number. The code is texted to the new number, or emailed to the account's address where codes go by email. The old number is told. Rate-limited per person (`account:change_phone*`). |
+| `POST/GET /waiting-list`, `DELETE /waiting-list/{id}` | The caller's own places only; 404 on someone else's. Joining is rate-limited (`waiting_list:join`). |
+| `POST /route-requests`, `GET /route-requests/mine` | The caller's own requests only. Asking is rate-limited (`route_requests:ask`, 10 a day). |
 | `GET/POST /users/me/ghana-card` | The caller's own card only; the number comes back masked. Sending is rate-limited per person (`identity:ghana_card`, 5 a day), and 409 after 3 tries in 24 hours. |
 | `POST /auth/logout`, `/auth/logout-all`, `GET /auth/sessions`, `DELETE /auth/sessions/{id}` | Caller's own sessions only. |
 | `POST /bookings`, `GET /bookings`, `GET /bookings/{id}`, `POST /bookings/{id}/cancel`, `POST /bookings/{id}/pay`, `GET /bookings/{id}/tickets`, `POST/GET /bookings/{id}/rating` | 404 (not 403) on another passenger's booking, unless the caller also holds `bookings:view_any`. `pay` rate-limited (`payments:initiate`). |

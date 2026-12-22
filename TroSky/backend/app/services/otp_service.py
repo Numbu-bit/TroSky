@@ -57,6 +57,11 @@ _MESSAGES: dict[OtpPurpose, tuple[str, str]] = {
         "Your TroSky code to receive payouts on this number is {code}. It expires in {minutes} "
         "minutes. Never share it. If you did not ask for it, ignore this message.",
     ),
+    OtpPurpose.PHONE_CHANGE: (
+        "Confirm your new TroSky phone number",
+        "Your TroSky code to change your phone number is {code}. It expires in {minutes} "
+        "minutes. If you did not ask for this, do not share it with anyone.",
+    ),
 }
 _DEFAULT_MESSAGE = ("Your TroSky verification code", _OTP_MESSAGE_TEMPLATE)
 
