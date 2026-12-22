@@ -322,7 +322,7 @@ class _TotalCard extends StatelessWidget {
               label: l10n.driverWithdrawToMomo,
               excludeSemantics: true,
               child: Material(
-                color: TroskyColors.green,
+                color: TroskyColors.buttonGreen,
                 borderRadius: BorderRadius.circular(TroskyRadii.r20),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(TroskyRadii.r20),
@@ -388,13 +388,15 @@ class _Chart extends ConsumerWidget {
           if (summary.isLoading && !summary.hasValue)
             const DriverCardLoading()
           else
-            SizedBox(
+            ConstrainedBox(
               // The bars, the gap and a day's name, which grows with the
               // phone's text size.
-              height:
-                  barArea +
-                  TroskySpacing.s6 +
-                  MediaQuery.textScalerOf(context).scale(16),
+              constraints: BoxConstraints(
+                minHeight:
+                    barArea +
+                    TroskySpacing.s6 +
+                    MediaQuery.textScalerOf(context).scale(16),
+              ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -407,7 +409,7 @@ class _Chart extends ConsumerWidget {
                             '${cedis(fromPesewas(bar.pesewas))}',
                         excludeSemantics: true,
                         child: Column(
-                          mainAxisAlignment: MainAxisAlignment.end,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             Container(
                               height: top == 0
@@ -428,13 +430,16 @@ class _Chart extends ConsumerWidget {
                               ),
                             ),
                             const SizedBox(height: TroskySpacing.s6),
-                            Text(
-                              byDay
-                                  ? DateFormat.E().format(bar.first)
-                                  : '${bar.first.day}–${bar.last.day}',
-                              maxLines: 1,
-                              style: TroskyTypography.body10Medium.copyWith(
-                                color: TroskyColors.textSecondary,
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                byDay
+                                    ? DateFormat.E().format(bar.first)
+                                    : '${bar.first.day}–${bar.last.day}',
+                                maxLines: 1,
+                                style: TroskyTypography.body11Medium.copyWith(
+                                  color: TroskyColors.textSecondary,
+                                ),
                               ),
                             ),
                           ],
@@ -491,7 +496,7 @@ class _RangeTrips extends StatelessWidget {
                   onPressed: sharing ? null : onShare,
                   style: TextButton.styleFrom(
                     minimumSize: const Size(48, 48),
-                    foregroundColor: TroskyColors.green,
+                    foregroundColor: TroskyColors.textGreen,
                   ),
                   child: Text(l10n.driverStatementShare),
                 ),
@@ -523,9 +528,7 @@ class _RangeTrips extends StatelessWidget {
                   decoration: BoxDecoration(
                     border: i == 0
                         ? null
-                        : const Border(
-                            top: BorderSide(color: TroskyColors.border),
-                          ),
+                        : Border(top: BorderSide(color: TroskyColors.border)),
                   ),
                   child: Row(
                     children: [
@@ -562,7 +565,7 @@ class _RangeTrips extends StatelessWidget {
                                 dayAndTime(context, trip.departureAt),
                                 trip.passengers,
                               ),
-                              style: TroskyTypography.body11Regular.copyWith(
+                              style: TroskyTypography.body12Regular.copyWith(
                                 color: TroskyColors.textSecondary,
                               ),
                             ),
@@ -572,7 +575,7 @@ class _RangeTrips extends StatelessWidget {
                       Text(
                         cedis(trip.amount),
                         style: TroskyTypography.body13Bold.copyWith(
-                          color: TroskyColors.ink,
+                          color: TroskyColors.textPrimary,
                         ),
                       ),
                     ],

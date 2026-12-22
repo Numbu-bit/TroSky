@@ -6,6 +6,8 @@
 // The avatar shows the profile photo when there is one, the initial
 // otherwise; picking a photo comes in a later change.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +17,7 @@ import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../app/appearance.dart';
 import '../../../app/feature_flag_providers.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
@@ -106,7 +109,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         // No SafeArea on top: the navy header runs up behind the status
         // bar, as on the driver Profile, and pads itself below it.
         body: user == null
-            ? const Center(child: CircularProgressIndicator())
+            ? SafeArea(
+                child: TroskyLoadingBlocks(
+                  label: l10n.driverLoading,
+                  count: 4,
+                  itemHeight: 56,
+                  padding: const EdgeInsets.all(TroskySpacing.s14),
+                ),
+              )
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -217,6 +227,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   title: l10n.profileRowPrivacySecurity,
                                   onTap: _openPrivacySecurity,
                                 ),
+                                if (ref.watch(darkModeEnabledProvider))
+                                  ProfileMenuRow(
+                                    icon: Icons.dark_mode_outlined,
+                                    title: l10n.appearanceTitle,
+                                    onTap: () =>
+                                        unawaited(showAppearanceSheet(context)),
+                                  ),
                                 ProfileMenuRow(
                                   icon: Icons.language_outlined,
                                   title: l10n.profileRowLanguage,
@@ -555,7 +572,7 @@ class _CardPill extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TroskyTypography.body10Bold.copyWith(color: color),
+              style: TroskyTypography.body11Bold.copyWith(color: color),
             ),
           ),
         ],
@@ -591,8 +608,7 @@ class _VerifyCard extends StatelessWidget {
       label: '$title. $subtitle',
       excludeSemantics: true,
       onTap: onTap,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onTap,
         child: CustomPaint(
           foregroundPainter: const _DashedAmberBorder(),
@@ -627,7 +643,7 @@ class _VerifyCard extends StatelessWidget {
                       ),
                       Text(
                         subtitle,
-                        style: TroskyTypography.body11Regular.copyWith(
+                        style: TroskyTypography.body12Regular.copyWith(
                           color: TroskyColors.textSecondary,
                         ),
                       ),
@@ -648,7 +664,7 @@ class _VerifyCard extends StatelessWidget {
                     child: Text(
                       action,
                       style: TroskyTypography.body12Bold.copyWith(
-                        color: TroskyColors.ink,
+                        color: TroskyColors.onAmber,
                       ),
                     ),
                   ),

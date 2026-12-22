@@ -212,7 +212,7 @@ class _Session extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(minHeight: 48),
       padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s8),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: TroskyColors.dividerSubtle)),
       ),
       child: Row(

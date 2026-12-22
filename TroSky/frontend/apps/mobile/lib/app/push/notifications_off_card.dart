@@ -102,7 +102,7 @@ class _NotificationsOffCardState extends ConsumerState<NotificationsOffCard> {
           Text(
             l10n.notifOffTitle,
             style: TroskyTypography.body14SemiBold.copyWith(
-              color: TroskyColors.ink,
+              color: TroskyColors.textPrimary,
             ),
           ),
           const SizedBox(height: TroskySpacing.s4),

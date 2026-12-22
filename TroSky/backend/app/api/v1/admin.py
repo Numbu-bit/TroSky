@@ -225,6 +225,10 @@ async def approve_vehicle(
     principal: CurrentPrincipal,
     fleets: FleetServiceDep,
 ) -> VehicleResponse:
+    """Let a vehicle take trips. 409 ``VEHICLE_DOCUMENTS_INCOMPLETE`` until
+    its registration, insurance and roadworthiness certificate are each
+    approved and in date; ``details.documents`` lists what is missing,
+    waiting, sent back or expired."""
     vehicle = await fleets.approve_vehicle(
         vehicle_id, reviewer_id=principal.user_id, notes=body.notes
     )
@@ -876,7 +880,9 @@ async def approve_withdrawal(
     admins: the first gets **202** with the second approval it waits for
     (the payout stays ``pending``); a different admin sending this request,
     or approving it in ``/admin/second-approvals``, approves it. The same
-    admin twice: 403 ``SECOND_ADMIN_REQUIRED``."""
+    admin twice: 403 ``SECOND_ADMIN_REQUIRED``. 403 ``OWN_WITHDRAWAL`` on the
+    admin's own withdrawal, here and on reject, complete and fail: another
+    admin has to act."""
     done = await SecondApprovalService(db).approve_withdrawal(
         withdrawal_id, by=principal.user_id, notes=body.notes
     )

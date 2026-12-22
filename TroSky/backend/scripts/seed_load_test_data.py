@@ -33,6 +33,7 @@ from app.providers.storage.sandbox import SandboxStorageProvider
 from app.repositories.driver_repository import DriverRepository
 from app.repositories.route_repository import RouteRepository, StopRepository
 from app.repositories.user_repository import UserRepository
+from app.repositories.vehicle_repository import VehicleRepository
 from app.schemas.driver import DriverRegisterRequest
 from app.schemas.fleet import (
     FleetCreateRequest,
@@ -151,8 +152,9 @@ async def ensure_bookable_trip(session) -> uuid.UUID:  # type: ignore[no-untyped
             capacity=50,
         ),
     )
-    await fleet_service.approve_vehicle(
-        vehicle.id, reviewer_id=uuid.uuid4(), notes="Load test seed"
+    # Straight to approved, as the load-test driver is: no papers to review.
+    await VehicleRepository(session).set_status(
+        vehicle, new_status=ApprovalStatus.APPROVED, changed_by=None, reason="Load test seed"
     )
     await fleet_service.set_seat_layout(
         owner_user_id,

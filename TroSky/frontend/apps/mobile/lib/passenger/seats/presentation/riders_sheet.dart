@@ -116,7 +116,7 @@ class _RidersSheetState extends State<_RidersSheet> {
               child: Text(
                 l10n.ridersTitle,
                 style: TroskyTypography.heading22ExtraBold.copyWith(
-                  color: TroskyColors.ink,
+                  color: TroskyColors.textPrimary,
                 ),
               ),
             ),

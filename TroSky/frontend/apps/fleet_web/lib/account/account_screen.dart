@@ -201,7 +201,7 @@ class _Line extends StatelessWidget {
           child: Text(
             value,
             style: TroskyTypography.body13SemiBold.copyWith(
-              color: TroskyColors.ink,
+              color: TroskyColors.textPrimary,
             ),
           ),
         ),

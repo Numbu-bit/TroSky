@@ -91,9 +91,11 @@ Widget _host(
   _FakeUserRepo repo, {
   String balance = '0.00',
   bool trips = false,
+  AppMode mode = AppMode.passenger,
 }) => ProviderScope(
   overrides: [
     userRepositoryProvider.overrideWithValue(repo),
+    appModeControllerProvider.overrideWithBuild((ref, _) => mode),
     walletBalanceProvider.overrideWith(
       (ref) async => Ok(WalletResponse(balance: balance, currency: 'GHS')),
     ),
@@ -200,5 +202,75 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(text), findsOneWidget);
     }
+  });
+
+  group('a driver', () {
+    Future<void> open(
+      WidgetTester tester,
+      _FakeUserRepo repo, {
+      String balance = '0.00',
+      bool trips = false,
+    }) async {
+      tester.view.physicalSize = const Size(400, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _host(repo, balance: balance, trips: trips, mode: AppMode.driver),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Spend it'), findsNothing);
+    }
+
+    testWidgets('withdraws what can be withdrawn', (tester) async {
+      await open(tester, _FakeUserRepo(), balance: '10.00');
+      expect(
+        find.textContaining('₵10.00 in earnings. Withdraw it'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('asks the team for less than the smallest withdrawal', (
+      tester,
+    ) async {
+      await open(tester, _FakeUserRepo(), balance: '9.99');
+      expect(
+        find.textContaining('₵9.99, less than the smallest withdrawal of ₵10'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('is told trips coming up are their own bookings', (
+      tester,
+    ) async {
+      await open(tester, _FakeUserRepo(), trips: true);
+      expect(find.textContaining('on 2 trips as a passenger'), findsOneWidget);
+      expect(find.textContaining('Withdraw your earnings'), findsOneWidget);
+    });
+
+    testWidgets('reads why the server refused from its amounts', (
+      tester,
+    ) async {
+      final repo = _FakeUserRepo();
+      await open(tester, repo);
+      await tester.enterText(find.byType(TextField).at(0), 'DELETE');
+      await tester.enterText(find.byType(TextField).at(1), 'secret');
+      for (final (balance, pending, text) in [
+        ('50.00', '20.00', 'in earnings. Withdraw it'),
+        ('4.50', '0.00', 'less than the smallest withdrawal'),
+        ('0.00', '20.00', "Your withdrawal hasn't been paid yet"),
+      ]) {
+        repo.result = Err(
+          ConflictFailure(
+            code: 'DRIVER_HAS_BALANCE',
+            message: '',
+            details: {'balance': balance, 'pending_withdrawals': pending},
+          ),
+        );
+        await tester.pump();
+        await tester.tap(find.text('Delete my account'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining(text), findsOneWidget);
+      }
+    });
   });
 }

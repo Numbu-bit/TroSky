@@ -35,8 +35,8 @@ class DriverPhotoSlot extends StatelessWidget {
     final photo = this.photo;
     final buttonStyle = OutlinedButton.styleFrom(
       minimumSize: const Size(48, 48),
-      foregroundColor: TroskyColors.ink,
-      side: const BorderSide(color: TroskyColors.border),
+      foregroundColor: TroskyColors.textPrimary,
+      side: BorderSide(color: TroskyColors.border),
     );
     return Container(
       padding: const EdgeInsets.all(TroskySpacing.s14),
@@ -50,7 +50,7 @@ class DriverPhotoSlot extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 22, color: TroskyColors.navySlate),
+              Icon(icon, size: 22, color: TroskyColors.iconSlate),
               const SizedBox(width: TroskySpacing.s10),
               Expanded(
                 child: Text(
@@ -81,7 +81,7 @@ class DriverPhotoSlot extends StatelessWidget {
                   height: 140,
                   fit: BoxFit.cover,
                   gaplessPlayback: true,
-                  errorBuilder: (_, _, _) => const SizedBox(
+                  errorBuilder: (_, _, _) => SizedBox(
                     height: 140,
                     child: Center(
                       child: Icon(
@@ -106,7 +106,7 @@ class DriverPhotoSlot extends StatelessWidget {
                     onPressed: onRemove,
                     style: TextButton.styleFrom(
                       minimumSize: const Size(48, 48),
-                      foregroundColor: TroskyColors.red,
+                      foregroundColor: TroskyColors.textRed,
                     ),
                     child: Text(l10n.driverPhotoRemove),
                   ),

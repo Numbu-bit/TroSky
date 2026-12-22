@@ -363,8 +363,7 @@ class ShowHideToggle extends StatelessWidget {
       button: true,
       label: shown ? l10n.passwordHide : l10n.passwordShow,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onPressed,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
@@ -373,7 +372,7 @@ class ShowHideToggle extends StatelessWidget {
             child: Text(
               shown ? l10n.passwordHide : l10n.passwordShow,
               style: TroskyTypography.body13SemiBold.copyWith(
-                color: TroskyColors.green,
+                color: TroskyColors.textGreen,
               ),
             ),
           ),

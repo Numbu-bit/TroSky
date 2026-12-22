@@ -12,6 +12,7 @@ import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../app/app_language.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
@@ -66,9 +67,10 @@ class _TripDetailsScreenState extends ConsumerState<TripDetailsScreen> {
             Expanded(
               child: tripAsync.when(
                 loading: () => const _LoadingBody(),
-                error: (error, _) => _ErrorBody(
-                  message: _messageFor(l10n, error),
-                  onRetry: () =>
+                error: (error, _) => TroskyStateView(
+                  title: _messageFor(l10n, error),
+                  actionLabel: l10n.ticketRetry,
+                  onAction: () =>
                       ref.invalidate(tripDetailsProvider(booking.tripId)),
                 ),
                 data: (trip) => _Body(booking: booking, trip: trip),
@@ -121,11 +123,9 @@ class _Header extends StatelessWidget {
               Semantics(
                 button: true,
                 label: MaterialLocalizations.of(context).backButtonTooltip,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
+                child: TroskyPressable(
                   onTap: () => Navigator.of(context).maybePop(),
-                  child: const Padding(
-                    padding: EdgeInsets.all(TroskySpacing.s8),
+                  child: const TroskyTapArea(
                     child: Icon(
                       Icons.chevron_left,
                       color: TroskyColors.white,
@@ -203,66 +203,30 @@ class _LoadingBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(TroskySpacing.s20),
-      children: const [
-        _Skeleton(height: 96),
-        SizedBox(height: TroskySpacing.s14),
-        _Skeleton(height: 120),
-        SizedBox(height: TroskySpacing.s14),
-        _Skeleton(height: 72),
-      ],
-    );
-  }
-}
-
-class _Skeleton extends StatelessWidget {
-  const _Skeleton({required this.height});
-
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: height,
-      decoration: BoxDecoration(
-        color: TroskyColors.border,
-        borderRadius: BorderRadius.circular(TroskyRadii.r20),
-      ),
-    );
-  }
-}
-
-class _ErrorBody extends StatelessWidget {
-  const _ErrorBody({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(TroskySpacing.s24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TroskyTypography.body14Regular.copyWith(
-                color: TroskyColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: TroskySpacing.s12),
-            TroskyButton(
-              label: l10n.ticketRetry,
-              variant: TroskyButtonVariant.outline,
-              onPressed: onRetry,
-            ),
-          ],
-        ),
+    return Semantics(
+      container: true,
+      label: AppLocalizations.of(context).driverLoading,
+      child: ListView(
+        padding: const EdgeInsets.all(TroskySpacing.s20),
+        children: const [
+          TroskySkeleton(
+            width: double.infinity,
+            height: 96,
+            radius: TroskyRadii.r20,
+          ),
+          SizedBox(height: TroskySpacing.s14),
+          TroskySkeleton(
+            width: double.infinity,
+            height: 120,
+            radius: TroskyRadii.r20,
+          ),
+          SizedBox(height: TroskySpacing.s14),
+          TroskySkeleton(
+            width: double.infinity,
+            height: 72,
+            radius: TroskyRadii.r20,
+          ),
+        ],
       ),
     );
   }
@@ -337,9 +301,9 @@ class _ScheduleCard extends StatelessWidget {
     final arrives = trip.scheduledArrivalAt;
     final day = DateFormat(
       'EEE d MMM',
-      l10n.localeName,
+      dateLocale(l10n),
     ).format(departs.toLocal());
-    final clock = DateFormat('HH:mm', l10n.localeName);
+    final clock = DateFormat('HH:mm', dateLocale(l10n));
     final duration = arrives == null
         ? '—'
         : _durationLabel(arrives.difference(departs));
@@ -744,8 +708,7 @@ class _IconAction extends StatelessWidget {
       label: label,
       onTap: onTap,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onTap,
         child: Container(
           width: 48,
@@ -755,7 +718,7 @@ class _IconAction extends StatelessWidget {
             color: TroskyColors.border,
             borderRadius: BorderRadius.circular(TroskyRadii.full),
           ),
-          child: Icon(icon, size: 20, color: TroskyColors.navy),
+          child: Icon(icon, size: 20, color: TroskyColors.iconNavy),
         ),
       ),
     );
@@ -860,7 +823,7 @@ class _Actions extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: TroskyColors.surface,
         border: Border(top: BorderSide(color: TroskyColors.border)),
       ),
@@ -905,7 +868,7 @@ class _Actions extends ConsumerWidget {
                   child: TroskyTextLink(
                     prompt: '',
                     action: l10n.tripDetailsCancelBooking,
-                    actionColor: TroskyColors.red,
+                    actionColor: TroskyColors.textRed,
                     actionStyle: TroskyTypography.body13Bold,
                     onPressed: () => _onCancel(context, ref),
                   ),

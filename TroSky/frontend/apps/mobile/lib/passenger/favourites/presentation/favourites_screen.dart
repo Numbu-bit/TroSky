@@ -137,17 +137,12 @@ class _FavouritesScreenState extends ConsumerState<FavouritesScreen> {
       value: TroskySystemUi.darkIcons,
       child: Scaffold(
         backgroundColor: TroskyColors.background,
-        appBar: AppBar(
-          title: Text(l10n.favouritesTitle),
-          backgroundColor: TroskyColors.surface,
-          foregroundColor: TroskyColors.ink,
-          elevation: 0,
-        ),
+        appBar: AppBar(title: Text(l10n.favouritesTitle)),
         floatingActionButton: FloatingActionButton(
           tooltip: l10n.favouritePlaceAddFabTooltip,
           onPressed: () => _addPlace(),
           backgroundColor: TroskyColors.navy,
-          foregroundColor: TroskyColors.surface,
+          foregroundColor: TroskyColors.white,
           child: const Icon(Icons.add),
         ),
         body: SafeArea(
@@ -257,14 +252,24 @@ class _PlacesSection extends StatelessWidget {
       children: [
         _SectionHeader(label: l10n.favouritesPlacesHeader),
         async.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.symmetric(vertical: TroskySpacing.s16),
-            child: Center(child: CircularProgressIndicator()),
+          loading: () => TroskyLoadingBlocks(
+            label: l10n.driverLoading,
+            count: 2,
+            itemHeight: 56,
+            padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s8),
           ),
           // A load failure used to say "Couldn't remove." (audit 04, #16).
-          error: (_, _) => _LoadError(onRetry: onRetry),
+          error: (_, _) => TroskyInlineError(
+            message: l10n.favouritesLoadFailed,
+            retryLabel: l10n.walletRetry,
+            onRetry: onRetry,
+          ),
           data: (result) => switch (result) {
-            Err() => _LoadError(onRetry: onRetry),
+            Err() => TroskyInlineError(
+              message: l10n.favouritesLoadFailed,
+              retryLabel: l10n.walletRetry,
+              onRetry: onRetry,
+            ),
             Ok(:final value) => _PlacesList(
               places: value,
               onAdd: onAdd,
@@ -355,11 +360,11 @@ class _AddKindRow extends StatelessWidget {
               child: Text(
                 label,
                 style: TroskyTypography.body14SemiBold.copyWith(
-                  color: TroskyColors.navy,
+                  color: TroskyColors.iconNavy,
                 ),
               ),
             ),
-            const Icon(
+            Icon(
               Icons.add_circle_outline,
               color: TroskyColors.textSecondary,
               size: 20,
@@ -426,7 +431,7 @@ class _PlaceRow extends ConsumerWidget {
                       Text(
                         place.label,
                         style: TroskyTypography.body14SemiBold.copyWith(
-                          color: TroskyColors.ink,
+                          color: TroskyColors.textPrimary,
                         ),
                       ),
                       Padding(
@@ -458,7 +463,7 @@ class _PlaceRow extends ConsumerWidget {
 }
 
 (IconData, Color) _iconFor(FavouritePlaceKind kind) => switch (kind) {
-  FavouritePlaceKind.home => (Icons.home_outlined, TroskyColors.navy),
+  FavouritePlaceKind.home => (Icons.home_outlined, TroskyColors.iconNavy),
   FavouritePlaceKind.work => (Icons.work_outline, TroskyColors.success),
   FavouritePlaceKind.custom => (Icons.star_outline, TroskyColors.amber),
 };
@@ -481,13 +486,23 @@ class _RoutesSection extends StatelessWidget {
       children: [
         _SectionHeader(label: l10n.favouritesRoutesHeader),
         async.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.symmetric(vertical: TroskySpacing.s12),
-            child: Center(child: CircularProgressIndicator()),
+          loading: () => TroskyLoadingBlocks(
+            label: l10n.driverLoading,
+            count: 2,
+            itemHeight: 56,
+            padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s8),
           ),
-          error: (_, _) => _LoadError(onRetry: onRetry),
+          error: (_, _) => TroskyInlineError(
+            message: l10n.favouritesLoadFailed,
+            retryLabel: l10n.walletRetry,
+            onRetry: onRetry,
+          ),
           data: (result) => switch (result) {
-            Err() => _LoadError(onRetry: onRetry),
+            Err() => TroskyInlineError(
+              message: l10n.favouritesLoadFailed,
+              retryLabel: l10n.walletRetry,
+              onRetry: onRetry,
+            ),
             Ok(:final value) when value.isEmpty => _RoutesEmpty(),
             Ok(:final value) => Column(
               children: [
@@ -550,7 +565,7 @@ class _RouteRow extends StatelessWidget {
         ? l10n.favouriteRow(fav.originStopName, fav.destinationStopName)
         : null;
     return Semantics(
-      label: 'Favourite route, $title',
+      label: l10n.favouriteRouteSemantics(title),
       child: Container(
         padding: const EdgeInsets.all(TroskySpacing.s12),
         decoration: BoxDecoration(
@@ -568,7 +583,7 @@ class _RouteRow extends StatelessWidget {
                   Text(
                     title,
                     style: TroskyTypography.body14SemiBold.copyWith(
-                      color: TroskyColors.ink,
+                      color: TroskyColors.textPrimary,
                     ),
                   ),
                   if (subtitle != null)
@@ -767,7 +782,6 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
               maxLength: 60,
               decoration: InputDecoration(
                 labelText: l10n.favouritePlaceLabelLabel,
-                border: const OutlineInputBorder(),
                 hintText: _defaultLabel(l10n),
               ),
               onChanged: (_) => setState(() {}),
@@ -777,7 +791,6 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
               controller: _stopQuery,
               decoration: InputDecoration(
                 labelText: l10n.favouritePlaceStopLabel,
-                border: const OutlineInputBorder(),
                 prefixIcon: const Icon(Icons.place_outlined),
                 helperText: _stopHelp(l10n),
                 helperMaxLines: 3,
@@ -794,7 +807,7 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
                 child: Text(
                   s.name,
                   style: TroskyTypography.body12SemiBoldH133.copyWith(
-                    color: TroskyColors.success,
+                    color: TroskyColors.textSuccess,
                   ),
                 ),
               ),
@@ -845,27 +858,3 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
 }
 
 enum _StopSearch { idle, searching, found, noMatch, failed }
-
-/// A section that didn't load: says so, with Retry.
-class _LoadError extends StatelessWidget {
-  const _LoadError({required this.onRetry});
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            l10n.favouritesLoadFailed,
-            style: TroskyTypography.body14Regular.copyWith(
-              color: TroskyColors.textSecondary,
-            ),
-          ),
-        ),
-        TextButton(onPressed: onRetry, child: Text(l10n.walletRetry)),
-      ],
-    );
-  }
-}

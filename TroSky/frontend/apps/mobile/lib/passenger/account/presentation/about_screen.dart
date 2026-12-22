@@ -84,12 +84,7 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
       value: TroskySystemUi.darkIcons,
       child: Scaffold(
         backgroundColor: TroskyColors.background,
-        appBar: AppBar(
-          title: Text(l10n.aboutTitle),
-          backgroundColor: TroskyColors.surface,
-          foregroundColor: TroskyColors.ink,
-          elevation: 0,
-        ),
+        appBar: AppBar(title: Text(l10n.aboutTitle)),
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(TroskySpacing.s16),
@@ -115,7 +110,7 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
                       child: Text(
                         l10n.aboutVersionLabel,
                         style: TroskyTypography.body14SemiBold.copyWith(
-                          color: TroskyColors.ink,
+                          color: TroskyColors.textPrimary,
                         ),
                       ),
                     ),
@@ -184,14 +179,11 @@ class _AboutRow extends StatelessWidget {
                 child: Text(
                   label,
                   style: TroskyTypography.body14SemiBold.copyWith(
-                    color: TroskyColors.ink,
+                    color: TroskyColors.textPrimary,
                   ),
                 ),
               ),
-              const Icon(
-                Icons.chevron_right,
-                color: TroskyColors.textSecondary,
-              ),
+              Icon(Icons.chevron_right, color: TroskyColors.textSecondary),
             ],
           ),
         ),

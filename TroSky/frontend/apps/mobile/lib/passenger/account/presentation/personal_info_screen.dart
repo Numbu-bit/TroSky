@@ -130,12 +130,7 @@ class _PersonalInfoScreenState extends ConsumerState<PersonalInfoScreen> {
         value: TroskySystemUi.darkIcons,
         child: Scaffold(
           backgroundColor: TroskyColors.background,
-          appBar: AppBar(
-            title: Text(l10n.piiTitle),
-            backgroundColor: TroskyColors.surface,
-            foregroundColor: TroskyColors.ink,
-            elevation: 0,
-          ),
+          appBar: AppBar(title: Text(l10n.piiTitle)),
           body: SafeArea(
             child: ListView(
               padding: const EdgeInsets.all(TroskySpacing.s16),
@@ -144,10 +139,7 @@ class _PersonalInfoScreenState extends ConsumerState<PersonalInfoScreen> {
                   controller: _name,
                   maxLength: 100,
                   onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    labelText: l10n.piiNameLabel,
-                    border: const OutlineInputBorder(),
-                  ),
+                  decoration: InputDecoration(labelText: l10n.piiNameLabel),
                 ),
                 const SizedBox(height: TroskySpacing.s12),
                 _ReadOnlyRow(
@@ -208,7 +200,7 @@ class _PersonalInfoScreenState extends ConsumerState<PersonalInfoScreen> {
                   Text(
                     l10n.piiEditFailure,
                     style: TroskyTypography.body14Regular.copyWith(
-                      color: TroskyColors.red,
+                      color: TroskyColors.textRed,
                     ),
                   ),
                 ],
@@ -276,7 +268,7 @@ class _ReadOnlyRow extends StatelessWidget {
                 child: Text(
                   value,
                   style: TroskyTypography.body14SemiBold.copyWith(
-                    color: TroskyColors.ink,
+                    color: TroskyColors.textPrimary,
                   ),
                 ),
               ),
@@ -296,8 +288,8 @@ class _ReadOnlyRow extends StatelessWidget {
                     pill.verified ? pill.yes : pill.no,
                     style: TroskyTypography.body12SemiBoldH133.copyWith(
                       color: pill.verified
-                          ? TroskyColors.surface
-                          : TroskyColors.ink,
+                          ? TroskyColors.white
+                          : TroskyColors.textPrimary,
                     ),
                   ),
                 ),

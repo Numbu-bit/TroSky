@@ -127,7 +127,7 @@ class _PayMethodSheetState extends ConsumerState<_PayMethodSheet> {
     final wallet = options.wallet;
     final covers = options.walletCovers(widget.amount);
     final total = cedis(l10n, widget.amount);
-    const divider = Divider(height: 1, color: TroskyColors.border);
+    final divider = Divider(height: 1, color: TroskyColors.border);
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
@@ -148,7 +148,7 @@ class _PayMethodSheetState extends ConsumerState<_PayMethodSheet> {
               child: Text(
                 l10n.payMethodSheetTitle,
                 style: TroskyTypography.heading22ExtraBold.copyWith(
-                  color: TroskyColors.ink,
+                  color: TroskyColors.textPrimary,
                 ),
               ),
             ),
@@ -199,7 +199,7 @@ class _PayMethodSheetState extends ConsumerState<_PayMethodSheet> {
                         child: Text(
                           l10n.payAddNumber,
                           style: TroskyTypography.body13SemiBold.copyWith(
-                            color: TroskyColors.blue,
+                            color: TroskyColors.textLink,
                           ),
                         ),
                       ),

@@ -232,17 +232,7 @@ class _TopUpScreenState extends ConsumerState<TopUpScreen> {
       value: TroskySystemUi.darkIcons,
       child: Scaffold(
         backgroundColor: TroskyColors.background,
-        appBar: AppBar(
-          title: Text(
-            l10n.walletTopUpTitle,
-            style: TroskyTypography.heading18Bold.copyWith(
-              color: TroskyColors.ink,
-            ),
-          ),
-          backgroundColor: TroskyColors.surface,
-          foregroundColor: TroskyColors.ink,
-          elevation: 0,
-        ),
+        appBar: AppBar(title: Text(l10n.walletTopUpTitle)),
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(TroskySpacing.s16),
@@ -252,7 +242,7 @@ class _TopUpScreenState extends ConsumerState<TopUpScreen> {
               Text(
                 l10n.walletTopUpAmount,
                 style: TroskyTypography.body14SemiBold.copyWith(
-                  color: TroskyColors.ink,
+                  color: TroskyColors.textPrimary,
                 ),
               ),
               const SizedBox(height: TroskySpacing.s8),
@@ -265,15 +255,15 @@ class _TopUpScreenState extends ConsumerState<TopUpScreen> {
                       label: Text(
                         formatCurrencyGhs('$preset.00'),
                         style: TroskyTypography.body14SemiBold.copyWith(
-                          color: TroskyColors.ink,
+                          color: TroskyColors.textPrimary,
                         ),
                       ),
                       selected: _amountPesewas == preset * 100,
                       // Brand green, not Material's default purple.
                       backgroundColor: TroskyColors.surface,
                       selectedColor: TroskyColors.greenLight,
-                      checkmarkColor: TroskyColors.greenDark,
-                      side: const BorderSide(color: TroskyColors.border),
+                      checkmarkColor: TroskyColors.textGreenOnTint,
+                      side: BorderSide(color: TroskyColors.border),
                       onSelected: _amountLocked
                           ? null
                           : (_) {
@@ -294,12 +284,12 @@ class _TopUpScreenState extends ConsumerState<TopUpScreen> {
                     ),
                 ],
               ),
-              const SizedBox(height: TroskySpacing.s12),
+              const SizedBox(height: TroskySpacing.s16),
               TextField(
                 controller: _amount,
                 readOnly: _amountLocked,
                 style: TroskyTypography.body16Regular.copyWith(
-                  color: TroskyColors.ink,
+                  color: TroskyColors.textPrimary,
                 ),
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
@@ -325,11 +315,11 @@ class _TopUpScreenState extends ConsumerState<TopUpScreen> {
                     color: TroskyColors.textSecondary,
                   ),
                   errorStyle: TroskyTypography.body12Regular.copyWith(
-                    color: TroskyColors.red,
+                    color: TroskyColors.textRed,
                   ),
                   prefixText: '₵ ',
                   prefixStyle: TroskyTypography.body16Regular.copyWith(
-                    color: TroskyColors.ink,
+                    color: TroskyColors.textPrimary,
                   ),
                 ),
               ),
@@ -374,7 +364,7 @@ class _TopUpScreenState extends ConsumerState<TopUpScreen> {
                     failure,
                     key: const Key('topUpFailure'),
                     style: TroskyTypography.body14Regular.copyWith(
-                      color: TroskyColors.red,
+                      color: TroskyColors.textRed,
                     ),
                   ),
                 ),
@@ -426,7 +416,7 @@ class _MethodCard extends StatelessWidget {
                 Text(
                   paymentBrandName(l10n, method.channel),
                   style: TroskyTypography.body14SemiBold.copyWith(
-                    color: TroskyColors.ink,
+                    color: TroskyColors.textPrimary,
                   ),
                 ),
                 Text(

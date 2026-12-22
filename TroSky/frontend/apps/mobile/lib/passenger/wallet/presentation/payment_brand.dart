@@ -32,7 +32,7 @@ class PaymentMethodLogo extends StatelessWidget {
     final color = _tileColor(channel);
     final onColor = color.computeLuminance() > 0.6
         ? TroskyColors.ink
-        : TroskyColors.surface;
+        : TroskyColors.white;
     return Container(
       width: 40,
       height: 40,

@@ -43,9 +43,16 @@ abstract final class TroskyGradients {
 
   /// Sign up header (P4); receipt (D7) and favourite routes (P14) headers
   /// `linear-gradient(160deg, #0B7E57 0%, #0E9E6D 100%) · same as linear-gradient(160deg,#0B7E57,#0E9E6D)`
-  static final LinearGradient greenHeader = cssLinearGradient(160, [
+  /// In dark, one step darker (decision 85).
+  static LinearGradient get greenHeader =>
+      TroskyColors.isDark ? _greenHeaderDark : _greenHeader;
+  static final LinearGradient _greenHeader = cssLinearGradient(160, [
     CssColorStop(TroskyColors.greenDark, 0),
     CssColorStop(TroskyColors.green, 100),
+  ]);
+  static final LinearGradient _greenHeaderDark = cssLinearGradient(160, [
+    CssColorStop(TroskyColors.splashGreenDeep, 0),
+    CssColorStop(TroskyColors.greenDark, 100),
   ]);
 
   /// Home header (P5), driver home header (D1)
@@ -121,8 +128,15 @@ abstract final class TroskyGradients {
 
   /// Trip history spending summary card (P13)
   /// `linear-gradient(135deg,#0E9E6D,#0B7E57)`
-  static final LinearGradient spendingSummary = cssLinearGradient(135, [
+  /// In dark, one step darker (decision 85).
+  static LinearGradient get spendingSummary =>
+      TroskyColors.isDark ? _spendingSummaryDark : _spendingSummary;
+  static final LinearGradient _spendingSummary = cssLinearGradient(135, [
     CssColorStop(TroskyColors.green),
+    CssColorStop(TroskyColors.greenDark),
+  ]);
+  static final LinearGradient _spendingSummaryDark = cssLinearGradient(135, [
+    CssColorStop(TroskyColors.splashGreenDeep),
     CssColorStop(TroskyColors.greenDark),
   ]);
 

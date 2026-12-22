@@ -152,7 +152,7 @@ class FormError extends StatelessWidget {
             message,
             textAlign: TextAlign.center,
             style: TroskyTypography.body13Regular.copyWith(
-              color: TroskyColors.red,
+              color: TroskyColors.textRed,
             ),
           ),
           ?action,

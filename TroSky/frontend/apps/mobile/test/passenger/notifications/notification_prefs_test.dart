@@ -32,9 +32,12 @@ class _FakeUser implements UserRepository {
   bool shouldFail = false;
   final List<NotificationPreferencesUpdateRequest> patches = [];
 
+  bool offline = false;
+
   @override
   Future<Result<NotificationPreferencesResponse>>
-  notificationPreferences() async => Ok(_prefs);
+  notificationPreferences() async =>
+      offline ? const Err(NetworkFailure()) : Ok(_prefs);
 
   @override
   Future<Result<NotificationPreferencesResponse>> updateNotificationPreferences(
@@ -153,5 +156,23 @@ void main() {
       before,
       reason: 'Optimistic toggle must revert on failure',
     );
+  });
+
+  testWidgets('offline, the tab says so, and Retry loads it', (tester) async {
+    tester.view.physicalSize = const Size(400, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repo = _FakeUser()..offline = true;
+    await tester.pumpWidget(_host(repo));
+    await _openPrefs(tester);
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(NotificationsScreen)),
+    );
+    expect(find.text(l10n.errorNetwork), findsOneWidget);
+    expect(find.text(l10n.errorGeneric), findsNothing);
+    repo.offline = false;
+    await tester.tap(find.text(l10n.offlineRetry));
+    await tester.pumpAndSettle();
+    expect(find.text('CHANNELS'), findsOneWidget);
   });
 }

@@ -274,7 +274,7 @@ class _TripRow extends StatelessWidget {
           decoration: BoxDecoration(
             border: first
                 ? null
-                : const Border(top: BorderSide(color: TroskyColors.border)),
+                : Border(top: BorderSide(color: TroskyColors.border)),
           ),
           child: Row(
             children: [
@@ -294,7 +294,7 @@ class _TripRow extends StatelessWidget {
                         trip.seatsBooked,
                         trip.seatsTotal,
                       ),
-                      style: TroskyTypography.body11Regular.copyWith(
+                      style: TroskyTypography.body12Regular.copyWith(
                         color: TroskyColors.textSecondary,
                       ),
                     ),
