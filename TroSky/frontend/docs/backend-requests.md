@@ -428,6 +428,21 @@ passed), a `sort=soonest` that ranks by it across all pages, and an optional
 `max_wait_minutes` that leaves out vehicles reaching the pickup later than that. The app will then
 use the server's time and sort.
 
+### G60, G61, G62 — After the trip: lost items, answering support, receipts
+
+**Needed by:** Get help with this trip, My reports and Share receipt (decision 61).
+
+**Expected:**
+
+1. **G60:** `lost_item` in `ComplaintCategory` (enum migration). The app sends `other` with the
+   subject "Lost item (reference)" today and will switch.
+2. **G61:** `POST /complaints/{id}/messages {body}` for the person who filed it (same rate limit as
+   `POST /complaints`), with who wrote each message (`from_support`) in
+   `ComplaintMessageResponse`. Reopen a resolved report when its owner writes.
+3. **G62:** `GET /bookings/{id}/receipt`: a numbered PDF for a paid booking (its own rate limit,
+   the passenger only), with TroSky's name, address and tax details, the fare, the fee and any
+   refund.
+
 ### B5 — WebSocket auth via header or ticket, not `?token=`
 
 **Status: ✅ done on both sides.** The backend ships `POST /auth/ws/ticket`; the app opens the socket with `?ticket=` since decision 60 (22 Dec 2026). The backend can switch `WS_QUERY_TOKEN_ALLOWED` off once installed builds from before that are gone.

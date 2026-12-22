@@ -231,6 +231,9 @@ Ranked by how badly each blocks the frontend. Most are small additions to router
 | ✅ G44 | **Done.** A document has one file, so a licence or Ghana Card is sent as two uploads of the same type (`licence-front.jpg`, `licence-back.jpg`) | D-02, admin Approvals | An optional `side` (front/back) on the upload and in `DriverDocumentResponse` |
 | G46 | `POST /drivers/me/documents` takes no `Idempotency-Key`: if a side is stored but the answer is lost, the retry stores it twice | D-02 | Accept `Idempotency-Key` on driver and vehicle document uploads (as G37) |
 | ✅ G45 | **Done.** Approving or rejecting a document doesn't notify the driver | D-02 (the driver sees it only by opening Documents) | A push and inbox notification on review, linking to `/driver/documents` |
+| G60 | `ComplaintCategory` has no `lost_item`, so a lost item goes as `other` with "Lost item" in the subject | Get help with this trip (decision 61) | Add `lost_item`, so support can filter and answer it first |
+| G61 | A passenger can read support's messages on a report but not answer | My reports (decision 61) | `POST /complaints/{id}/messages` for the reporter |
+| G62 | No receipt: the app shares a plain-text summary | P-16 (decision 61) | `GET /bookings/{id}/receipt` (numbered PDF, TroSky's tax details) |
 | G65 | `DriverResponse` has no reason for a rejected application, and a rejected driver who uploads better documents isn't in the review queue again | D-03 (decision 68) | `rejection_reason` on `GET /drivers/me`; a new upload by a rejected driver puts them back to pending |
 | G66 | No idempotency on incidents and SOS: a retry after a lost answer files a second one | D-11 (decision 66) | Accept `Idempotency-Key` on `POST /trips/{id}/incidents` and `POST /trips/{id}/sos` |
 | G67 | `GET /drivers/me/trips` takes one `date` and only sorts soonest first | D-04 Past (decision 67) | `from`, `to` and `order=asc\|desc` |

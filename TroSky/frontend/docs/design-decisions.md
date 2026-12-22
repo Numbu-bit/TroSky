@@ -1279,6 +1279,35 @@ Audit 03, passenger side, on today's backend.
    `apps/mobile/test/passenger/tracking/goldens/`: `track_on_board_390`,
    `track_to_pickup_stale_390`, `track_cancelled_390`.
 
+## 61. After the trip: help, reports, receipt, rating, book again (22 Dec 2026)
+Audit 04 and 07, passenger side, on today's backend.
+
+1. **Get help with this trip** (Booking details): Lost item, Driver, Vehicle, Safety, Payment or
+   refund, Something else, then what happened. It is filed with `POST /complaints` on the booking,
+   which also works after the trip (incidents don't). "Lost item" goes as `other` with the
+   subject saying so (gap G60). While the backend shares the driver's number, lost item offers to
+   call first; safety points to 112 and SOS.
+2. **My reports** (Profile > Support): every report with where it stands (Sent, In review,
+   Resolved, Closed), 20 at a time, and one report with TroSky support's messages. A
+   "complaint_message" notification opens its report. A passenger can't answer yet (gap G61), so
+   the screen offers no reply box.
+3. **Share receipt** (paid or refunded): the booking as plain text through the phone's share
+   sheet. Only amounts from the backend, no names or phone numbers, and "Not a tax invoice". A
+   numbered PDF needs the backend (gap G62).
+4. **Rate your trip** is the main button of a completed, unrated booking. After the stars, four
+   optional rows (safety, cleanliness, driver, on time) fill the G13 fields. The driver's name comes
+   from the trip. Rated before on another phone: it says so. The Trips banner goes once rated.
+5. **Book this trip again** (completed, cancelled, expired) searches the same two stops.
+6. **Trip details:** Track only for a paid trip that isn't over; the seat's number, not its id.
+7. **Flags:** help and My reports are behind `REPORT_ENABLED`, rating behind `RATE_ENABLED`.
+8. **Analytics:** `trip_help_opened`, `trip_help_submitted {topic}`, `trip_help_failed {reason}`,
+   `trip_help_call_driver`, `my_reports_opened`, `receipt_shared`, `book_again_tapped`, and
+   `details` (how many) on `rate_submitted`. Never the text.
+9. **Design: derived.** Goldens for the owner to approve, in
+   `apps/mobile/test/passenger/safety/goldens/`: `after_trip_details_390`,
+   `trip_help_lost_item_390`, `rate_details_390`, `my_reports_390`, `my_reports_empty_390`,
+   `report_details_390`.
+
 ## 63. "I'm safe now" reaches staff (safety fix, Dec 2026)
 
 **Status: derived, waiting for the owner's approval.** The button on the SOS screen (P-12, passenger
