@@ -215,6 +215,14 @@ class MemoryTripActionStore implements TripActionStore {
   @override
   Future<void> write(String account, List<TripAction> actions) async =>
       saved[account] = actions;
+
+  @override
+  Future<void> purge(DateTime oldest) async => saved.updateAll(
+    (_, actions) => [
+      for (final action in actions)
+        if (action.at.isAfter(oldest)) action,
+    ],
+  );
 }
 
 /// Everything a test app keeps between screens, in memory.

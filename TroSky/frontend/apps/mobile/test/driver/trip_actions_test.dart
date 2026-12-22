@@ -312,6 +312,77 @@ void main() {
     expect(w.tripActions.saved['someone-else'], hasLength(1));
   });
 
+  testWidgets('a 401 says nothing about the action: it is kept and sent '
+      'once the session works again', (tester) async {
+    final w = await _openTrip(tester);
+    flaky.refusal = const UnauthorizedFailure(
+      code: 'UNAUTHORIZED',
+      message: 'no',
+    );
+    await _tap(tester, find.text('Start Trip'));
+    expect(w.tripActions.saved.values.single, hasLength(1));
+    expect(find.textContaining("didn't go through"), findsNothing);
+
+    flaky.refusal = null;
+    await tester.tap(find.text('Try now'));
+    await settle(tester);
+    expect(flaky.reached, ['start']);
+    expect(w.tripActions.saved.values.single, isEmpty);
+  });
+
+  testWidgets('without an access token (opened offline) nothing is sent until '
+      'a refresh works', (tester) async {
+    final w = await _openTrip(tester);
+    final refreshToken = w.tokens.token;
+    await _container(tester).read(tokenManagerProvider).clear();
+    await _tap(tester, find.text('Start Trip'));
+    expect(flaky.reached, isEmpty);
+    expect(w.tripActions.saved.values.single, hasLength(1));
+
+    w.tokens.token = refreshToken;
+    await tester.tap(find.text('Try now'));
+    await settle(tester);
+    expect(flaky.reached, ['start']);
+    expect(w.tripActions.saved.values.single, isEmpty);
+  });
+
+  testWidgets('completed offline: the GPS stops, and the Trips tab agrees', (
+    tester,
+  ) async {
+    final w = await _openTrip(tester);
+    final tripId = tester
+        .widget<ActiveTripScreen>(find.byType(ActiveTripScreen))
+        .tripId;
+    await _tap(tester, find.text('Start Trip'));
+    w.location.permission = LocationPermissionStatus.granted;
+    final container = _container(tester);
+    await container.read(tripLocationReporterProvider.notifier).retry();
+    await settle(tester);
+    expect(
+      container.read(tripLocationReporterProvider),
+      isA<TripLocationSending>().having((s) => s.tripId, 'trip', tripId),
+    );
+
+    flaky.failure = const NetworkFailure();
+    await _tap(tester, find.text('Complete Trip'));
+    await tester.tap(find.text('Complete Trip').last);
+    await settle(tester);
+    // Without a fresh fix the screen looks for the position for 4 s.
+    await tester.pump(const Duration(seconds: 5));
+    await settle(tester);
+    expect(w.tripActions.saved.values.single.single.kind, TripActionKind.end);
+    expect(
+      container.read(tripLocationReporterProvider),
+      isNot(isA<TripLocationSending>().having((s) => s.tripId, 'trip', tripId)),
+    );
+
+    await tester.tap(find.byTooltip('Back'));
+    await settle(tester);
+    await tester.tap(find.text('Trips'));
+    await settle(tester);
+    expect(find.text('Done'), findsWidgets);
+  });
+
   test('a saved action survives JSON', () {
     final action = TripAction(
       id: 'a',

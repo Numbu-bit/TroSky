@@ -1246,3 +1246,25 @@ Maps" was dropped: decision 55's version is the one in the app.
 - **Tiles in production:** public OSM tiles are for testing only; at launch `MAP_TILE_URL` switches
   to Stadia Maps (owner's choice, 17 Dec 2026), an env change only.
 
+## 65. Driver trip actions survive a bad connection (22 Dec 2026)
+
+**Status: derived, waiting for the owner's approval.** No Figma frame shows a trip action without
+a connection.
+
+- **What waits:** Start, Pause, Resume, Complete and Drop off made without a connection are kept in
+  order, shown as done, and sent by themselves when the connection is back or the app is opened
+  again. An amber notice on Driver Home and the trip screen says so, with "Try now". If the server
+  refuses one later, a red notice says why until the driver taps OK.
+- **What the server says about the session is not about the action:** a 401 or a suspended account
+  keeps the actions for the next sign-in, and nothing is sent before the app has an access token
+  (it has none when it was opened offline). Only an answer about the action itself, or 8 server
+  errors in a row, removes one.
+- **GPS:** sharing follows what the driver did, so it stops at once when a trip is completed
+  offline. Complete sends where the bus is now, never an old position.
+- **Storage:** an AES-encrypted box, per account. Another account never sends them. They are kept
+  over a sign-out, dropped after 12 hours, and deleted with the account. Today's trips and the
+  passenger list are only kept in memory.
+- **Known limits, for the backend (B6):** the server records the time and place at which an action
+  arrives, not at which it happened; and it refuses Complete on a trip it paused by itself after
+  20 quiet minutes. The driver then sees the refusal, taps Resume, then Complete.
+- **Golden:** `driver_trip_waiting_390.png`.

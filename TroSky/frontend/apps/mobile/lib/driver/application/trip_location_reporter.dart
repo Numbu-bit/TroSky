@@ -13,6 +13,7 @@ import '../../app/telemetry.dart';
 import '../../passenger/home/application/home_providers.dart';
 import '../../passenger/home/data/location_service.dart';
 import 'driver_providers.dart';
+import 'trip_actions.dart';
 
 /// One GPS fix from the driver's phone.
 @immutable
@@ -207,6 +208,8 @@ class TripLocationReporter extends Notifier<TripLocationState> {
     final timer = Timer.periodic(const Duration(seconds: 30), (_) => _check());
     ref.onDispose(timer.cancel);
     ref.listen(driverTodayTripsProvider, (_, _) => _check());
+    // Completed without a connection (decision 65): stop sharing at once.
+    ref.listen(tripActionsProvider.select((s) => s.done), (_, _) => _check());
     final lifecycle = AppLifecycleListener(onResume: resumed);
     ref.onDispose(lifecycle.dispose);
     scheduleMicrotask(_check);
@@ -224,7 +227,9 @@ class TripLocationReporter extends Notifier<TripLocationState> {
   String? _tripToReport() {
     final trips = ref.read(driverTodayTripsProvider).value?.valueOrNull?.items;
     if (trips == null) return null;
-    final trip = currentTrip(trips);
+    final trip = currentTrip(
+      withDriverActions(trips, ref.read(tripActionsProvider).done),
+    );
     if (trip == null || _refused.contains(trip.tripId)) return null;
     return switch (trip.status) {
       TripStatus.boarding ||

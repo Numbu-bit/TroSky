@@ -10,6 +10,8 @@ import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 import '../../../app/telemetry.dart';
+import '../../../driver/application/driver_providers.dart';
+import '../../../driver/application/trip_actions.dart';
 import '../../../l10n/app_localizations.dart';
 
 const String _confirmWord = 'DELETE';
@@ -65,7 +67,18 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
         // controller's signOut, which clears secure storage and the
         // token store. The app then leaves for Sign in
         // (TroskyMobileApp's session listener).
+        final account = ref.read(driverAccountProvider);
+        final actions = ref.read(tripActionStoreProvider);
         await ref.read(sessionControllerProvider.notifier).signOut();
+        // Trip actions a driver never got to send are kept over a sign-out
+        // (decision 65), but not once the account is gone.
+        if (account != null) {
+          try {
+            await actions.write(account, const []);
+          } on Object {
+            // Storage unavailable: nothing readable is left either.
+          }
+        }
       case Err(:final failure):
         ref
             .read(telemetryProvider)

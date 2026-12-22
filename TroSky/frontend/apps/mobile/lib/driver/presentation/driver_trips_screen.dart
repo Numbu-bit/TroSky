@@ -8,6 +8,7 @@ import 'package:trosky_ui/trosky_ui.dart';
 import '../../app/routes.dart';
 import '../../l10n/app_localizations.dart';
 import '../application/driver_providers.dart';
+import '../application/trip_actions.dart';
 import 'widgets/driver_widgets.dart';
 
 /// Trips tab: today's assigned trips, each opening the trip (D3).
@@ -40,7 +41,10 @@ class DriverTripsScreen extends ConsumerWidget {
         ),
       );
     } else {
-      final items = result.valueOrNull!.items;
+      final items = withDriverActions(
+        result.valueOrNull!.items,
+        ref.watch(tripActionsProvider).done,
+      );
       body = DriverCard(
         padding: const EdgeInsets.symmetric(horizontal: TroskySpacing.s16),
         child: Column(

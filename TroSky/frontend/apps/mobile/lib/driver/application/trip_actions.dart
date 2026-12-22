@@ -4,9 +4,11 @@
 // Accra has dead zones. An action that can't reach the server waits here,
 // shows on screen as done with a notice that it still has to be sent, and
 // goes out by itself when the connection is back, also after the app was
-// killed. Every one of these endpoints is idempotent for the same driver
-// (backend/app/services/trip_service.py, alighting_service.py), so a
-// resend after a timeout never does anything twice.
+// killed. A resend after a timeout changes nothing while the trip is still
+// in the state the first one left it in
+// (backend/app/services/trip_service.py, alighting_service.py).
+// Known gap: when the server paused the trip by itself in between, a
+// resent Start resumes it and moves its departure time.
 //
 // Waiting actions are kept in an encrypted box, tagged with the driver's
 // account: another account on the same phone never sends them. Never log
@@ -83,6 +85,10 @@ class TripAction {
 abstract interface class TripActionStore {
   Future<List<TripAction>> read(String account);
   Future<void> write(String account, List<TripAction> actions);
+
+  /// Forgets every account's actions from before [oldest]: another driver
+  /// may never sign in on this phone again.
+  Future<void> purge(DateTime oldest);
 }
 
 /// [TripActionStore] in an AES-encrypted Hive box (see [openEncryptedBox]).
@@ -117,11 +123,42 @@ class EncryptedTripActionStore implements TripActionStore {
   @override
   Future<List<TripAction>> read(String account) async {
     final raw = (await _open()).get(account);
-    if (raw == null) return const [];
-    return [
-      for (final item in jsonDecode(raw) as List)
-        TripAction.fromJson(Map<String, dynamic>.from(item as Map)),
-    ];
+    return raw == null ? const [] : _parse(raw);
+  }
+
+  /// The actions in [raw]; one that can't be read never takes the others
+  /// with it.
+  static List<TripAction> _parse(String raw) {
+    final actions = <TripAction>[];
+    try {
+      for (final item in jsonDecode(raw) as List) {
+        try {
+          actions.add(
+            TripAction.fromJson(Map<String, dynamic>.from(item as Map)),
+          );
+        } on Object {
+          continue;
+        }
+      }
+    } on Object {
+      // Not a list at all: nothing to keep.
+    }
+    return actions;
+  }
+
+  @override
+  Future<void> purge(DateTime oldest) async {
+    final box = await _open();
+    for (final account in box.keys.cast<String>().toList()) {
+      final saved = _parse(box.get(account) ?? '');
+      final kept = [
+        for (final action in saved)
+          if (action.at.isAfter(oldest)) action,
+      ];
+      if (kept.isEmpty || kept.length < saved.length) {
+        await write(account, kept);
+      }
+    }
   }
 
   @override
@@ -282,14 +319,17 @@ class TripActions extends Notifier<TripActionsState> {
 
   Future<void> _load(String account) async {
     await null; // [state] can't be read while [build] runs.
+    if (!_current(account)) return;
+    final store = ref.read(tripActionStoreProvider);
+    final oldest = ref.read(clockProvider)().subtract(maxAge);
     List<TripAction> saved;
     try {
-      saved = await ref.read(tripActionStoreProvider).read(account);
+      await store.purge(oldest);
+      saved = await store.read(account);
     } on Object {
       return; // Storage unavailable: carry on without it.
     }
     if (!_current(account) || saved.isEmpty) return;
-    final oldest = ref.read(clockProvider)().subtract(maxAge);
     final known = {for (final action in state.waiting) action.id};
     _set(account, [
       for (final action in saved)
@@ -387,6 +427,17 @@ class TripActions extends Notifier<TripActionsState> {
     _retry = null;
     var sent = false;
     while (_current(account) && state.waiting.isNotEmpty) {
+      // Opened without a connection, the app has no access token yet: a
+      // request now would only be answered 401.
+      final tokens = ref.read(tokenManagerProvider);
+      if (tokens.accessToken == null) {
+        final refreshed = await tokens.refresh();
+        if (!_current(account)) return;
+        if (refreshed.failureOrNull case final failure?) {
+          _retryLater(account, failure);
+          return;
+        }
+      }
       final action = state.waiting.first;
       Result<Object> result;
       try {
@@ -405,9 +456,12 @@ class TripActions extends Notifier<TripActionsState> {
       } else {
         _serverErrors = 0;
       }
+      // The session is over or not ready (401, suspended): that says
+      // nothing about the action, so it is kept for the next sign-in.
       if (failure != null &&
-          isConnectionFailure(failure) &&
-          _serverErrors < maxServerErrors) {
+          (TokenManager.endsSession(failure) ||
+              isConnectionFailure(failure) &&
+                  _serverErrors < maxServerErrors)) {
         _retryLater(account, failure);
         return;
       }

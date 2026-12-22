@@ -22,7 +22,7 @@ class TripActionsNotice extends ConsumerWidget {
     if (state.refused case (:final action, :final failure)) {
       return _Bar(
         color: TroskyColors.redA10,
-        textColor: TroskyColors.red,
+        textColor: TroskyColors.redDark,
         text: l10n.driverActionRefused(
           _name(l10n, action.kind),
           driverFailureMessage(context, failure),

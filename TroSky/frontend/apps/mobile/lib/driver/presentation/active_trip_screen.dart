@@ -68,21 +68,21 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
       if (sure != true || !mounted) return;
     }
     setState(() => _running = step);
+    final actions = ref.read(tripActionsProvider.notifier);
+    final tripId = widget.tripId;
     final position = step == _Step.end ? await _whereNow() : null;
-    if (!mounted) return;
-    final outcome = await ref
-        .read(tripActionsProvider.notifier)
-        .submit(
-          switch (step) {
-            _Step.start => TripActionKind.start,
-            _Step.pause => TripActionKind.pause,
-            _Step.resume => TripActionKind.resume,
-            _Step.end => TripActionKind.end,
-          },
-          widget.tripId,
-          latitude: position?.latitude,
-          longitude: position?.longitude,
-        );
+    // Sent even if the driver left this screen meanwhile: they confirmed.
+    final outcome = await actions.submit(
+      switch (step) {
+        _Step.start => TripActionKind.start,
+        _Step.pause => TripActionKind.pause,
+        _Step.resume => TripActionKind.resume,
+        _Step.end => TripActionKind.end,
+      },
+      tripId,
+      latitude: position?.latitude,
+      longitude: position?.longitude,
+    );
     if (!mounted) return;
     setState(() => _running = null);
     ref

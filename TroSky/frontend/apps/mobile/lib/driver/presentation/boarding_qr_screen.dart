@@ -134,13 +134,10 @@ class _BoardingQrScreenState extends ConsumerState<BoardingQrScreen> {
     final code = ref.watch(boardingCodeProvider(widget.tripId));
     final manifestResult = ref.watch(driverManifestProvider(widget.tripId));
     final manifest = manifestResult.value?.valueOrNull;
-    final trip = ref
-        .watch(driverTodayTripsProvider)
-        .value
-        ?.valueOrNull
-        ?.items
-        .where((t) => t.tripId == widget.tripId)
-        .firstOrNull;
+    final trip = withDriverActions(
+      ref.watch(driverTodayTripsProvider).value?.valueOrNull?.items ?? const [],
+      ref.watch(tripActionsProvider).done,
+    ).where((t) => t.tripId == widget.tripId).firstOrNull;
     final boarded = manifest == null
         ? trip?.boardedCount
         : manifest.where((p) => p.boarded).length;
