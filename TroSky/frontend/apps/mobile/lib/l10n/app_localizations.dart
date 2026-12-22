@@ -5055,7 +5055,7 @@ abstract class AppLocalizations {
   /// P-25: the server refused because the driver has a trip in hand.
   ///
   /// In en, this message translates to:
-  /// **'You\'re on a trip, or have accepted one. Finish it, or decline it, first.'**
+  /// **'You\'re on a trip, or have accepted one. Finish it and check that every passenger has got off, or ask the TroSky team to give it to another driver.'**
   String get deleteAccountDriverTrip;
 
   /// P-25 inline failure.
@@ -8595,8 +8595,32 @@ abstract class AppLocalizations {
   /// P-25 for a driver: amber note above the scope list.
   ///
   /// In en, this message translates to:
-  /// **'Withdraw your earnings before you delete your account.'**
+  /// **'Withdraw your earnings, and wait until they\'re paid, before you delete your account.'**
   String get deleteAccountDriverEarningsNote;
+
+  /// P-25 for a driver: the wallet has enough to withdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'You still have {amount} in earnings. Withdraw it, and wait until it\'s paid, before you delete your account.'**
+  String deleteAccountDriverBalanceNote(String amount);
+
+  /// P-25 for a driver: the wallet has too little to withdraw, and the account can't be deleted until it's empty.
+  ///
+  /// In en, this message translates to:
+  /// **'You still have {amount}, less than the smallest withdrawal of {minimum}. Ask the TroSky team to pay it out before you delete your account.'**
+  String deleteAccountDriverSmallBalanceNote(String amount, String minimum);
+
+  /// P-25: the server refused because a driver's withdrawal is still on its way.
+  ///
+  /// In en, this message translates to:
+  /// **'Your withdrawal hasn\'t been paid yet. You can delete your account once it has.'**
+  String get deleteAccountDriverPending;
+
+  /// P-25 for a driver: warning when their own passenger bookings are still open.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You\'ve booked a seat on a trip as a passenger. Cancel it first if you won\'t take it.} other{You\'ve booked seats on {count} trips as a passenger. Cancel them first if you won\'t take them.}}'**
+  String deleteAccountDriverTripsNote(int count);
 
   /// P-20 Preferences in the driver app: what the Bookings & trips switch does for a driver.
   ///
