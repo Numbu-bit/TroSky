@@ -857,6 +857,14 @@ class MockTrackingRepository implements TrackingRepository {
       message: 'Live tracking is not yet available in mock mode.',
     ),
   );
+
+  @override
+  Future<Result<String>> webSocketTicket() async => const Err(
+    UnknownFailure(
+      code: 'NOT_IMPLEMENTED',
+      message: 'Live tracking is not yet available in mock mode.',
+    ),
+  );
 }
 
 /// [SafetyRepository] on a [MockBackend]. Mock mode doesn't actually

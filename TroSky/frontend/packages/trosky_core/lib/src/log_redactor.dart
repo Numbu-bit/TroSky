@@ -7,7 +7,7 @@
 /// - HTTP headers: Authorization, Proxy-Authorization, Cookie,
 ///   Set-Cookie, X-Refresh-Token, X-Api-Key.
 /// - URL query parameters: `token`, `access_token`, `refresh_token`,
-///   `password`, `otp`, `code`.
+///   `password`, `otp`, `code`, `ticket` (the one-time WebSocket ticket).
 /// - Ghana phone numbers in any form (+233…, 024…, 054…, etc.).
 /// - Email addresses.
 /// - Lat/lng coordinates and decimal-degree-looking pairs.
@@ -40,6 +40,7 @@ final class LogRedactor {
   /// Query parameters whose value is always redacted.
   static const Set<String> _sensitiveQuery = {
     'token',
+    'ticket',
     'access_token',
     'refresh_token',
     'password',
@@ -64,6 +65,13 @@ final class LogRedactor {
     r'\b[Bb]earer\s+[A-Za-z0-9_\-\.]{20,}'
     r'|'
     r'\beyJ[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+\b',
+  );
+
+  // The same query parameters inside free-form text: a WebSocket error
+  // quotes the URL it failed to open.
+  static final RegExp _queryValue = RegExp(
+    '([?&](?:${_sensitiveQuery.join('|')})=)[^&\\s#\'"]+',
+    caseSensitive: false,
   );
 
   /// Redacts [headers] in place-safely: returns a new map with
@@ -93,6 +101,7 @@ final class LogRedactor {
   String redactString(String? raw) {
     if (raw == null || raw.isEmpty) return '';
     return raw
+        .replaceAllMapped(_queryValue, (m) => '${m[1]}<redacted>')
         .replaceAll(_bearer, '<bearer-redacted>')
         .replaceAll(_phone, '<phone-redacted>')
         .replaceAll(_email, '<email-redacted>')

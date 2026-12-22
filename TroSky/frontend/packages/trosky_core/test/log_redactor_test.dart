@@ -4,6 +4,16 @@ import 'package:trosky_core/trosky_core.dart';
 void main() {
   const r = LogRedactor();
 
+  test('masks a WebSocket ticket, in a URL and in an error quoting it', () {
+    const url = 'wss://api.test/ws/trips/t1/track?ticket=s3cret-Ticket_1';
+    expect(r.redactUri(Uri.parse(url)), isNot(contains('s3cret')));
+    expect(
+      r.redactString("WebSocketException: Connection to '$url' failed"),
+      "WebSocketException: Connection to "
+      "'wss://api.test/ws/trips/t1/track?ticket=<redacted>' failed",
+    );
+  });
+
   group('redactHeaders', () {
     test('masks sensitive headers case-insensitively', () {
       final out = r.redactHeaders({

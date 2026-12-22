@@ -421,6 +421,8 @@ use the server's time and sort.
 
 ### B5 — WebSocket auth via header or ticket, not `?token=`
 
+**Status: ✅ done on both sides.** The backend ships `POST /auth/ws/ticket`; the app opens the socket with `?ticket=` since decision 60 (22 Dec 2026). The backend can switch `WS_QUERY_TOKEN_ALLOWED` off once installed builds from before that are gone.
+
 **Needed by:** the passenger live-tracking screen (`trip_tracking_service.dart`), which opens `wss://…/ws/trips/{id}/track?token=<access_token>` to receive vehicle position updates during a trip. H4 of the 21 Nov 2026 pre-launch audit.
 
 **The problem.** The access token travels in the URL query. Every proxy, CDN edge, application access log and crash-report breadcrumb along the way captures the full URL including the query. The user's refresh token is Keystore-/Keychain-backed and never on the wire, but the short-lived access token is still enough to impersonate the user for its lifetime (currently 15 minutes). The frontend `CLAUDE.md` documents this contract (`?token=`) — the backend ships it; the frontend obeys.
