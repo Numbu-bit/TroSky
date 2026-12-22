@@ -109,7 +109,16 @@ async def delete_me(
     body: AccountDeletionRequest, principal: CurrentPrincipal, users: UserServiceDep
 ) -> MessageResponse:
     """Soft-deletes the account (data-minimization/retention rules apply
-    server-side; see docs/data-retention-notes.md, Phase 11)."""
+    server-side; see docs/data-retention-notes.md, Phase 11). Every session
+    ends and the account's phones get no more pushes.
+
+    A driver's account is refused with 409 ``DRIVER_HAS_BALANCE`` while their
+    wallet has money in it or a withdrawal is not paid out yet, and 409
+    ``DRIVER_ON_TRIP`` while a trip of theirs is under way, someone aboard
+    hasn't got off, or they accepted a trip that hasn't run yet (``details.
+    trip_ids``). The message says what to do. Otherwise the driver goes
+    offline, trips put to them and not accepted are declined, their booking
+    requests move to other vehicles, and their vehicle assignments end."""
     await users.delete_account(principal.user_id, body.password)
     return MessageResponse(message="Account deleted.")
 

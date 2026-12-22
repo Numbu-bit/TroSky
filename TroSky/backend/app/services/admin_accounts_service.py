@@ -39,6 +39,7 @@ from app.models.trips import Trip
 from app.models.vehicles import FleetOwner
 from app.repositories.session_repository import SessionRepository, still_signed_in
 from app.repositories.user_repository import UserRepository
+from app.services.driver_availability_service import DriverAvailabilityService
 from app.services.role_service import grant_role
 from app.utilities.phone import InvalidPhoneNumberError, normalize_phone_number
 
@@ -342,6 +343,7 @@ class AdminAccountsService:
         await SessionRepository(self._session).revoke_session(
             session_id, reason="signed_out_by_admin"
         )
+        await DriverAvailabilityService(self._session).offline_if_signed_out(user_id)
         logger.info("session_signed_out_by_admin", user_id=str(user_id), by=str(by))
 
     # --------------------------------------------------------------- team
@@ -488,6 +490,7 @@ class AdminAccountsService:
             await SessionRepository(self._session).revoke_all_sessions_for_user(
                 member_id, reason="removed_from_admin_team"
             )
+            await DriverAvailabilityService(self._session).offline_if_signed_out(member_id)
             logger.warning("admin_team_member_removed", user_id=str(member_id), by=str(by.user_id))
             return None
         new_role = role or SystemRole(member.role)

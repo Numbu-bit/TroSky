@@ -119,6 +119,24 @@ class SessionRepository:
             .values(revoked_at=now)
         )
 
+    async def has_signed_in_session(self, user_id: uuid.UUID) -> bool:
+        """Whether the user is still signed in somewhere: a session not
+        signed out whose refresh token is still usable. A phone that was
+        wiped or lost without signing out stops counting once its refresh
+        token expires."""
+        signed_in = (
+            select(UserSession.id)
+            .join(RefreshToken, RefreshToken.session_id == UserSession.id)
+            .where(
+                UserSession.user_id == user_id,
+                UserSession.revoked_at.is_(None),
+                RefreshToken.revoked_at.is_(None),
+                RefreshToken.expires_at > datetime.now(UTC),
+            )
+            .exists()
+        )
+        return bool(await self._session.scalar(select(signed_in)))
+
     async def list_active_sessions_for_user(self, user_id: uuid.UUID) -> list[UserSession]:
         """The devices that can still act on the account (:func:`still_signed_in`),
         most recently used first. Sessions whose refresh token ran out are

@@ -57,6 +57,7 @@ from app.schemas.auth import (
     RegistrableRole,
     TokenPairResponse,
 )
+from app.services.driver_availability_service import DriverAvailabilityService
 from app.services.notification_service import NotificationService
 from app.services.otp_service import OtpService, normalize_otp_target
 from app.utilities.password_policy import PasswordPolicyError, validate_password_policy
@@ -505,6 +506,7 @@ class AuthService:
             await self._sessions.revoke_all_sessions_for_user(
                 stored.user_id, reason="refresh_token_reuse_detected"
             )
+            await self._signed_out(stored.user_id)
             logger.warning(
                 "refresh_token_reuse_detected",
                 user_id=str(stored.user_id),
@@ -541,10 +543,18 @@ class AuthService:
     # Logout / sessions
     # ------------------------------------------------------------------
     async def logout(self, session_id: uuid.UUID) -> None:
+        record = await self._session.get(UserSession, session_id)
         await self._sessions.revoke_session(session_id, reason="user_logout")
+        if record is not None:
+            await self._signed_out(record.user_id)
 
     async def logout_all(self, user_id: uuid.UUID) -> None:
         await self._sessions.revoke_all_sessions_for_user(user_id, reason="user_logout_all")
+        await self._signed_out(user_id)
+
+    async def _signed_out(self, user_id: uuid.UUID) -> None:
+        """After ending sessions: a driver signed in nowhere goes offline."""
+        await DriverAvailabilityService(self._session).offline_if_signed_out(user_id)
 
     async def list_sessions(self, user_id: uuid.UUID) -> list[UserSession]:
         return await self._sessions.list_active_sessions_for_user(user_id)
@@ -554,6 +564,7 @@ class AuthService:
         if session_record is None or session_record.user_id != user_id:
             raise NotFoundError("Session not found.")
         await self._sessions.revoke_session(session_id, reason="user_revoked")
+        await self._signed_out(user_id)
 
     # ------------------------------------------------------------------
     # Password reset
@@ -600,6 +611,7 @@ class AuthService:
         await self._mark_contact_verified(user, challenge.channel)
         await self._users.update_password(user, await hash_password_async(new_password))
         await self._sessions.revoke_all_sessions_for_user(user.id, reason="password_reset")
+        await self._signed_out(user.id)
         logger.info("password_reset_completed", user_id=str(user.id), method="code")
 
     def _enforce_password_policy(self, password: str) -> None:
@@ -637,6 +649,7 @@ class AuthService:
         await self._users.update_password(user, await hash_password_async(new_password))
         await self._otp_repo.consume_password_reset_token(token_record)
         await self._sessions.revoke_all_sessions_for_user(user.id, reason="password_reset")
+        await self._signed_out(user.id)
         logger.info("password_reset_completed", user_id=str(user.id))
 
     # ------------------------------------------------------------------
