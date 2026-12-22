@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:trosky_api/trosky_api.dart';
-import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
@@ -13,12 +13,15 @@ import '../../app/routes.dart';
 import '../../app/telemetry.dart';
 import '../../l10n/app_localizations.dart';
 import '../../passenger/home/application/home_providers.dart';
+import '../../passenger/home/data/location_service.dart';
 import '../application/driver_navigation.dart';
 import '../application/driver_providers.dart';
+import '../application/trip_actions.dart';
 import '../application/trip_location_reporter.dart';
 import 'widgets/driver_map.dart';
 import '../../passenger/safety/domain/safety_args.dart' show reportEnabled;
 import 'widgets/driver_widgets.dart';
+import 'widgets/trip_actions_notice.dart';
 
 /// One trip (D3): the manifest, who has boarded and who is still aboard,
 /// and the trip's next step: Start, Pause / Complete, or Resume. "Show
@@ -65,22 +68,21 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
       if (sure != true || !mounted) return;
     }
     setState(() => _running = step);
-    final trips = ref.read(driverTripRepositoryProvider);
-    final position = ref.read(locationControllerProvider).position;
-    final result = await switch (step) {
-      _Step.start => trips.start(widget.tripId),
-      _Step.pause => trips.pause(widget.tripId),
-      _Step.resume => trips.resume(widget.tripId),
-      _Step.end => trips.end(
-        widget.tripId,
-        position == null
-            ? const EndTripRequest()
-            : EndTripRequest(
-                latitude: position.latitude,
-                longitude: position.longitude,
-              ),
-      ),
-    };
+    final position = step == _Step.end ? await _whereNow() : null;
+    if (!mounted) return;
+    final outcome = await ref
+        .read(tripActionsProvider.notifier)
+        .submit(
+          switch (step) {
+            _Step.start => TripActionKind.start,
+            _Step.pause => TripActionKind.pause,
+            _Step.resume => TripActionKind.resume,
+            _Step.end => TripActionKind.end,
+          },
+          widget.tripId,
+          latitude: position?.latitude,
+          longitude: position?.longitude,
+        );
     if (!mounted) return;
     setState(() => _running = null);
     ref
@@ -88,57 +90,80 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
         .emit(
           TelemetryEvent('driver_trip_step', {
             'step': step.name,
-            'ok': result.failureOrNull == null,
+            'ok': outcome is TripActionSent,
+            'waiting': outcome is TripActionWaiting,
           }),
         );
-    switch (result) {
-      case Ok():
-        ref
-          ..invalidate(driverTodayTripsProvider)
-          ..invalidate(driverManifestProvider(widget.tripId))
-          ..invalidate(driverProfileProvider)
-          ..invalidate(driverEarningsTodayProvider);
+    switch (outcome) {
+      case TripActionSent():
         if (step == _Step.end) _say(l10n.driverTripCompleted);
-      case Err(:final failure):
+      case TripActionWaiting():
+        break; // The notice on the screen says so.
+      case TripActionRefused(:final failure):
         _say(driverFailureMessage(context, failure));
+    }
+  }
+
+  /// Where the trip ends: the position the GPS reports, else a fresh fix if
+  /// one comes quickly. Never an old one: the server would record it.
+  Future<LatLng?> _whereNow() async {
+    final fix = ref.read(tripLocationReporterProvider.notifier).freshFix();
+    if (fix != null) return LatLng(fix.latitude, fix.longitude);
+    try {
+      final location = ref.read(locationServiceProvider);
+      if (await location.checkPermission() !=
+          LocationPermissionStatus.granted) {
+        return null;
+      }
+      return await location.currentPosition().timeout(
+        const Duration(seconds: 4),
+      );
+    } on Object {
+      return null;
     }
   }
 
   Future<void> _alight(ManifestEntryResponse passenger) async {
     setState(() => _alighting = passenger.bookingPassengerId);
-    final result = await ref
-        .read(driverTripRepositoryProvider)
-        .alight(widget.tripId, passenger.bookingPassengerId);
+    final outcome = await ref
+        .read(tripActionsProvider.notifier)
+        .submit(
+          TripActionKind.dropOff,
+          widget.tripId,
+          passengerId: passenger.bookingPassengerId,
+        );
     if (!mounted) return;
     setState(() => _alighting = null);
     ref
         .read(telemetryProvider)
         .emit(
           TelemetryEvent('driver_passenger_dropped', {
-            'ok': result.failureOrNull == null,
+            'ok': outcome is TripActionSent,
+            'waiting': outcome is TripActionWaiting,
           }),
         );
-    switch (result) {
-      case Ok():
-        ref
-          ..invalidate(driverManifestProvider(widget.tripId))
-          ..invalidate(driverTodayTripsProvider);
-      case Err(:final failure):
-        _say(driverFailureMessage(context, failure));
+    if (outcome case TripActionRefused(:final failure)) {
+      _say(driverFailureMessage(context, failure));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final trip = ref
-        .watch(driverTodayTripsProvider)
-        .value
-        ?.valueOrNull
-        ?.items
-        .where((t) => t.tripId == widget.tripId)
-        .firstOrNull;
-    final manifest = ref.watch(driverManifestProvider(widget.tripId));
+    final done = ref.watch(tripActionsProvider).done;
+    final trip = withDriverActions(
+      ref.watch(driverTodayTripsProvider).value?.valueOrNull?.items ?? const [],
+      done,
+    ).where((t) => t.tripId == widget.tripId).firstOrNull;
+    final manifest = ref
+        .watch(driverManifestProvider(widget.tripId))
+        .whenData(
+          (result) =>
+              result.map((people) => withDropOffs(people, widget.tripId, done)),
+        );
+    final savedAt = ref
+        .read(driverSavedCopyProvider)
+        .showing(manifestKey(widget.tripId));
     final status = trip?.status;
     final aboard = manifest.value?.valueOrNull
         ?.where((p) => p.boarded && p.alightedAt == null)
@@ -153,6 +178,7 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
           children: [
             _Header(trip: trip, aboard: aboard, tripId: widget.tripId),
             const DriverOfflineBanner(),
+            const TripActionsNotice(),
             _GpsNotice(tripId: widget.tripId),
             Expanded(
               child: RefreshIndicator(
@@ -178,6 +204,7 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                             shadow: TroskyShadows.tripActiveCard,
                             child: _Manifest(
                               manifest: manifest,
+                              savedAt: savedAt,
                               canDropOff:
                                   status == TripStatus.inProgress ||
                                   status == TripStatus.paused,
@@ -471,6 +498,7 @@ class _Header extends StatelessWidget {
 class _Manifest extends StatelessWidget {
   const _Manifest({
     required this.manifest,
+    required this.savedAt,
     required this.canDropOff,
     required this.alighting,
     required this.onDropOff,
@@ -478,6 +506,9 @@ class _Manifest extends StatelessWidget {
   });
 
   final AsyncValue<Result<List<ManifestEntryResponse>>> manifest;
+
+  /// When this list was fetched, if it is a saved copy shown offline.
+  final DateTime? savedAt;
   final bool canDropOff;
   final String? alighting;
   final ValueChanged<ManifestEntryResponse> onDropOff;
@@ -524,6 +555,18 @@ class _Manifest extends StatelessWidget {
           padding: const EdgeInsets.only(left: TroskySpacing.s2),
           child: DriverCardTitle(l10n.driverManifest),
         ),
+        if (savedAt case final at?) ...[
+          const SizedBox(height: TroskySpacing.s4),
+          Padding(
+            padding: const EdgeInsets.only(left: TroskySpacing.s2),
+            child: Text(
+              l10n.driverManifestSaved(clockTime(context, at)),
+              style: TroskyTypography.body11Regular.copyWith(
+                color: TroskyColors.amberTextDeep,
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: TroskySpacing.s10),
         body,
       ],

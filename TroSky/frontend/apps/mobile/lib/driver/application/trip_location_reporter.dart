@@ -174,6 +174,16 @@ class TripLocationReporter extends Notifier<TripLocationState> {
   DateTime? _pausedUntil;
   bool _sending = false;
 
+  DriverFix? _latest;
+
+  /// The newest fix, when it is at most [within] old: where the vehicle
+  /// is now, for completing the trip.
+  DriverFix? freshFix({Duration within = const Duration(minutes: 1)}) {
+    final fix = _latest;
+    if (fix == null || _now().difference(fix.recordedAt) > within) return null;
+    return fix;
+  }
+
   /// Counts [_check] runs: a run that finds a newer one started after any
   /// await stops there, so two runs never both open a stream.
   int _run = 0;
@@ -307,6 +317,7 @@ class TripLocationReporter extends Notifier<TripLocationState> {
           (fix) {
             _lastFixAt = _now();
             _pending = fix;
+            _latest = fix;
             unawaited(_send());
           },
           onError: (Object error) {

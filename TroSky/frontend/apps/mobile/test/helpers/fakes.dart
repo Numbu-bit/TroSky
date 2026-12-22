@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:mobile/driver/application/request_alert.dart';
 import 'package:mobile/app/app_providers.dart';
 import 'package:mobile/app/trosky_mobile_app.dart';
+import 'package:mobile/driver/application/trip_actions.dart';
 import 'package:mobile/driver/application/trip_location_reporter.dart';
 import 'package:mobile/entry/onboarding/data/onboarding_store.dart';
 import 'package:mobile/passenger/booking/application/pay_controller.dart';
@@ -203,6 +204,19 @@ class FakeDriverPositionSource implements DriverPositionSource {
   }) => _fixes.stream;
 }
 
+/// Trip actions waiting for a connection, in memory.
+class MemoryTripActionStore implements TripActionStore {
+  final Map<String, List<TripAction>> saved = {};
+
+  @override
+  Future<List<TripAction>> read(String account) async =>
+      saved[account] ?? const [];
+
+  @override
+  Future<void> write(String account, List<TripAction> actions) async =>
+      saved[account] = actions;
+}
+
 /// Everything a test app keeps between screens, in memory.
 class TestWorld {
   TestWorld({
@@ -229,6 +243,9 @@ class TestWorld {
   final FakeOnboardingStore onboarding;
   final FakeLocationService location = FakeLocationService();
   final FakeDriverPositionSource driverGps = FakeDriverPositionSource();
+
+  /// What the driver did without a connection (decision 65).
+  final MemoryTripActionStore tripActions = MemoryTripActionStore();
 
   /// The booking-request ringtone (decision 46): what rang, as titles.
   final FakeRequestAlert requestAlert = FakeRequestAlert();
@@ -290,6 +307,7 @@ Widget testApp({
       firstFrameShownProvider.overrideWith((ref) async {}),
       clockProvider.overrideWithValue(() => w.now),
       requestAlertProvider.overrideWithValue(w.requestAlert),
+      tripActionStoreProvider.overrideWithValue(w.tripActions),
       locationServiceProvider.overrideWithValue(w.location),
       driverPositionSourceProvider.overrideWithValue(w.driverGps),
       homeStoreProvider.overrideWithValue(w.home),

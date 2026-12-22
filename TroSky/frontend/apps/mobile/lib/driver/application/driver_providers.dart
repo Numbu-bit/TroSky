@@ -3,6 +3,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
@@ -32,13 +33,84 @@ final driverProfileProvider = _driverData<Result<DriverResponse>>(
   (ref) => ref.read(driverRepositoryProvider).getMe(),
 );
 
-/// Today's assigned trips, soonest first.
+/// Whether [failure] says nothing about the request itself: no connection,
+/// a timeout, or a server that is busy or down. Trying again can work.
+bool isConnectionFailure(AppFailure failure) => switch (failure) {
+  NetworkFailure() ||
+  TimeoutFailure() ||
+  RateLimitedFailure() ||
+  ServerFailure() => true,
+  _ => false,
+};
+
+/// The last good answers a trip needs, in memory, so a refresh in a dead
+/// zone doesn't take the trip and its passenger list off the screen (and
+/// stop the GPS reports, which follow today's trips). Names are PII: never
+/// on disk, and gone with the account.
+class DriverSavedCopy {
+  final Map<String, ({Object value, DateTime at})> _copies = {};
+  final Set<String> _showing = {};
+
+  /// [result], or the copy saved under [key] when the server couldn't be
+  /// reached. [usable] refuses a copy that is out of date.
+  Result<T> keep<T extends Object>(
+    String key,
+    Result<T> result,
+    DateTime now, {
+    bool Function(DateTime savedAt)? usable,
+  }) {
+    _showing.remove(key);
+    switch (result) {
+      case Ok(:final value):
+        _copies[key] = (value: value, at: now);
+        return result;
+      case Err(:final failure):
+        final copy = _copies[key];
+        if (copy == null || !isConnectionFailure(failure)) return result;
+        if (usable != null && !usable(copy.at)) return result;
+        _showing.add(key);
+        return Ok(copy.value as T);
+    }
+  }
+
+  /// When the copy shown for [key] was fetched; null when what is shown
+  /// came straight from the server.
+  DateTime? showing(String key) =>
+      _showing.contains(key) ? _copies[key]?.at : null;
+}
+
+/// One per signed-in account: another account starts with none.
+final driverSavedCopyProvider = Provider<DriverSavedCopy>((ref) {
+  ref.watch(
+    sessionControllerProvider.select(
+      (session) => switch (session.value) {
+        SessionAuthenticated(:final user) => user.id,
+        _ => null,
+      },
+    ),
+  );
+  return DriverSavedCopy();
+});
+
+const String todayTripsKey = 'today';
+String manifestKey(String tripId) => 'manifest:$tripId';
+
+/// Today's assigned trips, soonest first. Offline, the last ones fetched
+/// today.
 final driverTodayTripsProvider =
-    _driverData<Result<Paginated<DriverTripSummary>>>(
-      (ref) => ref
+    _driverData<Result<Paginated<DriverTripSummary>>>((ref) async {
+      final copy = ref.read(driverSavedCopyProvider);
+      final now = ref.read(clockProvider)();
+      final result = await ref
           .read(driverTripRepositoryProvider)
-          .myTrips(day: ref.read(clockProvider)(), limit: 50),
-    );
+          .myTrips(day: now, limit: 50);
+      return copy.keep(
+        todayTripsKey,
+        result,
+        now,
+        usable: (at) => DateUtils.isSameDay(at, now),
+      );
+    });
 
 /// Today's earnings total, for the Home stat tile.
 final driverEarningsTodayProvider =
@@ -87,11 +159,18 @@ DateTime weekStart(DateTime day) {
   return midnight.subtract(Duration(days: midnight.weekday - DateTime.monday));
 }
 
-/// The passengers of one trip, in pickup order.
+/// The passengers of one trip, in pickup order. Offline, the last list
+/// fetched.
 final driverManifestProvider = FutureProvider.autoDispose
-    .family<Result<List<ManifestEntryResponse>>, String>((ref, tripId) {
+    .family<Result<List<ManifestEntryResponse>>, String>((ref, tripId) async {
       ref.watch(driverAccountProvider);
-      return ref.read(driverTripRepositoryProvider).manifest(tripId);
+      final copy = ref.read(driverSavedCopyProvider);
+      final now = ref.read(clockProvider)();
+      return copy.keep(
+        manifestKey(tripId),
+        await ref.read(driverTripRepositoryProvider).manifest(tripId),
+        now,
+      );
     }, retry: noRetry);
 
 const _underWay = {

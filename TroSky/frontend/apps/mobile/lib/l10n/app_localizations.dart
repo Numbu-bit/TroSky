@@ -5760,6 +5760,36 @@ abstract class AppLocalizations {
   /// **'Turn on'**
   String get driverGpsFix;
 
+  /// Driver notice: one trip action made offline still has to be sent.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. \"{action}\" will be sent when you\'re back online.'**
+  String driverActionWaiting(String action);
+
+  /// Driver notice: several trip actions made offline still have to be sent.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. {count} updates will be sent when you\'re back online.'**
+  String driverActionsWaiting(int count);
+
+  /// Driver notice: sends the waiting trip actions now.
+  ///
+  /// In en, this message translates to:
+  /// **'Try now'**
+  String get driverActionTryNow;
+
+  /// Driver notice: the server refused a trip action that was made offline.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{action}\" didn\'t go through: {reason}'**
+  String driverActionRefused(String action, String reason);
+
+  /// Passenger manifest shown from the last copy, without a connection.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline. List saved at {time}.'**
+  String driverManifestSaved(String time);
+
   /// Booking details: opens the camera to scan the driver's boarding QR.
   ///
   /// In en, this message translates to:

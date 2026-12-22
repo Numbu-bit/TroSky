@@ -3303,6 +3303,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get driverGpsFix => 'Turn on';
 
   @override
+  String driverActionWaiting(String action) {
+    return 'No connection. \"$action\" will be sent when you\'re back online.';
+  }
+
+  @override
+  String driverActionsWaiting(int count) {
+    return 'No connection. $count updates will be sent when you\'re back online.';
+  }
+
+  @override
+  String get driverActionTryNow => 'Try now';
+
+  @override
+  String driverActionRefused(String action, String reason) {
+    return '\"$action\" didn\'t go through: $reason';
+  }
+
+  @override
+  String driverManifestSaved(String time) {
+    return 'Offline. List saved at $time.';
+  }
+
+  @override
   String get bookingScanToBoard => 'Scan to board';
 
   @override

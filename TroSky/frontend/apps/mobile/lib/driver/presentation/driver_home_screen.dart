@@ -14,9 +14,11 @@ import '../../passenger/home/presentation/widgets/home_header.dart';
 import '../../app/feature_flag_providers.dart';
 import '../application/booking_requests.dart';
 import '../application/driver_providers.dart';
+import '../application/trip_actions.dart';
 import 'widgets/decline_sheet.dart';
 import 'widgets/driver_map.dart';
 import 'widgets/driver_widgets.dart';
+import 'widgets/trip_actions_notice.dart';
 
 /// Driver Home (D1): who is driving, the Online/Offline switch over the
 /// map, today's numbers, and the trip in hand.
@@ -78,7 +80,20 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
   Widget build(BuildContext context) {
     final profile = ref.watch(driverProfileProvider).value?.valueOrNull;
     final online = ref.watch(driverAvailabilityProvider).value ?? false;
-    final trips = ref.watch(driverTodayTripsProvider);
+    // With what the driver did offline already done (decision 65).
+    final done = ref.watch(tripActionsProvider).done;
+    final trips = ref
+        .watch(driverTodayTripsProvider)
+        .whenData(
+          (result) => result.map(
+            (page) => Paginated(
+              items: withDriverActions(page.items, done),
+              total: page.total,
+              limit: page.limit,
+              offset: page.offset,
+            ),
+          ),
+        );
     final todays =
         trips.value?.valueOrNull?.items ?? const <DriverTripSummary>[];
     final busy = hasWorkInHand(todays);
@@ -91,6 +106,7 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _Header(name: profile?.fullName, online: online),
+            const TripActionsNotice(),
             Expanded(
               child: RefreshIndicator(
                 color: TroskyColors.green,

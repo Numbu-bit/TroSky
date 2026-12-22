@@ -10,10 +10,12 @@ import 'package:mobile/driver/presentation/active_trip_screen.dart';
 import 'package:mobile/driver/presentation/incident_report_screen.dart';
 import 'package:mobile/driver/presentation/withdraw_screen.dart';
 import 'package:trosky_api/trosky_api.dart';
+import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 import 'driver_money_requests_test.dart' show push;
 import 'driver_screens_test.dart' show goOnline, openDriverHome, settle;
+import 'trip_actions_test.dart' show flaky, flakyTrips;
 
 /// The driver screens at the design frame, 390 x 844, in mock mode. The
 /// derived ones (D-01 sign-up, D-02 documents, D-03 approval, the Trips tab)
@@ -110,6 +112,26 @@ void main() {
     await tester.tap(find.text('Open'));
     await settle(tester);
   });
+
+  _goldenTest(
+    'D3: actions waiting for a connection (decision 65)',
+    'driver_trip_waiting_390',
+    (tester) async {
+      await openDriverHome(
+        tester,
+        size: _frame,
+        now: _now,
+        overrides: [flakyTrips()],
+      );
+      await goOnline(tester);
+      await tester.tap(find.text('Open'));
+      await settle(tester);
+      flaky.failure = const NetworkFailure();
+      await tester.ensureVisible(find.text('Start Trip'));
+      await tester.tap(find.text('Start Trip'));
+      await settle(tester);
+    },
+  );
 
   _goldenTest('D4: Earnings', 'driver_earnings_390', (tester) async {
     await _home(tester);
