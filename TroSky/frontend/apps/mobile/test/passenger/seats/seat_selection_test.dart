@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart' show Intl;
+import 'package:mobile/app/app_language.dart';
 import 'package:mobile/entry/auth/presentation/verify_code_screen.dart';
 import 'package:mobile/passenger/booking/presentation/payment_screen.dart';
 import 'package:mobile/passenger/home/data/location_service.dart';
@@ -708,4 +711,27 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  for (final scale in [1.0, 1.3, 1.5, 2.0]) {
+    testWidgets('French on a 320-wide phone, text x$scale: the price bar fits '
+        '(decision 88)', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      addTearDown(() => Intl.defaultLocale = null);
+      await openSeats(tester, size: const Size(360, 806));
+      await tapSeat(tester, '4');
+      await ProviderScope.containerOf(
+        tester.element(find.byType(SeatSelectionScreen)),
+      ).read(languageProvider.notifier).choose(const Locale('fr'));
+      tester.view.physicalSize = const Size(320, 640);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final note = tester.getRect(
+        find.textContaining('se joignent au trajet', skipOffstage: false),
+      );
+      expect(note.left, greaterThanOrEqualTo(0));
+      expect(note.right, lessThanOrEqualTo(320));
+      expect(find.text('14,00\u00A0₵', skipOffstage: false), findsWidgets);
+    });
+  }
 }

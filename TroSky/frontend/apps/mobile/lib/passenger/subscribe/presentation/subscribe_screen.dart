@@ -23,7 +23,7 @@ import '../domain/subscription_offer.dart';
 /// "₵260" as drawn: whole cedis lose the ".00", pesewas stay.
 String _cedis(String amount) {
   final text = formatCurrencyGhs(amount);
-  return text.endsWith('.00') ? text.substring(0, text.length - 3) : text;
+  return text.replaceFirst(RegExp(r'[.,]00(?=\D*$)'), '');
 }
 
 /// Monday to Saturday, as drawn. `DateTime.monday` is 1.

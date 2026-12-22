@@ -544,7 +544,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get homeLocationPromptBody =>
-      'TroSky utilise votre position pour montrer l’arrêt le plus proche et les véhicules autour de vous. Vous pouvez aussi chercher des trajets sans elle.';
+      'TroSky utilise votre position pour montrer l’arrêt le plus proche et les véhicules autour de vous. Vous pouvez toujours rechercher des trajets sans partager votre position.';
 
   @override
   String get homeLocationAllow => 'Autoriser la position';
@@ -941,7 +941,8 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get seatsAsMoreJoin => 'si d’autres passagers montent';
+  String get seatsAsMoreJoin =>
+      'à mesure que d’autres passagers se joignent au trajet';
 
   @override
   String seatsWas(String price) {
@@ -1119,10 +1120,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get paymentExpired =>
-      'Le délai pour garder vos places est passé. Choisissez-les à nouveau.';
+      'Le délai de réservation de vos places a expiré. Sélectionnez-les à nouveau.';
 
   @override
-  String get paymentExpiredHome => 'Le délai pour garder vos places est passé.';
+  String get paymentExpiredHome =>
+      'Le délai de réservation de vos places a expiré.';
 
   @override
   String get tripsTitle => 'Mes trajets';
@@ -1253,7 +1255,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String bookingRefunded(String amount) {
-    return '$amount remboursés';
+    return 'Montant remboursé : $amount';
   }
 
   @override
@@ -1294,7 +1296,8 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get bookingExpiredLine => 'Expiré · Non payé à temps';
+  String get bookingExpiredLine =>
+      'Réservation expirée · Paiement non effectué à temps';
 
   @override
   String cancelRefundTitle(String amount) {
@@ -1303,7 +1306,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get cancelRefundBody =>
-      'TroSky approuve le remboursement, puis il est versé par le moyen utilisé pour payer.';
+      'Une fois approuvé par TroSky, le remboursement est effectué via le mode de paiement initial.';
 
   @override
   String get cancelReviewTitle => 'Votre trajet a commencé';
@@ -1390,7 +1393,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String payMethodNotEnough(String amount) {
-    return 'Insuffisant pour $amount';
+    return 'Solde insuffisant pour payer $amount';
   }
 
   @override
@@ -1445,12 +1448,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String paySuccessWallet(String amount) {
-    return '$amount payés avec votre portefeuille TroSky. Vos places sont réservées.';
+    return 'Vous avez payé $amount avec votre portefeuille TroSky. Vos places sont réservées.';
   }
 
   @override
   String paySuccessMomo(String amount) {
-    return '$amount payés avec MTN MoMo. Vos places sont réservées.';
+    return 'Vous avez payé $amount avec MTN MoMo. Vos places sont réservées.';
   }
 
   @override
@@ -1468,7 +1471,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String payFailedWallet(String amount) {
-    return 'Votre portefeuille TroSky ne contient pas $amount.';
+    return 'Le solde de votre portefeuille TroSky est insuffisant pour payer $amount.';
   }
 
   @override
@@ -1483,7 +1486,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get payTryAgain => 'Réessayer';
 
   @override
-  String get payChangeMethod => 'Changer de moyen';
+  String get payChangeMethod => 'Changer de mode de paiement';
 
   @override
   String get payTimedOutTitle => 'Temps écoulé';
@@ -1559,11 +1562,11 @@ class AppLocalizationsFr extends AppLocalizations {
       'Version de simulation : aucun serveur à réveiller';
 
   @override
-  String get testerMenuTopUp => 'Recharger mon portefeuille de ₵100';
+  String get testerMenuTopUp => 'Recharger mon portefeuille de 100 ₵';
 
   @override
   String testerMenuTopUpOk(String balance) {
-    return 'Portefeuille rechargé. Nouveau solde : ₵$balance';
+    return 'Portefeuille rechargé. Nouveau solde : $balance ₵';
   }
 
   @override
@@ -1945,7 +1948,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get walletTitle => 'Portefeuille';
 
   @override
-  String get walletPaymentMethodsTitle => 'Moyens de paiement';
+  String get walletPaymentMethodsTitle => 'Modes de paiement';
 
   @override
   String get walletRecentTransactions => 'Transactions récentes';
@@ -1960,7 +1963,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get walletAddMethod => '+ Ajouter';
 
   @override
-  String get walletAddMethodTitle => 'Ajouter un moyen de paiement';
+  String get walletAddMethodTitle => 'Ajouter un mode de paiement';
 
   @override
   String get walletDefault => 'Par défaut';
@@ -1991,7 +1994,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get walletNoPaymentMethods =>
-      'Vous n’avez aucun moyen de paiement enregistré.';
+      'Vous n’avez aucun mode de paiement enregistré.';
 
   @override
   String get walletTransactionsEmpty =>
@@ -2076,14 +2079,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get walletTopUpAmountError =>
-      'Saisissez un montant entre ₵1 et ₵1000.';
+      'Saisissez un montant compris entre 1 ₵ et 1 000 ₵.';
 
   @override
   String get walletTopUpAmountLocked =>
-      'Réessayer envoie le même montant : vous ne pouvez pas être débité deux fois.';
+      'Si vous réessayez, la demande portera sur le même montant. Vous ne serez pas débité deux fois.';
 
   @override
-  String get walletTopUpAmountFallback => '₵0.00';
+  String get walletTopUpAmountFallback => '0,00 ₵';
 
   @override
   String walletTopUpCta(String amount) {
@@ -2166,10 +2169,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get sosHoldSemantics =>
-      'Maintenez appuyé 3 secondes pour envoyer un SOS';
+      'Maintenez le bouton enfoncé pendant 3 secondes pour envoyer un SOS';
 
   @override
-  String get sosHoldInstruction => 'Maintenez appuyé 3 secondes';
+  String get sosHoldInstruction =>
+      'Maintenez le bouton enfoncé pendant 3 secondes';
 
   @override
   String get sosSending => 'Envoi de l’alerte…';
@@ -2194,13 +2198,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get sosReasonAccident => 'Accident';
 
   @override
-  String get sosReasonMedical => 'Médical';
+  String get sosReasonMedical => 'Urgence médicale';
 
   @override
   String get sosReasonOther => 'Autre';
 
   @override
-  String get sosCallAny => 'Tous';
+  String get sosCallAny => 'Urgences';
 
   @override
   String get sosCallPolice => 'Police';
@@ -2243,13 +2247,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get sosLocationNotShared => 'Position non partagée';
 
   @override
-  String get sosMarkSafe => 'Je suis en sécurité';
+  String get sosMarkSafe => 'Je suis maintenant en sécurité';
 
   @override
   String get sosSafeTelling => 'Nous prévenons notre équipe…';
 
   @override
-  String get sosSafeTitle => 'Vous êtes signalé en sécurité';
+  String get sosSafeTitle => 'Vous avez été déclaré en sécurité';
 
   @override
   String get sosSafeBody =>
@@ -2564,7 +2568,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get profileRowLanguage => 'Langue';
 
   @override
-  String get profileRowPaymentMethods => 'Moyens de paiement';
+  String get profileRowPaymentMethods => 'Modes de paiement';
 
   @override
   String get profileRowTransactions => 'Transactions';
@@ -2944,7 +2948,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get deleteAccountScopeBullets =>
-      '• Votre profil, votre nom et vos coordonnées.\n• Les moyens de paiement enregistrés.\n• Les itinéraires favoris et les préférences.\n• Les billets et les données gardés sur ce téléphone.';
+      '• Votre profil, votre nom et vos coordonnées.\n• Les modes de paiement enregistrés.\n• Les itinéraires favoris et les préférences.\n• Les billets enregistrés sur ce téléphone et les données mises en cache.';
 
   @override
   String get deleteAccountConfirmInstruction =>
@@ -2961,7 +2965,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get deleteAccountDriverBalance =>
-      'Il vous reste des gains de chauffeur, ou un retrait est en cours. Retirez-les d’abord, ou demandez à l’équipe TroSky.';
+      'Il vous reste des gains de chauffeur, ou un retrait est en cours. Retirez d’abord vos gains ou contactez l’équipe TroSky pour obtenir de l’aide.';
 
   @override
   String get deleteAccountDriverTrip =>
@@ -3108,14 +3112,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get notifPrefsSafetyAlwaysOn =>
-      'SOS et urgences pendant un trajet. Toujours activé.';
+      'SOS et urgences pendant un trajet. Notifications toujours activées.';
 
   @override
   String get notifPrefsAccount => 'Compte';
 
   @override
   String get notifPrefsAccountAlwaysOn =>
-      'Changements de mot de passe ou d’e-mail, documents, réponses de l’assistance. Toujours activé.';
+      'Modifications du mot de passe ou de l’adresse e-mail, documents et réponses de l’assistance. Notifications toujours activées.';
 
   @override
   String notifPrefsAlwaysOnSemantics(String label) {
@@ -3754,7 +3758,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get sosDriverSentBody =>
-      'L’équipe des opérations TroSky a reçu votre alerte. Si vous êtes en danger maintenant, appelez le 191.';
+      'L’équipe des opérations de TroSky a reçu votre alerte. Si vous êtes en danger maintenant, appelez le 191.';
 
   @override
   String get driverPhotoRemove => 'Supprimer';
@@ -3764,29 +3768,29 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get driverIncidentWaiting =>
-      'Nous n’avons pas encore pu l’envoyer. Votre signalement est enregistré sur ce téléphone et partira tout seul.';
+      'Nous n’avons pas encore pu l’envoyer. Votre signalement est enregistré sur ce téléphone et sera envoyé automatiquement.';
 
   @override
   String get driverIncidentPhotoLeftTitle => 'Signalement envoyé';
 
   @override
   String get driverIncidentPhotoSending =>
-      'Les opérations ont votre signalement. Envoi de la photo…';
+      'L’équipe des opérations a reçu votre signalement. Envoi de la photo…';
 
   @override
   String get driverIncidentPhotoLeftBody =>
-      'Les opérations ont votre signalement, mais la photo n’est pas passée.';
+      'L’équipe des opérations a reçu votre signalement, mais la photo n’a pas pu être envoyée.';
 
   @override
   String get driverIncidentPhotoRetry => 'Renvoyer la photo';
 
   @override
   String get driverIncidentPhotoWaiting =>
-      'Signalement envoyé. La photo est enregistrée sur ce téléphone et partira toute seule.';
+      'Signalement envoyé. La photo est enregistrée sur ce téléphone et sera envoyée automatiquement.';
 
   @override
   String get driverIncidentPhotoRefused =>
-      'Les opérations ont votre signalement, mais ne peuvent pas utiliser cette photo. Choisissez-en une autre, ou terminez sans photo.';
+      'L’équipe des opérations a reçu votre signalement, mais elle ne peut pas utiliser cette photo. Choisissez-en une autre ou terminez sans photo.';
 
   @override
   String get driverIncidentPhotoReplace => 'Choisir une autre photo';
@@ -3862,7 +3866,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get driverRejectedPapersBody =>
-      'Votre demande pour devenir chauffeur n’a pas été approuvée. Les documents renvoyés sont ci-dessous, chacun avec la raison. Envoyez-les de nouveau, puis contactez l’assistance TroSky pour une nouvelle vérification.';
+      'Votre demande pour devenir chauffeur n’a pas été approuvée. Vous trouverez ci-dessous les documents qui vous ont été renvoyés, ainsi que le motif de chaque renvoi. Envoyez-les de nouveau, puis contactez l’assistance TroSky pour une nouvelle vérification.';
 
   @override
   String get driverInsuranceBlockedTitle => 'Renouvelez votre assurance';
@@ -4450,7 +4454,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get driverDeclineWhy =>
-      'Dites aux opérations pourquoi. Un autre véhicule est proposé au passager.';
+      'Expliquez pourquoi à l’équipe des opérations. Un autre véhicule est proposé au passager.';
 
   @override
   String driverDepartsAt(String time) {
@@ -4483,7 +4487,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get driverIncidentAboardHint =>
-      'Les opérations le verront avec votre signalement';
+      'L’équipe des opérations le verra avec votre signalement';
 
   @override
   String get driverIncidentAccident => 'Accident';
@@ -4517,7 +4521,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get driverIncidentNoLocationHint =>
-      'Le signalement est envoyé sans elle';
+      'Le signalement sera envoyé sans votre position';
 
   @override
   String get driverIncidentPassenger => 'Problème passager';
@@ -4530,14 +4534,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get driverIncidentSent =>
-      'Signalement envoyé. Les opérations TroSky ont été prévenues.';
+      'Signalement envoyé. L’équipe des opérations de TroSky a été prévenue.';
 
   @override
   String get driverIncidentSubmit => 'Envoyer le signalement';
 
   @override
   String get driverIncidentSubtitle =>
-      'Prévenez immédiatement les opérations TroSky';
+      'Alerter immédiatement l’équipe des opérations de TroSky';
 
   @override
   String get driverIncidentType => 'Type d’incident';
@@ -4584,7 +4588,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get driverPassengerReceipts => 'Reçus des passagers';
 
   @override
-  String get driverPaymentMethods => 'Moyens de paiement';
+  String get driverPaymentMethods => 'Modes de paiement';
 
   @override
   String get driverPaymentReceipts => 'Reçus de paiement';
@@ -4700,7 +4704,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get driverTripDeclined =>
-      'Trajet refusé. Les opérations l’attribueront à un autre chauffeur.';
+      'Trajet refusé. L’équipe des opérations l’attribuera à un autre chauffeur.';
 
   @override
   String get driverWithdraw => 'Retirer';
@@ -4748,10 +4752,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get driverWithdrawNote =>
-      'Frais de traitement : ₵0.00 · Versé après approbation par TroSky, généralement sous un jour.';
+      'Frais de traitement : 0,00 ₵ · Versé après approbation par TroSky, généralement sous un jour.';
 
   @override
-  String get driverWithdrawNumber => 'Numéro mobile money';
+  String get driverWithdrawNumber => 'Numéro de compte Mobile Money';
 
   @override
   String get driverWithdrawPhoneLabel => 'Numéro à créditer';
@@ -4765,7 +4769,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Retrait demandé. Vous serez payé une fois qu’il sera approuvé.';
 
   @override
-  String get driverWithdrawSubtitle => 'Transfert vers mobile money';
+  String get driverWithdrawSubtitle => 'Transfert vers Mobile Money';
 
   @override
   String get driverWithdrawTitle => 'Retirer mes gains';
@@ -4780,7 +4784,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get driverWithdrawalCompleted => 'Versé';
 
   @override
-  String get driverWithdrawalFailed => 'Échoué';
+  String get driverWithdrawalFailed => 'Échec';
 
   @override
   String get driverWithdrawalPending => 'En cours d’examen';
@@ -4869,7 +4873,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get ghanaCardSelfieHint =>
-      'Regardez l’appareil photo, sans chapeau ni lunettes de soleil. Nous le comparons à la photo de votre carte.';
+      'Regardez l’appareil photo, sans chapeau ni lunettes de soleil. Nous comparons votre visage à la photo figurant sur votre carte.';
 
   @override
   String get ghanaCardTakePhoto => 'Prendre une photo';
@@ -5088,7 +5092,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get appLockSignOut => 'Se déconnecter';
 
   @override
-  String get appLockSos => 'SOS : demander de l’aide';
+  String get appLockSos => 'SOS : demander de l’aide immédiatement';
 
   @override
   String get appLockPromptUnlock => 'Déverrouiller TroSky';
@@ -5128,7 +5132,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get deleteAccountScopeBulletsDriver =>
-      '• Votre profil, votre nom et vos coordonnées.\n• Votre profil de chauffeur : ce compte ne pourra plus prendre de trajets.\n• Les préférences et les données gardées sur ce téléphone.';
+      '• Votre profil, votre nom et vos coordonnées.\n• Votre profil de chauffeur : ce compte ne pourra plus prendre de trajets.\n• Les préférences et les données mises en cache sur ce téléphone.';
 
   @override
   String get deleteAccountDriverEarningsNote =>
@@ -5257,7 +5261,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String seatsPlusFee(String fee) {
-    return '+ $fee de frais';
+    return '+ $fee de frais de service';
   }
 
   @override

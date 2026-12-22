@@ -9,6 +9,7 @@ import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../../app/money_text.dart';
 import '../../../app/offline_banner.dart';
 import '../../../entry/auth/presentation/failure_messages.dart';
 import '../../../l10n/app_localizations.dart';
@@ -216,7 +217,8 @@ final NumberFormat _cedis = NumberFormat.currency(
 
 /// A money string from the API ("186.00") as "₵186.00". Display only:
 /// amounts are never computed from the parsed value.
-String cedis(String amount) => _cedis.format(double.tryParse(amount) ?? 0);
+String cedis(String amount) =>
+    moneyText(_cedis.format(double.tryParse(amount) ?? 0));
 
 /// "08:30" in the phone's time zone.
 String clockTime(BuildContext context, DateTime at) =>

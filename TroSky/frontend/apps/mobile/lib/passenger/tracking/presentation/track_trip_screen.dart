@@ -16,6 +16,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../app/app_language.dart';
 import '../../../app/app_providers.dart';
 import '../../../app/feature_flag_providers.dart';
+import '../../../app/money_text.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
@@ -871,7 +872,7 @@ class _BottomCard extends StatelessWidget {
     };
     final fareLabel = liveFare == null
         ? '…'
-        : '₵${liveFare!.toStringAsFixed(2)}';
+        : moneyText('₵${liveFare!.toStringAsFixed(2)}');
     final ridersLabel = l10n.trackTripRidersOf(
       ridersCount ?? trip.ridersCount,
       trip.seatsTotal,
