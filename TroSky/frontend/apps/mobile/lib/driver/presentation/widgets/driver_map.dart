@@ -71,10 +71,12 @@ class _DriverMapState extends ConsumerState<DriverMap> {
                   onMapReady: () => _ready = true,
                 ),
                 children: [
-                  TileLayer(
-                    urlTemplate: env.mapTileUrl,
-                    userAgentPackageName: 'com.trosky.app',
-                    tileProvider: _tiles,
+                  TroskyMapStyle.muted(
+                    TileLayer(
+                      urlTemplate: env.mapTileUrl,
+                      userAgentPackageName: 'com.trosky.app',
+                      tileProvider: _tiles,
+                    ),
                   ),
                   if (position != null)
                     MarkerLayer(

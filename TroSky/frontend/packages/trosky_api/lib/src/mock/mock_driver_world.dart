@@ -10,7 +10,8 @@ import '../dto/driver_dto.dart' show ApprovalStatus;
 import '../dto/driver_trip_dto.dart';
 import '../dto/paginated.dart';
 import '../dto/payment_dto.dart' show PaymentChannel;
-import '../dto/route_dto.dart' show TripStatus;
+import '../dto/route_dto.dart'
+    show StopResponse, TripDetailResponse, TripStatus;
 import '../dto/ticket_dto.dart';
 import '../dto/tracking_dto.dart';
 import 'mock_boarding_code.dart';
@@ -543,6 +544,26 @@ class MockDriverWorld {
     );
   }
 
+  /// `GET /trips/{id}` (public) for one of this driver's trips: the route
+  /// with its stops in order, origin first, as the backend sends it. Null
+  /// when the trip isn't one of them.
+  Result<TripDetailResponse>? tripDetail(String tripId) {
+    final trip = _trips.where((t) => t.id == tripId).firstOrNull;
+    return trip == null ? null : Ok(trip.detail());
+  }
+
+  /// Where the driver world's stops are, by name.
+  static const Map<String, (double, double)> _stopAt = {
+    'Kaneshie Station': (5.5667, -0.2333),
+    'Mallam Junction': (5.5700, -0.2830),
+    'Weija Junction': (5.5560, -0.3360),
+    'Kasoa Toll Booth': (5.5330, -0.4160),
+    'Madina Zongo Junction': (5.6731, -0.1661),
+    'Atomic Junction': (5.6610, -0.1780),
+    'Legon Junction': (5.6508, -0.1870),
+    'Accra Central (Circle)': (5.5713, -0.2069),
+  };
+
   // ---- helpers --------------------------------------------------------
 
   Result<_Trip> _assigned(String tripId) {
@@ -601,6 +622,7 @@ class MockDriverWorld {
       routeName: 'Kaneshie – Kasoa',
       from: 'Kaneshie Station',
       to: 'Kasoa Toll Booth',
+      via: const ['Mallam Junction', 'Weija Junction'],
       departure: now.subtract(const Duration(hours: 3)),
       fare: '12.00',
       status: TripStatus.completed,
@@ -611,6 +633,7 @@ class MockDriverWorld {
       routeName: 'Madina – Accra Central',
       from: 'Madina Zongo Junction',
       to: 'Accra Central (Circle)',
+      via: const ['Atomic Junction', 'Legon Junction'],
       departure: now.add(const Duration(minutes: 20)),
       fare: '14.00',
       status: TripStatus.scheduled,
@@ -621,6 +644,7 @@ class MockDriverWorld {
       routeName: 'Accra Central – Madina',
       from: 'Accra Central (Circle)',
       to: 'Madina Zongo Junction',
+      via: const ['Legon Junction', 'Atomic Junction'],
       departure: now.add(const Duration(hours: 5)),
       fare: '14.00',
       status: TripStatus.scheduled,
@@ -714,6 +738,7 @@ class _Trip {
     required this.routeName,
     required this.from,
     required this.to,
+    required this.via,
     required this.departure,
     required this.fare,
     required this.status,
@@ -729,6 +754,9 @@ class _Trip {
   final String routeName;
   final String from;
   final String to;
+
+  /// The stops between [from] and [to], in order.
+  final List<String> via;
   final DateTime departure;
   final String fare;
   final DateTime createdAt;
@@ -770,6 +798,35 @@ class _Trip {
     fareAmount: fare,
     createdAt: createdAt,
   );
+
+  TripDetailResponse detail() {
+    final stops = [
+      for (final (i, name) in [from, ...via, to].indexed)
+        StopResponse(
+          id: '$id-s$i',
+          name: name,
+          latitude: MockDriverWorld._stopAt[name]!.$1,
+          longitude: MockDriverWorld._stopAt[name]!.$2,
+        ),
+    ];
+    return TripDetailResponse(
+      id: id,
+      routeId: routeId,
+      scheduledDepartureAt: departure.toUtc(),
+      scheduledArrivalAt: departure.add(const Duration(minutes: 55)).toUtc(),
+      status: status,
+      fareAmount: fare,
+      routeName: routeName,
+      originStopId: stops.first.id,
+      originStopName: from,
+      destinationStopId: stops.last.id,
+      destinationStopName: to,
+      ridersCount: passengers.length,
+      seatsTotal: seats,
+      availableSeats: seats - passengers.length,
+      stops: stops,
+    );
+  }
 }
 
 class _Passenger {

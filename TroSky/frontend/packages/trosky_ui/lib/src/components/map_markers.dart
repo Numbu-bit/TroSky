@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import '../icons/trosky_icons.dart';
@@ -10,9 +12,11 @@ import '../tokens/trosky_radii.dart';
 import '../tokens/trosky_shadows.dart';
 import '../tokens/trosky_typography.dart';
 
-/// A vehicle on the map: `BusPin` in Shared.tsx. A 32 px disc with the bus
-/// glyph and a drop shadow, and a seat-count badge up and to the right, all
-/// in green, or amber for [amber].
+/// A vehicle on the map, in the style riders know from Bolt and Uber: a
+/// white-rimmed disc with the bus glyph that lifts off the map with a soft
+/// shadow, a small arrow on its rim pointing where the vehicle is heading
+/// (when known), and a seat-count pill up and to the right. Green, or
+/// amber for [amber] (few seats left).
 ///
 /// The widget is [size], with the disc's centre in the middle, so a map
 /// marker centred on the vehicle's position places it right.
@@ -21,22 +25,30 @@ class TroskyBusPin extends StatelessWidget {
     super.key,
     required this.seats,
     this.amber = false,
+    this.heading,
     this.semanticsLabel,
   });
 
   /// Free seats, shown in the badge.
   final int seats;
   final bool amber;
+
+  /// Degrees clockwise from north, or null when the vehicle sent none.
+  final double? heading;
   final String? semanticsLabel;
 
-  /// The badge sticks out 28 px right of and 22 px above the centre.
-  static const Size size = Size(56, 44);
+  /// Room for the disc, its heading arrow and the badge.
+  static const Size size = Size(60, 52);
+
+  static const double _disc = 34;
+  static const double _rim = 3;
 
   @override
   Widget build(BuildContext context) {
     final fill = amber ? TroskyColors.amber : TroskyColors.green;
-    // `<rect x={x + 8} y={y - 22} width={seats > 9 ? 20 : 17} height={14}>`
-    final badgeWidth = seats > 9 ? 20.0 : 17.0;
+    final label = seats > 99 ? '99+' : '$seats';
+    final badgeWidth = label.length > 1 ? 22.0 : 18.0;
+    final centre = Offset(size.width / 2, size.height / 2);
     return Semantics(
       // One node per pin, not merged with its neighbours on the map.
       container: true,
@@ -45,36 +57,55 @@ class TroskyBusPin extends StatelessWidget {
       child: SizedBox.fromSize(
         size: size,
         child: Stack(
+          clipBehavior: Clip.none,
           children: [
+            if (heading case final degrees?)
+              Positioned.fill(
+                child: Transform.rotate(
+                  angle: degrees * math.pi / 180,
+                  child: CustomPaint(painter: _HeadingArrow(fill, _disc / 2)),
+                ),
+              ),
             Positioned(
-              left: size.width / 2 - 16,
-              top: size.height / 2 - 16,
-              width: 32,
-              height: 32,
+              left: centre.dx - _disc / 2,
+              top: centre.dy - _disc / 2,
+              width: _disc,
+              height: _disc,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: fill,
+                  color: TroskyColors.white,
                   shape: BoxShape.circle,
-                  boxShadow: amber
-                      ? TroskyShadows.busPinAmber
-                      : TroskyShadows.busPinGreen,
+                  boxShadow: TroskyShadows.mapFab,
                 ),
-                child: Center(
-                  child: TroskyIcons.bus(color: TroskyColors.white),
+                child: Padding(
+                  padding: const EdgeInsets.all(_rim),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: fill,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: TroskyIcons.busLarge(
+                        color: TroskyColors.white,
+                        size: 17,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
             Positioned(
-              left: size.width / 2 + 8,
-              top: size.height / 2 - 22,
+              left: centre.dx + 8,
+              top: centre.dy - 25,
               width: badgeWidth,
-              height: 14,
+              height: 16,
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: fill,
-                  borderRadius: BorderRadius.circular(TroskyRadii.r7),
+                  borderRadius: BorderRadius.circular(TroskyRadii.r8),
+                  border: Border.all(color: TroskyColors.white, width: 1.5),
                 ),
-                child: CustomPaint(painter: _BadgeText('$seats', badgeWidth)),
+                child: CustomPaint(painter: _BadgeText(label, badgeWidth)),
               ),
             ),
           ],
@@ -84,9 +115,42 @@ class TroskyBusPin extends StatelessWidget {
   }
 }
 
-/// `<text x={x + (seats > 9 ? 18 : 16.5)} y={y - 14} textAnchor="middle">`:
-/// 8 px down from the badge's top, centred on the narrow badge, 2 px right
-/// of the wide one's centre.
+/// A small rounded triangle just outside the disc's rim, at 12 o'clock;
+/// the pin rotates it to the vehicle's heading.
+class _HeadingArrow extends CustomPainter {
+  _HeadingArrow(this.color, this.radius);
+
+  final Color color;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    final tip = c.dy - radius - 7;
+    final base = c.dy - radius + 2;
+    final path = Path()
+      ..moveTo(c.dx, tip)
+      ..lineTo(c.dx + 6, base)
+      ..lineTo(c.dx - 6, base)
+      ..close();
+    canvas
+      ..drawPath(
+        path,
+        Paint()
+          ..color = TroskyColors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..strokeJoin = StrokeJoin.round,
+      )
+      ..drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_HeadingArrow old) =>
+      old.color != color || old.radius != radius;
+}
+
+/// The seat count, white bold, centred in the badge.
 class _BadgeText extends CustomPainter {
   _BadgeText(this.text, this.badgeWidth);
 
@@ -98,12 +162,32 @@ class _BadgeText extends CustomPainter {
     canvas,
     text,
     TroskyTypography.svgBody8Bold.copyWith(color: TroskyColors.white),
-    Offset(badgeWidth > 17 ? 10 : 8.5, 8),
+    Offset(size.width / 2, size.height / 2 + 3),
     anchor: SvgTextAnchor.middle,
   );
 
   @override
   bool shouldRepaint(_BadgeText old) => old.text != text;
+}
+
+/// How map tiles are drawn across the app (Home, driver, live tracking).
+///
+/// Raw OpenStreetMap tiles are loud: saturated roads, labels and land use
+/// compete with our pins. Bolt, Uber and Yango all use a calm, light base
+/// map so vehicles and the rider stand out. This mutes the tiles the same
+/// way (65 % less colour, 8 % lighter), with no extra cost or data.
+abstract final class TroskyMapStyle {
+  static const ColorFilter mutedTiles = ColorFilter.matrix(<double>[
+    0.44913, 0.42769, 0.04318, 0, 20.4, //
+    0.12713, 0.74969, 0.04318, 0, 20.4, //
+    0.12713, 0.42769, 0.36518, 0, 20.4, //
+    0, 0, 0, 1, 0, //
+  ]);
+
+  /// Wrap the whole `TileLayer`: one filter for the layer is cheaper than
+  /// one per tile while the map moves.
+  static Widget muted(Widget tileLayer) =>
+      ColorFiltered(colorFilter: mutedTiles, child: tileLayer);
 }
 
 /// The passenger's position: `AcraMap`'s overlay in Shared.tsx. A 7 px
@@ -271,10 +355,15 @@ class TroskyMyLocationButton extends StatelessWidget {
     super.key,
     required this.semanticsLabel,
     required this.onPressed,
+    this.following = true,
   });
 
   final String semanticsLabel;
   final VoidCallback? onPressed;
+
+  /// Whether the map is keeping the rider in the middle: the icon is green
+  /// then, grey once they moved the map away (tap to follow again).
+  final bool following;
 
   @override
   Widget build(BuildContext context) {
@@ -287,7 +376,9 @@ class TroskyMyLocationButton extends StatelessWidget {
       ),
       semanticsLabel: semanticsLabel,
       onPressed: onPressed,
-      child: TroskyIcons.myLocation(color: TroskyColors.green),
+      child: TroskyIcons.myLocation(
+        color: following ? TroskyColors.green : TroskyColors.textSecondary,
+      ),
     );
   }
 }

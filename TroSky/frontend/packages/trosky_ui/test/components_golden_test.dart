@@ -476,7 +476,7 @@ void main() {
               children: [
                 TroskyBusPin(seats: 5),
                 TroskyBusPin(seats: 12),
-                TroskyBusPin(seats: 2, amber: true),
+                TroskyBusPin(seats: 2, amber: true, heading: 135),
               ],
             ),
             const SizedBox(height: 8),

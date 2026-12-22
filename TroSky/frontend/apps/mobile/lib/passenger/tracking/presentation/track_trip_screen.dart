@@ -194,10 +194,12 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
                   backgroundColor: TroskyColors.background,
                 ),
                 children: [
-                  TileLayer(
-                    urlTemplate: env.mapTileUrl,
-                    userAgentPackageName: 'com.trosky.app',
-                    tileProvider: _tiles,
+                  TroskyMapStyle.muted(
+                    TileLayer(
+                      urlTemplate: env.mapTileUrl,
+                      userAgentPackageName: 'com.trosky.app',
+                      tileProvider: _tiles,
+                    ),
                   ),
                   PolylineLayer(
                     polylines: [
