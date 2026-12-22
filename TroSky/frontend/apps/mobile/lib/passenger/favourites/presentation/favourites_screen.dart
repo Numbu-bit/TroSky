@@ -27,6 +27,9 @@ import 'package:go_router/go_router.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../search/application/search_providers.dart';
+import '../../search/domain/known_place.dart';
+import '../../search/presentation/trip_view.dart' show formatDistance;
 import '../../search/search_prefill.dart';
 import '../application/favourites_providers.dart';
 
@@ -633,6 +636,13 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
   /// What the last stop search found, so the sheet can say why Save is off.
   _StopSearch _search = _StopSearch.idle;
 
+  /// The place typed, when TroSky doesn't stop there and the list offers the
+  /// stops closest to it instead.
+  KnownPlace? _near;
+
+  /// Metres from [_near] to each of its nearest stops, by stop id.
+  Map<String, double> _distances = const {};
+
   @override
   void dispose() {
     _label.dispose();
@@ -649,6 +659,7 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
     setState(() {
       if (_stop != null && q != _stop!.name) _stop = null;
       _search = q.trim().length < 2 ? _StopSearch.idle : _StopSearch.searching;
+      _near = null;
     });
     _debounce = Timer(const Duration(milliseconds: 250), () async {
       if (q.trim().length < 2) {
@@ -659,16 +670,41 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
         return;
       }
       setState(() => _search = _StopSearch.searching);
-      final r = await ref
-          .read(routeRepositoryProvider)
-          .searchStops(q.trim(), limit: 6);
+      final r = await searchStopsByName(
+        ref.read(routeRepositoryProvider),
+        q.trim(),
+        limit: 6,
+      );
       // A slower, older search must not overwrite a newer one.
+      if (!mounted || _stopQuery.text != q) return;
+      final place = r.valueOrNull?.isEmpty ?? false ? findKnownPlace(q) : null;
+      final nearby = place == null ? null : await _stopsNear(place);
+      final near = nearby?.valueOrNull;
       if (!mounted || _stopQuery.text != q) return;
       setState(() {
         switch (r) {
+          case Ok() when nearby is Err:
+            _suggestions = const [];
+            _search = _StopSearch.failed;
           case Ok(:final value):
-            _suggestions = value;
-            _search = value.isEmpty ? _StopSearch.noMatch : _StopSearch.found;
+            _near = place;
+            _distances = {
+              for (final s in near ?? const <NearbyStopResponse>[])
+                s.id: s.distanceM,
+            };
+            _suggestions = [
+              ...value,
+              for (final s in near ?? const <NearbyStopResponse>[])
+                StopResponse(
+                  id: s.id,
+                  name: s.name,
+                  latitude: s.latitude,
+                  longitude: s.longitude,
+                ),
+            ];
+            _search = _suggestions.isEmpty
+                ? _StopSearch.noMatch
+                : _StopSearch.found;
           case Err():
             _suggestions = const [];
             _search = _StopSearch.failed;
@@ -677,10 +713,25 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
     });
   }
 
+  /// The stops closest to [place]; empty when none is near.
+  Future<Result<List<NearbyStopResponse>>> _stopsNear(KnownPlace place) => ref
+      .read(routeRepositoryProvider)
+      .nearbyStops(
+        latitude: place.latitude,
+        longitude: place.longitude,
+        radiusM: placeStopsRadiusM,
+        limit: 3,
+      );
+
   /// Why Save is still off, under the stop field: no match, a failed search,
   /// or matches nobody has tapped yet.
   String? _stopHelp(AppLocalizations l10n) {
     if (_stop != null) return null;
+    if (_near case final place?) {
+      return _suggestions.isEmpty
+          ? l10n.searchPlaceNoStopsNear(place.name)
+          : l10n.searchPlaceNearestStops(place.name);
+    }
     return switch (_search) {
       _StopSearch.noMatch => l10n.favouritePlaceStopNoMatch(
         _stopQuery.text.trim(),
@@ -829,12 +880,22 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
                         return ListTile(
                           dense: true,
                           title: Text(s.name),
+                          subtitle: switch ((_near, _distances[s.id])) {
+                            (final place?, final metres?) => Text(
+                              l10n.searchStopDistanceFrom(
+                                formatDistance(l10n, metres),
+                                place.name,
+                              ),
+                            ),
+                            _ => null,
+                          },
                           onTap: () {
                             setState(() {
                               _stop = s;
                               _stopQuery.text = s.name;
                               _suggestions = const [];
                               _search = _StopSearch.idle;
+                              _near = null;
                             });
                             FocusScope.of(context).unfocus();
                           },

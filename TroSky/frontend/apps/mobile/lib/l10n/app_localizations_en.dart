@@ -640,6 +640,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String searchPlaceNearestStops(String place) {
+    return 'TroSky doesn\'t stop at $place yet. Nearest stops:';
+  }
+
+  @override
+  String searchPlaceNoStopsNear(String place) {
+    return 'TroSky doesn\'t stop at or near $place yet.';
+  }
+
+  @override
+  String searchStopDistanceFrom(String distance, String place) {
+    return '$distance from $place';
+  }
+
+  @override
   String get searchStopsError => 'Couldn\'t search stops.';
 
   @override

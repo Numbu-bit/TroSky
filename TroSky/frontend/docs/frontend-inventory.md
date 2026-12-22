@@ -253,6 +253,7 @@ Ranked by how badly each blocks the frontend. Most are small additions to router
 | G87 | The brand has no red that reads on navy; the dark look uses a lighter one we chose | Dark look (decision 85) | A brand red for dark backgrounds, from the designer |
 | G88 | Map tiles stay light in the dark look: our map source has no dark version | Maps (decision 85) | A tile source with a dark style |
 | G89 | Messages the server writes (notifications, some errors) are in English only | Languages (decision 86) | The account's language, and those texts in it |
+| G90 | Few stops: most of Accra (Kasoa, Old Barrier, Bortianor) has none, so nothing can be booked there | P-02, P-26 (decision 89) | Stops together with the routes and trips that serve them, first Kaneshie to Kasoa. Better: search by other spellings, and leave stops no route uses out of `/stops` and `/stops/nearby` |
 | **G18** | **Sign up is phone → Send OTP only** (passwordless) with a "Continue with Email" option | Register requires phone + **Gmail** email + name + password, *then* the OTP | Decided 1 Oct 2026: keep the backend; see design-decisions.md, decision 6 |
 
 ---

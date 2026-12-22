@@ -1208,6 +1208,24 @@ abstract class AppLocalizations {
   /// **'No stops match \"{query}\".'**
   String searchNoStops(String query);
 
+  /// Stop search: no stop has this name, but the app knows the place. The closest stops follow. Also under the stop field of the Add-place sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky doesn\'t stop at {place} yet. Nearest stops:'**
+  String searchPlaceNearestStops(String place);
+
+  /// Stop search: the app knows the place, but no stop is within 20 km of it.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky doesn\'t stop at or near {place} yet.'**
+  String searchPlaceNoStopsNear(String place);
+
+  /// How far a stop is from the place that was searched for, in a straight line.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} from {place}'**
+  String searchStopDistanceFrom(String distance, String place);
+
   /// Stop search failed; next to Retry.
   ///
   /// In en, this message translates to:
