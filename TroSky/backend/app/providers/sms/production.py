@@ -5,13 +5,8 @@
 credentials are supplied — it makes no assumptions beyond that documented
 contract.
 
-``HubtelSmsProvider`` is a **configuration-ready skeleton**, not a finished
-integration: Hubtel's SMS API request/response shape must be confirmed
-against https://developers.hubtel.com (current account-specific base URL,
-auth scheme, and payload fields) before this class sends anything. Calling
-it without that confirmation raises :class:`ProviderError` rather than
-silently emitting a best-guess request — this codebase does not invent
-undocumented vendor endpoints.
+``HubtelSmsProvider`` follows Hubtel's published SMS documentation. It has
+not been tried against a live account yet.
 """
 
 from __future__ import annotations
@@ -76,25 +71,59 @@ class TwilioSmsProvider:
 
 
 class HubtelSmsProvider:
-    """Hubtel SMS adapter skeleton.
+    """Hubtel SMS adapter: the "simple messaging" request of Hubtel's docs
+    (https://businessdocs-developers.hubtel.com/docs/simple-messaging).
 
     # PRODUCTION CREDENTIALS REQUIRED
-    Confirm the current request/response contract at
-    https://developers.hubtel.com before enabling this provider — the base
-    URL, authentication scheme, and payload field names below are
-    configuration placeholders (``SMS_BASE_URL``, ``SMS_API_KEY``,
-    ``SMS_API_SECRET``), not a verified integration.
+    ``SMS_API_KEY`` is the client id and ``SMS_API_SECRET`` the client secret
+    of the account's SMS API keys; ``SMS_SENDER_ID`` a sender name Hubtel has
+    approved. ``SMS_BASE_URL`` replaces the host if the account is given
+    another one. Send one real text before relying on it: it was written
+    from the documentation, without an account to try it on.
     """
 
-    def __init__(self, settings: Settings) -> None:
-        self._base_url = settings.SMS_BASE_URL
-        self._api_key = settings.SMS_API_KEY.get_secret_value()
-        self._api_secret = settings.SMS_API_SECRET.get_secret_value()
+    _API_BASE = "https://sms.hubtel.com"
+
+    def __init__(
+        self, settings: Settings, *, transport: httpx.AsyncBaseTransport | None = None
+    ) -> None:
+        self._transport = transport
+        self._base_url = (settings.SMS_BASE_URL or self._API_BASE).rstrip("/")
+        self._client_id = settings.SMS_API_KEY.get_secret_value()
+        self._client_secret = settings.SMS_API_SECRET.get_secret_value()
+        self._sender = settings.SMS_SENDER_ID
+        if not (self._client_id and self._client_secret and self._sender):
+            raise ProviderError(
+                "Hubtel SMS provider selected but SMS_API_KEY / SMS_API_SECRET / "
+                "SMS_SENDER_ID are not fully configured."
+            )
 
     async def send_sms(self, to: str, message: str) -> SmsSendResult:
-        raise ProviderError(
-            "Hubtel SMS integration is not yet confirmed against current provider "
-            "documentation (https://developers.hubtel.com). Configure and verify "
-            "the request contract, implement it in HubtelSmsProvider.send_sms, "
-            "and remove this guard before enabling SMS_PROVIDER=hubtel in production."
-        )
+        try:
+            async with httpx.AsyncClient(timeout=10.0, transport=self._transport) as client:
+                response = await client.post(
+                    f"{self._base_url}/v1/messages/send",
+                    auth=(self._client_id, self._client_secret),
+                    # Hubtel's examples write numbers without the plus sign.
+                    json={"From": self._sender, "To": to.lstrip("+"), "Content": message},
+                )
+        except httpx.HTTPError as exc:
+            logger.error("hubtel_sms_transport_error", error=str(exc))
+            raise ProviderError("Failed to reach the SMS provider.") from exc
+
+        if response.status_code >= 400:
+            return self._failed(f"Hubtel returned HTTP {response.status_code}")
+        try:
+            body = response.json()
+        except ValueError:
+            return self._failed("Hubtel's answer could not be read")
+        # 0 is "request submitted successfully"; anything else was not sent.
+        if not isinstance(body, dict) or body.get("status") != 0:
+            status = body.get("status") if isinstance(body, dict) else None
+            return self._failed(f"Hubtel answered with status {status}")
+        return SmsSendResult(success=True, provider_reference=body.get("messageId"))
+
+    @staticmethod
+    def _failed(error: str) -> SmsSendResult:
+        logger.warning("hubtel_sms_send_failed", error=error)
+        return SmsSendResult(success=False, provider_reference=None, error=error)

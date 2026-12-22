@@ -85,6 +85,38 @@ class UserRepository:
         result = await self._session.execute(stmt)
         return result.scalar_one_or_none()
 
+    async def lock(self, user_id: uuid.UUID) -> None:
+        """Hold the account's row for the rest of the transaction, so that
+        what counts the person's things and adds one (bookings, contacts)
+        runs one at a time. Doesn't hold up rows that only refer to it."""
+        await self._session.execute(
+            select(User.id).where(User.id == user_id).with_for_update(key_share=True)
+        )
+
+    async def unverified_holders(self, phone_number: str | None, email: str | None) -> list[User]:
+        """Accounts holding this phone number or email that never proved
+        either of theirs, locked."""
+        held = []
+        if phone_number is not None:
+            held.append(User.phone_number == phone_number)
+        if email is not None:
+            held.append(User.email == email)
+        if not held:
+            return []
+        rows = await self._session.execute(
+            select(User)
+            .where(
+                or_(*held),
+                User.deleted_at.is_(None),
+                User.phone_verified_at.is_(None),
+                User.email_verified_at.is_(None),
+            )
+            .options(selectinload(User.profile))
+            .order_by(User.id)
+            .with_for_update(of=User)
+        )
+        return list(rows.scalars().all())
+
     async def contacts_taken(self, phone_number: str, email: str | None) -> tuple[bool, bool]:
         """Whether an account already has this phone number, and this email:
         both in one round trip."""

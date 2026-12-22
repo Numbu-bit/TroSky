@@ -28,9 +28,8 @@ from app.api.payment_dependencies import PaymentMethodServiceDep
 from app.api.tracking_dependencies import BoardingServiceDep
 from app.api.trip_dependencies import TripSearchServiceDep
 from app.api.v1.routes import search_result_response
-from app.api.v1.shared_trips import TripShareServiceDep
+from app.api.v1.shared_trips import TripShareServiceDep, trip_share_url
 from app.api.v1.views import booking_responses, payment_source
-from app.core.config import get_settings
 from app.core.exceptions import NotFoundError
 from app.core.permissions import Permission
 from app.core.ratelimit import rate_limit
@@ -61,7 +60,12 @@ async def _booking_response(service: BookingService, booking: Booking) -> Bookin
     return response
 
 
-@router.post("", response_model=BookingResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=BookingResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("bookings:create"))],
+)
 async def create_booking(
     body: BookingCreateRequest,
     principal: CurrentPrincipal,
@@ -170,13 +174,9 @@ async def share_booking(
     if body is not None and body.expires_in_minutes is not None:
         lasts = timedelta(minutes=body.expires_in_minutes)
     token, expires_at = await shares.create_link(principal.user_id, booking_id, lasts=lasts)
-    base = get_settings().TRIP_SHARE_BASE_URL
-    url = (
-        f"{base.rstrip('/')}/{token}"
-        if base
-        else str(request.url_for("shared_trip_page", token=token))
+    return TripShareLinkResponse(
+        url=trip_share_url(request, token), token=token, expires_at=expires_at
     )
-    return TripShareLinkResponse(url=url, token=token, expires_at=expires_at)
 
 
 @router.delete(

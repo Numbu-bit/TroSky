@@ -44,6 +44,15 @@ Token = Annotated[str, Path(min_length=20, max_length=80, pattern=r"^[A-Za-z0-9_
 _PREVIEW_IMAGE = pathlib.Path(__file__).resolve().parents[2] / "static" / "share-link-preview.png"
 
 
+def trip_share_url(request: Request, token: str) -> str:
+    """The page that opens a shared trip, on our own domain once
+    ``TRIP_SHARE_BASE_URL`` is set."""
+    base = get_settings().TRIP_SHARE_BASE_URL
+    if base:
+        return f"{base.rstrip('/')}/{token}"
+    return str(request.url_for("shared_trip_page", token=token))
+
+
 def get_trip_share_service(db: DbSession, redis: RedisClient) -> TripShareService:
     return TripShareService(db, redis)
 

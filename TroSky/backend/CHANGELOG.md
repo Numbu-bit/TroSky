@@ -7,6 +7,27 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Security
 
+- **Nobody can hold someone else's number.** Signing up with a phone number or email that another
+  sign-up took but never proved by a code now replaces that sign-up, once its last code has run out.
+  Accounts with a booking, money, a driver or fleet profile or a team role are never replaced.
+- **The first code entered decides whose account it is.** When a phone or email is first proven by
+  signing in with a code (or resetting the password), the password, sessions, saved contacts and saved
+  numbers from before are dropped, and so is an email address the code didn't prove. The person is told
+  to choose a new password (`data.type` `password_needed`).
+- **At most 2 unpaid bookings at once** (`UNPAID_BOOKINGS_MAX_PER_USER`), then 409
+  `TOO_MANY_HELD_BOOKINGS` with `details.limit`, `booking_ids` and `booking_references`; and 30 new
+  bookings an hour per person.
+- **At most 5 emergency contacts** (`EMERGENCY_CONTACTS_MAX_PER_USER`, 409
+  `EMERGENCY_CONTACTS_LIMIT_REACHED`), with Ghana numbers only (422 otherwise). Contacts already saved
+  stay as they are.
+- **SOS reaches more people and says more.** The text names the person, the vehicle's plate, a map link
+  and, on a paid booking, a link that follows the trip live. The phones in `SOS_ONCALL_PHONE_NUMBERS`
+  are texted too, and the vehicle's fleet owner is notified. Texts go out after the answer
+  (`SOS_SEND_IN_BACKGROUND`), and one that fails doesn't stop the others.
+- **An SOS or a report no longer fails with 500** for a passenger with two bookings on one trip, and
+  both are accepted for 7 days after the ride.
+- **Hubtel texts are implemented** (`SMS_PROVIDER=hubtel`) from Hubtel's documentation; send one real
+  text once the account exists.
 - **Request limits on signed-in routes count per person.** Most counted per IP address, as the limiter
   ran before the caller was known. Phones on one mobile network share addresses, so a busy hour could
   stop a driver's GPS pings, ticket scans or a passenger's SOS because of strangers. A test now fails if a

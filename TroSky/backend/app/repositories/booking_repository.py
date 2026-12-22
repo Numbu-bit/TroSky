@@ -30,7 +30,12 @@ from app.models.bookings import (
     SeatReservation,
 )
 from app.models.trips import Trip, TripStatus
-from app.repositories.seat_holds import booking_aboard, lapsed_hold, seat_taken
+from app.repositories.seat_holds import (
+    HOLDING_STATUSES,
+    booking_aboard,
+    lapsed_hold,
+    seat_taken,
+)
 from app.repositories.trip_view_repository import ACTIVE_TRIP_STATUSES
 from app.utilities.references import readable_code
 
@@ -420,6 +425,19 @@ class BookingRepository:
             )
             .order_by(Booking.created_at)
             .with_for_update()
+        )
+        return list(result.scalars().all())
+
+    async def unpaid_holds(self, passenger_id: uuid.UUID) -> list[Booking]:
+        """The person's bookings holding seats without being paid for."""
+        result = await self._session.execute(
+            select(Booking)
+            .where(
+                Booking.passenger_id == passenger_id,
+                Booking.status.in_(HOLDING_STATUSES),
+                or_(Booking.expires_at.is_(None), Booking.expires_at > datetime.now(UTC)),
+            )
+            .order_by(Booking.created_at)
         )
         return list(result.scalars().all())
 

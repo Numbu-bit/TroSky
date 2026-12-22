@@ -344,6 +344,15 @@ class Settings(BaseSettings):
     # Where shared links point. Unset: the backend's own read-only page.
     TRIP_SHARE_BASE_URL: str | None = None
     PAYMENT_METHODS_MAX_PER_USER: int = Field(default=10, gt=0)
+    # Bookings one person may have holding seats and not yet paid, at once:
+    # more would let one phone empty the vehicles of a whole route.
+    UNPAID_BOOKINGS_MAX_PER_USER: int = Field(default=2, gt=0)
+    # Each is texted on an SOS, at TroSky's cost.
+    EMERGENCY_CONTACTS_MAX_PER_USER: int = Field(default=5, gt=0)
+    # The operations team's own phones, texted on every SOS (comma-separated).
+    SOS_ONCALL_PHONE_NUMBERS: str = ""
+    # Text people about an SOS after answering the phone that raised it.
+    SOS_SEND_IN_BACKGROUND: bool = True
     INCIDENT_PHOTO_MAX_SIZE_BYTES: int = Field(default=8 * 1024 * 1024, gt=0)
     PASSWORD_RESET_TOKEN_TTL_SECONDS: int = Field(default=1800, gt=0)
     # Wrong passwords lock one account from one IP address for

@@ -62,6 +62,7 @@ from app.services.driver_availability_service import DriverAvailabilityService
 from app.services.notification_service import NotificationService
 from app.services.otp_service import OtpService, normalize_otp_target
 from app.services.session_limits import is_team, session_ended, why_ended
+from app.services.unverified_accounts import forget_unproven_details, release_unverified_holder
 from app.utilities.password_policy import PasswordPolicyError, validate_password_policy
 from app.utilities.phone import InvalidPhoneNumberError, normalize_phone_number
 from app.utilities.regions import country_at, country_names
@@ -199,6 +200,13 @@ class AuthService:
         phone_taken, email_taken = await self._users.contacts_taken(
             request.phone_number, request.email
         )
+        # Someone who never entered a code doesn't keep the owner out.
+        if (phone_taken or email_taken) and await release_unverified_holder(
+            self._session, phone_number=request.phone_number, email=request.email
+        ):
+            phone_taken, email_taken = await self._users.contacts_taken(
+                request.phone_number, request.email
+            )
         if phone_taken:
             raise ConflictError(
                 "An account with this phone number already exists.", code="PHONE_ALREADY_REGISTERED"
@@ -455,7 +463,19 @@ class AuthService:
         self._assert_login_allowed(user)
 
         challenge = await self._otp.verify_otp(target=target, purpose=OtpPurpose.LOGIN, code=code)
+        first_proof = not user.is_verified
         await self._mark_contact_verified(user, challenge.channel)
+        if first_proof:
+            await NotificationService(self._session, self._settings).notify(
+                user.id,
+                topic=NotificationTopic.ACCOUNT,
+                title="Choose a new password",
+                body=(
+                    "You confirmed your account by signing in with a code, so the password "
+                    "typed at sign-up no longer works. Use Forgot password to choose one."
+                ),
+                data={"type": "password_needed"},
+            )
         await self._users.record_login_success(user)
         return await self._issue_token_pair(user, device, ip_address, user_agent)
 
@@ -675,7 +695,10 @@ class AuthService:
 
     async def _mark_contact_verified(self, user: User, channel: OtpChannel) -> None:
         """A code that reached the user proves the contact it was sent to,
-        which also completes an account that never finished verifying."""
+        which also completes an account that never finished verifying. What
+        was set up on it before then may not be theirs, so it goes."""
+        if not user.is_verified:
+            await forget_unproven_details(self._session, user, channel)
         if channel == OtpChannel.EMAIL and user.email_verified_at is None:
             await self._users.mark_email_verified(user)
         elif channel == OtpChannel.SMS and user.phone_verified_at is None:

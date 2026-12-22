@@ -16,6 +16,7 @@ import pytest
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.exceptions import (
     InvalidStateTransitionError,
     NotFoundError,
@@ -213,7 +214,10 @@ class TestTheRules:
 
         assert found[f"shared_momo_number:{number}"].observed == 3
 
-    async def test_reservations_left_to_expire(self, db_session: AsyncSession, make_user) -> None:
+    async def test_reservations_left_to_expire(
+        self, db_session: AsyncSession, make_user, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(get_settings(), "UNPAID_BOOKINGS_MAX_PER_USER", 100)
         scenario = await _scenario(db_session, make_user, seats=10)
         passenger, patient = await make_user(), await make_user()
         for seat in range(5, 10):  # held, not expired

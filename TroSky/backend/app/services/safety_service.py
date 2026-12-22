@@ -9,13 +9,16 @@ exists for promotional/transactional messages, not this.
 
 from __future__ import annotations
 
+import asyncio
 import uuid
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.admin_events import announce
+from app.core.background import run_in_background
 from app.core.config import Settings, get_settings
 from app.core.exceptions import (
     FileValidationError,
@@ -29,7 +32,7 @@ from app.core.exceptions import (
 from app.core.logging import get_logger
 from app.core.telemetry import SOS_EVENTS_TOTAL
 from app.models.bookings import Booking, BookingStatus
-from app.models.identity import EmergencyContact
+from app.models.identity import UserProfile
 from app.models.notifications import NotificationTopic
 from app.models.safety import (
     DEFAULT_SEVERITY,
@@ -43,6 +46,7 @@ from app.models.safety import (
     SosEscalation,
     SosReason,
 )
+from app.models.vehicles import Fleet, FleetOwner
 from app.providers.sms.factory import get_sms_provider
 from app.providers.storage.base import ObjectStorageProvider
 from app.providers.storage.malware_scan import MalwareScanner
@@ -55,9 +59,12 @@ from app.repositories.safety_repository import (
     SosAlertRepository,
 )
 from app.repositories.trip_repository import TripRepository
+from app.repositories.trip_view_repository import TripViewRepository
 from app.services.document_service import store_uploaded_document
 from app.services.notification_service import NotificationService
 from app.utilities.geo import latlng_to_wkt
+from app.utilities.phone import mask_phone_number
+from app.utilities.share_link import encode_share_token
 
 logger = get_logger(__name__)
 
@@ -85,6 +92,13 @@ _ACTIVE_BOOKING_STATUSES = (
     BookingStatus.PAYMENT_PENDING,
     BookingStatus.CONFIRMED,
 )
+# How long after getting off a passenger can still report something about the
+# ride, or send an SOS from it.
+_AFTER_THE_RIDE = timedelta(days=7)
+_SMS_NAME_LENGTH = 40
+
+# Turns a share token into the address of the live trip page.
+ShareUrl = Callable[[str], str]
 
 
 class SafetyService:
@@ -107,14 +121,23 @@ class SafetyService:
     async def _assert_trip_participant(self, trip_id: uuid.UUID, user_id: uuid.UUID) -> None:
         if await self._is_trip_driver(trip_id, user_id):
             return
-        result = await self._session.execute(
-            select(Booking.id).where(
+        # Someone may hold several bookings on one trip: any will do.
+        booked = await self._session.scalar(
+            select(Booking.id)
+            .where(
                 Booking.trip_id == trip_id,
                 Booking.passenger_id == user_id,
-                Booking.status.in_(_ACTIVE_BOOKING_STATUSES),
+                or_(
+                    Booking.status.in_(_ACTIVE_BOOKING_STATUSES),
+                    and_(
+                        Booking.status == BookingStatus.COMPLETED,
+                        Booking.updated_at >= datetime.now(UTC) - _AFTER_THE_RIDE,
+                    ),
+                ),
             )
+            .limit(1)
         )
-        if result.scalar_one_or_none() is not None:
+        if booked is not None:
             return
         raise ForbiddenError("You are not a participant on this trip.")
 
@@ -332,8 +355,12 @@ class SafetyService:
         longitude: float | None,
         reason: SosReason | None = None,
         idempotency_key: uuid.UUID | None = None,
+        share_url: ShareUrl | None = None,
     ) -> SosAlert:
-        """Raise an alert and text the emergency contacts. Sent again with
+        """Raise an alert and text the emergency contacts, with who it is, the
+        vehicle and (``share_url``, a paid booking) a link that follows the
+        trip live. The operations team's phones are texted too, and the
+        vehicle's fleet owner notified. Sent again with
         the same ``idempotency_key`` (the answer was lost), it returns the
         first alert and texts no one a second time."""
         sent = await self._sos_already_sent(triggered_by, idempotency_key, latitude, longitude)
@@ -351,6 +378,7 @@ class SafetyService:
             longitude=longitude,
             reason=reason,
             idempotency_key=idempotency_key,
+            share_url=share_url,
         )
 
     async def trigger_sos_without_trip(
@@ -386,6 +414,7 @@ class SafetyService:
         longitude: float | None,
         reason: SosReason | None,
         idempotency_key: uuid.UUID | None,
+        share_url: ShareUrl | None = None,
     ) -> SosAlert:
         try:
             alert = await self._sos.create(
@@ -412,9 +441,7 @@ class SafetyService:
         self._announce(
             alert, "sos.created", latitude=latitude, longitude=longitude, reason=alert.reason
         )
-        await self._notify_emergency_contacts(
-            triggered_by, latitude=latitude, longitude=longitude, during_trip=trip_id is not None
-        )
+        await self._tell_people(alert, latitude=latitude, longitude=longitude, share_url=share_url)
         return alert
 
     async def _sos_already_sent(
@@ -443,37 +470,134 @@ class SafetyService:
         """The caller's own alert that nobody has closed yet, newest first."""
         return await self._sos.latest_open_for(user_id)
 
-    async def _notify_emergency_contacts(
+    async def _tell_people(
         self,
-        user_id: uuid.UUID,
+        alert: SosAlert,
         *,
         latitude: float | None,
         longitude: float | None,
-        during_trip: bool = True,
+        share_url: ShareUrl | None,
     ) -> None:
-        contacts = await self._contacts.list_for_user(user_id)
-        if not contacts:
-            logger.warning("sos_triggered_no_emergency_contacts", user_id=str(user_id))
-            return
-        location_text = (
-            f" Last known location: {latitude}, {longitude}."
+        user_id = alert.triggered_by
+        profile = await self._session.scalar(
+            select(UserProfile).where(UserProfile.user_id == user_id)
+        )
+        name = " ".join((profile.full_name if profile else "").split())[:_SMS_NAME_LENGTH]
+        trip = None
+        if alert.trip_id is not None:
+            trip = (await TripViewRepository(self._session).summaries_by_ids([alert.trip_id])).get(
+                alert.trip_id
+            )
+        plate = trip.vehicle_registration_number if trip is not None else None
+
+        during = " during a trip" if alert.trip_id is not None else ""
+        vehicle = f" in vehicle {plate}" if plate else ""
+        where = (
+            f" Location: https://maps.google.com/?q={latitude:.6f},{longitude:.6f}"
             if latitude is not None and longitude is not None
             else ""
         )
-        context = " during a trip" if during_trip else ""
-        message = (
-            f"TroSky SOS Alert: your contact has triggered an emergency alert{context}."
-            f"{location_text} Please check on them."
-        )
-        await self._text_contacts(contacts, message)
 
-    async def _text_contacts(self, contacts: list[EmergencyContact], message: str) -> None:
-        provider = get_sms_provider(self._settings)
-        for contact in contacts:
+        contacts = await self._contacts.list_for_user(user_id)
+        if contacts:
+            token = await self._live_token(alert) if share_url is not None else None
+            live = f" Follow the trip: {share_url(token)}" if share_url and token else ""
+            await self._send_texts(
+                [contact.phone_number for contact in contacts],
+                f"TroSky SOS: {name or 'your contact'} has sent an emergency alert{during}"
+                f"{vehicle}. Please check on them.{where}{live}",
+            )
+        else:
+            logger.warning("sos_triggered_no_emergency_contacts", user_id=str(user_id))
+
+        on_call = [n.strip() for n in self._settings.SOS_ONCALL_PHONE_NUMBERS.split(",")]
+        await self._send_texts(
+            [number for number in on_call if number],
+            f"TroSky SOS raised{during}{vehicle}. Open the SOS queue in the dashboard now.{where}",
+        )
+        if trip is not None and trip.fleet_id is not None:
+            await self._tell_fleet_owner(alert, trip.fleet_id, plate)
+
+    async def _live_token(self, alert: SosAlert) -> str | None:
+        """A share token for the paid booking the alert came from, so that
+        the contacts can follow the vehicle."""
+        booking_id = await self._session.scalar(
+            select(Booking.id)
+            .where(
+                Booking.trip_id == alert.trip_id,
+                Booking.passenger_id == alert.triggered_by,
+                Booking.status == BookingStatus.CONFIRMED,
+            )
+            .limit(1)
+        )
+        if booking_id is None:
+            return None
+        expires_at = datetime.now(UTC) + timedelta(
+            seconds=self._settings.TRIP_SHARE_LINK_TTL_SECONDS
+        )
+        return encode_share_token(
+            booking_id, expires_at, self._settings.SECRET_KEY.get_secret_value()
+        )
+
+    async def _tell_fleet_owner(
+        self, alert: SosAlert, fleet_id: uuid.UUID, plate: str | None
+    ) -> None:
+        """The owner of the vehicle hears that there is an alert, not who
+        raised it. Never at the cost of the alert itself."""
+        owner_id = await self._session.scalar(
+            select(FleetOwner.user_id)
+            .join(Fleet, Fleet.fleet_owner_id == FleetOwner.id)
+            .where(Fleet.id == fleet_id)
+        )
+        if owner_id is None or owner_id == alert.triggered_by:
+            return
+        try:
+            async with self._session.begin_nested():
+                await NotificationService(self._session, self._settings).notify(
+                    owner_id,
+                    topic=NotificationTopic.SAFETY,
+                    title="Emergency alert on your vehicle",
+                    body=(
+                        f"An SOS was raised on {plate or 'one of your vehicles'}. "
+                        "TroSky's operations team has been told and may call you."
+                    ),
+                    data={
+                        "type": "sos_alert",
+                        "trip_id": str(alert.trip_id),
+                        "alert_id": str(alert.id),
+                    },
+                )
+        except Exception:
+            logger.exception("sos_fleet_owner_not_told", alert_id=str(alert.id))
+
+    async def _send_texts(self, numbers: Sequence[str], message: str) -> None:
+        """Text everyone at once. A phone in an emergency doesn't wait for
+        it (``SOS_SEND_IN_BACKGROUND``)."""
+        if not numbers:
+            return
+        sending = self._text_all(list(dict.fromkeys(numbers)), message)
+        if self._settings.SOS_SEND_IN_BACKGROUND:
+            run_in_background(sending, name="sos-texts")
+        else:
+            await sending
+
+    async def _text_all(self, numbers: list[str], message: str) -> None:
+        try:
+            provider = get_sms_provider(self._settings)
+        except ProviderError:
+            logger.error("sos_texts_not_sent", count=len(numbers), exc_info=True)
+            return
+
+        async def text(number: str) -> None:
             try:
-                await provider.send_sms(contact.phone_number, message)
-            except ProviderError:
-                logger.error("sos_emergency_contact_sms_failed", contact_id=str(contact.id))
+                sent = await provider.send_sms(number, message)
+            except Exception:
+                logger.error("sos_text_failed", number=mask_phone_number(number), exc_info=True)
+                return
+            if not sent.success:
+                logger.error("sos_text_failed", number=mask_phone_number(number), error=sent.error)
+
+        await asyncio.gather(*(text(number) for number in numbers))
 
     async def mark_safe(self, alert_id: uuid.UUID, *, user_id: uuid.UUID) -> SosAlert:
         """The app's "I'm safe now" button, for the person who raised the alert.
@@ -500,7 +624,7 @@ class SafetyService:
         self._announce(alert, "sos.updated", marked_safe=True)
         contacts = await self._contacts.list_for_user(user_id)
         if contacts:
-            await self._text_contacts(contacts, _MARKED_SAFE_SMS)
+            await self._send_texts([c.phone_number for c in contacts], _MARKED_SAFE_SMS)
         return alert
 
     async def get_sos_alert(

@@ -242,6 +242,21 @@ class BookingService:
                 details={"stop_id": str(origin_stop_id)},
             )
 
+    async def _refuse_too_many_unpaid(self, passenger_id: uuid.UUID) -> None:
+        held = await self._bookings.unpaid_holds(passenger_id)
+        limit = self._settings.UNPAID_BOOKINGS_MAX_PER_USER
+        if len(held) >= limit:
+            raise ConflictError(
+                f"You already have {len(held)} bookings waiting to be paid. "
+                "Pay for one or cancel it before you book again.",
+                code="TOO_MANY_HELD_BOOKINGS",
+                details={
+                    "limit": limit,
+                    "booking_ids": [str(b.id) for b in held],
+                    "booking_references": [b.booking_reference for b in held],
+                },
+            )
+
     async def create_booking(
         self,
         passenger_id: uuid.UUID,
@@ -257,12 +272,15 @@ class BookingService:
                 )
         request_hash = self._hash_request(request)
 
+        # One at a time per person, so two sent together count each other.
+        await self._users.lock(passenger_id)
         if idempotency_key is not None:
             existing = await self._bookings.get_by_idempotency_key(passenger_id, idempotency_key)
             if existing is not None:
                 if existing.idempotency_request_hash != request_hash:
                     raise IdempotencyConflictError()
                 return existing
+        await self._refuse_too_many_unpaid(passenger_id)
 
         trip = await self._trips.get_by_id(request.trip_id)
         if trip is None:
