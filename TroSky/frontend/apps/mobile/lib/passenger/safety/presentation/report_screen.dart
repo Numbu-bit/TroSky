@@ -91,7 +91,11 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         : await safety.fileComplaint(complaint);
     // Answered either way, it leaves the outbox: the passenger sees the
     // result and can tap Submit again (same key). The outbox only covers
-    // an app killed mid-send.
+    // an app killed, or a screen left, mid-send.
+    if (!mounted && mayWorkLater(result)) {
+      outbox.release(key); // Nobody saw it fail: the replay sends it.
+      return;
+    }
     await outbox.ack(key);
     if (!mounted) return;
     switch (result) {

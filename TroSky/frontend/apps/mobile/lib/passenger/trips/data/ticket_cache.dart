@@ -20,7 +20,8 @@ import '../../../app/encrypted_box.dart';
 ///     base64). The key never leaves secure storage; rotating it drops
 ///     every cached ticket at once.
 ///   - Each entry is a JSON string of [TicketResponse] list, keyed by
-///     booking id.
+///     booking id. Beside a ticket's own fields, `seat_number` keeps the
+///     seat's number ("A1"), which only the trip's seat map has.
 class TicketCache {
   TicketCache({
     FlutterSecureStorage secureStorage = troskySecureStorage,
@@ -77,11 +78,58 @@ class TicketCache {
     }
   }
 
-  /// Writes [tickets] under [bookingId], replacing any previous entry.
+  static const String _seatNumberKey = 'seat_number';
+
+  /// Writes [tickets] under [bookingId], replacing any previous entry. The
+  /// seat numbers saved for the same tickets stay.
   Future<void> write(String bookingId, List<TicketResponse> tickets) async {
     final box = await _open();
-    final payload = jsonEncode([for (final t in tickets) t.toJson()]);
-    await box.put(bookingId, payload);
+    final numbers = _seatNumbersIn(box.get(bookingId));
+    await box.put(bookingId, _encode(tickets, numbers));
+  }
+
+  String _encode(List<TicketResponse> tickets, Map<String, String> numbers) =>
+      jsonEncode([
+        for (final t in tickets)
+          {...t.toJson(), _seatNumberKey: ?numbers[t.id]},
+      ]);
+
+  /// The saved seat numbers of [bookingId], by ticket id.
+  Future<Map<String, String>> readSeatNumbers(String bookingId) async =>
+      _seatNumbersIn((await _open()).get(bookingId));
+
+  /// Saves seat [numbers] (by ticket id) with the cached tickets, so the
+  /// ticket shows them offline. Does nothing for a booking not cached.
+  Future<void> writeSeatNumbers(
+    String bookingId,
+    Map<String, String> numbers,
+  ) async {
+    final box = await _open();
+    final raw = box.get(bookingId);
+    final tickets = await read(bookingId);
+    if (tickets == null) return;
+    await box.put(
+      bookingId,
+      _encode(tickets, {..._seatNumbersIn(raw), ...numbers}),
+    );
+  }
+
+  static Map<String, String> _seatNumbersIn(String? raw) {
+    if (raw == null) return const {};
+    try {
+      final decoded = jsonDecode(raw);
+      return {
+        if (decoded is List)
+          for (final t in decoded)
+            if (t case {
+              'id': final String id,
+              _seatNumberKey: final String number,
+            })
+              id: number,
+      };
+    } on FormatException {
+      return const {};
+    }
   }
 
   Future<void> _evictExpired(Box<String> box, {DateTime? now}) async {

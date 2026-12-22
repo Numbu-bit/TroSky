@@ -15,7 +15,7 @@ backend's OpenAPI schema.
 
 ## Where the words and numbers come from
 
-- **Copy:** `src/content/copy.ts` and `src/content/faqs.ts`. The facts come from
+- **Copy:** `src/content/copy.ts`, `src/content/faqs.ts` and `src/content/policies.ts`. The facts come from
   "TroSky website: content and requirements"; the wording is the site's own,
   professional English approved by the owner on 20 December 2026 ("Writing
   style" below). Rewording is fine; a new or changed fact goes in the doc first.
@@ -98,11 +98,16 @@ If the build crashes with `SIGBUS`, delete `node_modules` and `.next` and run
 | `/where-we-run`             | Ghana only; published cities; "Would you like TroSky in your city?" form                                                                      |
 | `/where-we-run/[city]`      | A published city's routes (ISR, 5 minutes)                                                                                              |
 | `/routes/[slug]`            | A published route's stops on the route line, the fare rule, onward and connecting routes (ISR, 5 minutes)                               |
-| `/drive`                    | Why drive, what you need, how it works, getting paid, documents, driver FAQ                                                             |
+| `/drive`                    | Why drive, what you need, how it works, getting paid, earnings calculator (the driver's own figures), documents, driver FAQ             |
 | `/drive/sign-up`            | Driver sign-up form while the app is not in the stores (asks whether they have a vehicle); what happens next                            |
 | `/fleet-owners`             | What TroSky does for fleet owners; what they will be able to do (coming soon). `/partners` redirects here                               |
 | `/fleet-owners/sign-up`     | Fleet-owner sign-up form                                                                                                                |
 | `/faq`, `/help`, `/contact` | All FAQs; searchable help centre; general enquiry form                                                                                  |
+| `/delete-account`           | How to delete an account in the app or by form, and what is kept (the address for Google Play's Data safety form)                       |
+| `/community-guidelines`     | What TroSky expects of everyone, passengers and drivers                                                                                 |
+| `/security`                 | How to report a security problem; `/.well-known/security.txt` points here                                                               |
+| `/app`                      | Short link: each phone to its own store, once `site.ts` has the links; the "Get the app" section until then                             |
+| `/app-config.json`          | Not a page: the app's forced update reads it. Keep its address and shape (`e2e/trust.spec.ts`)                                          |
 | `sitemap.xml`, `robots.txt` | Static pages plus published cities and routes                                                                                           |
 
 **Link previews.** Every page's metadata comes from `pageMeta()` in

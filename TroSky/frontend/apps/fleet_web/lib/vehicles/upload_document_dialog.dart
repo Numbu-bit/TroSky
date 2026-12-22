@@ -50,13 +50,28 @@ class _UploadDocumentDialogState extends ConsumerState<UploadDocumentDialog> {
   DateTime? _expiry;
   PickedDocument? _file;
   bool _busy = false;
+
+  /// A big photo is being made smaller; the file before it is gone.
+  bool _preparing = false;
   String? _error;
 
   Future<void> _choose() async {
     final l10n = AppLocalizations.of(context);
-    final picked = await ref.read(documentPickerProvider).pick();
+    final picked = await ref
+        .read(documentPickerProvider)
+        .pick(
+          onPreparing: () {
+            if (!mounted) return;
+            setState(() {
+              _preparing = true;
+              _file = null;
+              _error = null;
+            });
+          },
+        );
     if (!mounted || picked == null) return;
     setState(() {
+      _preparing = false;
       _error = picked.wrongType
           ? l10n.docWrongType
           : picked.tooLarge
@@ -79,6 +94,7 @@ class _UploadDocumentDialogState extends ConsumerState<UploadDocumentDialog> {
 
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context);
+    if (_preparing) return;
     final file = _file;
     if (file == null) {
       setState(() => _error = l10n.docChooseFirst);
@@ -138,7 +154,7 @@ class _UploadDocumentDialogState extends ConsumerState<UploadDocumentDialog> {
     return FleetDialog(
       title: l10n.docUploadTitle,
       actionLabel: l10n.docUpload,
-      busy: _busy,
+      busy: _busy || _preparing,
       onAction: _submit,
       children: [
         FleetField(
@@ -162,11 +178,13 @@ class _UploadDocumentDialogState extends ConsumerState<UploadDocumentDialog> {
         FleetField(
           label: l10n.docFile,
           field: _PickRow(
-            text: file == null
+            text: _preparing
+                ? l10n.docPreparing
+                : file == null
                 ? l10n.docFileHint
                 : l10n.docFileChosen(file.filename, _size(l10n, file.size)),
             action: l10n.docFileChoose,
-            onPressed: _busy ? null : _choose,
+            onPressed: _busy || _preparing ? null : _choose,
           ),
         ),
         if (_error != null) FleetFormError(_error!),

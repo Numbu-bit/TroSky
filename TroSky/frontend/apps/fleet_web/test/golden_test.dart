@@ -2,6 +2,7 @@
 library;
 
 import 'package:fleet_web/app/fleet_app.dart';
+import 'package:fleet_web/app/idle_sign_out.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trosky_api/trosky_api.dart';
@@ -16,6 +17,14 @@ void _golden(String name, Future<void> Function(WidgetTester tester) body) {
     debugDisableShadows = false;
     try {
       await body(tester);
+      // Images decode outside the test's clock: without this the first test
+      // to show the logo draws an empty box.
+      final images = find.byType(Image);
+      await tester.runAsync(() async {
+        for (final element in images.evaluate().toList()) {
+          await precacheImage((element.widget as Image).image, element);
+        }
+      });
       await tester.pump(const Duration(milliseconds: 100));
       await expectLater(
         find.byType(FleetApp),
@@ -39,6 +48,28 @@ void main() {
     await tester.enterText(find.byType(TextField).first, '0271234567');
     await tester.enterText(find.byType(TextField).last, 'wrong');
     await tapText(tester, 'Sign in');
+  });
+
+  _golden('f01_code', (tester) async {
+    await pumpFleetApp(tester);
+    await tapText(tester, 'Sign in with a code');
+    await tester.enterText(find.byType(TextField).first, '0271234567');
+    await tapText(tester, 'Send code');
+  });
+
+  _golden('f01_new_password', (tester) async {
+    await pumpFleetApp(tester);
+    await tapText(tester, 'Forgot password?');
+    await tester.enterText(find.byType(TextField).first, '0271234567');
+    await tapText(tester, 'Send code');
+  });
+
+  _golden('f01_idle_warning', (tester) async {
+    var now = fixedNow;
+    await pumpFleetApp(tester, signInAs: _owner, clock: () => now);
+    now = now.add(IdleSignOut.limit - IdleSignOut.warnBefore);
+    await tester.pump(IdleSignOut.checkEvery);
+    await tester.pumpAndSettle();
   });
 
   _golden('f02_company', (tester) async {
@@ -137,9 +168,40 @@ void main() {
     await tapText(tester, 'Asante Transport Ltd');
   });
 
+  _golden('f12_security', (tester) async {
+    await pumpFleetApp(tester, signInAs: _owner, size: const Size(1280, 1200));
+    await tapText(tester, 'Asante Transport Ltd');
+  });
+
+  _golden('f12_change_password', (tester) async {
+    await pumpFleetApp(tester, signInAs: _owner, size: const Size(1280, 1200));
+    await tapText(tester, 'Asante Transport Ltd');
+    await tapText(tester, 'Change password');
+  });
+
   _golden('f12_account_phone', (tester) async {
     await pumpFleetApp(tester, signInAs: _owner, size: phone);
     await tester.tap(find.byTooltip('Account'));
+    await tester.pumpAndSettle();
+  });
+
+  _golden('f03_edit_fleet', (tester) async {
+    await pumpFleetApp(tester, signInAs: _owner);
+    await tapText(tester, 'Edit fleet');
+  });
+
+  _golden('f05_edit_vehicle', (tester) async {
+    await pumpFleetApp(tester, signInAs: _owner);
+    await openPage(tester, 'Vehicles');
+    await tapText(tester, 'GR 4821-22');
+    await tester.tap(find.bySemanticsLabel('Edit GR 4821-22'));
+    await tester.pumpAndSettle();
+  });
+
+  _golden('f05_search_none', (tester) async {
+    await pumpFleetApp(tester, signInAs: _owner);
+    await openPage(tester, 'Vehicles');
+    await tester.enterText(find.byType(TextField), 'zzz');
     await tester.pumpAndSettle();
   });
 }

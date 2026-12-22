@@ -8,6 +8,7 @@
  */
 import type { LucideIcon } from "lucide-react";
 import {
+  Calculator,
   MapPinned,
   Banknote,
   CircleHelp,
@@ -17,8 +18,10 @@ import {
   LifeBuoy,
   ListOrdered,
   Mail,
+  Scale,
   ShieldCheck,
   Sparkles,
+  UserMinus,
   Bus,
   UserPlus,
   Wallet,
@@ -118,6 +121,12 @@ export const siteMenu: MenuTab[] = [
         description: "Learn about your share of each fare and how to withdraw your earnings.",
         icon: Banknote,
       },
+      {
+        title: "Work out your earnings",
+        href: "/drive#calculator",
+        description: "Enter your own figures to see your share.",
+        icon: Calculator,
+      },
     ],
   },
   {
@@ -157,6 +166,18 @@ export const siteMenu: MenuTab[] = [
         icon: LifeBuoy,
       },
       { title: "Contact us", href: "/contact", description: "Send the TroSky team a question.", icon: Mail },
+      {
+        title: "Community guidelines",
+        href: "/community-guidelines",
+        description: "Read what we expect from everyone on a trip.",
+        icon: Scale,
+      },
+      {
+        title: "Delete your account",
+        href: "/delete-account",
+        description: "Learn how, and what happens to your data.",
+        icon: UserMinus,
+      },
       {
         title: "About TroSky",
         href: "/about",
@@ -212,8 +233,11 @@ export const footerMenu: { title: string; links: PlainLink[] }[] = [
     title: "Safety and help",
     links: [
       { label: "Safety", href: "/safety" },
+      { label: "Community guidelines", href: "/community-guidelines" },
       { label: "Help centre", href: "/help" },
       { label: "Frequently asked questions", href: "/faq" },
+      { label: "Delete your account", href: "/delete-account" },
+      { label: "Report a security problem", href: "/security" },
     ],
   },
 ];

@@ -21,6 +21,35 @@ NotificationResponse _n({
 );
 
 void main() {
+  group('a reply from TroSky support', () {
+    const id = '85dc74e8-d8d2-411a-8d8d-33cdbf98da9b';
+    NotificationResponse reply(Object? complaintId) => NotificationResponse(
+      id: 'id',
+      category: NotificationCategory.transactional,
+      title: '',
+      body: '',
+      isRead: false,
+      createdAt: DateTime(2026),
+      data: {'type': 'complaint_message', 'complaint_id': complaintId},
+    );
+
+    test('opens the report', () {
+      final r = NotificationRouter.resolve(reply(id), trackingEnabled: true);
+      expect(r?.routeName, 'reportDetails');
+      expect(r?.pathParameters, {'reportId': id});
+      expect(r?.pathPattern, '/reports/{id}');
+    });
+
+    test('goes nowhere on a bad id', () {
+      for (final bad in [null, 7, '', '../wallet']) {
+        expect(
+          NotificationRouter.resolve(reply(bad), trackingEnabled: true),
+          isNull,
+        );
+      }
+    });
+  });
+
   group('resolve — supported shapes', () {
     test('/bookings/{id} → bookingDetails', () {
       final r = NotificationRouter.resolve(

@@ -18,6 +18,7 @@ _TripSeatResponse _$TripSeatResponseFromJson(Map<String, dynamic> json) =>
         unknownValue: SeatType.standard,
       ),
       isAvailable: json['is_available'] as bool,
+      isSelectable: json['is_selectable'] as bool?,
     );
 
 Map<String, dynamic> _$TripSeatResponseToJson(_TripSeatResponse instance) =>
@@ -28,6 +29,7 @@ Map<String, dynamic> _$TripSeatResponseToJson(_TripSeatResponse instance) =>
       'column_number': instance.columnNumber,
       'seat_type': _$SeatTypeEnumMap[instance.seatType]!,
       'is_available': instance.isAvailable,
+      'is_selectable': ?instance.isSelectable,
     };
 
 const _$SeatTypeEnumMap = {
@@ -43,6 +45,11 @@ _TripSeatsResponse _$TripSeatsResponseFromJson(Map<String, dynamic> json) =>
       vehicleId: json['vehicle_id'] as String,
       totalSeats: (json['total_seats'] as num).toInt(),
       availableSeats: (json['available_seats'] as num).toInt(),
+      passengerZone: $enumDecodeNullable(
+        _$SeatZoneEnumMap,
+        json['passenger_zone'],
+        unknownValue: JsonKey.nullForUndefinedEnumValue,
+      ),
       seats: (json['seats'] as List<dynamic>)
           .map((e) => TripSeatResponse.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -54,8 +61,11 @@ Map<String, dynamic> _$TripSeatsResponseToJson(_TripSeatsResponse instance) =>
       'vehicle_id': instance.vehicleId,
       'total_seats': instance.totalSeats,
       'available_seats': instance.availableSeats,
+      'passenger_zone': ?_$SeatZoneEnumMap[instance.passengerZone],
       'seats': instance.seats.map((e) => e.toJson()).toList(),
     };
+
+const _$SeatZoneEnumMap = {SeatZone.front: 'front', SeatZone.back: 'back'};
 
 _PassengerInput _$PassengerInputFromJson(Map<String, dynamic> json) =>
     _PassengerInput(

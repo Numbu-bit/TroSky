@@ -16,7 +16,8 @@ import 'package:trosky_ui/trosky_ui.dart';
 
 import '../../helpers/fakes.dart';
 
-final _jpeg = [0xFF, 0xD8, 0xFF, 0xE0, ...List.filled(64, 0)];
+// The smallest file with a JPEG's parts: start, one scan, end.
+final _jpeg = [0xFF, 0xD8, 0xFF, 0xDA, 0, 2, 1, 2, 3, 0xFF, 0xD9];
 
 // A real 1x1 PNG, so the preview decodes.
 final _png = base64Decode(
@@ -155,8 +156,7 @@ void main() {
   test('only real JPEG and PNG bytes become uploads', () {
     expect(uploadPhotoFrom(_jpeg, 'selfie')!.contentType, 'image/jpeg');
     expect(uploadPhotoFrom(_jpeg, 'selfie')!.filename, 'selfie.jpg');
-    final png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0];
-    expect(uploadPhotoFrom(png, 'card-front')!.filename, 'card-front.png');
+    expect(uploadPhotoFrom(_png, 'card-front')!.filename, 'card-front.png');
     expect(uploadPhotoFrom('<html>'.codeUnits, 'x'), isNull);
   });
 

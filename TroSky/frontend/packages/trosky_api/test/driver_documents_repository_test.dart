@@ -14,6 +14,7 @@ void main() {
       (_) async => FakeReply(201, {
         'id': '7c1d2e3f-0a1b-4c2d-8e3f-1a2b3c4d5e09',
         'document_type': 'ghana_card',
+        'side': 'front',
         'status': 'pending',
         'original_filename': 'ghanaCard-front.jpg',
         'mime_type': 'image/jpeg',
@@ -31,6 +32,7 @@ void main() {
       filename: 'ghanaCard-front.jpg',
       contentType: 'image/jpeg',
       expiryDate: DateTime(2031, 5),
+      side: DocumentSide.front,
     );
     expect(result.valueOrNull?.status, DocumentStatus.pending);
     final request = adapter.requests.single;
@@ -40,9 +42,37 @@ void main() {
     expect(Map.fromEntries(form.fields), {
       'document_type': 'ghana_card',
       'expiry_date': '2031-05-01',
+      'side': 'front',
     });
+    expect(result.valueOrNull?.side, DocumentSide.front);
     expect(form.files.single.key, 'file');
     expect(form.files.single.value.filename, 'ghanaCard-front.jpg');
+  });
+
+  test('live: the insurance standing', () async {
+    final adapter = FakeAdapter(
+      (_) async => const FakeReply(200, {
+        'status': 'expired',
+        'expiry_date': '2026-12-03',
+        'renew_by': '2027-01-02',
+      }),
+    );
+    final dio = Dio(BaseOptions(baseUrl: 'https://api.test/api/v1'))
+      ..httpClientAdapter = adapter;
+    final standing = (await LiveDriverRepository(
+      dio,
+    ).myInsurance()).valueOrNull!;
+    expect(adapter.requests.single.path, '/drivers/me/insurance');
+    expect(standing.status, InsuranceStatus.expired);
+    expect(standing.renewBy, DateTime(2027, 1, 2));
+    expect(
+      InsuranceStandingResponse.fromJson(const {
+        'status': 'something_new',
+        'expiry_date': null,
+        'renew_by': null,
+      }).status,
+      InsuranceStatus.unknown,
+    );
   });
 
   group('mock', () {

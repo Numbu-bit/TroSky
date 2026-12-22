@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 import '../app/layout.dart';
-import '../l10n/app_localizations.dart';
 
 /// A:Login's page: the navy gradient, the logo pill, a title and a line
 /// under it, and a white card holding the form.
@@ -84,6 +83,8 @@ class FleetFormFrame extends StatelessWidget {
   );
 }
 
+/// The logo on its own white: `TroskyLogo.mark` has a dark box baked in,
+/// which showed as a black rectangle here.
 class _LogoPill extends StatelessWidget {
   const _LogoPill();
 
@@ -95,24 +96,12 @@ class _LogoPill extends StatelessWidget {
     ),
     child: Padding(
       padding: const EdgeInsets.fromLTRB(
-        TroskySpacing.s10,
+        TroskySpacing.s16,
         TroskySpacing.s8,
         TroskySpacing.s16,
         TroskySpacing.s8,
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const TroskyLogo.mark(height: 36),
-          const SizedBox(width: TroskySpacing.s10),
-          Text(
-            AppLocalizations.of(context).brand,
-            style: TroskyTypography.heading18ExtraBoldLsNeg0p3px.copyWith(
-              color: TroskyColors.green,
-            ),
-          ),
-        ],
-      ),
+      child: const TroskyLogo.bright(),
     ),
   );
 }
@@ -172,6 +161,7 @@ class FleetInput extends StatelessWidget {
     this.keyboard,
     this.formatters = const [],
     this.enabled = true,
+    this.onChanged,
     this.onSubmitted,
   });
 
@@ -184,6 +174,7 @@ class FleetInput extends StatelessWidget {
   final TextInputType? keyboard;
   final List<TextInputFormatter> formatters;
   final bool enabled;
+  final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
 
   @override
@@ -196,6 +187,7 @@ class FleetInput extends StatelessWidget {
     keyboardType: keyboard,
     inputFormatters: [...formatters, LengthLimitingTextInputFormatter(max)],
     enabled: enabled,
+    onChanged: onChanged,
     textInputAction: onSubmitted == null
         ? TextInputAction.next
         : TextInputAction.done,

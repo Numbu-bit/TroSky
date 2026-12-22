@@ -17,6 +17,7 @@ class DriverMap extends ConsumerStatefulWidget {
   const DriverMap({
     super.key,
     this.overlay,
+    this.corner,
     this.height = DriverMap.homeHeight,
   });
 
@@ -27,6 +28,9 @@ class DriverMap extends ConsumerStatefulWidget {
 
   /// Drawn over the map's bottom centre: the Online/Offline button.
   final Widget? overlay;
+
+  /// Drawn at the map's bottom right: the SOS button.
+  final Widget? corner;
 
   @override
   ConsumerState<DriverMap> createState() => _DriverMapState();
@@ -102,6 +106,12 @@ class _DriverMapState extends ConsumerState<DriverMap> {
               right: 0,
               bottom: TroskySpacing.s12,
               child: Center(child: overlay),
+            ),
+          if (widget.corner case final corner?)
+            Positioned(
+              right: TroskySpacing.s10,
+              bottom: TroskySpacing.s12,
+              child: corner,
             ),
         ],
       ),

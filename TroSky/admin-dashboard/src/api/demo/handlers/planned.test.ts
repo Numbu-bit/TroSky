@@ -118,10 +118,17 @@ describe('the demo’s planned-module endpoints', () => {
 
   it('record admin actions in the audit log, with what changed', async () => {
     const driver = getDb().drivers.find((candidate) => candidate.status === 'pending')!
-    await api.POST('/api/v1/admin/drivers/{driver_id}/approve', {
-      params: { path: { driver_id: driver.id } },
-      body: {},
-    })
+    const approve = () =>
+      api.POST('/api/v1/admin/drivers/{driver_id}/approve', {
+        params: { path: { driver_id: driver.id } },
+        body: {},
+      })
+    // Refused, as the backend does, until the required documents are accepted.
+    const early = await approve()
+    expect(early.response.status).toBe(409)
+    expect(early.error).toMatchObject({ error: { code: 'DRIVER_DOCUMENTS_INCOMPLETE' } })
+    for (const document of driver.documents) document.status = 'approved'
+    await approve()
     const { data } = await api.GET('/api/v1/admin/audit-logs', {
       params: { query: { entity_id: driver.id } },
     })

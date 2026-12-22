@@ -25,6 +25,12 @@ abstract interface class TrackingRepository {
     String tripId, {
     String? destinationStopId,
   });
+
+  /// `POST /auth/ws/ticket`: a one-time ticket that opens one tracking
+  /// WebSocket (`?ticket=`), so the access token never travels in a URL.
+  /// It dies unused after 60 s and is used up by its socket: ask for a new
+  /// one for every connection. Never log it.
+  Future<Result<String>> webSocketTicket();
 }
 
 /// [TrackingRepository] against the backend.
@@ -73,5 +79,11 @@ class LiveTrackingRepository implements TrackingRepository {
           : {'destination_stop_id': destinationStopId},
     ),
     (data) => EtaResponse.fromJson(jsonObject(data)),
+  );
+
+  @override
+  Future<Result<String>> webSocketTicket() => apiCall(
+    () => _dio.post<Object?>('/auth/ws/ticket'),
+    (data) => jsonObject(data)['ticket']! as String,
   );
 }

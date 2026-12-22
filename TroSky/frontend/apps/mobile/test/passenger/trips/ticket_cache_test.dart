@@ -42,6 +42,21 @@ void main() {
   TicketCache cache() => TicketCache(secureStorage: secure);
 
   group('TicketCache', () {
+    test('seat numbers are kept with the tickets, also after a refresh, and '
+        'go with them', () async {
+      final c = cache();
+      final list = [_ticket(id: '1', expiresAt: DateTime.utc(2099, 1, 1))];
+      await c.writeSeatNumbers('b1', {'1': 'A1'});
+      expect(await c.readSeatNumbers('b1'), isEmpty);
+      await c.write('b1', list);
+      await c.writeSeatNumbers('b1', {'1': 'A1'});
+      await c.write('b1', list);
+      expect(await c.readSeatNumbers('b1'), {'1': 'A1'});
+      expect(await c.read('b1'), list);
+      await c.wipeAndRotate();
+      expect(await c.readSeatNumbers('b1'), isEmpty);
+    });
+
     test('round-trip: write then read returns the same shape', () async {
       final c = cache();
       final list = [

@@ -16,6 +16,7 @@ import '../domain/auth_inputs.dart';
 import 'failure_messages.dart';
 import 'sign_in_screen.dart';
 import 'widgets/auth_layout.dart';
+import 'widgets/sign_up_legal_line.dart';
 
 /// S-06 Your details (not in Figma; decision 6): name, Gmail address and
 /// password for the phone from Welcome, then `POST /auth/register` with
@@ -316,6 +317,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
           loading: _busy,
           onPressed: _submit,
         ),
+        if (signUpLegalLineEnabled) const SignUpLegalLine(),
       ],
     );
   }

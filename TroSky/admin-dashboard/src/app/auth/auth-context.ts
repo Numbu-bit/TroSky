@@ -5,15 +5,18 @@ import type { AdminRole, Permission } from '@/lib/permissions'
 
 export type AdminMe = Schemas['AdminMeResponse']
 
+/** Why nobody is signed in: the session ran out, they left it, or nobody was there. */
+export type SignOutReason = 'expired' | 'signed-out' | 'idle'
+
 export type AuthState =
   | { status: 'loading' }
-  | { status: 'signed-out'; reason?: 'expired' | 'signed-out' }
+  | { status: 'signed-out'; reason?: SignOutReason }
   | { status: 'signed-in'; me: AdminMe; permissions: ReadonlySet<string> }
 
 export interface AuthContextValue {
   state: AuthState
   login: (identifier: string, password: string) => Promise<void>
-  logout: () => Promise<void>
+  logout: (reason?: 'signed-out' | 'idle') => Promise<void>
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)

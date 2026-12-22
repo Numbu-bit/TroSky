@@ -45,6 +45,37 @@ const _$ApprovalStatusEnumMap = {
   ApprovalStatus.expired: 'expired',
 };
 
+_InsuranceStandingResponse _$InsuranceStandingResponseFromJson(
+  Map<String, dynamic> json,
+) => _InsuranceStandingResponse(
+  status: $enumDecode(
+    _$InsuranceStatusEnumMap,
+    json['status'],
+    unknownValue: InsuranceStatus.unknown,
+  ),
+  expiryDate: json['expiry_date'] == null
+      ? null
+      : DateTime.parse(json['expiry_date'] as String),
+  renewBy: json['renew_by'] == null
+      ? null
+      : DateTime.parse(json['renew_by'] as String),
+);
+
+Map<String, dynamic> _$InsuranceStandingResponseToJson(
+  _InsuranceStandingResponse instance,
+) => <String, dynamic>{
+  'status': _$InsuranceStatusEnumMap[instance.status]!,
+  'expiry_date': ?instance.expiryDate?.toIso8601String(),
+  'renew_by': ?instance.renewBy?.toIso8601String(),
+};
+
+const _$InsuranceStatusEnumMap = {
+  InsuranceStatus.unknown: 'unknown',
+  InsuranceStatus.valid: 'valid',
+  InsuranceStatus.expired: 'expired',
+  InsuranceStatus.blocked: 'blocked',
+};
+
 _AssignedVehicleResponse _$AssignedVehicleResponseFromJson(
   Map<String, dynamic> json,
 ) => _AssignedVehicleResponse(

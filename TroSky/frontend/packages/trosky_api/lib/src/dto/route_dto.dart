@@ -60,6 +60,10 @@ enum SearchSort {
 
   /// Shortest scheduled ride first.
   fastest,
+
+  /// The first to reach the pickup first
+  /// ([TripSearchResultResponse.reachesPickupAt]).
+  soonest,
 }
 
 /// `FareSummaryResponse` (backend app/schemas/trip.py): what a seat costs
@@ -169,6 +173,11 @@ abstract class TripSearchResultResponse with _$TripSearchResultResponse {
     /// Minutes until a vehicle already on the road reaches the pickup (0:
     /// there now). Null for trips that haven't set off (G21).
     int? vehicleEtaToPickupMinutes,
+
+    /// When the vehicle should be at the pickup: from its live position on
+    /// the road, else from the timetable. Null when it passed or that can't
+    /// be told (G47).
+    DateTime? reachesPickupAt,
 
     /// The vehicle already passed the pickup and can't be booked from it.
     @Default(false) bool hasPassedPickup,

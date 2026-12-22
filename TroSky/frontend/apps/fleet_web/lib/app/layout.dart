@@ -7,6 +7,9 @@ abstract final class FleetLayout {
   /// A:Login, the sign-in column: `width: 420`. Dialogs use it too.
   static const double formWidth = 420;
 
+  /// The bright logo at A:Shell's height (28).
+  static const double sidebarLogoWidth = 28 * 611 / 277;
+
   /// Narrower than the sidebar and the widest table (A:Fleet's five
   /// columns), the sidebar becomes the D1 tab bar.
   static const double tabBarBelow = 900;
@@ -21,6 +24,12 @@ abstract final class FleetLayout {
   /// The P4 field height that `TroskyInputField` uses (54 px), for the
   /// dropdown that sits in the same forms.
   static const double fieldHeight = 54;
+
+  /// A list's search and status sit side by side from here.
+  static const double filterRowFrom = 560;
+
+  /// The map on Overview.
+  static const double mapHeight = 320;
 
   /// V4 and V6 (`VehicleOwnerDesigns.tsx`): a fleet's colour dot,
   /// `width: 8, height: 8`.

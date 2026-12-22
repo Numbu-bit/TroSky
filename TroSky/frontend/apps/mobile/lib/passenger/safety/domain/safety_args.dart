@@ -9,9 +9,12 @@ const bool rateEnabled = bool.fromEnvironment('RATE_ENABLED');
 /// Opens P-12. Trip-context: `tripId` + optional `booking` for the
 /// confirmation summary. Off-trip (Tester menu / Home SOS): both null.
 class SosArgs {
-  const SosArgs({this.tripId, this.booking});
+  const SosArgs({this.tripId, this.booking, this.driver = false});
   final String? tripId;
   final BookingResponse? booking;
+
+  /// Opened from the driver app: the words are the driver's.
+  final bool driver;
   bool get inTrip => tripId != null;
 }
 
@@ -30,8 +33,11 @@ class ReportArgs {
 
 /// Opens P-14. Rating is per-booking (binds to trip + driver).
 class RateArgs {
-  const RateArgs({required this.booking});
+  const RateArgs({required this.booking, this.from = 'trips_banner'});
   final BookingResponse booking;
+
+  /// Where it was opened, for analytics.
+  final String from;
 }
 
 /// The reason chip the user picked on P-12 — client-side only. The

@@ -15,9 +15,16 @@ import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 
 class _FakeSafety implements SafetyRepository {
-  final complaints = <FileComplaintRequest>[];
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
+  final filed = <FileComplaintRequest>[];
   Result<ComplaintResponse>? complaintAnswer;
   final reports = <(String, ReportIncidentRequest)>[];
+
+  @override
+  Future<Result<SosAlertResponse>> markSosSafe(String alertId) async =>
+      const Err(NetworkFailure());
 
   @override
   Future<Result<IncidentResponse>> reportIncident(
@@ -65,13 +72,13 @@ class _FakeSafety implements SafetyRepository {
   Future<Result<ComplaintResponse>> fileComplaint(
     FileComplaintRequest request,
   ) async {
-    complaints.add(request);
+    filed.add(request);
     return complaintAnswer ??
         Ok(
           ComplaintResponse(
             id: 'c1',
             category: request.category,
-            status: 'open',
+            status: ComplaintStatus.open,
             createdAt: DateTime.utc(2026, 12, 21),
           ),
         );
@@ -93,9 +100,16 @@ class _NoopOutbox extends SafetyOutbox {
   @override
   Future<void> ack(String id) async {}
   @override
-  Future<List<SafetyOutboxEntry>> pending() async => [];
+  Future<List<SafetyOutboxEntry>> pending({
+    bool? sos,
+    bool Function(String id)? skip,
+  }) async => [];
   @override
-  Future<void> replay(SafetyRepository repository, {DateTime? now}) async {}
+  Future<void> replay(
+    SafetyRepository repository, {
+    DateTime? now,
+    bool timed = false,
+  }) async {}
 }
 
 Widget _host({
@@ -182,7 +196,7 @@ void main() {
     await fillIn(tester);
 
     expect(safety.reports, isEmpty);
-    final complaint = safety.complaints.single;
+    final complaint = safety.filed.single;
     expect(complaint.category, ComplaintCategory.vehicleCondition);
     expect(complaint.subject, 'Breakdown');
     expect(

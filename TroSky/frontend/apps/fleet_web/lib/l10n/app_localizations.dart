@@ -484,10 +484,10 @@ abstract class AppLocalizations {
   /// **'Trips completed of {total}'**
   String kpiTrips(String total);
 
-  /// F-04 card.
+  /// Overview and Account: the fares passengers paid.
   ///
   /// In en, this message translates to:
-  /// **'Revenue, all time'**
+  /// **'Passenger fares, all time'**
   String get kpiRevenue;
 
   /// F-04 card.
@@ -946,10 +946,10 @@ abstract class AppLocalizations {
   /// **'File'**
   String get docFile;
 
-  /// F-06 with no file.
+  /// Under the file chooser.
   ///
   /// In en, this message translates to:
-  /// **'PDF, JPG or PNG, up to 10 MB'**
+  /// **'PDF, JPG or PNG, up to 5 MB. Bigger photos are made smaller for you.'**
   String get docFileHint;
 
   /// F-06 opens the file chooser.
@@ -976,11 +976,17 @@ abstract class AppLocalizations {
   /// **'Upload a PDF, JPG or PNG.'**
   String get docWrongType;
 
-  /// F-06 file too large or empty.
+  /// Error.
   ///
   /// In en, this message translates to:
-  /// **'The file must be 10 MB or smaller.'**
+  /// **'The file must be 5 MB or smaller.'**
   String get docTooLarge;
+
+  /// F-06, while a big photo is made smaller.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting your photo ready…'**
+  String get docPreparing;
 
   /// F-06 file couldn't be read.
   ///
@@ -1318,10 +1324,10 @@ abstract class AppLocalizations {
   /// **'Fleet earnings'**
   String get earningsTitle;
 
-  /// V4 line under the title.
+  /// Under Earnings' title.
   ///
   /// In en, this message translates to:
-  /// **'All your fleets combined'**
+  /// **'Passenger fares, all your fleets combined'**
   String get earningsSubtitle;
 
   /// V4 when the owner has no fleet.
@@ -1330,16 +1336,16 @@ abstract class AppLocalizations {
   /// **'No fleets yet, so nothing earned yet.'**
   String get earningsEmpty;
 
-  /// V4 navy card label.
+  /// V4: above the big number.
   ///
   /// In en, this message translates to:
-  /// **'Total fleet revenue'**
+  /// **'Total passenger fares'**
   String get earningsTotal;
 
-  /// V4 under the total: what it covers.
+  /// V4: under the big number.
   ///
   /// In en, this message translates to:
-  /// **'All time, from completed trips. TroSky\'s fee is not included.'**
+  /// **'All time, from completed bookings. This is what passengers paid, before the driver\'s share, and not your payout. TroSky\'s booking fee isn\'t included.'**
   String get earningsAllTime;
 
   /// V4 and V7: completed trips.
@@ -1348,16 +1354,16 @@ abstract class AppLocalizations {
   /// **'Trips completed'**
   String get earningsTrips;
 
-  /// V4: average revenue per completed trip.
+  /// V4: average fares per completed trip.
   ///
   /// In en, this message translates to:
-  /// **'Per completed trip'**
+  /// **'Fares per completed trip'**
   String get earningsPerTrip;
 
-  /// V4 card title.
+  /// V4: the split by fleet.
   ///
   /// In en, this message translates to:
-  /// **'Revenue by fleet'**
+  /// **'Fares by fleet'**
   String get earningsByFleet;
 
   /// V4 row: one fleet's completed trips.
@@ -1569,6 +1575,450 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reg. {number} · Partner since {date}'**
   String accountRegistrationSince(String number, String date);
+
+  /// Link on F-01 to the code sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with a code'**
+  String get signInWithCode;
+
+  /// Link on F-01 to the password reset.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get signInForgot;
+
+  /// Link back to F-01.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to sign in'**
+  String get signInBack;
+
+  /// On F-01 after an idle sign-out.
+  ///
+  /// In en, this message translates to:
+  /// **'You were signed out because this page wasn\'t used for {minutes} minutes.'**
+  String signInIdle(int minutes);
+
+  /// Title of the code sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with a code'**
+  String get codeTitle;
+
+  /// Under the title of the code sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll send a 6-digit code to the phone or email on your account.'**
+  String get codeSubtitle;
+
+  /// Asks for a code.
+  ///
+  /// In en, this message translates to:
+  /// **'Send code'**
+  String get codeSend;
+
+  /// After asking for a code; the same whether or not there is an account.
+  ///
+  /// In en, this message translates to:
+  /// **'If {target} has a TroSky account, a 6-digit code is on its way to its phone or email.'**
+  String codeSent(String target);
+
+  /// The code field.
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit code'**
+  String get codeLabel;
+
+  /// Asks for another code.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a new code'**
+  String get codeResend;
+
+  /// Error: nothing typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your phone number or email.'**
+  String get codeIdentifierMissing;
+
+  /// Error: the code is not 6 digits.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code.'**
+  String get codeMissing;
+
+  /// Error: the code was refused, for whatever reason: wrong, expired, too many tries, or no account.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is wrong or has expired. Check it, or send a new one.'**
+  String get codeWrong;
+
+  /// Title of the password reset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset your password'**
+  String get forgotTitle;
+
+  /// Sets the new password.
+  ///
+  /// In en, this message translates to:
+  /// **'Save new password'**
+  String get forgotSave;
+
+  /// After a reset.
+  ///
+  /// In en, this message translates to:
+  /// **'Your password is changed'**
+  String get forgotDone;
+
+  /// After a reset.
+  ///
+  /// In en, this message translates to:
+  /// **'Every device was signed out. Sign in with your new password.'**
+  String get forgotDoneBody;
+
+  /// The new password field.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get passwordNew;
+
+  /// The current password field.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password'**
+  String get passwordCurrent;
+
+  /// The confirmation field.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat the new password'**
+  String get passwordConfirm;
+
+  /// The password rule, under the field.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 8 characters, with a capital letter, a small letter and a number.'**
+  String get passwordRule;
+
+  /// Error: the password breaks the rule.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 8 characters, with a capital letter, a small letter and a number.'**
+  String get passwordWeak;
+
+  /// Error.
+  ///
+  /// In en, this message translates to:
+  /// **'The two new passwords don\'t match.'**
+  String get passwordMismatch;
+
+  /// Error.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a password that\'s different from the current one.'**
+  String get passwordSame;
+
+  /// Error.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t your current password.'**
+  String get passwordCurrentWrong;
+
+  /// Error: no answer came back to a password change.
+  ///
+  /// In en, this message translates to:
+  /// **'We lost the connection, so the password may already have changed. If Save says your current password is wrong, try the new one.'**
+  String get passwordChangeUnsure;
+
+  /// Error.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your current password.'**
+  String get passwordCurrentMissing;
+
+  /// Opens the change password form, and its title.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get passwordChange;
+
+  /// After a change.
+  ///
+  /// In en, this message translates to:
+  /// **'Password changed. Your other devices were signed out.'**
+  String get passwordChanged;
+
+  /// The security card on Account.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get securityTitle;
+
+  /// The sessions list on Account.
+  ///
+  /// In en, this message translates to:
+  /// **'Where you\'re signed in'**
+  String get devicesTitle;
+
+  /// Chip on the session in use.
+  ///
+  /// In en, this message translates to:
+  /// **'This browser'**
+  String get devicesThis;
+
+  /// Under the session in use.
+  ///
+  /// In en, this message translates to:
+  /// **'Active now'**
+  String get devicesActive;
+
+  /// Under another session.
+  ///
+  /// In en, this message translates to:
+  /// **'Last active {date}'**
+  String devicesLast(String date);
+
+  /// A session without a device name.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown device'**
+  String get devicesUnknown;
+
+  /// A session from a browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Web browser'**
+  String get devicesBrowser;
+
+  /// What a screen reader says for a session's Sign out.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out {device}'**
+  String devicesSignOutLabel(String device);
+
+  /// Signs out every other session.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out other devices'**
+  String get devicesSignOutOthers;
+
+  /// Confirm title.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out {device}?'**
+  String devicesSignOutOneTitle(String device);
+
+  /// Confirm body.
+  ///
+  /// In en, this message translates to:
+  /// **'It will need your password or a code to sign in again.'**
+  String get devicesSignOutOneBody;
+
+  /// Confirm title.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out all other devices?'**
+  String get devicesSignOutOthersTitle;
+
+  /// Confirm body.
+  ///
+  /// In en, this message translates to:
+  /// **'Phones and browsers using this account, the TroSky app included, will need to sign in again. This browser stays signed in.'**
+  String get devicesSignOutOthersBody;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 device signed out} other{{count} devices signed out}}'**
+  String devicesSignedOut(int count);
+
+  /// Shows the whole sessions list.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count}'**
+  String devicesShowAll(int count);
+
+  /// The idle warning.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you still there?'**
+  String get idleTitle;
+
+  /// The idle warning.
+  ///
+  /// In en, this message translates to:
+  /// **'To protect your company\'s data, you\'ll be signed out in less than {minutes} minutes.'**
+  String idleBody(int minutes);
+
+  /// Keeps the session.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay signed in'**
+  String get idleStay;
+
+  /// Opens a form to change something.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// Title of the edit form for a fleet.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit fleet'**
+  String get fleetEditTitle;
+
+  /// What a screen reader says for a fleet's Edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {name}'**
+  String fleetEditLabel(String name);
+
+  /// Title of the edit form for a vehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {plate}'**
+  String vehicleEditTitle(String plate);
+
+  /// In the edit form for a vehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'The registration number and type can\'t be changed here. If one is wrong, contact TroSky.'**
+  String get vehicleEditNote;
+
+  /// Error: a saved value was removed.
+  ///
+  /// In en, this message translates to:
+  /// **'The make, model and year can be changed but not left empty.'**
+  String get vehicleKeepValue;
+
+  /// Error: fewer passengers than seats.
+  ///
+  /// In en, this message translates to:
+  /// **'The seat layout has {seats} seats. Take seats out of the layout first.'**
+  String vehicleCapacityBelowSeats(int seats);
+
+  /// In the seat layout editor, when a layout exists.
+  ///
+  /// In en, this message translates to:
+  /// **'Once passengers have booked seats in this vehicle, TroSky may refuse a new layout.'**
+  String get seatsEditNote;
+
+  /// Error: the server failed on a layout that already existed.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky couldn\'t change this layout. A vehicle with bookings keeps the layout it has.'**
+  String get seatsEditRefused;
+
+  /// The search field on Vehicles.
+  ///
+  /// In en, this message translates to:
+  /// **'Search registration, make or model'**
+  String get searchVehicles;
+
+  /// The search field on Drivers.
+  ///
+  /// In en, this message translates to:
+  /// **'Search name, phone or registration'**
+  String get searchDrivers;
+
+  /// What a screen reader says for the status filter.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get filterStatus;
+
+  /// The status filter's first choice.
+  ///
+  /// In en, this message translates to:
+  /// **'All statuses'**
+  String get filterAll;
+
+  /// A search or filter with no results.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches'**
+  String get searchNone;
+
+  /// Shows every row again.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get searchClear;
+
+  /// Shows more rows of a long table.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more ({count} left)'**
+  String showMore(int count);
+
+  /// Downloads the list as a spreadsheet file.
+  ///
+  /// In en, this message translates to:
+  /// **'Export CSV'**
+  String get exportCsv;
+
+  /// The browser refused the download.
+  ///
+  /// In en, this message translates to:
+  /// **'The file couldn\'t be saved. Try again.'**
+  String get exportFailed;
+
+  /// CSV column.
+  ///
+  /// In en, this message translates to:
+  /// **'Fares (GHS)'**
+  String get exportFares;
+
+  /// CSV column.
+  ///
+  /// In en, this message translates to:
+  /// **'Fleet'**
+  String get exportFleet;
+
+  /// CSV column.
+  ///
+  /// In en, this message translates to:
+  /// **'Average rating'**
+  String get exportRating;
+
+  /// What a screen reader says for a vehicle on the map.
+  ///
+  /// In en, this message translates to:
+  /// **'{plate}, {status}, last seen {time}'**
+  String mapPin(String plate, String status, String time);
+
+  /// Map button.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get mapZoomIn;
+
+  /// Map button.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get mapZoomOut;
+
+  /// Map button: every vehicle in view again.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get mapShowAll;
+
+  /// F-04, over the map and list when the last refresh failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t refresh. This may be out of date.'**
+  String get liveOutOfDate;
+
+  /// Under the map.
+  ///
+  /// In en, this message translates to:
+  /// **'{shown} of {total} vehicles sent a position. The rest are in the list.'**
+  String mapSomeMissing(int shown, int total);
 }
 
 class _AppLocalizationsDelegate

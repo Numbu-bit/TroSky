@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/entry/auth/presentation/sign_in_screen.dart';
 import 'package:mobile/entry/auth/presentation/welcome_screen.dart';
 import 'package:mobile/entry/onboarding/presentation/onboarding_screen.dart';
 import 'package:trosky_ui/trosky_ui.dart';
@@ -68,6 +69,23 @@ void main() {
       expect(store.seen, isTrue);
       expect(find.byType(WelcomeScreen), findsOneWidget);
     });
+  });
+
+  testWidgets('"Already have an account?" opens Sign in, over Welcome', (
+    tester,
+  ) async {
+    final store = FakeOnboardingStore();
+    await pumpOnboarding(tester, store);
+    await tester.tap(find.text('Already have an account? Sign in'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(store.seen, isTrue);
+    expect(find.byType(SignInScreen), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(WelcomeScreen), findsOneWidget);
   });
 
   testWidgets('swiping cross-fades the background, then changes page', (

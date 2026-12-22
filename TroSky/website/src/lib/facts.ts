@@ -37,10 +37,10 @@ export const facts = {
   ] satisfies VehicleType[],
 } as const;
 
-/** Format pesewas as cedis: 50 -> "GH₵0.50", 1000 -> "GH₵10". */
+/** Format pesewas as cedis: 50 -> "GH₵0.50", 1000 -> "GH₵10", 266760 -> "GH₵2,667.60". */
 export function cedis(pesewas: number): string {
   if (!Number.isSafeInteger(pesewas) || pesewas < 0) throw new RangeError(`Not a pesewa amount: ${pesewas}`);
-  const whole = Math.trunc(pesewas / 100);
+  const whole = String(Math.trunc(pesewas / 100)).replace(/\B(?=(\d{3})+$)/g, ",");
   const rest = pesewas % 100;
   return rest === 0 ? `GH₵${whole}` : `GH₵${whole}.${String(rest).padStart(2, "0")}`;
 }

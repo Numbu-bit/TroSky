@@ -170,6 +170,16 @@ Future<PaymentResponse?> bookingPayment(Ref ref, String bookingId) async {
       .firstOrNull;
 }
 
+/// Whether the passenger has rated [bookingId] (`GET /bookings/{id}/rating`);
+/// null when that can't be told.
+@Riverpod(retry: noRetry)
+Future<bool?> bookingRated(Ref ref, String bookingId) async =>
+    switch (await ref.read(bookingRepositoryProvider).getRating(bookingId)) {
+      Ok() => true,
+      Err(failure: NotFoundFailure()) => false,
+      Err() => null,
+    };
+
 /// After a booking changed (cancelled, paid, moved): read Trip History,
 /// its card, the booking, how it was paid and Home's held booking again.
 void refreshBookings(WidgetRef ref, String bookingId) {
@@ -178,5 +188,6 @@ void refreshBookings(WidgetRef ref, String bookingId) {
     ..invalidate(bookingSummaryProvider)
     ..invalidate(bookingDetailsProvider(bookingId))
     ..invalidate(bookingPaymentProvider(bookingId))
+    ..invalidate(bookingRatedProvider(bookingId))
     ..invalidate(heldBookingProvider);
 }

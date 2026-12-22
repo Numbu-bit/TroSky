@@ -57,9 +57,30 @@ export function beginAudit(method: string, pattern: string, params: Record<strin
   const { action, path, table, param } = describe(method, pattern)
   const id = param ? (params[param] ?? null) : null
   const before = snapshot(locate(table, id))
+  const settingsBefore = new Map(platformState().settings)
   return {
     finish(actorId: string, body: unknown) {
       const request = (body ?? {}) as Fields
+      if (table === 'system_settings') {
+        // One entry for each setting: its row, as the backend records it.
+        const row = (settings: typeof settingsBefore, key: string): Fields | null =>
+          settings.has(key) ? { value: settings.get(key)!.value } : null
+        for (const key of Object.keys(request)) {
+          if (key === 'reason') continue
+          recordAudit({
+            actor_user_id: actorId,
+            action,
+            method,
+            path,
+            entity_type: table,
+            entity_id: key,
+            before: row(settingsBefore, key),
+            after: row(platformState().settings, key),
+            reason: request.reason ? String(request.reason) : null,
+          })
+        }
+        return
+      }
       const after = snapshot(locate(table, id))
       let changedBefore: Fields | null = null
       let changedAfter: Fields | null = null

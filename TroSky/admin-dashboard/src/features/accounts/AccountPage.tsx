@@ -133,7 +133,7 @@ export function AccountPage() {
   }
   const data = account.data
   const status = accountStatus(data)
-  const name = data.full_name ?? formatPhone(data.phone_number)
+  const name = data.full_name ?? maskPhone(data.phone_number)
   const isMe = data.id === me.id
 
   return (

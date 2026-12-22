@@ -237,7 +237,18 @@ _ComplaintResponse _$ComplaintResponseFromJson(Map<String, dynamic> json) =>
         json['category'],
         unknownValue: ComplaintCategory.other,
       ),
-      status: json['status'] as String,
+      status: $enumDecode(
+        _$ComplaintStatusEnumMap,
+        json['status'],
+        unknownValue: ComplaintStatus.open,
+      ),
+      subject: json['subject'] as String? ?? '',
+      description: json['description'] as String? ?? '',
+      bookingId: json['booking_id'] as String?,
+      resolutionNotes: json['resolution_notes'] as String?,
+      resolvedAt: json['resolved_at'] == null
+          ? null
+          : DateTime.parse(json['resolved_at'] as String),
       createdAt: DateTime.parse(json['created_at'] as String),
     );
 
@@ -245,6 +256,34 @@ Map<String, dynamic> _$ComplaintResponseToJson(_ComplaintResponse instance) =>
     <String, dynamic>{
       'id': instance.id,
       'category': _$ComplaintCategoryEnumMap[instance.category]!,
-      'status': instance.status,
+      'status': _$ComplaintStatusEnumMap[instance.status]!,
+      'subject': instance.subject,
+      'description': instance.description,
+      'booking_id': ?instance.bookingId,
+      'resolution_notes': ?instance.resolutionNotes,
+      'resolved_at': ?instance.resolvedAt?.toIso8601String(),
       'created_at': instance.createdAt.toIso8601String(),
     };
+
+const _$ComplaintStatusEnumMap = {
+  ComplaintStatus.open: 'open',
+  ComplaintStatus.inReview: 'in_review',
+  ComplaintStatus.resolved: 'resolved',
+  ComplaintStatus.dismissed: 'dismissed',
+};
+
+_ComplaintMessageResponse _$ComplaintMessageResponseFromJson(
+  Map<String, dynamic> json,
+) => _ComplaintMessageResponse(
+  id: json['id'] as String,
+  body: json['body'] as String,
+  createdAt: DateTime.parse(json['created_at'] as String),
+);
+
+Map<String, dynamic> _$ComplaintMessageResponseToJson(
+  _ComplaintMessageResponse instance,
+) => <String, dynamic>{
+  'id': instance.id,
+  'body': instance.body,
+  'created_at': instance.createdAt.toIso8601String(),
+};

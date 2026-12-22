@@ -14,6 +14,12 @@ part 'booking_dto.g.dart';
 @JsonEnum()
 enum SeatType { standard, vip, window, aisle }
 
+/// `SeatZone` (backend/app/models/vehicles.py): the half of a vehicle a
+/// ride chooses its seat from, short rides the front (near the door), long
+/// ones the back.
+@JsonEnum()
+enum SeatZone { front, back }
+
 /// `TripSeatResponse`: one seat of the trip's vehicle and whether it is
 /// free (no held or confirmed reservation).
 @freezed
@@ -25,6 +31,10 @@ abstract class TripSeatResponse with _$TripSeatResponse {
     required int columnNumber,
     @JsonKey(unknownEnumValue: SeatType.standard) required SeatType seatType,
     required bool isAvailable,
+
+    /// Free, and in this ride's zone unless that zone is full. Null from an
+    /// older backend: any free seat.
+    bool? isSelectable,
   }) = _TripSeatResponse;
 
   factory TripSeatResponse.fromJson(Map<String, dynamic> json) =>
@@ -40,6 +50,10 @@ abstract class TripSeatsResponse with _$TripSeatsResponse {
     required String vehicleId,
     required int totalSeats,
     required int availableSeats,
+
+    /// Where this ride chooses from; null when the request gave no stops.
+    @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+    SeatZone? passengerZone,
     required List<TripSeatResponse> seats,
   }) = _TripSeatsResponse;
 

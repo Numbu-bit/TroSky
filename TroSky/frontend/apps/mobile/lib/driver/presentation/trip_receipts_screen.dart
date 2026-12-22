@@ -7,8 +7,8 @@ import 'package:trosky_ui/trosky_ui.dart';
 
 import '../../app/telemetry.dart';
 import '../../l10n/app_localizations.dart';
+import '../application/driver_history.dart';
 import '../application/driver_money_providers.dart';
-import '../application/driver_providers.dart';
 import 'widgets/driver_widgets.dart';
 
 /// Payment receipts (Figma D7): what this trip's passengers paid, by
@@ -34,13 +34,7 @@ class _TripReceiptsScreenState extends ConsumerState<TripReceiptsScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final payments = ref.watch(driverTripPaymentsProvider(widget.tripId));
-    final trip = ref
-        .watch(driverTodayTripsProvider)
-        .value
-        ?.valueOrNull
-        ?.items
-        .where((t) => t.tripId == widget.tripId)
-        .firstOrNull;
+    final trip = knownDriverTrip(ref, widget.tripId);
     final result = payments.value;
     final data = result?.valueOrNull;
 
@@ -156,7 +150,7 @@ class _Header extends StatelessWidget {
                 if (trip != null)
                   Text(
                     '${l10n.driverRouteArrow(trip.originStopName, trip.destinationStopName)}'
-                    ' · ${clockTime(context, trip.scheduledDepartureAt)}',
+                    ' · ${dayAndTime(context, trip.scheduledDepartureAt)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TroskyTypography.body12Regular.copyWith(

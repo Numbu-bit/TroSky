@@ -11,6 +11,7 @@ import type { ReactNode } from 'react'
 
 import { EmptyState, ErrorState, TableSkeleton } from '@/components/feedback/states'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Table,
   TableBody,
@@ -21,6 +22,8 @@ import {
 } from '@/components/ui/table'
 import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/utils'
+
+import type { RowSelection } from './use-selection'
 
 declare module '@tanstack/react-table' {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -57,6 +60,8 @@ interface DataTableProps<T> {
   sorting?: Sorting
   onRowClick?: (row: T) => void
   selectedId?: string | null
+  /** Tick boxes, to act on several rows at once (see useSelection). */
+  selection?: RowSelection<T>
   className?: string
 }
 
@@ -90,6 +95,7 @@ export function DataTable<T>({
   sorting,
   onRowClick,
   selectedId,
+  selection,
   className,
 }: DataTableProps<T>) {
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table's API is not memoisable
@@ -112,6 +118,9 @@ export function DataTable<T>({
     )
   }
 
+  const selectable = selection ? rows.filter(selection.canSelect) : []
+  const ticked = selectable.filter((row) => selection!.selected.has(getRowId(row))).length
+
   const pages = total !== undefined ? Math.max(1, Math.ceil(total / pageSize)) : 1
 
   return (
@@ -128,6 +137,24 @@ export function DataTable<T>({
           <TableHeader>
             {table.getHeaderGroups().map((group) => (
               <TableRow key={group.id}>
+                {selection ? (
+                  <TableHead className="w-10">
+                    <Checkbox
+                      aria-label="Select every row on this page"
+                      disabled={selectable.length === 0}
+                      checked={
+                        ticked > 0 && ticked === selectable.length
+                          ? true
+                          : ticked > 0
+                            ? 'indeterminate'
+                            : false
+                      }
+                      onCheckedChange={(value) =>
+                        selection.onChange(new Set(value === true ? selectable.map(getRowId) : []))
+                      }
+                    />
+                  </TableHead>
+                ) : null}
                 {group.headers.map((header) => {
                   const meta = header.column.columnDef.meta
                   const sortKey = meta?.sortKey
@@ -179,6 +206,23 @@ export function DataTable<T>({
                 className={cn(onRowClick && 'cursor-pointer')}
                 onClick={onRowClick ? () => onRowClick(row.original) : undefined}
               >
+                {selection ? (
+                  // Ticking a row doesn't open it.
+                  <TableCell onClick={(event) => event.stopPropagation()}>
+                    {selection.canSelect(row.original) ? (
+                      <Checkbox
+                        aria-label={`Select ${selection.label(row.original)}`}
+                        checked={selection.selected.has(row.id)}
+                        onCheckedChange={(value) => {
+                          const next = new Set(selection.selected)
+                          if (value === true) next.add(row.id)
+                          else next.delete(row.id)
+                          selection.onChange(next)
+                        }}
+                      />
+                    ) : null}
+                  </TableCell>
+                ) : null}
                 {row.getVisibleCells().map((cell) => (
                   <TableCell
                     key={cell.id}

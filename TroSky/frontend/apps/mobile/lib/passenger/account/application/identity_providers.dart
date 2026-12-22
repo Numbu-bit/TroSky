@@ -4,6 +4,7 @@ import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 
 import '../../../app/app_providers.dart';
+import '../../../app/signed_in_user.dart';
 
 /// The optional Ghana Card check. Mock mode keeps it in memory.
 final ghanaCardRepositoryProvider = Provider<GhanaCardRepository>(
@@ -21,17 +22,10 @@ final ghanaCardRepositoryProvider = Provider<GhanaCardRepository>(
 /// sees the last one's status.
 final ghanaCardStatusProvider = FutureProvider<Result<GhanaCardStatusResponse>>(
   (ref) {
-    ref.watch(_signedInUserId);
+    ref.watch(signedInUserIdProvider);
     return ref.watch(ghanaCardRepositoryProvider).status();
   },
   retry: noRetry,
-);
-
-final _signedInUserId = Provider<String?>(
-  (ref) => switch (ref.watch(sessionControllerProvider).value) {
-    SessionAuthenticated(:final user) => user.id,
-    _ => null,
-  },
 );
 
 /// People SOS alerts are texted to.
@@ -46,7 +40,7 @@ final trustedContactsRepositoryProvider = Provider<TrustedContactsRepository>(
 
 final trustedContactsProvider =
     FutureProvider.autoDispose<Result<List<EmergencyContactResponse>>>((ref) {
-      ref.watch(_signedInUserId);
+      ref.watch(signedInUserIdProvider);
       return ref.watch(trustedContactsRepositoryProvider).list();
     }, retry: noRetry);
 
@@ -66,7 +60,7 @@ final deviceSessionsProvider =
     FutureProvider.autoDispose<Result<List<DeviceSessionResponse>>>((
       ref,
     ) async {
-      ref.watch(_signedInUserId);
+      ref.watch(signedInUserIdProvider);
       final result = await ref.watch(deviceSessionRepositoryProvider).list();
       return switch (result) {
         Ok(:final value) => Ok(

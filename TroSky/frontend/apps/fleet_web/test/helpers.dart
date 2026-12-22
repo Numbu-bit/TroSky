@@ -1,9 +1,14 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:fleet_web/app/fleet_app.dart';
 import 'package:fleet_web/app/providers.dart';
 import 'package:fleet_web/app/telemetry.dart';
 import 'package:fleet_web/app/web_session.dart';
+import 'package:fleet_web/overview/fleet_map.dart';
 import 'package:fleet_web/vehicles/document_picker.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -28,8 +33,17 @@ class FakeTelemetry implements TelemetryService {
 class FakePicker implements DocumentPicker {
   PickedDocument? next;
 
+  /// Open while a big photo is made smaller.
+  Completer<void>? preparing;
+
   @override
-  Future<PickedDocument?> pick() async => next;
+  Future<PickedDocument?> pick({void Function()? onPreparing}) async {
+    if (preparing case final preparing?) {
+      onPreparing?.call();
+      await preparing.future;
+    }
+    return next;
+  }
 }
 
 /// 10:00 in Accra (UTC) on the day the fleet app was built.
@@ -45,6 +59,7 @@ Future<({ProviderContainer container, FakeTelemetry telemetry})> pumpFleetApp(
   Size size = desktop,
   String? signInAs,
   double textScale = 1,
+  DateTime Function()? clock,
   List<Override> overrides = const [],
 }) async {
   tester.view
@@ -59,10 +74,11 @@ Future<({ProviderContainer container, FakeTelemetry telemetry})> pumpFleetApp(
       ...webSessionOverrides(),
       mockLatencyProvider.overrideWithValue(Duration.zero),
       // A fixed time, so "Today, 10:00" and the seeded trips don't move.
-      clockProvider.overrideWithValue(() => fixedNow),
+      clockProvider.overrideWithValue(clock ?? () => fixedNow),
       mockBackendProvider.overrideWith(
         (ref) => MockBackend(clock: () => fixedNow),
       ),
+      fleetTilesProvider.overrideWithValue(FlatTileProvider.new),
       telemetryProvider.overrideWithValue(telemetry),
       ...overrides,
     ],
@@ -95,4 +111,24 @@ Future<void> tapText(WidgetTester tester, String text) async {
 Future<void> openPage(WidgetTester tester, String page) async {
   await tester.tap(find.text(page).first);
   await tester.pumpAndSettle();
+}
+
+/// The fields of the open dialog (the page behind may have its own).
+final dialogField = find.descendant(
+  of: find.byType(Dialog),
+  matching: find.byType(TextField),
+);
+
+/// Map tiles in one flat colour: no network in tests.
+class FlatTileProvider extends TileProvider {
+  static final MemoryImage _tile = MemoryImage(
+    base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP49P4lAAWhAstl'
+      '7N0JAAAAAElFTkSuQmCC',
+    ),
+  );
+
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
+      _tile;
 }

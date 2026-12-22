@@ -13,6 +13,7 @@ import '../../app/telemetry.dart';
 import '../../passenger/home/application/home_providers.dart';
 import '../../passenger/home/data/location_service.dart';
 import 'driver_providers.dart';
+import 'trip_actions.dart';
 
 /// One GPS fix from the driver's phone.
 @immutable
@@ -24,6 +25,7 @@ class DriverFix {
     this.speedKmh,
     this.headingDegrees,
     this.accuracyMeters,
+    this.isMocked = false,
   });
 
   final double latitude;
@@ -32,7 +34,21 @@ class DriverFix {
   final double? speedKmh;
   final double? headingDegrees;
   final double? accuracyMeters;
+
+  /// Made up by a mock-location app, not read from the GPS (Android, and
+  /// iOS 15 and later).
+  final bool isMocked;
 }
+
+/// Whether made-up positions are kept from the server: in production
+/// builds. Test builds may drive a trip with a mock-location app; set
+/// `REFUSE_FAKE_GPS` to choose for one build (decision 69).
+const bool refuseFakeGps = bool.fromEnvironment(
+  'REFUSE_FAKE_GPS',
+  defaultValue: String.fromEnvironment('DEPLOY_ENV') == 'prod',
+);
+
+final refuseFakeGpsProvider = Provider<bool>((ref) => refuseFakeGps);
 
 /// The phone's position, as a stream that keeps running while the driver
 /// is in another app (Google Maps for directions): on Android through a
@@ -86,6 +102,7 @@ class GeolocatorDriverPositionSource implements DriverPositionSource {
         speedKmh: p.speed >= 0 ? p.speed * 3.6 : null,
         headingDegrees: p.heading >= 0 && p.heading <= 360 ? p.heading : null,
         accuracyMeters: p.accuracy >= 0 ? p.accuracy : null,
+        isMocked: p.isMocked,
       ),
     );
   }
@@ -140,6 +157,14 @@ class TripLocationBlocked extends TripLocationState {
   final bool forever;
 }
 
+/// [tripId] needs the position, but the phone's comes from a mock-location
+/// app. Nothing is sent until a real one arrives.
+class TripLocationFake extends TripLocationState {
+  const TripLocationFake(this.tripId);
+
+  final String tripId;
+}
+
 /// Sends the driver's GPS to `POST /driver-trips/{id}/location` while a
 /// trip needs it: from [startBefore] the departure of the next accepted
 /// trip, and while it is boarding, under way or paused. The server moves
@@ -174,6 +199,16 @@ class TripLocationReporter extends Notifier<TripLocationState> {
   DateTime? _pausedUntil;
   bool _sending = false;
 
+  DriverFix? _latest;
+
+  /// The newest fix, when it is at most [within] old: where the vehicle
+  /// is now, for completing the trip.
+  DriverFix? freshFix({Duration within = const Duration(minutes: 1)}) {
+    final fix = _latest;
+    if (fix == null || _now().difference(fix.recordedAt) > within) return null;
+    return fix;
+  }
+
   /// Counts [_check] runs: a run that finds a newer one started after any
   /// await stops there, so two runs never both open a stream.
   int _run = 0;
@@ -197,6 +232,8 @@ class TripLocationReporter extends Notifier<TripLocationState> {
     final timer = Timer.periodic(const Duration(seconds: 30), (_) => _check());
     ref.onDispose(timer.cancel);
     ref.listen(driverTodayTripsProvider, (_, _) => _check());
+    // Completed without a connection (decision 65): stop sharing at once.
+    ref.listen(tripActionsProvider.select((s) => s.done), (_, _) => _check());
     final lifecycle = AppLifecycleListener(onResume: resumed);
     ref.onDispose(lifecycle.dispose);
     scheduleMicrotask(_check);
@@ -214,7 +251,9 @@ class TripLocationReporter extends Notifier<TripLocationState> {
   String? _tripToReport() {
     final trips = ref.read(driverTodayTripsProvider).value?.valueOrNull?.items;
     if (trips == null) return null;
-    final trip = currentTrip(trips);
+    final trip = currentTrip(
+      withDriverActions(trips, ref.read(tripActionsProvider).done),
+    );
     if (trip == null || _refused.contains(trip.tripId)) return null;
     return switch (trip.status) {
       TripStatus.boarding ||
@@ -238,7 +277,7 @@ class TripLocationReporter extends Notifier<TripLocationState> {
     final current = state;
     final quietSince = _lastFixAt ?? _streamStartedAt;
     final quiet =
-        current is TripLocationSending &&
+        (current is TripLocationSending || current is TripLocationFake) &&
         quietSince != null &&
         _now().difference(quietSince) > quietFor;
     unawaited(_check(force: current is TripLocationBlocked || quiet));
@@ -306,7 +345,20 @@ class TripLocationReporter extends Notifier<TripLocationState> {
         .listen(
           (fix) {
             _lastFixAt = _now();
+            if (fix.isMocked && ref.read(refuseFakeGpsProvider)) {
+              _pending = null;
+              _latest = null;
+              if (state is! TripLocationFake) {
+                state = TripLocationFake(tripId);
+                _emit('driver_gps_fake');
+              }
+              return;
+            }
+            if (state is TripLocationFake) {
+              state = TripLocationSending(tripId);
+            }
             _pending = fix;
+            _latest = fix;
             unawaited(_send());
           },
           onError: (Object error) {
@@ -355,7 +407,10 @@ class TripLocationReporter extends Notifier<TripLocationState> {
     switch (result) {
       case Ok(:final value):
         _pausedUntil = null;
-        state = TripLocationSending(tripId, lastSentAt: now);
+        // A made-up fix may have come while this one was on its way.
+        if (state is! TripLocationFake) {
+          state = TripLocationSending(tripId, lastSentAt: now);
+        }
         // The server moved the trip along (boarding, under way, arrived):
         // the screens show the new status.
         final known = ref

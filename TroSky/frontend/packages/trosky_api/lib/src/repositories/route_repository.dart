@@ -27,6 +27,7 @@ class TripSearchQuery {
     this.pickupLongitude,
     this.sort = SearchSort.departure,
     this.vehicleType,
+    this.seats = 1,
     this.limit = 20,
     this.offset = 0,
   });
@@ -46,6 +47,9 @@ class TripSearchQuery {
 
   /// Only this kind of vehicle.
   final VehicleType? vehicleType;
+
+  /// Seats to price each result for, 1 to 10.
+  final int seats;
   final int limit;
   final int offset;
 
@@ -59,6 +63,7 @@ class TripSearchQuery {
     pickupLongitude: pickupLongitude,
     sort: sort,
     vehicleType: vehicleType,
+    seats: seats,
     limit: limit,
     offset: offset ?? this.offset,
   );
@@ -74,6 +79,7 @@ class TripSearchQuery {
     'pickup_longitude': ?pickupLongitude,
     if (sort != SearchSort.departure) 'sort': sort.name,
     'vehicle_type': ?vehicleType?.name,
+    if (seats != 1) 'seats': seats,
     'limit': limit,
     'offset': offset,
   };
@@ -113,8 +119,14 @@ abstract interface class RouteRepository {
   );
 
   /// The trip vehicle's seats and which are free (public). 409 `CONFLICT`
-  /// before a vehicle is assigned; 404 without a seat layout.
-  Future<Result<TripSeatsResponse>> tripSeats(String tripId);
+  /// before a vehicle is assigned; 404 without a seat layout. With the
+  /// ride's stops it also says which seats to offer
+  /// ([TripSeatResponse.isSelectable]).
+  Future<Result<TripSeatsResponse>> tripSeats(
+    String tripId, {
+    String? originStopId,
+    String? destinationStopId,
+  });
 
   /// A trip with its route, vehicle, driver and how full it is (public).
   /// 404 for an unknown trip.
@@ -189,8 +201,19 @@ class LiveRouteRepository implements RouteRepository {
   );
 
   @override
-  Future<Result<TripSeatsResponse>> tripSeats(String tripId) => apiCall(
-    () => _dio.get<Object?>('/trips/$tripId/seats', options: publicEndpoint()),
+  Future<Result<TripSeatsResponse>> tripSeats(
+    String tripId, {
+    String? originStopId,
+    String? destinationStopId,
+  }) => apiCall(
+    () => _dio.get<Object?>(
+      '/trips/$tripId/seats',
+      queryParameters: {
+        'origin_stop_id': ?originStopId,
+        'destination_stop_id': ?destinationStopId,
+      },
+      options: publicEndpoint(),
+    ),
     (data) => TripSeatsResponse.fromJson(jsonObject(data)),
   );
 

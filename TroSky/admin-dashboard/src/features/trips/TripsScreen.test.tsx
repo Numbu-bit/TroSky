@@ -42,6 +42,37 @@ describe('Trips list', () => {
     }
   })
 
+  it('cancels several trips at once, with one reason', async () => {
+    const { user } = renderApp(`/trips?status=scheduled&date=${tomorrow()}`, { as: ADMIN })
+    await screen.findByRole('table', { name: 'Trips' })
+    const boxes = screen.getAllByRole('checkbox', { name: /^Select (?!every)/ })
+    await user.click(boxes[0]!)
+    await user.click(boxes[1]!)
+    const before = getDb().trips.filter((trip) => trip.status === 'cancelled').length
+    await user.click(screen.getByRole('button', { name: 'Cancel these trips' }))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Cancel 2 trips?' })
+    expect(within(dialog).getByText(/booked seats? in all$/)).toBeInTheDocument()
+    await user.type(within(dialog).getByRole('textbox'), 'The road is closed.')
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel 2 trips' }))
+    expect(await screen.findByText('2 trips cancelled.')).toBeInTheDocument()
+    expect(getDb().trips.filter((trip) => trip.status === 'cancelled')).toHaveLength(before + 2)
+  })
+
+  it('leaves a trip that has just left alone', async () => {
+    const { user } = renderApp(`/trips?status=scheduled&date=${tomorrow()}`, { as: ADMIN })
+    await screen.findByRole('table', { name: 'Trips' })
+    await user.click(screen.getAllByRole('checkbox', { name: /^Select (?!every)/ })[0]!)
+    const cancelled = getDb().trips.filter((trip) => trip.status === 'cancelled').length
+    await user.click(screen.getByRole('button', { name: 'Cancel this trip' }))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Cancel 1 trip?' })
+    await user.type(within(dialog).getByRole('textbox'), 'The road is closed.')
+    // They all leave while the dialog is open.
+    for (const trip of getDb().trips) if (trip.status === 'scheduled') trip.status = 'in_progress'
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel 1 trip' }))
+    expect(await screen.findByText(/It has left or is over/)).toBeInTheDocument()
+    expect(getDb().trips.filter((trip) => trip.status === 'cancelled')).toHaveLength(cancelled)
+  })
+
   it('filters by status, and remembers it in the address', async () => {
     const { user, router } = renderApp('/trips', { as: ADMIN })
     await screen.findByRole('table', { name: 'Trips' })

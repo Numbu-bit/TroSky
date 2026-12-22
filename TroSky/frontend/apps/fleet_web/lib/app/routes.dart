@@ -5,6 +5,8 @@ import 'package:trosky_auth/trosky_auth.dart';
 
 import '../account/account_screen.dart';
 import '../alerts/alerts_screen.dart';
+import '../auth/code_sign_in_screen.dart';
+import '../auth/forgot_password_screen.dart';
 import '../auth/sign_in_screen.dart';
 import '../drivers/drivers_screen.dart';
 import '../earnings/earnings_screen.dart';
@@ -20,6 +22,8 @@ part 'routes.g.dart';
 enum FleetRoute {
   starting('/'),
   signIn('/sign-in'),
+  signInCode('/sign-in/code'),
+  forgotPassword('/forgot-password'),
   company('/company'),
   overview('/overview'),
   vehicles('/vehicles'),
@@ -49,12 +53,19 @@ String? fleetRedirect(AsyncValue<SessionState> session, String location) {
   return switch (session.value) {
     SessionAuthenticated(:final roles) when roles.contains(fleetOwnerRole) =>
       switch (location) {
-        '/' || '/sign-in' || '/company' => FleetRoute.overview.path,
+        '/' ||
+        '/sign-in' ||
+        '/sign-in/code' ||
+        '/forgot-password' ||
+        '/company' => FleetRoute.overview.path,
         _ => null,
       },
     SessionAuthenticated() => only(FleetRoute.company),
-    // Signed out, expired, or a start that failed.
-    _ => only(FleetRoute.signIn),
+    // Signed out, expired, or a start that failed: only the ways in.
+    _ => switch (location) {
+      '/sign-in/code' || '/forgot-password' => null,
+      _ => only(FleetRoute.signIn),
+    },
   };
 }
 
@@ -83,6 +94,8 @@ GoRouter router(Ref ref) {
     routes: [
       route(FleetRoute.starting, (_) => const StartingScreen()),
       route(FleetRoute.signIn, (_) => const SignInScreen()),
+      route(FleetRoute.signInCode, (_) => const CodeSignInScreen()),
+      route(FleetRoute.forgotPassword, (_) => const ForgotPasswordScreen()),
       route(FleetRoute.company, (_) => const CompanySetupScreen()),
       ShellRoute(
         builder: (context, state, child) =>

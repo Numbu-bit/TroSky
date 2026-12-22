@@ -14,6 +14,7 @@ import '../fleet/fleet_page.dart';
 import '../fleet/fleet_providers.dart';
 import '../fleet/owner_providers.dart';
 import '../l10n/app_localizations.dart';
+import 'security_card.dart';
 
 /// V7 (Figma "Owner Profile & Settings"): the company and its check, the
 /// person signed in, the fleets in numbers, and Sign out. Editing the
@@ -71,6 +72,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             ),
           ),
         const _FleetsInNumbers(),
+        const SecurityCard(),
         Align(
           alignment: Alignment.centerLeft,
           child: FleetActionButton(

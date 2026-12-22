@@ -253,6 +253,51 @@ void main() {
       expect(find.text('Schedule'), findsNothing);
       expect(find.textContaining('·'), findsWidgets);
     });
+
+    testWidgets('a time earlier today is refused, and said', (tester) async {
+      final world = morning();
+      await openSearch(tester, world: world);
+      await tester.tap(find.text('Schedule'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      // The time picker opened at 09:00: type 07:00 instead.
+      await tester.tap(find.byTooltip('Switch to text input mode'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find
+            .descendant(
+              of: find.byType(TimePickerDialog),
+              matching: find.byType(TextField),
+            )
+            .first,
+        '7',
+      );
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('That time has passed'), findsOneWidget);
+      expect(find.text('Schedule'), findsOneWidget);
+    });
+
+    testWidgets('how many passengers goes with the search', (tester) async {
+      await openSearch(tester, world: morning());
+      await tapPill(tester, '1 passenger');
+      await tester.tap(find.widgetWithText(ChoiceChip, '4'));
+      await tester.pumpAndSettle();
+      expect(find.text('4 passengers'), findsOneWidget);
+      await tester.tap(searchField('from'));
+      await tester.pumpAndSettle();
+      await typeStop(tester, 'from', 'Madina');
+      await chooseStop(tester, 'Madina');
+      await typeStop(tester, 'to', 'Circle');
+      await chooseStop(tester, 'Circle');
+      await tester.tap(find.text('Search').last);
+      await tester.pumpAndSettle();
+      final results = tester.widget<SearchResultsScreen>(
+        find.byType(SearchResultsScreen),
+      );
+      expect(results.search.passengers, 4);
+    });
   });
 
   group('saved places (audit 04, P1 #16)', () {

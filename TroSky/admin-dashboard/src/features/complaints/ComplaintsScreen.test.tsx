@@ -40,6 +40,21 @@ describe('Complaints', () => {
     })
   })
 
+  it('are taken several at a time', async () => {
+    openComplaint()
+    const { user } = renderApp('/complaints?assigned=none', { as: STAFF })
+    await screen.findByRole('table', { name: 'Complaints' })
+    const boxes = screen.getAllByRole('checkbox', { name: /^Select (?!every)/ })
+    await user.click(screen.getByRole('checkbox', { name: 'Select every row on this page' }))
+    await user.click(screen.getByRole('button', { name: 'Take them' }))
+    expect(
+      await screen.findByText(new RegExp(`^${boxes.length} complaints? yours now\\.$`)),
+    ).toBeInTheDocument()
+    expect(
+      getDb().complaints.filter((complaint) => complaint.assigned_to === STAFF.id).length,
+    ).toBeGreaterThanOrEqual(boxes.length)
+  })
+
   it('are taken, given a priority and reviewed', async () => {
     const complaint = openComplaint()
     const { user } = renderApp(`/complaints/${complaint.id}`, { as: STAFF })

@@ -2419,7 +2419,8 @@ as DateTime,
 /// @nodoc
 mixin _$VehicleDocumentResponse {
 
- String get id; DocumentType get documentType; DocumentStatus get status; String get originalFilename; String get mimeType; int get fileSizeBytes; DateTime? get expiryDate; String? get rejectionReason; DateTime get createdAt;
+ String get id; DocumentType get documentType;/// Null when the upload didn't say, and on a vehicle's papers.
+@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) DocumentSide? get side; DocumentStatus get status; String get originalFilename; String get mimeType; int get fileSizeBytes; DateTime? get expiryDate; String? get rejectionReason; DateTime get createdAt;
 /// Create a copy of VehicleDocumentResponse
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2432,12 +2433,12 @@ $VehicleDocumentResponseCopyWith<VehicleDocumentResponse> get copyWith => _$Vehi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is VehicleDocumentResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.documentType, documentType) || other.documentType == documentType)&&(identical(other.status, status) || other.status == status)&&(identical(other.originalFilename, originalFilename) || other.originalFilename == originalFilename)&&(identical(other.mimeType, mimeType) || other.mimeType == mimeType)&&(identical(other.fileSizeBytes, fileSizeBytes) || other.fileSizeBytes == fileSizeBytes)&&(identical(other.expiryDate, expiryDate) || other.expiryDate == expiryDate)&&(identical(other.rejectionReason, rejectionReason) || other.rejectionReason == rejectionReason)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is VehicleDocumentResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.documentType, documentType) || other.documentType == documentType)&&(identical(other.side, side) || other.side == side)&&(identical(other.status, status) || other.status == status)&&(identical(other.originalFilename, originalFilename) || other.originalFilename == originalFilename)&&(identical(other.mimeType, mimeType) || other.mimeType == mimeType)&&(identical(other.fileSizeBytes, fileSizeBytes) || other.fileSizeBytes == fileSizeBytes)&&(identical(other.expiryDate, expiryDate) || other.expiryDate == expiryDate)&&(identical(other.rejectionReason, rejectionReason) || other.rejectionReason == rejectionReason)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,documentType,status,originalFilename,mimeType,fileSizeBytes,expiryDate,rejectionReason,createdAt);
+int get hashCode => Object.hash(runtimeType,id,documentType,side,status,originalFilename,mimeType,fileSizeBytes,expiryDate,rejectionReason,createdAt);
 
 
 
@@ -2448,7 +2449,7 @@ abstract mixin class $VehicleDocumentResponseCopyWith<$Res>  {
   factory $VehicleDocumentResponseCopyWith(VehicleDocumentResponse value, $Res Function(VehicleDocumentResponse) _then) = _$VehicleDocumentResponseCopyWithImpl;
 @useResult
 $Res call({
- String id, DocumentType documentType, DocumentStatus status, String originalFilename, String mimeType, int fileSizeBytes, DateTime? expiryDate, String? rejectionReason, DateTime createdAt
+ String id, DocumentType documentType,@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) DocumentSide? side, DocumentStatus status, String originalFilename, String mimeType, int fileSizeBytes, DateTime? expiryDate, String? rejectionReason, DateTime createdAt
 });
 
 
@@ -2465,11 +2466,12 @@ class _$VehicleDocumentResponseCopyWithImpl<$Res>
 
 /// Create a copy of VehicleDocumentResponse
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? documentType = null,Object? status = null,Object? originalFilename = null,Object? mimeType = null,Object? fileSizeBytes = null,Object? expiryDate = freezed,Object? rejectionReason = freezed,Object? createdAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? documentType = null,Object? side = freezed,Object? status = null,Object? originalFilename = null,Object? mimeType = null,Object? fileSizeBytes = null,Object? expiryDate = freezed,Object? rejectionReason = freezed,Object? createdAt = null,}) {
   return _then(VehicleDocumentResponse(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,documentType: null == documentType ? _self.documentType : documentType // ignore: cast_nullable_to_non_nullable
-as DocumentType,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as DocumentType,side: freezed == side ? _self.side : side // ignore: cast_nullable_to_non_nullable
+as DocumentSide?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as DocumentStatus,originalFilename: null == originalFilename ? _self.originalFilename : originalFilename // ignore: cast_nullable_to_non_nullable
 as String,mimeType: null == mimeType ? _self.mimeType : mimeType // ignore: cast_nullable_to_non_nullable
 as String,fileSizeBytes: null == fileSizeBytes ? _self.fileSizeBytes : fileSizeBytes // ignore: cast_nullable_to_non_nullable
@@ -2561,10 +2563,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  DocumentType documentType,  DocumentStatus status,  String originalFilename,  String mimeType,  int fileSizeBytes,  DateTime? expiryDate,  String? rejectionReason,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  DocumentType documentType, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)  DocumentSide? side,  DocumentStatus status,  String originalFilename,  String mimeType,  int fileSizeBytes,  DateTime? expiryDate,  String? rejectionReason,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _VehicleDocumentResponse() when $default != null:
-return $default(_that.id,_that.documentType,_that.status,_that.originalFilename,_that.mimeType,_that.fileSizeBytes,_that.expiryDate,_that.rejectionReason,_that.createdAt);case _:
+return $default(_that.id,_that.documentType,_that.side,_that.status,_that.originalFilename,_that.mimeType,_that.fileSizeBytes,_that.expiryDate,_that.rejectionReason,_that.createdAt);case _:
   return orElse();
 
 }
@@ -2582,10 +2584,10 @@ return $default(_that.id,_that.documentType,_that.status,_that.originalFilename,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  DocumentType documentType,  DocumentStatus status,  String originalFilename,  String mimeType,  int fileSizeBytes,  DateTime? expiryDate,  String? rejectionReason,  DateTime createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  DocumentType documentType, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)  DocumentSide? side,  DocumentStatus status,  String originalFilename,  String mimeType,  int fileSizeBytes,  DateTime? expiryDate,  String? rejectionReason,  DateTime createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _VehicleDocumentResponse():
-return $default(_that.id,_that.documentType,_that.status,_that.originalFilename,_that.mimeType,_that.fileSizeBytes,_that.expiryDate,_that.rejectionReason,_that.createdAt);case _:
+return $default(_that.id,_that.documentType,_that.side,_that.status,_that.originalFilename,_that.mimeType,_that.fileSizeBytes,_that.expiryDate,_that.rejectionReason,_that.createdAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2602,10 +2604,10 @@ return $default(_that.id,_that.documentType,_that.status,_that.originalFilename,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  DocumentType documentType,  DocumentStatus status,  String originalFilename,  String mimeType,  int fileSizeBytes,  DateTime? expiryDate,  String? rejectionReason,  DateTime createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  DocumentType documentType, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)  DocumentSide? side,  DocumentStatus status,  String originalFilename,  String mimeType,  int fileSizeBytes,  DateTime? expiryDate,  String? rejectionReason,  DateTime createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _VehicleDocumentResponse() when $default != null:
-return $default(_that.id,_that.documentType,_that.status,_that.originalFilename,_that.mimeType,_that.fileSizeBytes,_that.expiryDate,_that.rejectionReason,_that.createdAt);case _:
+return $default(_that.id,_that.documentType,_that.side,_that.status,_that.originalFilename,_that.mimeType,_that.fileSizeBytes,_that.expiryDate,_that.rejectionReason,_that.createdAt);case _:
   return null;
 
 }
@@ -2617,11 +2619,13 @@ return $default(_that.id,_that.documentType,_that.status,_that.originalFilename,
 @JsonSerializable()
 
 class _VehicleDocumentResponse implements VehicleDocumentResponse {
-  const _VehicleDocumentResponse({required this.id, required this.documentType, required this.status, required this.originalFilename, required this.mimeType, required this.fileSizeBytes, this.expiryDate, this.rejectionReason, required this.createdAt});
+  const _VehicleDocumentResponse({required this.id, required this.documentType, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) this.side, required this.status, required this.originalFilename, required this.mimeType, required this.fileSizeBytes, this.expiryDate, this.rejectionReason, required this.createdAt});
   factory _VehicleDocumentResponse.fromJson(Map<String, dynamic> json) => _$VehicleDocumentResponseFromJson(json);
 
 @override final  String id;
 @override final  DocumentType documentType;
+/// Null when the upload didn't say, and on a vehicle's papers.
+@override@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) final  DocumentSide? side;
 @override final  DocumentStatus status;
 @override final  String originalFilename;
 @override final  String mimeType;
@@ -2643,12 +2647,12 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _VehicleDocumentResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.documentType, documentType) || other.documentType == documentType)&&(identical(other.status, status) || other.status == status)&&(identical(other.originalFilename, originalFilename) || other.originalFilename == originalFilename)&&(identical(other.mimeType, mimeType) || other.mimeType == mimeType)&&(identical(other.fileSizeBytes, fileSizeBytes) || other.fileSizeBytes == fileSizeBytes)&&(identical(other.expiryDate, expiryDate) || other.expiryDate == expiryDate)&&(identical(other.rejectionReason, rejectionReason) || other.rejectionReason == rejectionReason)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _VehicleDocumentResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.documentType, documentType) || other.documentType == documentType)&&(identical(other.side, side) || other.side == side)&&(identical(other.status, status) || other.status == status)&&(identical(other.originalFilename, originalFilename) || other.originalFilename == originalFilename)&&(identical(other.mimeType, mimeType) || other.mimeType == mimeType)&&(identical(other.fileSizeBytes, fileSizeBytes) || other.fileSizeBytes == fileSizeBytes)&&(identical(other.expiryDate, expiryDate) || other.expiryDate == expiryDate)&&(identical(other.rejectionReason, rejectionReason) || other.rejectionReason == rejectionReason)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,documentType,status,originalFilename,mimeType,fileSizeBytes,expiryDate,rejectionReason,createdAt);
+int get hashCode => Object.hash(runtimeType,id,documentType,side,status,originalFilename,mimeType,fileSizeBytes,expiryDate,rejectionReason,createdAt);
 
 
 
@@ -2659,7 +2663,7 @@ abstract mixin class _$VehicleDocumentResponseCopyWith<$Res> implements $Vehicle
   factory _$VehicleDocumentResponseCopyWith(_VehicleDocumentResponse value, $Res Function(_VehicleDocumentResponse) _then) = __$VehicleDocumentResponseCopyWithImpl;
 @override @useResult
 $Res call({
- String id, DocumentType documentType, DocumentStatus status, String originalFilename, String mimeType, int fileSizeBytes, DateTime? expiryDate, String? rejectionReason, DateTime createdAt
+ String id, DocumentType documentType,@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) DocumentSide? side, DocumentStatus status, String originalFilename, String mimeType, int fileSizeBytes, DateTime? expiryDate, String? rejectionReason, DateTime createdAt
 });
 
 
@@ -2676,11 +2680,12 @@ class __$VehicleDocumentResponseCopyWithImpl<$Res>
 
 /// Create a copy of VehicleDocumentResponse
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? documentType = null,Object? status = null,Object? originalFilename = null,Object? mimeType = null,Object? fileSizeBytes = null,Object? expiryDate = freezed,Object? rejectionReason = freezed,Object? createdAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? documentType = null,Object? side = freezed,Object? status = null,Object? originalFilename = null,Object? mimeType = null,Object? fileSizeBytes = null,Object? expiryDate = freezed,Object? rejectionReason = freezed,Object? createdAt = null,}) {
   return _then(_VehicleDocumentResponse(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,documentType: null == documentType ? _self.documentType : documentType // ignore: cast_nullable_to_non_nullable
-as DocumentType,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as DocumentType,side: freezed == side ? _self.side : side // ignore: cast_nullable_to_non_nullable
+as DocumentSide?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as DocumentStatus,originalFilename: null == originalFilename ? _self.originalFilename : originalFilename // ignore: cast_nullable_to_non_nullable
 as String,mimeType: null == mimeType ? _self.mimeType : mimeType // ignore: cast_nullable_to_non_nullable
 as String,fileSizeBytes: null == fileSizeBytes ? _self.fileSizeBytes : fileSizeBytes // ignore: cast_nullable_to_non_nullable

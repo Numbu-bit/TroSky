@@ -48,7 +48,13 @@ export function ContactForm() {
 
   return (
     <>
-      <form noValidate onSubmit={submit} aria-label="Send the TroSky team a question" className={formClass}>
+      <form
+        method="post"
+        noValidate
+        onSubmit={submit}
+        aria-label="Send the TroSky team a question"
+        className={formClass}
+      >
         <div className="grid gap-5 sm:grid-cols-2">
           <Field
             name="full_name"

@@ -91,12 +91,25 @@ const Map<String, Set<String>> _telemetrySchema = {
   'fleet_sign_in_submitted': {},
   'fleet_sign_in_failed': {'reason'},
   'fleet_signed_out': {},
+  'fleet_code_requested': {'for'},
+  'fleet_code_sign_in_submitted': {},
+  'fleet_code_sign_in_failed': {'reason'},
+  'fleet_reset_completed': {},
+  'fleet_reset_failed': {'reason'},
+  'fleet_idle_warned': {},
+  'fleet_idle_signed_out': {},
+  // Account security (F-12)
+  'fleet_credential_changed': {},
+  'fleet_credential_change_failed': {'reason'},
+  'fleet_devices_signed_out': {'count', 'all', 'failed'},
   'fleet_company_created': {},
   'fleet_company_failed': {'reason'},
   // Fleets (F-03)
   'fleet_created': {},
   'fleet_create_failed': {'reason'},
   'fleet_switched': {},
+  'fleet_edited': {},
+  'fleet_edit_failed': {'reason'},
   // Overview and live trips (F-04, F-09)
   'fleet_overview_opened': {},
   'fleet_live_refreshed': {'count'},
@@ -105,6 +118,11 @@ const Map<String, Set<String>> _telemetrySchema = {
   'fleet_vehicle_opened': {},
   'fleet_vehicle_added': {'type'},
   'fleet_vehicle_add_failed': {'reason'},
+  'fleet_vehicle_edited': {},
+  'fleet_vehicle_edit_failed': {'reason'},
+  // Lists: a filter used, a file saved
+  'fleet_list_filtered': {'list', 'by'},
+  'fleet_exported': {'list', 'rows', 'saved'},
   // Documents (F-06)
   'fleet_document_uploaded': {'type'},
   'fleet_document_upload_failed': {'reason'},

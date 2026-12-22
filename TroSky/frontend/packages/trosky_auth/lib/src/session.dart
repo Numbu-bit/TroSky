@@ -234,7 +234,9 @@ class SessionController extends _$SessionController {
   /// ever used, and revoke every session of the account. The logout call
   /// is best-effort and bounded by [logoutTimeout]: offline, or with the
   /// server still waking, the session simply expires on the server and
-  /// the phone signs out anyway.
+  /// the phone signs out anyway. So it does when the phone's storage
+  /// fails: the server's logout normally ends the session then. Offline as
+  /// well, a token that couldn't be deleted may sign in again next time.
   Future<void> signOut() async {
     for (final hook in ref.read(signOutHooksProvider)) {
       try {
@@ -243,13 +245,18 @@ class SessionController extends _$SessionController {
         // Best-effort: signing out never waits on, or fails for, a hook.
       }
     }
-    await _tokens.forgetRefreshToken();
-    await _auth.logout().timeout(
-      logoutTimeout,
-      onTimeout: () => const Ok<void>(null),
-    );
-    await _tokens.clear();
-    await _cache.clear();
+    for (final step in [
+      _tokens.forgetRefreshToken,
+      () => _auth.logout().timeout(logoutTimeout),
+      _tokens.clear,
+      _cache.clear,
+    ]) {
+      try {
+        await step();
+      } on Object {
+        // The next steps still run.
+      }
+    }
     state = const AsyncData(SessionUnauthenticated());
   }
 

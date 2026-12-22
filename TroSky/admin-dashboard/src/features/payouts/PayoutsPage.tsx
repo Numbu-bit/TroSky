@@ -46,6 +46,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useQueueCounts } from '@/features/overview/api'
 import { CHANNEL_LABELS, PAYOUT_STATUS } from '@/features/shared/money'
 import { formatDateTime, formatMoney, formatPhone, formatRelative, maskPhone } from '@/lib/format'
+import { largeAmountCheck } from '@/lib/large-amount'
 import { isModuleEnabled } from '@/lib/modules'
 import { usePage, useUrlState } from '@/lib/url-state'
 import { useNow } from '@/lib/use-now'
@@ -124,6 +125,7 @@ function timeline(payout: Payout, me: string) {
 
 function Actions({ payout, owner }: { payout: Payout; owner: Owner }) {
   const act = usePayoutAction()
+  const { me } = useSession()
   const name = ownerName(owner)
   const method = CHANNEL_LABELS[payout.channel]
   const facts = (
@@ -135,6 +137,13 @@ function Actions({ payout, owner }: { payout: Payout; owner: Owner }) {
       ]}
     />
   )
+  if (payout.user_id === me.id && ['pending', 'approved'].includes(payout.status)) {
+    return (
+      <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
+        This payout is to you. Another admin has to handle it.
+      </p>
+    )
+  }
   if (payout.status === 'pending') {
     return (
       <div className="flex flex-wrap gap-2">
@@ -145,6 +154,7 @@ function Actions({ payout, owner }: { payout: Payout; owner: Owner }) {
           description={`${formatMoney(payout.amount)} leaves their wallet now. Then send it by ${method} and mark it sent.`}
           details={facts}
           confirmLabel="Approve payout"
+          typedAmount={largeAmountCheck(payout.amount)}
           reason={{ label: 'Note for the record', maxLength: 1000 }}
           onConfirm={async (notes) => {
             await act.mutateAsync({ id: payout.id, action: 'approve', notes })
@@ -183,7 +193,11 @@ function Actions({ payout, owner }: { payout: Payout; owner: Owner }) {
           label="Mark sent"
           icon={Send}
           title={`Mark ${formatMoney(payout.amount)} as sent?`}
-          description={`Only once the money has reached ${maskPhone(payout.destination_phone_number)} by ${method}.`}
+          description={`Only once the money has reached ${maskPhone(payout.destination_phone_number)} by ${method}.${
+            payout.reviewed_by === me.id
+              ? ' You approved this one too: if you can, let someone else check it was sent.'
+              : ''
+          }`}
           details={facts}
           confirmLabel="Mark sent"
           reason={{

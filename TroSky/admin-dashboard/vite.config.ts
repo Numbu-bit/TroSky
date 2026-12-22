@@ -50,7 +50,9 @@ export default defineConfig(({ command, mode }) => {
     },
     build: {
       target: 'es2022',
-      sourcemap: true,
+      // The dashboard's source isn't published with it. `npm run dev` still
+      // maps errors to the source.
+      sourcemap: false,
     },
     test: {
       globals: true,

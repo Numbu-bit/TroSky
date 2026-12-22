@@ -303,6 +303,269 @@ as DateTime,
 
 
 /// @nodoc
+mixin _$InsuranceStandingResponse {
+
+@JsonKey(unknownEnumValue: InsuranceStatus.unknown) InsuranceStatus get status; DateTime? get expiryDate;/// Renew by this day to avoid being blocked. Only when expired.
+ DateTime? get renewBy;
+/// Create a copy of InsuranceStandingResponse
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$InsuranceStandingResponseCopyWith<InsuranceStandingResponse> get copyWith => _$InsuranceStandingResponseCopyWithImpl<InsuranceStandingResponse>(this as InsuranceStandingResponse, _$identity);
+
+  /// Serializes this InsuranceStandingResponse to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is InsuranceStandingResponse&&(identical(other.status, status) || other.status == status)&&(identical(other.expiryDate, expiryDate) || other.expiryDate == expiryDate)&&(identical(other.renewBy, renewBy) || other.renewBy == renewBy));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,status,expiryDate,renewBy);
+
+
+
+}
+
+/// @nodoc
+abstract mixin class $InsuranceStandingResponseCopyWith<$Res>  {
+  factory $InsuranceStandingResponseCopyWith(InsuranceStandingResponse value, $Res Function(InsuranceStandingResponse) _then) = _$InsuranceStandingResponseCopyWithImpl;
+@useResult
+$Res call({
+@JsonKey(unknownEnumValue: InsuranceStatus.unknown) InsuranceStatus status, DateTime? expiryDate, DateTime? renewBy
+});
+
+
+
+
+}
+/// @nodoc
+class _$InsuranceStandingResponseCopyWithImpl<$Res>
+    implements $InsuranceStandingResponseCopyWith<$Res> {
+  _$InsuranceStandingResponseCopyWithImpl(this._self, this._then);
+
+  final InsuranceStandingResponse _self;
+  final $Res Function(InsuranceStandingResponse) _then;
+
+/// Create a copy of InsuranceStandingResponse
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? status = null,Object? expiryDate = freezed,Object? renewBy = freezed,}) {
+  return _then(InsuranceStandingResponse(
+status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as InsuranceStatus,expiryDate: freezed == expiryDate ? _self.expiryDate : expiryDate // ignore: cast_nullable_to_non_nullable
+as DateTime?,renewBy: freezed == renewBy ? _self.renewBy : renewBy // ignore: cast_nullable_to_non_nullable
+as DateTime?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [InsuranceStandingResponse].
+extension InsuranceStandingResponsePatterns on InsuranceStandingResponse {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _InsuranceStandingResponse value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _InsuranceStandingResponse() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _InsuranceStandingResponse value)  $default,){
+final _that = this;
+switch (_that) {
+case _InsuranceStandingResponse():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _InsuranceStandingResponse value)?  $default,){
+final _that = this;
+switch (_that) {
+case _InsuranceStandingResponse() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(unknownEnumValue: InsuranceStatus.unknown)  InsuranceStatus status,  DateTime? expiryDate,  DateTime? renewBy)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _InsuranceStandingResponse() when $default != null:
+return $default(_that.status,_that.expiryDate,_that.renewBy);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(unknownEnumValue: InsuranceStatus.unknown)  InsuranceStatus status,  DateTime? expiryDate,  DateTime? renewBy)  $default,) {final _that = this;
+switch (_that) {
+case _InsuranceStandingResponse():
+return $default(_that.status,_that.expiryDate,_that.renewBy);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(unknownEnumValue: InsuranceStatus.unknown)  InsuranceStatus status,  DateTime? expiryDate,  DateTime? renewBy)?  $default,) {final _that = this;
+switch (_that) {
+case _InsuranceStandingResponse() when $default != null:
+return $default(_that.status,_that.expiryDate,_that.renewBy);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _InsuranceStandingResponse implements InsuranceStandingResponse {
+  const _InsuranceStandingResponse({@JsonKey(unknownEnumValue: InsuranceStatus.unknown) required this.status, this.expiryDate, this.renewBy});
+  factory _InsuranceStandingResponse.fromJson(Map<String, dynamic> json) => _$InsuranceStandingResponseFromJson(json);
+
+@override@JsonKey(unknownEnumValue: InsuranceStatus.unknown) final  InsuranceStatus status;
+@override final  DateTime? expiryDate;
+/// Renew by this day to avoid being blocked. Only when expired.
+@override final  DateTime? renewBy;
+
+/// Create a copy of InsuranceStandingResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$InsuranceStandingResponseCopyWith<_InsuranceStandingResponse> get copyWith => __$InsuranceStandingResponseCopyWithImpl<_InsuranceStandingResponse>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$InsuranceStandingResponseToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _InsuranceStandingResponse&&(identical(other.status, status) || other.status == status)&&(identical(other.expiryDate, expiryDate) || other.expiryDate == expiryDate)&&(identical(other.renewBy, renewBy) || other.renewBy == renewBy));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,status,expiryDate,renewBy);
+
+
+
+}
+
+/// @nodoc
+abstract mixin class _$InsuranceStandingResponseCopyWith<$Res> implements $InsuranceStandingResponseCopyWith<$Res> {
+  factory _$InsuranceStandingResponseCopyWith(_InsuranceStandingResponse value, $Res Function(_InsuranceStandingResponse) _then) = __$InsuranceStandingResponseCopyWithImpl;
+@override @useResult
+$Res call({
+@JsonKey(unknownEnumValue: InsuranceStatus.unknown) InsuranceStatus status, DateTime? expiryDate, DateTime? renewBy
+});
+
+
+
+
+}
+/// @nodoc
+class __$InsuranceStandingResponseCopyWithImpl<$Res>
+    implements _$InsuranceStandingResponseCopyWith<$Res> {
+  __$InsuranceStandingResponseCopyWithImpl(this._self, this._then);
+
+  final _InsuranceStandingResponse _self;
+  final $Res Function(_InsuranceStandingResponse) _then;
+
+/// Create a copy of InsuranceStandingResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? status = null,Object? expiryDate = freezed,Object? renewBy = freezed,}) {
+  return _then(_InsuranceStandingResponse(
+status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as InsuranceStatus,expiryDate: freezed == expiryDate ? _self.expiryDate : expiryDate // ignore: cast_nullable_to_non_nullable
+as DateTime?,renewBy: freezed == renewBy ? _self.renewBy : renewBy // ignore: cast_nullable_to_non_nullable
+as DateTime?,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
 mixin _$AssignedVehicleResponse {
 
  String get id; String get registrationNumber;@JsonKey(unknownEnumValue: VehicleType.other) VehicleType get vehicleType; String? get makeModel; int get capacity; ApprovalStatus get status;

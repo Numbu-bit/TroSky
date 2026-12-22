@@ -11,26 +11,18 @@ import '../../../l10n/app_localizations.dart';
 /// the best match.
 @immutable
 class ResultsView {
-  /// With [soonestAt], the vehicles still to come are put in the order
-  /// they reach the passenger's stop ([reachesPickupAt]), the soonest
-  /// first; those without a time keep the backend's order, after them.
+  /// The best match is the first with room for [passengers].
   factory ResultsView.arrange(
     List<TripSearchResultResponse> trips, {
-    DateTime? soonestAt,
-    String? alightingStopId,
+    int passengers = 1,
   }) {
-    var upcoming = [...trips.where((t) => !t.hasPassedPickup)];
-    if (soonestAt != null) {
-      upcoming = bySoonest(
-        upcoming,
-        soonestAt,
-        alightingStopId: alightingStopId,
-      );
-    }
+    final upcoming = [...trips.where((t) => !t.hasPassedPickup)];
     return ResultsView._(
       upcoming: upcoming,
       passed: [...trips.where((t) => t.hasPassedPickup)],
-      bestMatch: upcoming.where((t) => t.availableSeats > 0).firstOrNull,
+      bestMatch: upcoming
+          .where((t) => t.availableSeats >= passengers)
+          .firstOrNull,
       approachKnown: trips.any(
         (t) => t.hasPassedPickup || t.vehicleEtaToPickupMinutes != null,
       ),
@@ -47,81 +39,13 @@ class ResultsView {
   final List<TripSearchResultResponse> upcoming;
   final List<TripSearchResultResponse> passed;
 
-  /// The first card that can still be booked.
+  /// The first card that can still be booked for everyone.
   final TripSearchResultResponse? bestMatch;
 
   /// Whether any vehicle is already on the road, approaching the stop or
   /// past it (G21): only then the banner and the passed cards show
   /// (decision 21).
   final bool approachKnown;
-}
-
-/// When [trip]'s vehicle should reach the passenger's pickup, as seen at
-/// [now]: now plus the live ETA for a vehicle already on the road; for one
-/// that hasn't set off, its arrival at the end of the route less
-/// [TripSearchResultResponse.rideMinutes].
-///
-/// `ride_minutes` runs from the pickup to where the passenger gets off
-/// ([alightingStopId]), so that sum only holds when they ride to the
-/// route's last stop. Without stop offsets the backend also falls back to
-/// the whole route's minutes, which would put a stop in the middle of the
-/// route at the departure time. Both give null (the card keeps "Board at
-/// …") until the backend sends the time itself (G47).
-///
-/// Null too when it passed the pickup or the schedule doesn't say.
-DateTime? reachesPickupAt(
-  TripSearchResultResponse trip,
-  DateTime now, {
-  String? alightingStopId,
-}) {
-  if (trip.hasPassedPickup) return null;
-  if (trip.vehicleEtaToPickupMinutes case final minutes?) {
-    return now.add(Duration(minutes: minutes));
-  }
-  if (trip.status != TripStatus.scheduled) return null;
-  final ride = trip.rideMinutes;
-  final knowsArrival =
-      trip.scheduledArrivalAt != null || trip.estimatedDurationMinutes != null;
-  if (ride == null || !knowsArrival) return null;
-  if (alightingStopId != null && alightingStopId != trip.destinationStopId) {
-    return null;
-  }
-  final departs = trip.scheduledDepartureAt;
-  // ride_minutes comes from the route's estimate, so measure against that
-  // estimate, not an operator-set scheduled arrival.
-  final routeMinutes =
-      trip.estimatedDurationMinutes ??
-      arrival(trip).difference(departs).inMinutes;
-  final boardsMidRoute =
-      trip.pickupStopId != null && trip.pickupStopId != trip.originStopId;
-  if (boardsMidRoute && ride >= routeMinutes) return null;
-  final atPickup = departs.add(Duration(minutes: routeMinutes - ride));
-  return atPickup.isBefore(departs) ? departs : atPickup;
-}
-
-/// [trips] ordered by [reachesPickupAt], the soonest first; trips without
-/// a time after them, in their order. Stable for equal times.
-List<TripSearchResultResponse> bySoonest(
-  List<TripSearchResultResponse> trips,
-  DateTime now, {
-  String? alightingStopId,
-}) {
-  final timed = [
-    for (final (i, t) in trips.indexed)
-      (i, t, reachesPickupAt(t, now, alightingStopId: alightingStopId)),
-  ];
-  timed.sort((a, b) {
-    final (ai, _, at) = a;
-    final (bi, _, bt) = b;
-    if (at == null || bt == null) {
-      if (at != null) return -1;
-      if (bt != null) return 1;
-      return ai.compareTo(bi);
-    }
-    final byTime = at.compareTo(bt);
-    return byTime != 0 ? byTime : ai.compareTo(bi);
-  });
-  return [for (final (_, t, _) in timed) t];
 }
 
 /// What one seat costs from the pickup now: the backend's current fare
@@ -169,15 +93,15 @@ const int fewSeats = 2;
 /// [trip] as a [TroskyTripCard] (P6, with the fare of G20 and the
 /// approaching / passed state of G21).
 ///
-/// With [now], a vehicle that hasn't set off says when it reaches the
-/// passenger's stop ("Reaches Madina ~07:32 · 350 m from you").
+/// A vehicle that hasn't set off says when it reaches the passenger's stop
+/// ("Reaches Madina ~07:32 · 350 m from you"). The fare is for all
+/// [passengers], as the seat map will add it up.
 TroskyTripCard tripCard(
   AppLocalizations l10n,
   TripSearchResultResponse trip, {
   required bool bestMatch,
+  int passengers = 1,
   VoidCallback? onPressed,
-  DateTime? now,
-  String? alightingStopId,
 }) {
   final passed = trip.hasPassedPickup;
   final seats = trip.availableSeats;
@@ -202,10 +126,7 @@ TroskyTripCard tripCard(
     badge = l10n.resultsApproachingBadge(minutes);
   } else if (trip.pickupStopName case final stop?) {
     badgeKind = TroskyTripBadgeKind.boardAt;
-    final reaches = now == null
-        ? null
-        : reachesPickupAt(trip, now, alightingStopId: alightingStopId);
-    badge = switch ((trip.pickupDistanceM, reaches)) {
+    badge = switch ((trip.pickupDistanceM, trip.reachesPickupAt)) {
       (final metres?, final at?) => l10n.resultsReachesStop(
         stop,
         clockTime(at),
@@ -226,7 +147,10 @@ TroskyTripCard tripCard(
   TroskyTripFare? fare;
   if (seats > 0 && !passed) {
     final current = trip.fare?.current ?? trip.fareAmount;
-    final price = formatPrice(l10n, current);
+    // The server's fare is for one seat.
+    String forAll(String fare) =>
+        formatPrice(l10n, (double.parse(fare) * passengers).toStringAsFixed(2));
+    final price = forAll(current);
     // Sharing makes it cheaper than riding alone: the solo fare crossed
     // out and the saving, rounded to a whole percent. Not when they're
     // equal (nobody to share with yet).
@@ -236,7 +160,7 @@ TroskyTripCard tripCard(
       final saving = ((solo - shared) / solo * 100).round();
       fare = TroskyTripFare(
         price: price,
-        soloPrice: formatPrice(l10n, trip.fare!.solo),
+        soloPrice: forAll(trip.fare!.solo),
         saving: saving > 0 ? l10n.resultsSave(saving) : null,
       );
     } else {

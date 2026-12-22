@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 import { jsonLd } from "@/lib/jsonLd";
 import { siteMeta } from "@/lib/meta";
 import { site } from "@/lib/site";
+import { absoluteUrl } from "@/lib/structuredData";
 import { inter, interLatinExt, jakarta, jakartaLatinExt } from "./fonts";
 import "./globals.css";
 
@@ -34,6 +35,19 @@ const organization = {
   url: site.url,
   slogan: site.tagline,
   areaServed: { "@type": "Country", name: "Ghana" },
+  logo: absoluteUrl("/brand/icon.png"),
+  ...(site.supportEmail || site.supportPhone
+    ? {
+        contactPoint: {
+          "@type": "ContactPoint",
+          contactType: "customer support",
+          ...(site.supportEmail ? { email: site.supportEmail } : {}),
+          // The international form: 059 900 5939 -> +233599005939.
+          ...(site.supportPhone ? { telephone: site.supportPhone.replace(/\s/g, "").replace(/^0/, "+233") } : {}),
+        },
+      }
+    : {}),
+  ...(site.socials.length ? { sameAs: site.socials.map((s) => s.href) } : {}),
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

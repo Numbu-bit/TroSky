@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -58,7 +59,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
   }
 
-  Future<void> _finish() async {
+  /// Leaves for Welcome; with [signIn], for Sign in on top of it, so back
+  /// still leads somewhere.
+  Future<void> _finish({bool signIn = false}) async {
     if (_leaving) return;
     _leaving = true;
     try {
@@ -67,7 +70,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       // A failed save only means onboarding shows again next launch; it
       // must not keep the user here.
     }
-    if (mounted) context.goNamed(AppRoute.welcome.name);
+    if (!mounted) return;
+    final router = GoRouter.of(context)..goNamed(AppRoute.welcome.name);
+    if (signIn) unawaited(router.pushNamed(AppRoute.signIn.name));
   }
 
   @override
@@ -178,6 +183,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             TroskyButtonVariant.amber,
                           ][_index],
                           onPressed: last ? _finish : () => _goTo(_index + 1),
+                        ),
+                        // Not in Figma (decision 64).
+                        Center(
+                          child: SkipText(
+                            label: l10n.onboardingHaveAccount,
+                            alignment: Alignment.center,
+                            color: TroskyColors.white,
+                            onPressed: () => _finish(signIn: true),
+                          ),
                         ),
                       ],
                     ),

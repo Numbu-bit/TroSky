@@ -12,13 +12,24 @@ part 'seat_providers.g.dart';
 /// The seat map is fetched again this often while it is on screen.
 const Duration seatRefreshEvery = Duration(seconds: 10);
 
-/// The trip vehicle's seats and which are free (`GET /trips/{id}/seats`).
+/// The trip vehicle's seats and which are free (`GET /trips/{id}/seats`);
+/// with the ride's stops, also which to offer it.
 @Riverpod(retry: noRetry)
-Future<TripSeatsResponse> tripSeats(Ref ref, String tripId) async =>
-    switch (await ref.read(routeRepositoryProvider).tripSeats(tripId)) {
-      Ok(:final value) => value,
-      Err(:final failure) => throw failure,
-    };
+Future<TripSeatsResponse> tripSeats(
+  Ref ref,
+  String tripId, {
+  String? originStopId,
+  String? destinationStopId,
+}) async => switch (await ref
+    .read(routeRepositoryProvider)
+    .tripSeats(
+      tripId,
+      originStopId: originStopId,
+      destinationStopId: destinationStopId,
+    )) {
+  Ok(:final value) => value,
+  Err(:final failure) => throw failure,
+};
 
 /// What the seat screen prices: [seats] seats on [tripId] from
 /// [originStopId] to [destinationStopId] (the route's ends when null).

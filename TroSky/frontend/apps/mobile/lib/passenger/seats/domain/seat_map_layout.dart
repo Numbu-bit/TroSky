@@ -128,3 +128,47 @@ int compareSeatNumbers(String a, String b) {
   if (na != null && nb != null && na != nb) return na.compareTo(nb);
   return a.compareTo(b);
 }
+
+/// The seats [map] offers this ride (decision 62): the free ones in its
+/// part of the vehicle, and every free one once [selected] fills that part.
+Set<String> offeredSeats(TripSeatsResponse map, Iterable<String> selected) {
+  final free = [...map.seats.where((s) => s.isAvailable)];
+  final zone = {
+    for (final s in free)
+      if (s.isSelectable ?? true) s.id,
+  };
+  return zone.difference(selected.toSet()).isEmpty
+      ? {for (final s in free) s.id}
+      : zone;
+}
+
+/// [count] seats to suggest, by id (all that are left when fewer): next to
+/// each other in one row if there are, else the closest together in seat
+/// order, from the seats offered first.
+List<String> suggestSeats(TripSeatsResponse map, int count) {
+  final offered = offeredSeats(map, const []);
+  int inOrder(TripSeatResponse a, TripSeatResponse b) =>
+      compareSeatNumbers(a.seatNumber, b.seatNumber);
+  final first = [...map.seats.where((s) => offered.contains(s.id))]
+    ..sort(inOrder);
+  // One row with room for everyone, its seats closest together.
+  List<TripSeatResponse>? best;
+  var bestSpan = 0;
+  for (final row in {for (final s in first) s.rowNumber}) {
+    final seats = [...first.where((s) => s.rowNumber == row)]
+      ..sort((a, b) => a.columnNumber.compareTo(b.columnNumber));
+    for (var i = 0; i + count <= seats.length; i++) {
+      final group = seats.sublist(i, i + count);
+      final span = group.last.columnNumber - group.first.columnNumber;
+      if (best == null || span < bestSpan) {
+        best = group;
+        bestSpan = span;
+      }
+    }
+  }
+  if (best != null) return [for (final s in best) s.id];
+  final rest = [
+    ...map.seats.where((s) => s.isAvailable && !offered.contains(s.id)),
+  ]..sort(inOrder);
+  return [for (final s in first.followedBy(rest).take(count)) s.id];
+}

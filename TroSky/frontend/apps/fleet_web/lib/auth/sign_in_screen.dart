@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../app/idle_sign_out.dart';
+import '../app/routes.dart';
 import '../app/telemetry.dart';
 import '../common/failure_copy.dart';
+import '../common/fleet_widgets.dart';
 import '../common/form_frame.dart';
+import '../common/password_field.dart';
 import '../l10n/app_localizations.dart';
 
 /// F-01, sign in (derived from A:Login). Phone number or email and the
@@ -24,7 +29,6 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _identifier = TextEditingController();
   final _password = TextEditingController();
   bool _busy = false;
-  bool _showPassword = false;
   String? _error;
 
   @override
@@ -63,8 +67,6 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           // One message for a wrong number and a wrong password: which one
           // was wrong is not said.
           UnauthorizedFailure() || NotFoundFailure() => l10n.signInWrong,
-          AccountLockedFailure() => l10n.signInLocked,
-          AccountSuspendedFailure() => l10n.signInSuspended,
           _ => failureCopy(l10n, failure),
         };
       });
@@ -93,6 +95,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (ref.watch(signedOutForIdleProvider))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: TroskySpacing.s16),
+                  child: FleetNote(
+                    l10n.signInIdle(IdleSignOut.limit.inMinutes),
+                  ),
+                ),
               FleetField(
                 label: l10n.signInIdentifier,
                 field: TroskyInputField(
@@ -108,22 +117,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   enabled: !_busy,
                 ),
               ),
-              FleetField(
+              FleetPasswordField(
+                controller: _password,
                 label: l10n.signInPassword,
-                field: TroskyInputField(
-                  controller: _password,
-                  label: l10n.signInPassword,
-                  obscureText: !_showPassword,
-                  textInputAction: TextInputAction.done,
-                  autofillHints: const [AutofillHints.password],
-                  enabled: !_busy,
-                  onSubmitted: (_) => _submit(),
-                  suffix: _ShowHide(
-                    shown: _showPassword,
-                    onPressed: () =>
-                        setState(() => _showPassword = !_showPassword),
-                  ),
-                ),
+                enabled: !_busy,
+                onSubmitted: (_) => _submit(),
               ),
               if (_error != null) FleetFormError(_error!),
               TroskyButton(
@@ -132,42 +130,25 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 loading: _busy,
                 onPressed: _submit,
               ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// "Show" / "Hide" at the end of the password, as in the TroSky app.
-class _ShowHide extends StatelessWidget {
-  const _ShowHide({required this.shown, required this.onPressed});
-
-  final bool shown;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final label = shown ? l10n.signInHidePassword : l10n.signInShowPassword;
-    return Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onPressed,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          child: Center(
-            widthFactor: 1,
-            child: Text(
-              label,
-              style: TroskyTypography.body13SemiBold.copyWith(
-                color: TroskyColors.greenDark,
+              const SizedBox(height: TroskySpacing.s8),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                children: [
+                  FleetTextButton(
+                    label: l10n.signInWithCode,
+                    onPressed: _busy
+                        ? null
+                        : () => context.go(FleetRoute.signInCode.path),
+                  ),
+                  FleetTextButton(
+                    label: l10n.signInForgot,
+                    onPressed: _busy
+                        ? null
+                        : () => context.go(FleetRoute.forgotPassword.path),
+                  ),
+                ],
               ),
-            ),
+            ],
           ),
         ),
       ),

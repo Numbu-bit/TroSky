@@ -18,6 +18,7 @@ import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../entry/auth/presentation/failure_messages.dart';
+import '../../shared/paged_list.dart';
 import '../application/wallet_providers.dart';
 import '../domain/mobile_network.dart';
 import '../domain/wallet_args.dart';
@@ -150,7 +151,8 @@ class _BalanceCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final async = ref.watch(walletBalanceProvider);
-    final balance = async.value?.valueOrNull;
+    // Reloading is another person signing in: not the last one's money.
+    final balance = async.isReloading ? null : async.value?.valueOrNull;
     final failed =
         async.hasError ||
         (async.value?.failureOrNull != null && !async.isLoading);
@@ -493,6 +495,7 @@ class _ExpandedTransactions extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final filter = ref.watch(transactionFilterProvider);
     final async = ref.watch(expandedTransactionsProvider);
+    final transactions = ref.read(expandedTransactionsProvider.notifier);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -507,11 +510,13 @@ class _ExpandedTransactions extends ConsumerWidget {
             Err() => _CardError(
               onRetry: () => ref.invalidate(expandedTransactionsProvider),
             ),
-            Ok(:final value) => _buildGrouped(
-              context,
-              value.items,
-              filter,
-              l10n,
+            Ok(:final value) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildGrouped(context, value.items, filter, l10n),
+                if (transactions.hasMore)
+                  ShowMoreButton(onMore: transactions.loadMore),
+              ],
             ),
           },
         ),

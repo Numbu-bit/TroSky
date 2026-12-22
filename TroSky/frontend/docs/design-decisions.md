@@ -894,9 +894,9 @@ the app; a driver can't be approved without them.
    the paper, with the admin's reason; "In review" otherwise until every side is approved.
 4. **Ways in:** Profile ("Upload or update documents") and Waiting for approval, which leads with
    "Upload your documents" while a required paper is missing or sent back.
-5. **Security.** Both pages block screenshots (TroskySecureScreen). Photos are re-encoded without EXIF
-   (the shared photo picker), JPEG/PNG only, checked by signature. A retry after a dropped connection
-   sends only the sides that didn't arrive. The picker deletes image_picker's cached copy once read, so
+5. **Security.** Both pages block screenshots (TroskySecureScreen). Photos are sent without their metadata
+   (GPS position, camera, date; removed by the shared photo picker since decision 66), JPEG/PNG only, checked by signature. A retry after a dropped connection
+   sends only the sides that didn't arrive. The picker deletes image_picker's cached copies once read (all of them since decision 66), so
    no ID photo stays on the phone. Server error text (byte counts, extensions) is never shown; the
    driver gets plain words by error code.
 6. **Backend gaps** G42 (approve without papers), G43 (no upload rate limit), G44 (no front/back side),
@@ -1246,3 +1246,340 @@ Maps" was dropped: decision 55's version is the one in the app.
 - **Tiles in production:** public OSM tiles are for testing only; at launch `MAP_TILE_URL` switches
   to Stadia Maps (owner's choice, 17 Dec 2026), an env change only.
 
+## 60. Live tracking follows the rider's own trip (22 Dec 2026)
+Audit 03, passenger side, on today's backend.
+
+1. **To the rider's own stops.** The pin and the ETA were to the bus's last stop. Now they are to
+   the rider's pickup until they are on board, then to where they get off. On board means a ticket
+   was scanned, or the bus is nearer to a later stop than the pickup, or the trip has left the
+   stop where the rider boards first.
+2. **The chip** adds "At your pickup in ~N min", "At your pickup stop", "On the way" (no ETA yet),
+   "On the way to you", "Trip paused" and "Trip cancelled". The minutes count down from the ETA's
+   time of day between answers. It used to say "Boarding at origin" for a paused or cancelled trip.
+3. **Kept fresh.** Every 30 s while the screen is in front: `GET /bookings/{id}` (its trip status:
+   the live frames carry none, G48), the tickets until one is scanned, and `GET /trips/{id}/eta`
+   for the stop above. A failed answer keeps what is known.
+4. **Over is over.** When the rider got off, the trip ended or was cancelled, updates stop and
+   Share Trip becomes "Rate your trip" (`RATE_ENABLED`) or "Done". SOS stays.
+5. **An old position says so:** "Bus last seen N min ago" from 90 s, or as soon as the
+   backend calls it stale (30 s by default; under a minute it reads "a little old"). Before the
+   first: "Waiting for the bus to share its location", or "Can't get the bus's location right now.
+   Trying again." when the question itself failed.
+6. **The socket opens with a one-time ticket** (`POST /auth/ws/ticket`, B5), no longer with the
+   access token in the URL. It asks for the last position on connecting and after 20 s of silence,
+   and stays open while the app is only covered (share sheet, notification shade).
+7. **Map:** the dashes run through the route's stops (straight lines, not the road), the rider's own
+   dot, the OpenStreetMap credit, and Home's my-location button for "Recentre".
+8. **Card:** the driver's photo, the seat's number (it showed the seat's internal id), the vehicle
+   type in words.
+9. **Copy:** "Share live link" with a line on what it does; "Sharing stopped. Old links no longer
+   work."; the SOS sheet no longer mentions a build step.
+10. **Analytics:** `track_trip_ended {outcome}`, `track_trip_rate_tapped`.
+11. **Design: derived** for the new states. Goldens for the owner to approve, in
+   `apps/mobile/test/passenger/tracking/goldens/`: `track_on_board_390`,
+   `track_to_pickup_stale_390`, `track_cancelled_390`.
+
+## 61. After the trip: help, reports, receipt, rating, book again (22 Dec 2026)
+Audit 04 and 07, passenger side, on today's backend.
+
+1. **Get help with this trip** (Booking details): Lost item, Driver, Vehicle, Safety, Payment or
+   refund, Something else, then what happened. It is filed with `POST /complaints` on the booking,
+   which also works after the trip (incidents don't). "Lost item" goes as `other` with the
+   subject saying so (gap G60). While the backend shares the driver's number, lost item offers to
+   call first; safety points to 112 and SOS.
+2. **My reports** (Profile > Support): every report with where it stands (Sent, In review,
+   Resolved, Closed), 20 at a time, and one report with TroSky support's messages. A
+   "complaint_message" notification opens its report. A passenger can't answer yet (gap G61), so
+   the screen offers no reply box.
+3. **Share receipt** (paid or refunded): the booking as plain text through the phone's share
+   sheet. Only amounts from the backend, no names or phone numbers, and "Not a tax invoice". A
+   numbered PDF needs the backend (gap G62).
+4. **Rate your trip** is the main button of a completed, unrated booking. After the stars, four
+   optional rows (safety, cleanliness, driver, on time) fill the G13 fields. The driver's name comes
+   from the trip. Rated before on another phone: it says so. The Trips banner goes once rated.
+5. **Book this trip again** (completed, cancelled, expired) searches the same two stops.
+6. **Trip details:** Track only for a paid trip that isn't over; the seat's number, not its id.
+7. **Flags:** help and My reports are behind `REPORT_ENABLED`, rating behind `RATE_ENABLED`.
+8. **Analytics:** `trip_help_opened`, `trip_help_submitted {topic}`, `trip_help_failed {reason}`,
+   `trip_help_call_driver`, `my_reports_opened`, `receipt_shared`, `book_again_tapped`, and
+   `details` (how many) on `rate_submitted`. Never the text.
+9. **Design: derived.** Goldens for the owner to approve, in
+   `apps/mobile/test/passenger/safety/goldens/`: `after_trip_details_390`,
+   `trip_help_lost_item_390`, `rate_details_390`, `my_reports_390`, `my_reports_empty_390`,
+   `report_details_390`.
+
+## 62. Booking: how many of you, which seats, who, and what it costs (22 Dec 2026)
+Audit 02, passenger side, on today's backend.
+
+1. **How many passengers** (1 to 10): a pill on Search and on Search Results opens a sheet. The search
+   sends `seats`, so fares are for the group, and "Best match" needs room for everyone.
+2. **Soonest** is the server's `sort=soonest` with its `reaches_pickup_at` (gap G47 done). The app no
+   longer works the times out itself.
+3. **A time earlier today** is refused with a message instead of silently searching the past.
+4. **Seats for this ride.** The seat map is asked for with the passenger's two stops. When the
+   backend keeps short and long rides apart (`SEAT_ZONES_ENFORCED`, off today), the other part's
+   seats are faded, a line says why, and tapping one explains. `SEAT_NOT_IN_ZONE` is handled.
+5. **"Pick a seat for me"** (or "Pick N seats for us"): side by side in one row when there are,
+   otherwise in seat order.
+6. **Who is travelling:** "Riders" in the group strip opens a name and an optional phone number per
+   seat. Left empty, the names stay as before ("Ama's guest 2").
+7. **What it costs, earlier:** "+ ₵0.50 service fee" under the price on Seat Selection, and the fare
+   breakdown (moved to `passenger/shared/`) on Payment once the driver has accepted. If the fare
+   changed while booking, Payment says from what to what.
+8. **Analytics:** `search_passengers_set {count}`, `seats_suggested {count}`, `riders_named {count}`.
+   Never a name or number.
+9. **Design: derived.** Goldens for the owner to approve, in
+   `apps/mobile/test/passenger/seats/goldens/`: `passengers_sheet_390`, `seat_selection_zone_390`,
+   `riders_sheet_390`. Changed: Search, Search Results, Seat Selection and Payment.
+
+## 63. "I'm safe now" reaches staff (safety fix, Dec 2026)
+
+**Status: derived, waiting for the owner's approval.** The button on the SOS screen (P-12, passenger
+and driver) only closed the screen: `POST /sos/{id}/resolved` was never called, so staff went on
+seeing an open alert.
+
+- **Told:** the button now closes the alert on the server. Only when the server has answered does
+  the screen say "You're marked as safe", with a Done button.
+- **Not told:** with no connection or a failing server, the screen says the alert is still open and
+  that the app keeps trying. "I'm safe now" is queued in the encrypted safety outbox before it is
+  sent, so it also survives closing the screen or an app kill. It has no 10-minute limit (an SOS
+  does). Signing out still empties the outbox; the alert then stays open for staff to follow up.
+- **Refused** (any other answer): said, with the same button to try again; not queued.
+- **Retries every 30 s** while something is waiting and the app is open, for passengers too; the
+  driver app already did so (decision 66).
+- **An SOS that failed and went out later:** the open screen now changes to the sent state, so it
+  can be marked safe. Tapping Retry while the app is sending it by itself no longer sends a second
+  alert. The failed state says that the app keeps trying (for 10 minutes).
+- **Known limit:** an alert can only be marked safe from the screen that sent it. After leaving
+  that screen, or when the alert went out after it was closed, only staff can close it. Doing it
+  later needs an endpoint that returns the caller's open alert.
+- **Goldens:** `test/passenger/safety/goldens/sos_sent_390.png`, `sos_safe_queued_390.png`,
+  `sos_safe_told_390.png`.
+- **Every emergency number (audit 03 #16):** "Call 191" became four buttons: 112 (any), 191 (police),
+  192 (fire), 193 (ambulance). One tap opens the dialler with the number.
+- **"Send a text instead"** after a failed alert opens the phone's messages app with a written text
+  and a map link when the location is known: a text can go through where mobile data doesn't. The
+  person picks who gets it; the app sends nothing itself. The position is read again on the tap (2 s
+  at most); an older one is sent as "I was here at 14:05".
+- **No empty promises:** "We'll keep trying" shows only while the alert (or "I'm safe now") is really
+  stored on the phone, and goes away when an alert passes its 10 minutes. "I'm safe now" is kept for
+  7 days.
+- The SOS screen scrolls when a small phone or large text needs it. Golden: `sos_failed_390.png`.
+
+## 64. Follow-ups and smaller passenger items (22 Dec 2026)
+Audit 01, 03, 05 and 06, passenger side, on today's backend.
+
+1. **Ticket offline:** the seat number is saved beside the ticket, so it shows without a network. A
+   failed ticket or seat map is asked for again every 15 seconds while the ticket is open.
+2. **Notifications off:** Notifications > Preferences starts with a card while the phone blocks
+   them. It shows the system prompt first, then opens the phone's settings, and registers the
+   phone when the person comes back with them on. Not shown in builds without push.
+3. **Show more** under Notifications (20 at a time) and the wallet's full list (50 at a time). A
+   refresh keeps as many rows as were shown, up to 100. The wallet filters look at the loaded rows
+   only, so the button stays when a filter has no match yet.
+4. **Delete account** warns about money left in the wallet and trips coming up; it doesn't refuse,
+   because the backend doesn't. When either can't be read, nothing is said. A wrong password, no
+   network and too many tries each have their own message. The phone's push token is thrown away
+   when the account goes.
+5. **"Already have an account? Sign in"** under the onboarding button, on all three pages. It opens
+   Sign in over Welcome, so back leads there.
+6. **Terms and Privacy line** under Create account, off until the website serves both pages:
+   `SIGN_UP_LEGAL_ENABLED=true` (env/README.md) switches it on.
+7. **Who used the app last** (name, phone, email) is kept in secure storage. The readable copy from
+   older installs is moved, then removed.
+8. **Analytics:** `notifications_off_answered {granted}`, `notifications_settings_opened`.
+9. **Design: derived.** Changed goldens for the owner to approve, in
+   `apps/mobile/test/entry/onboarding/goldens/`: `onboarding_1`, `onboarding_2`, `onboarding_3`.
+
+## 65. Driver trip actions survive a bad connection (22 Dec 2026)
+
+**Status: derived, waiting for the owner's approval.** No Figma frame shows a trip action without
+a connection.
+
+- **What waits:** Start, Pause, Resume, Complete and Drop off made without a connection are kept in
+  order, shown as done, and sent by themselves when the connection is back or the app is opened
+  again. An amber notice on Driver Home and the trip screen says so, with "Try now". If the server
+  refuses one later, a red notice says why until the driver taps OK.
+- **What the server says about the session is not about the action:** a 401 or a suspended account
+  keeps the actions for the next sign-in, and nothing is sent before the app has an access token
+  (it has none when it was opened offline). Only an answer about the action itself, or 8 server
+  errors in a row, removes one.
+- **GPS:** sharing follows what the driver did, so it stops at once when a trip is completed
+  offline. Complete sends where the bus is now, never an old position.
+- **Storage:** an AES-encrypted box, per account. Another account never sends them. They are kept
+  over a sign-out, dropped after 12 hours, and deleted with the account. Today's trips and the
+  passenger list are only kept in memory.
+- **Known limits, for the backend (B6):** the server records the time and place at which an action
+  arrives, not at which it happened; and it refuses Complete on a trip it paused by itself after
+  20 quiet minutes. The driver then sees the refusal, taps Resume, then Complete.
+- **Golden:** `driver_trip_waiting_390.png`.
+
+## 66. Driver SOS and incident photos (audit P1, 22 Dec 2026)
+
+**Status: derived, waiting for the owner's approval.** From the passenger SOS (Figma P10) and Report
+incident (Figma D8).
+
+- **SOS button**, behind `SOS_ENABLED`, on Driver Home's map and in the active trip's header. It opens
+  the existing hold-to-send screen with the trip's id and wording for a driver. The alert waits at most
+  5 seconds for the phone's position, then goes without it.
+- **Photo:** Report incident takes one photo, from the camera or the gallery (4 MB at most). The report is filed first.
+  The photo is saved on the phone before the driver can leave the screen, so a lost connection or a
+  closed app doesn't lose it. A photo the server refuses can be taken again without filing the report twice.
+- **Without a connection** alerts, reports and photos wait in the encrypted safety outbox, tried again
+  while the app is open. An alert never waits behind a report or a photo. An alert the outbox is already
+  sending is not sent again by "Retry". After a server error the pause grows from 30 s to 8 min, and
+  `Retry-After` is honoured.
+- **Leaving the screen** after the 3-second hold doesn't stop the alert. It is on the phone before the
+  position is read, and goes out whether or not the screen is still open.
+- **Whose they are:** each entry carries its account. Another account never sends them. An entry left
+  over from an app version before this one has no account, so it is dropped unsent.
+- **Privacy:** GPS position, camera and date are removed from every photo the shared picker returns, and
+  the picker's copies are deleted from the phone's cache.
+- **Known limit, for the backend (G66):** the server can't recognise a repeat, so an answer lost on the
+  way back can still raise an alert or file a report twice. A photo sent again replaces the first.
+- **Goldens:** `driver_home_sos_390`, `driver_trip_sos_390`, `driver_sos_hold_390`,
+  `driver_sos_sent_390`, `driver_sos_failed_390`, `driver_incident_photo_left_390`,
+  `driver_incident_390`, `driver_trip_390`, `driver_trip_waiting_390`.
+
+## 67. Driver trip history, and earnings by week or month (audit P1, 22 Dec 2026)
+**Status: derived, waiting for the owner's approval.** From the passenger Trips tabs (P-14) and the Figma D4 week view.
+
+- The Trips tab has Today, Upcoming and Past, loading more as asked. A finished trip opens its
+  receipts (Figma D7).
+- `GET /drivers/me/trips` only sorts soonest first and takes one date, so Past reads the pages from
+  the end. The order is right, but it costs an extra request (G67).
+- Earnings covers any week or month of the last year, with its total, chart and trips. "Share
+  statement" shares the period's trips as a CSV file: no passenger data, and names can't run as
+  spreadsheet formulas.
+- **Goldens:** `driver_trips_upcoming_390`, `driver_trips_past_390`, `driver_earnings_month_390`,
+  `driver_trips_390`, `driver_earnings_390`.
+
+## 68. Driver approval shows each document; insurance can be renewed (audit P1, 22 Dec 2026)
+**Status: derived, waiting for the owner's approval.** From D-02's document rows and D-03.
+
+- The approval screen lists each document with its status and the reviewer's reason. It checks by
+  itself every minute, and when the driver returns to the app.
+- `DriverResponse` has no reason for a rejected application (G65), so the app shows only the
+  documents' own reasons and says to contact support.
+- Uploads send `side`, and the sides are read from the server (G44 done). The old
+  `<paper>-front.jpg` file names are still understood.
+- Insurance certificate upload. A driver blocked for expired insurance is told so and taken there.
+- Home shows one notice, the most urgent: a document sent back, expired, or expiring within 30 days.
+- **Goldens:** `driver_rejected_390`, `driver_home_insurance_390`, `driver_awaiting_390`,
+  `driver_documents_390`.
+
+## 69. Withdrawal check, weekly goal, no made-up positions (audit P2, 22 Dec 2026)
+**Status: derived, waiting for the owner's approval.** No new colours, sizes or icons.
+
+- **Withdraw** asks for the fingerprint, face or phone PIN after the confirmation, whether or not app
+  lock is on. A phone without a screen lock isn't asked, so its owner can still be paid. This is a
+  check on the phone only; the server's own check is G69. The screen blocks screenshots.
+- **Weekly goal** on Earnings, for the current week. Kept on the phone per account, as the server has
+  no such field. Telemetry says only that a goal was saved or removed, never the amount.
+- **Fake GPS:** production builds (`DEPLOY_ENV=prod`) don't send positions that the phone marks as
+  coming from a mock-location app, and the trip screen says why. Test builds send them;
+  `--dart-define=REFUSE_FAKE_GPS=true|false` chooses for one build. A changed app can get around
+  this, so the server needs its own check (G68).
+- **Not built, as the server has no support yet:** passenger no-show, rating passengers, acceptance
+  rate, demand by stop, driving-hour limits and masked calls. They are in the message to the backend
+  teammate.
+- **Goldens:** `driver_earnings_goal_390`, and `driver_earnings_390` again.
+
+## 70. Fleet console: ways back in, account security, idle sign-out, the logo (audit 06, 22 Dec 2026)
+All from endpoints the backend already has. Derived from F-01, F-08's dialog and F-12's cards;
+no new colours, sizes or icons.
+
+1. **Sign in with a code (F-01).** `POST /auth/resend-otp` (login), then `/auth/otp-login`. Phone or
+   email. What the page says after asking is the same whether or not the account exists, and every
+   refused code reads the same. The API itself still answers differently (G73).
+2. **Forgot password (F-01).** `POST /auth/password/forgot`, then the code and the new password to
+   `/auth/password/reset`. The rule shown is the backend's (8 characters, capital, small, number).
+3. **Security card on Account (F-12).** Change password (`POST /users/me/change-password`; the
+   Idempotency-Key is sent but not used by the backend yet, G72, so a lost answer says the
+   password may already have changed), and "Where you're signed in" from `GET /auth/sessions`:
+   sign out one device or all the others (`DELETE /auth/sessions/{id}`), never this browser. Five
+   show at first, then "Show all".
+4. **Idle sign-out.** 30 minutes without a click, scroll or key signs out; a warning shows 2
+   minutes before. It reads the clock, so a laptop that slept signs out on waking. The sign-in
+   page says why. The browser forgets both tokens, but the access token has usually expired by
+   then, so the logout call is refused and the session stays listed until it expires (G74).
+5. **The logo.** The console used `TroskyLogo.mark`, whose dark box is baked into the JPEG, on a white
+   pill: a black rectangle. It uses `TroskyLogo.bright` now; the sign-in pill drops its second
+   "TroSky", which the logo already says.
+6. **Not built:** two-step sign-in (no backend; G70), and staying signed in across a reload (needs
+   an HttpOnly refresh cookie; G71). Decision 35's memory-only session stands.
+7. **Analytics:** `fleet_code_requested {for}`, `fleet_code_sign_in_submitted`,
+   `fleet_code_sign_in_failed {reason}`, `fleet_reset_completed`, `fleet_reset_failed {reason}`,
+   `fleet_idle_warned`, `fleet_idle_signed_out`, `fleet_credential_changed`,
+   `fleet_credential_change_failed {reason}`, `fleet_devices_signed_out {count, all, failed}`.
+8. **Goldens:** every console golden changes (the logo). New: `f01_code`, `f01_new_password`,
+   `f01_idle_warning`, `f12_security`, `f12_change_password`; copy them to `design/F-01/derived/` and
+   `design/F-12/derived/` for the owner to approve.
+
+## 71. Fleet console: editing, search, export, 5 MB uploads, what the money means (audit 06, 22 Dec 2026)
+From endpoints the backend already has. Derived from F-05, F-08 and F-10; no new colours, sizes or
+icons.
+
+1. **Edit a vehicle (F-05).** `PATCH /vehicles/{id}`: passengers, make, model, year. Only what changed
+   is sent. Not below the seat layout's seats. A saved make, model or year can't be emptied (the
+   backend skips a null). Registration number and type stay fixed: they are what TroSky checked.
+2. **Edit a fleet (F-03),** from the Overview: name and description (`PATCH /fleets/{id}`). There is no
+   "close fleet": `is_active` changes nothing on the backend, so a button would mislead (G81).
+3. **Search and status filter** on Vehicles and Drivers, over the rows already loaded. Spaces and dashes
+   don't matter, and 024… finds +23324…. A table shows 50 rows, then "Show more".
+4. **Export CSV** on Vehicles, Drivers (what the filter shows) and Earnings. Made in the browser. A
+   value that a spreadsheet would run as a formula gets a leading apostrophe.
+5. **Uploads: 5 MB, not 10.** The backend refuses any request over 5 MB (413), so its 10 MB for a file
+   can't be reached (G82). A bigger photo is drawn again as a JPEG of at most 3000 px in the browser;
+   a bigger PDF is refused with the real limit.
+6. **"Revenue" is now "passenger fares".** The backend's figure is the sum of completed fares before the
+   driver's share, and nothing is paid to the owner from it (G83). The page says so.
+7. **Seat layout.** Replacing one on a vehicle with bookings fails on the backend (500). The editor
+   warns first and explains the failure.
+8. **Screen readers.** The menu, the account link, alert rows, seats and Show/Hide password were
+   announced as buttons but couldn't be pressed. They can now.
+9. **Analytics:** `fleet_edited`, `fleet_edit_failed {reason}`, `fleet_vehicle_edited`,
+   `fleet_vehicle_edit_failed {reason}`, `fleet_list_filtered {list, by}`,
+   `fleet_exported {list, rows, saved}`. The words searched for are never sent.
+10. **Goldens:** changed: `f04_*`, `f05_*`, `f06_*`, `f07_*`, `f08_*`, `f10_*`, `f12_*`. New:
+    `f03_edit_fleet`, `f05_edit_vehicle`, `f05_search_none`; copy them to `design/F-03/derived/` and
+    `design/F-05/derived/` for the owner to approve.
+
+## 72. Fleet console: the vehicles on a map (audit 06, 22 Dec 2026)
+Derived from Home's map (decisions 13 and 56) inside F-04's "On the road now" card, above the list.
+
+1. **What it shows.** Each vehicle of `GET /fleets/{id}/live-trips` that sent a position: a disc with the
+   bus and its registration number. Green while its phone reports, grey ("No signal") once the
+   backend calls it stale. Vehicles without a position stay in the list and the card says how many.
+2. **The camera** fits every vehicle, and does so again at each refresh until the owner moves the map.
+   "Show all" goes back. The mouse wheel scrolls the page, not the map; + and − zoom.
+3. **Same tiles** as the apps: `MAP_TILE_URL`, muted, with the OpenStreetMap credit. The console's
+   Content-Security-Policy already allows the tile host. OSM's public tiles are for testing only.
+4. **Refresh** is the list's own (its timer and "Refresh"); no fleet WebSocket exists yet.
+5. **Mock data:** the second live vehicle moved to Osu, where its route ends, so the pins don't overlap.
+6. **Goldens:** changed: `f04_*`. Looking at the map is not tracked beyond `fleet_live_refreshed`.
+
+## 73. What the review of decisions 60 to 72 changed (22 Dec 2026)
+
+**Status:** derived, waiting for the owner's approval.
+
+1. **Group fares.** With more than one passenger, a search result shows what the whole group pays
+   (the server's fare is for one seat), as the count sheet says and the seat map adds up.
+2. **Reserve without an answer.** The seats may already be held, so the choice stays as it is until
+   the same request is answered; the line over the button says to tap Reserve again. Another choice
+   would hold a second set of seats.
+3. **"Pick 4 seats for us"** says so when fewer are free.
+4. **Rating a trip the server hasn't closed** says to try again in a few minutes, not that it was rated.
+5. **Leaving a help request or report while it is sent:** if it got no answer, it is sent again by
+   itself. `/complaints` takes no key, so a lost answer can file it twice; better than not at all.
+6. **A licence or Ghana Card with one side sent** still asks for the other. A driver on hold keeps
+   seeing so when a check fails. Earnings go back one year.
+7. **A withdrawal is refused when the phone can't say whether it has a screen lock**; without one it
+   still goes through (decision 69).
+8. **Wallet, transactions and inbox belong to one account**: the next person on the phone starts
+   empty. "Delete account" asks for the balance and trips again when it opens.
+9. **Fleet, "On the road now":** when a refresh fails the list stays, the pins turn grey and a line
+   says it may be out of date. A vehicle's Edit waits for its seats. A big photo shows "Getting your
+   photo ready…" and can't be mistaken for the file before it.
+10. **A driver whose account can't be deleted** is told why: earnings or a withdrawal still there,
+    or a trip in hand (the backend's `DRIVER_HAS_BALANCE` and `DRIVER_ON_TRIP`).

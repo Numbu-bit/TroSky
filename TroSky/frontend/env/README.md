@@ -9,6 +9,7 @@ Each app reads these compile-time defines:
 | `API_MODE` | `mock` (built-in data) or `live` (the backend) | `mock` |
 | `MAP_TILE_URL` | Map tiles, with `{z}`, `{x}` and `{y}` | OpenStreetMap's public tiles |
 | `FEATURES` | Comma-separated features to switch on, e.g. `subscriptions`. Empty switches all off | `subscriptions` in mock mode, none in live mode |
+| `SIGN_UP_LEGAL_ENABLED` | `true` shows the Terms and Privacy line under Create account. Switch it on once the website serves `/terms` and `/privacy` | off |
 | `TESTER_MENU` | `true` wires the hidden tester menu (7 taps on the Home greeting). Set on staging and demo only; absent on real release builds | unset |
 | `GIT_COMMIT` | Short SHA shown in the tester menu's Build info. Pass `--dart-define=GIT_COMMIT=$(git rev-parse --short HEAD)` at build time | unset |
 | `BUILD_DATE` | ISO-8601 UTC timestamp shown in the tester menu's Build info. Pass `--dart-define=BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)` at build time | unset |
@@ -56,6 +57,19 @@ placeholder until a real one exists.
 A release APK for testers: `cp env/staging.example.json env/staging.json`, then from
 `apps/mobile` run `flutter build apk --release --dart-define-from-file=../../env/staging.json`.
 It is signed with the debug key (fine for testers, not for the Play Store).
+
+What testers should try beyond a booking:
+
+- **App lock** (passenger and driver): Profile > Privacy & security > App lock. It needs a screen
+  lock on the phone and is off by default. Turn it on, leave the app for more than 30 seconds, come
+  back: "TroSky is locked". "SOS: get help now" must open without unlocking, and "Sign out" must
+  work. Turning it off asks for the fingerprint, face or PIN too.
+- **Driver Profile** (an approved driver account): Personal information, Trusted contacts,
+  Notifications, Privacy & security, Language, Help centre, Report a problem and About, under the
+  ratings, licence, documents and vehicle cards. Sign out asks first. The bell on Home shows the
+  unread count.
+- **Sign-in kept across an update:** install over the older app; it should open signed in, also
+  without a network.
 
 A demo APK on mock data, to show every screen without a server: from `apps/mobile` run
 `flutter build apk --release --dart-define=API_MODE=mock --dart-define=MOCK_DRIVER=rotate -P demo=true`.

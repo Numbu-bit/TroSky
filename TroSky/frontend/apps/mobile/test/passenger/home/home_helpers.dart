@@ -121,6 +121,9 @@ class FakeTracking implements TrackingRepository {
     String tripId, {
     String? destinationStopId,
   }) async => const Err(NetworkFailure());
+
+  @override
+  Future<Result<String>> webSocketTicket() async => const Err(NetworkFailure());
 }
 
 /// A vehicle a real backend could report.

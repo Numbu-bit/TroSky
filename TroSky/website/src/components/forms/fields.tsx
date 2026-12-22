@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { ApiError, api, type EnquiryCreate } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { facts } from "@/lib/facts";
+import { site } from "@/lib/site";
 
 export type Errors = Record<string, string>;
 
@@ -74,12 +75,14 @@ export function TextArea({
   label,
   error,
   rows = 5,
+  maxLength = 2000,
   className,
 }: {
   name: string;
   label: string;
   error?: string;
   rows?: number;
+  maxLength?: number;
   className?: string;
 }) {
   return (
@@ -91,7 +94,7 @@ export function TextArea({
         id={name}
         name={name}
         rows={rows}
-        maxLength={2000}
+        maxLength={maxLength}
         aria-invalid={!!error}
         aria-describedby={error ? `${name}-error` : undefined}
         className={cn(control, "mt-1.5 py-3", error ? "border-danger" : "border-(--border)")}
@@ -105,7 +108,7 @@ export function TextArea({
   );
 }
 
-/** Required agreement to be contacted. */
+/** Required agreement to be contacted, and what happens to the details (Data Protection Act, 2012, section 27). */
 export function Consent({ error, children }: { error?: string; children: ReactNode }) {
   return (
     <div>
@@ -125,6 +128,10 @@ export function Consent({ error, children }: { error?: string; children: ReactNo
           {error}
         </p>
       )}
+      <p className="mt-3 text-sm leading-6 text-(--muted)">
+        TroSky uses these details only to deal with your message.
+        {site.supportEmail && ` To see, correct or delete them, write to ${site.supportEmail}.`}
+      </p>
     </div>
   );
 }

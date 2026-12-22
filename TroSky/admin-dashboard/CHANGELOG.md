@@ -206,3 +206,43 @@ Notable changes to the TroSky admin dashboard, newest last. The dashboard as fir
   everything in one go.
 - Types regenerated from the backend (`side`, `reaches_pickup_at`, `max_wait_minutes`). In demo mode,
   "A driver applies" sends a Ghana Card in two photos.
+
+## 2026-12-22 - Idle sign-out, own password, and safer approvals and money
+
+- **A dashboard left alone signs out after 30 minutes**, asking "Are you still there?" 2 minutes
+  before. All tabs share the time, and a laptop opened hours later is signed out too. While an SOS
+  waits for someone it stays signed in. `VITE_IDLE_SIGN_OUT_MINUTES` changes the time; `0` turns it
+  off for a wall display.
+- **"Change password"** in the account menu. Other devices are signed out. A wrong current password
+  is sent once only, so it doesn't count twice towards locking the account.
+- **Approving waits for the documents.** "Approve" stays off until each required document is accepted
+  and in date, for vehicles too, and the screen lists what is missing and why. The checks ticked are
+  kept in the decision's note. A police report is shown as optional for drivers.
+- **Fixed:** opening one document after another could leave the first one's "Accept" panel on the page
+  above the second's.
+- **Money:** admins can't adjust their own wallet or handle a payout to themselves; amounts of
+  GH₵1,000 and over are typed again before they move; marking sent a payout you also approved says
+  so.
+- **Phone numbers in applications are masked** until asked for, as on the other pages.
+- **Source maps are no longer built for production**, and a `Cross-Origin-Resource-Policy` header is
+  sent.
+- **Demo mode** refuses a driver without accepted documents, as the backend does; every driver
+  waiting has sent a Ghana Card.
+
+## 2026-12-22 - Several rows at once, and undoing a setting
+
+- **Tick boxes in three lists.** Fraud flags: take them, or close them as false alarms with one
+  reason. Complaints: take them. Trips that haven't left: cancel them with one reason, after a list
+  of the trips and how many booked seats they have. Only rows on screen are ever acted on. What fails
+  stays ticked, with the reason shown.
+- The API takes one record at a time, so each row is its own request and its own audit log entry.
+  Approvals have no tick boxes on purpose: every application needs its documents looked at.
+- **"History" on each platform setting**: who changed it, when, why, from what to what. "Put back"
+  sets the value from before a change, with a note in the audit log. It needs `audit_logs:view`.
+- **Safer on a busy day:** a colleague's complaint or flag can't be ticked, only taken over from its
+  own page. Each trip is looked at again just before it is cancelled, so one that has just left is
+  left alone. "Put back" stops when someone changed the setting meanwhile. The history of the SOS
+  contacts shows their numbers.
+- **Closing a complaint says that the passenger reads the note.**
+- **Idle sign-out:** `VITE_IDLE_SIGN_OUT_MINUTES` is 30 unless it is a number (5 at least; 0 is off),
+  and it also works in browsers that block storage.
