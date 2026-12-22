@@ -98,7 +98,7 @@ If the build crashes with `SIGBUS`, delete `node_modules` and `.next` and run
 | `/where-we-run`             | Ghana only; published cities; "Would you like TroSky in your city?" form                                                                      |
 | `/where-we-run/[city]`      | A published city's routes (ISR, 5 minutes)                                                                                              |
 | `/routes/[slug]`            | A published route's stops on the route line, the fare rule, onward and connecting routes (ISR, 5 minutes)                               |
-| `/drive`                    | Why drive, what you need, how it works, getting paid, documents, driver FAQ                                                             |
+| `/drive`                    | Why drive, what you need, how it works, getting paid, earnings calculator (the driver's own figures), documents, driver FAQ             |
 | `/drive/sign-up`            | Driver sign-up form while the app is not in the stores (asks whether they have a vehicle); what happens next                            |
 | `/fleet-owners`             | What TroSky does for fleet owners; what they will be able to do (coming soon). `/partners` redirects here                               |
 | `/fleet-owners/sign-up`     | Fleet-owner sign-up form                                                                                                                |

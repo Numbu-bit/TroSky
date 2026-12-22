@@ -127,7 +127,7 @@ export const faqGroups: FaqGroup[] = [
         "become-driver",
         "drivers",
         "How do I become a TroSky driver?",
-        "Download the app, sign up to drive and upload your driver’s licence, photo, police report and vehicle documents. The TroSky team checks them, and then you can start to accept trips.",
+        "Download the app, sign up to drive and upload your driver’s licence, Ghana Card, photo and vehicle documents. The TroSky team checks them, and then you can start to accept trips.",
       ),
       entry(
         "driver-pay",

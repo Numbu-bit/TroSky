@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BenefitCards } from "@/components/page/BenefitCards";
 import { Breadcrumbs } from "@/components/page/Breadcrumbs";
+import { EarningsCalculator } from "@/components/page/EarningsCalculator";
 import { FaqSection } from "@/components/page/FaqSection";
 import { CheckList } from "@/components/page/FeatureGrid";
 import { HeroPhoto } from "@/components/page/HeroPicture";
@@ -58,6 +59,7 @@ export default function DrivePage() {
                 About you
               </h3>
               <CheckList items={drive.needYou} className="mt-6" />
+              <p className="mt-5 text-[16px] leading-7 text-(--muted)">{drive.optional}</p>
             </section>
             <section
               aria-labelledby="about-vehicle"
@@ -67,6 +69,7 @@ export default function DrivePage() {
                 About your vehicle
               </h3>
               <CheckList items={drive.needVehicle} className="mt-6" />
+              <p className="mt-5 text-[16px] leading-7 text-(--muted)">{drive.photoTips}</p>
             </section>
           </div>
           <p className="mt-8 text-[17px] font-medium text-(--heading)">{drive.vehicleTypes}</p>
@@ -126,6 +129,25 @@ export default function DrivePage() {
       </section>
 
       <section
+        id="calculator"
+        aria-labelledby="calculator-title"
+        className="mx-auto max-w-300 scroll-mt-24 px-5 pt-20 sm:px-8 lg:pt-24"
+      >
+        <SectionHeading id="calculator-title" title={drive.calculator.title} intro={drive.calculator.intro} />
+        <div className="mt-12">
+          <EarningsCalculator
+            labels={drive.calculator.labels}
+            empty={drive.calculator.empty}
+            note={drive.calculator.note}
+          />
+          <p className="no-js-only rounded-2xl border border-(--border) bg-(--surface) p-5 text-[16px] text-(--text)">
+            The calculator requires JavaScript. Without it: multiply the average fare by the seats booked, then take{" "}
+            {fig.driverShare}.
+          </p>
+        </div>
+      </section>
+
+      <section
         id="documents"
         aria-labelledby="documents-title"
         className="mx-auto max-w-300 scroll-mt-24 px-5 py-20 sm:px-8 lg:py-24"
@@ -149,7 +171,7 @@ export default function DrivePage() {
 
       <GetTheApp
         title={drive.button}
-        body="Download the app, sign up to drive and upload your driver’s licence, photo, police report and vehicle documents."
+        body="Download the app, sign up to drive and upload your driver’s licence, Ghana Card, photo and vehicle documents."
       />
     </>
   );

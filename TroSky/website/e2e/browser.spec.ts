@@ -454,6 +454,28 @@ test.describe("forms", () => {
     ]);
   });
 
+  test("the earnings calculator shows the driver's share of their own figures, and no figure before that", async ({
+    page,
+  }) => {
+    await page.goto("/drive#calculator");
+    const section = page.getByRole("region", { name: "Work out your earnings" });
+    await expect(section).toContainText("Complete the four boxes to see your share.");
+    await expect(section).not.toContainText(/GH₵\d/);
+    await section.getByLabel("Average fare for one seat").fill("8.55");
+    await section.getByLabel("Seats booked on each trip").fill("13");
+    await section.getByLabel("Trips in a day").fill("6");
+    await section.getByLabel("Days in a week").fill("9");
+    await page.keyboard.press("Tab");
+    await expect(section.getByText("Please enter 7 or less.")).toBeVisible();
+    await section.getByLabel("Days in a week").fill("5");
+    // 8.55 x 13 = 111.15, of which 80% is 88.92; six trips a day, five days.
+    for (const amount of ["GH₵88.92", "GH₵533.52", "GH₵2,667.60"]) await expect(section).toContainText(amount);
+    await section.getByLabel("Average fare for one seat").fill("eight");
+    await page.keyboard.press("Tab");
+    await expect(section.getByText("Please enter an amount in cedis, using numbers only.")).toBeVisible();
+    await expect(section).not.toContainText("GH₵88.92");
+  });
+
   test("the home page opens each sign-up form on its own page", async ({ page }) => {
     for (const [link, url, form] of [
       ["Sign up to drive", /\/drive\/sign-up$/, "Your details"],

@@ -188,7 +188,7 @@ export const safety = {
   before: [
     {
       title: "Checked drivers",
-      body: "Before a driver carries passengers, the TroSky team checks the driver’s licence, profile photo and police report.",
+      body: "Before a driver carries passengers, the TroSky team checks the driver’s licence, Ghana Card and profile photo.",
     },
     {
       title: "Checked vehicles",
@@ -247,7 +247,7 @@ export const drive = {
       },
       {
         title: "Sign up in the app",
-        body: "Create a work account and upload your driver’s licence, photo, police report and vehicle documents.",
+        body: "Create a work account and upload your driver’s licence, Ghana Card, photo and vehicle documents.",
       },
       {
         title: "Receive approval",
@@ -272,8 +272,22 @@ export const drive = {
     { title: "See what each trip earned", body: "The app shows your earnings for each trip." },
     { title: "Withdraw to mobile money", body: "Withdraw your earnings to your MTN Mobile Money number." },
   ] satisfies Item[],
-  needYou: ["A valid driver’s licence (number, expiry date and class)", "A clear profile photo", "A police report"],
+  /** What the backend requires before it lets the team approve a driver (driver_papers.py), then what it does not. */
+  needYou: [
+    "A valid driver’s licence, front and back. Its class must cover the vehicle you drive",
+    "Your Ghana Card, front and back",
+    "A clear profile photo",
+  ],
+  optional: "If you have a police report, please upload it as well.",
   needVehicle: ["Valid insurance", "Vehicle registration", "A roadworthiness certificate"],
+  photoTips: "Take each photo in good light, with every word sharp and no corner cut off.",
+  calculator: {
+    title: "Work out your earnings",
+    intro: `Enter your own figures to see your ${fig.driverShare} share of the fares.`,
+    labels: ["For each trip", "For each day", "For each week"],
+    empty: "Complete the four boxes to see your share.",
+    note: "This is only an estimate from the figures you enter. TroSky does not promise a number of passengers or an amount. Fares fall as more seats are booked, so use the average fare. Fuel, repairs and any payment to a fleet owner are not included.",
+  },
   vehicleTypes: `TroSky accepts ${fig.vehicleTypes}.`,
   steps: [
     {

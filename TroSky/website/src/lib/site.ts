@@ -8,6 +8,7 @@
  */
 import type { LucideIcon } from "lucide-react";
 import {
+  Calculator,
   MapPinned,
   Banknote,
   CircleHelp,
@@ -119,6 +120,12 @@ export const siteMenu: MenuTab[] = [
         href: "/drive#getting-paid",
         description: "Learn about your share of each fare and how to withdraw your earnings.",
         icon: Banknote,
+      },
+      {
+        title: "Work out your earnings",
+        href: "/drive#calculator",
+        description: "Enter your own figures to see your share.",
+        icon: Calculator,
       },
     ],
   },

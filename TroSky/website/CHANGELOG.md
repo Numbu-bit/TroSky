@@ -227,3 +227,14 @@ From the December audit (website, items 2, 3, 10, 11 and 12).
 - **Security headers:** `Cross-Origin-Opener-Policy`, and `upgrade-insecure-requests` on https.
 - **New end-to-end tests** (`e2e/trust.spec.ts`), including the shape of `app-config.json`, which the app's
   forced update reads.
+
+## 2026-12-22 - What drivers need, and an earnings calculator (decision 76)
+
+From the December audit (website, item 9).
+
+- **The list of documents now matches what TroSky checks**: driver's licence and Ghana Card, front and back,
+  and a profile photo. The police report is "if you have one", as in the app. The site said it was checked
+  for every driver, on Safety as well, but a driver can be approved without it.
+- **"Work out your earnings" on Drive with TroSky**: the driver enters their own average fare, seats, trips
+  and days and sees their 80% share. The boxes start empty and there is no example amount, so the site
+  promises nothing.
