@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Check } from "lucide-react";
+import { Check, Minus, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { SectionHeading } from "@/components/sections/SectionHeading";
 import { cn } from "@/lib/cn";
@@ -89,13 +89,29 @@ export function PhaseColumns({
   );
 }
 
-/** A plain checklist of short items. */
-export function CheckList({ items, className }: { items: readonly string[]; className?: string }) {
+const marks = {
+  check: { icon: Check, colour: "text-route dark:text-emerald" },
+  cross: { icon: X, colour: "text-danger" },
+  dash: { icon: Minus, colour: "text-(--muted)" },
+};
+export type Mark = keyof typeof marks;
+
+/** A plain list of short items: ticked, or with a cross (things not to do) or a dash (neither good nor bad). */
+export function CheckList({
+  items,
+  mark = "check",
+  className,
+}: {
+  items: readonly string[];
+  mark?: Mark;
+  className?: string;
+}) {
+  const { icon: Icon, colour } = marks[mark];
   return (
     <ul className={cn("grid gap-3", className)}>
       {items.map((t) => (
         <li key={t} className="flex gap-3 text-[16px] leading-7 text-(--text)">
-          <Check className="mt-1 size-5 shrink-0 text-route dark:text-emerald" aria-hidden />
+          <Icon className={cn("mt-1 size-5 shrink-0", colour)} aria-hidden />
           {t}
         </li>
       ))}

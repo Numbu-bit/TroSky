@@ -280,3 +280,23 @@ part of the route", never as the fare.
     back, it needs its source beside it.
   - "Our plan" names cities and services that are not decided elsewhere. Update
     it when the plan changes.
+
+## 10. Account deletion, guidelines and security reports (22 December 2026) — Decision
+
+These pages are live and say only what is true today. TroSky still has to decide or approve:
+
+- **`/delete-account`** is the address for Google Play's Data safety form ("Delete account URL"). Google
+  asks that people know what to expect, so agree **how soon the team handles a request** and **how long
+  trip, payment and safety records are kept**, then add both to `deleteAccount` in
+  `src/content/policies.ts`. Requests arrive in the Enquiries inbox as general enquiries that begin
+  "ACCOUNT DELETION REQUEST" (G75). Someone has to confirm each one with the account's holder and act on it.
+- **`/community-guidelines`**: written for the site from ordinary road-safety and respect rules. Please
+  approve the rules and "When someone breaks these guidelines".
+- **`/security`**: says TroSky has no reward programme and promises no reply time. Whether to promise
+  not to take legal action against people who report in good faith is a decision for TroSky and its lawyer.
+- **New answers** in the FAQ: payment problems, lost items, someone else using your account, deleting your account.
+- **`/app`** is a short link for posters and QR codes. It opens the "Get the app" section until
+  `site.playStoreUrl` or `site.appStoreUrl` is set, then leads each phone to its own store. Print it only
+  once TroSky has its own domain.
+- **Links that open the app** (`assetlinks.json`, `apple-app-site-association`) need the store signing
+  key's fingerprint and the Apple team ID, so they wait for the store listings.

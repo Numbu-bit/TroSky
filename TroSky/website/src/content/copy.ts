@@ -199,7 +199,7 @@ export const safety = {
   during: [
     {
       title: "The right vehicle",
-      body: "Your ticket is valid only on the vehicle you booked. The driver scans it as you board.",
+      body: "Compare the number plate with the one in the app before you board. Your ticket is valid only on the vehicle you booked. The driver scans it as you board.",
     },
     { title: "Live tracking", body: "Follow the vehicle on a map before and during your trip." },
     {
