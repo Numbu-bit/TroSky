@@ -110,7 +110,14 @@ async def delete_me(
 ) -> MessageResponse:
     """Soft-deletes the account (data-minimization/retention rules apply
     server-side; see docs/data-retention-notes.md, Phase 11). Every session
-    ends and the account's phones get no more pushes.
+    ends and the account's phones get no more pushes. Emergency contacts,
+    saved mobile money numbers and favourites are deleted at once, the
+    profile photo within the hour.
+
+    Refused with 409 ``ACCOUNT_HAS_BOOKINGS`` (``details.
+    booking_references``) while a booking's trip isn't over or a refund is on
+    its way, and 409 ``ACCOUNT_HAS_BALANCE`` while the wallet has money in it
+    or a withdrawal is not paid out yet.
 
     A driver's account is refused with 409 ``DRIVER_HAS_BALANCE`` while their
     wallet has money in it or a withdrawal is not paid out yet, and 409

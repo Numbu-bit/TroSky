@@ -50,6 +50,15 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   Refreshing a token isn't activity. A client can send `X-Last-Activity` (when the person last clicked
   or typed, epoch milliseconds or ISO 8601) so its background polling doesn't keep the session alive;
   without it every request counts. Passengers', drivers' and fleet owners' sessions are unchanged.
+- **Deleting an account doesn't lose money or a seat.** For everyone, not only drivers,
+  `DELETE /users/me` answers 409 `ACCOUNT_HAS_BOOKINGS` (`details.booking_references`) while a booking's
+  trip isn't over or a refund is on its way, and 409 `ACCOUNT_HAS_BALANCE` while the wallet has money in
+  it or a withdrawal isn't paid out yet. Drivers keep `DRIVER_HAS_BALANCE` and `DRIVER_ON_TRIP`.
+- **A deleted account's saved details go with it (G77).** Emergency contacts, saved mobile money numbers
+  and favourites at once; the profile photo within the hour (`erase_deleted_accounts`, also for accounts
+  deleted before). With `ACCOUNT_ERASE_AFTER_DAYS` set, the name, phone number, email, birth date and
+  gender are erased that many days after the deletion. **It is unset by default**, because erasing can't
+  be undone and the owner has to choose the period. Trips, payments and safety records stay.
 
 ### Fixed
 
