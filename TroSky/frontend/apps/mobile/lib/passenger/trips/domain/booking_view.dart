@@ -14,6 +14,10 @@ enum BookingChip {
 
   /// Not in the design: paid, and the trip is boarding or under way.
   paidUnderWay(TroskyTagTone.green, TroskyTagTone.green),
+
+  /// Not in the design: they missed their vehicle, and wait to be put on
+  /// the next one (decision 92).
+  nextVehicle(TroskyTagTone.amber, TroskyTagTone.amber),
   completed(TroskyTagTone.gray, TroskyTagTone.green),
   cancelled(TroskyTagTone.red, TroskyTagTone.red),
   expired(TroskyTagTone.gray, TroskyTagTone.gray);
@@ -31,6 +35,7 @@ enum BookingChip {
       switch (booking.status) {
         BookingStatus.awaitingAcceptance => waiting,
         BookingStatus.pending || BookingStatus.paymentPending => pendingPayment,
+        BookingStatus.confirmed when booking.awaitingNextVehicle => nextVehicle,
         BookingStatus.confirmed => switch (tripStatus ?? booking.trip?.status) {
           TripStatus.boarding ||
           TripStatus.inProgress ||
@@ -49,6 +54,7 @@ enum BookingChip {
     pendingPayment => l10n.bookingStatusPendingPayment,
     paidUpcoming => l10n.bookingStatusPaidUpcoming,
     paidUnderWay => l10n.bookingStatusPaidUnderWay,
+    nextVehicle => l10n.bookingStatusNextVehicle,
     completed => l10n.bookingStatusCompleted,
     cancelled => l10n.bookingStatusCancelled,
     expired => l10n.bookingStatusExpired,
@@ -66,7 +72,10 @@ enum BookingChip {
   /// "Cancel booking". While the driver decides, Payment's "Cancel request"
   /// does it, as designed.
   bool get canCancel =>
-      this == pendingPayment || this == paidUpcoming || this == paidUnderWay;
+      this == pendingPayment ||
+      this == paidUpcoming ||
+      this == paidUnderWay ||
+      this == nextVehicle;
 
   /// "Show ticket" (P-10): the booking has at least one issued ticket.
   /// Tickets are issued on confirmation and stay viewable until
@@ -87,6 +96,28 @@ String? refundLine(AppLocalizations l10n, BookingResponse booking) =>
       _ => null,
     };
 
+/// What became of a booking whose vehicle came while nobody was there
+/// (decision 92): the vehicle they ride on now, waiting for one, or the end
+/// of the ticket. Null for every other booking.
+String? missedVehicleLine(
+  AppLocalizations l10n,
+  BookingResponse booking, {
+  String? plate,
+}) {
+  if (booking.noShowCount == 0) return null;
+  return switch (booking.status) {
+    BookingStatus.confirmed when booking.awaitingNextVehicle =>
+      l10n.bookingMissedWaiting,
+    BookingStatus.confirmed => switch (plate ??
+        booking.trip?.vehicleRegistrationNumber) {
+      final plate? when plate.isNotEmpty => l10n.bookingMissedMovedTo(plate),
+      _ => l10n.bookingMissedMoved,
+    },
+    BookingStatus.cancelled => l10n.bookingMissedEnded,
+    _ => null,
+  };
+}
+
 /// One-line summary on Booking details for a cancelled or expired
 /// booking (G37). Degrades gracefully when the backend hasn't returned
 /// `cancelled_by` / `cancel_reason` yet: the left half ("Cancelled by
@@ -94,6 +125,10 @@ String? refundLine(AppLocalizations l10n, BookingResponse booking) =>
 /// for statuses where there's nothing to say.
 String? cancellationLine(AppLocalizations l10n, BookingResponse booking) {
   if (booking.status == BookingStatus.expired) return l10n.bookingExpiredLine;
+  // It ended by itself after a missed vehicle: [missedVehicleLine] says so.
+  if (booking.noShowCount > 0 && booking.cancelledBy != CancelledBy.user) {
+    return null;
+  }
   final by = booking.cancelledBy ?? cancelledByFromStatus(booking.status);
   if (by == null) return null;
   final left = switch (by) {

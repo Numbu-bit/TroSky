@@ -87,7 +87,9 @@ class MockDriverWorld {
 
   Result<Paginated<DriverTripSummary>> myTrips({
     List<TripStatus>? statuses,
-    DateTime? day,
+    DateTime? from,
+    DateTime? to,
+    bool latestFirst = false,
     int limit = 20,
     int offset = 0,
   }) {
@@ -96,10 +98,12 @@ class MockDriverWorld {
         if ((statuses == null ||
                 statuses.isEmpty ||
                 statuses.contains(trip.status)) &&
-            (day == null || _sameDay(trip.departure, day)))
+            (from == null || !_day(trip.departure).isBefore(_day(from))) &&
+            (to == null || !_day(trip.departure).isAfter(_day(to))))
           trip,
     ]..sort((a, b) => a.departure.compareTo(b.departure));
-    return Ok(_page(matches.map((t) => t.summary()).toList(), limit, offset));
+    final rows = latestFirst ? matches.reversed : matches;
+    return Ok(_page(rows.map((t) => t.summary()).toList(), limit, offset));
   }
 
   Result<Paginated<BookingRequestResponse>> bookingRequests({
@@ -551,6 +555,58 @@ class MockDriverWorld {
     );
   }
 
+  /// `POST .../passengers/{id}/no-show` (no_show_service.py). The mock has
+  /// no other vehicle: they wait for the next one.
+  Result<NoShowResponse> noShow(String tripId, String bookingPassengerId) {
+    final found = _assigned(tripId);
+    if (found case Err(:final failure)) return Err(failure);
+    final trip = found.valueOrNull!;
+    final passenger = [
+      ...trip.passengers,
+      ...trip.missed,
+    ].where((p) => p.id == bookingPassengerId).firstOrNull;
+    if (passenger == null) {
+      return _fail(404, 'NOT_FOUND', 'Passenger not found.');
+    }
+    if (trip.status != TripStatus.inProgress &&
+        trip.status != TripStatus.paused) {
+      return _fail(409, 'TRIP_NOT_ON_THE_ROAD', 'The trip is not on the road.');
+    }
+    if (passenger.boardedAt != null) {
+      return _fail(409, 'PASSENGER_BOARDED', 'This passenger is on board.');
+    }
+    if (trip.passengers.remove(passenger)) trip.missed.add(passenger);
+    return Ok(
+      NoShowResponse(
+        bookingPassengerId: passenger.id,
+        bookingId: passenger.bookingId,
+        bookingStatus: BookingStatus.confirmed,
+        movedToNextVehicle: false,
+        awaitingNextVehicle: true,
+      ),
+    );
+  }
+
+  /// `POST .../bookings/{id}/passenger-rating` (rating_service.py).
+  Result<void> ratePassenger(String tripId, String bookingId) {
+    final found = _assigned(tripId);
+    if (found case Err(:final failure)) return Err(failure);
+    final riders = found.valueOrNull!.passengers.where(
+      (p) => p.bookingId == bookingId,
+    );
+    if (riders.isEmpty) return _fail(404, 'NOT_FOUND', 'Booking not found.');
+    if (riders.any((p) => p.alightedAt == null)) {
+      return _fail(409, 'BOOKING_NOT_COMPLETED', 'The ride is not over.');
+    }
+    if (riders.any((p) => p.rated)) {
+      return _fail(409, 'ALREADY_RATED', 'You already rated this booking.');
+    }
+    for (final p in riders) {
+      p.rated = true;
+    }
+    return const Ok(null);
+  }
+
   /// `GET /trips/{id}` (public) for one of this driver's trips: the route
   /// with its stops in order, origin first, as the backend sends it. Null
   /// when the trip isn't one of them.
@@ -611,9 +667,6 @@ class MockDriverWorld {
   }
 
   static DateTime _day(DateTime t) => DateTime(t.year, t.month, t.day);
-
-  static bool _sameDay(DateTime a, DateTime b) =>
-      a.year == b.year && a.month == b.month && a.day == b.day;
 
   static Paginated<T> _page<T>(List<T> all, int limit, int offset) => Paginated(
     items: all.skip(offset).take(limit).toList(),
@@ -844,6 +897,9 @@ class _Trip {
   DateTime? actualArrival;
   final List<_Passenger> passengers = [];
 
+  /// Not there when the vehicle came.
+  final List<_Passenger> missed = [];
+
   static const int seats = 14;
 
   DriverTripSummary summary() => DriverTripSummary(
@@ -940,6 +996,7 @@ class _Passenger {
   late final String qrToken;
   DateTime? boardedAt;
   DateTime? alightedAt;
+  bool rated = false;
 
   ManifestEntryResponse entry() => ManifestEntryResponse(
     ticketId: ticketId,
@@ -954,6 +1011,8 @@ class _Passenger {
     boarded: boardedAt != null,
     boardedAt: boardedAt,
     alightedAt: alightedAt,
+    bookingId: bookingId,
+    canRate: alightedAt != null && !rated,
   );
 
   TicketResponse ticket(_Trip trip) => TicketResponse(
@@ -1013,6 +1072,8 @@ class _Request {
       driverEarning: (fare * _driverShare).toStringAsFixed(2),
       distanceKm: '9.40',
       durationMinutes: 35,
+      passengerRating: '4.80',
+      passengerRatingCount: 12,
     );
   }
 }

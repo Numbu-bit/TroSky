@@ -1663,3 +1663,25 @@ Finishes what decision 61 left to the backend (G60 to G62).
 3. **A resolved report can be answered, and opens again;** the page says so above the box. A closed
    (dismissed) one has no box and says to send a new report.
 4. **A lost item has its own category**, so support can filter it.
+
+## 92. Missed vehicles, rating passengers and how a driver is doing (22 Dec 2026)
+**Status:** derived, waiting for the owner's approval. The no-refund rule is the owner's own.
+
+1. **"Not here" on the manifest** (D3), in red, in the place of "Drop Off" for someone who hasn't
+   boarded, only while the trip is on the road. It asks first, as it can't be taken back: the seat is
+   free, there is no refund, and TroSky puts them on the next vehicle. It is sent later like any trip
+   action when there is no connection (decision 65). The server refuses it before the vehicle reaches
+   their stop.
+2. **Booking details says which vehicle they are on now**, in an amber note under the journey card, or
+   that they wait for one, or that the ticket ended without a refund. While they wait the chip is
+   "Next vehicle soon", and there is no ticket to show and nothing to board or follow.
+3. **Cancelling after a miss says "No refund"** where the refund box is.
+4. **Drivers rate whoever booked**, once per booking, from the manifest once they are off: the stars and
+   field of "Rate your trip", in a sheet. The sheet says that other drivers see the average and that
+   the passenger isn't told. A booking request shows it as "★ 4.8 (12)", and nothing before the first
+   rating.
+5. **"Last 30 days" on the driver Profile**, under the ratings: requests accepted and trips given back,
+   per cent and "46 of 50".
+6. **Past trips can be filtered** by Done or Cancelled and by days (the phone's own date range picker),
+   with the choice chips of the wallet. The server sorts and filters (G67), so Past no longer reads the
+   list from its end.

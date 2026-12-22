@@ -19,6 +19,7 @@ import '../application/driver_navigation.dart';
 import '../application/driver_providers.dart';
 import '../application/trip_actions.dart';
 import '../application/trip_location_reporter.dart';
+import 'widgets/rate_passenger_sheet.dart';
 import 'widgets/driver_map_panel.dart';
 import 'widgets/driver_sos_button.dart';
 import '../../passenger/safety/domain/safety_args.dart' show reportEnabled;
@@ -151,6 +152,67 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
     }
   }
 
+  /// The vehicle came and [passenger] wasn't there: they lose this seat and
+  /// go on the next vehicle, without a refund. Asked first.
+  Future<void> _noShow(ManifestEntryResponse passenger) async {
+    final l10n = AppLocalizations.of(context);
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.driverNoShowTitle(passenger.passengerFullName)),
+        content: Text(l10n.driverNoShowBody(passenger.pickupStopName)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.driverNoShow),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
+    setState(() => _alighting = passenger.bookingPassengerId);
+    final outcome = await ref
+        .read(tripActionsProvider.notifier)
+        .submit(
+          TripActionKind.noShow,
+          widget.tripId,
+          passengerId: passenger.bookingPassengerId,
+        );
+    if (!mounted) return;
+    setState(() => _alighting = null);
+    ref
+        .read(telemetryProvider)
+        .emit(
+          TelemetryEvent('driver_passenger_no_show', {
+            'ok': outcome is TripActionSent,
+            'waiting': outcome is TripActionWaiting,
+          }),
+        );
+    switch (outcome) {
+      case TripActionSent():
+        _say(l10n.driverNoShowDone);
+      case TripActionWaiting():
+        break; // The notice on the screen says so.
+      case TripActionRefused(:final failure):
+        _say(driverFailureMessage(context, failure));
+    }
+  }
+
+  Future<void> _rate(ManifestEntryResponse passenger) async {
+    final rated = await showRatePassengerSheet(
+      context,
+      tripId: widget.tripId,
+      passenger: passenger,
+    );
+    if (!mounted || !rated) return;
+    ref.invalidate(driverManifestProvider(widget.tripId));
+    _say(AppLocalizations.of(context).driverRatePassengerDone);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -162,8 +224,9 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
     final manifest = ref
         .watch(driverManifestProvider(widget.tripId))
         .whenData(
-          (result) =>
-              result.map((people) => withDropOffs(people, widget.tripId, done)),
+          (result) => result.map(
+            (people) => withPassengerActions(people, widget.tripId, done),
+          ),
         );
     final savedAt = ref
         .read(driverSavedCopyProvider)
@@ -241,6 +304,8 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                               status == TripStatus.paused,
                           alighting: _alighting,
                           onDropOff: _alight,
+                          onNoShow: _noShow,
+                          onRate: _rate,
                           onRetry: () => ref.invalidate(
                             driverManifestProvider(widget.tripId),
                           ),
@@ -506,6 +571,8 @@ class _Manifest extends StatelessWidget {
     required this.canDropOff,
     required this.alighting,
     required this.onDropOff,
+    required this.onNoShow,
+    required this.onRate,
     required this.onRetry,
   });
 
@@ -516,6 +583,8 @@ class _Manifest extends StatelessWidget {
   final bool canDropOff;
   final String? alighting;
   final ValueChanged<ManifestEntryResponse> onDropOff;
+  final ValueChanged<ManifestEntryResponse> onNoShow;
+  final ValueChanged<ManifestEntryResponse> onRate;
   final VoidCallback onRetry;
 
   @override
@@ -548,6 +617,16 @@ class _Manifest extends StatelessWidget {
               canDropOff: canDropOff,
               busy: alighting == people[i].bookingPassengerId,
               onDropOff: () => onDropOff(people[i]),
+              onNoShow: () => onNoShow(people[i]),
+              // One rating a booking: on its first passenger's row.
+              onRate:
+                  people[i].canRate &&
+                      people[i].bookingId != null &&
+                      !people
+                          .take(i)
+                          .any((p) => p.bookingId == people[i].bookingId)
+                  ? () => onRate(people[i])
+                  : null,
             ),
         ],
       );
@@ -585,6 +664,8 @@ class _ManifestRow extends StatelessWidget {
     required this.canDropOff,
     required this.busy,
     required this.onDropOff,
+    required this.onNoShow,
+    required this.onRate,
   });
 
   final ManifestEntryResponse passenger;
@@ -592,6 +673,10 @@ class _ManifestRow extends StatelessWidget {
   final bool canDropOff;
   final bool busy;
   final VoidCallback onDropOff;
+  final VoidCallback onNoShow;
+
+  /// Null: nothing to rate.
+  final VoidCallback? onRate;
 
   @override
   Widget build(BuildContext context) {
@@ -655,23 +740,28 @@ class _ManifestRow extends StatelessWidget {
           ),
           const SizedBox(width: TroskySpacing.s6),
           if (canDropOff && p.boarded && !off)
-            TextButton(
-              onPressed: busy ? null : onDropOff,
-              style: TextButton.styleFrom(
-                minimumSize: const Size(48, 48),
-                foregroundColor: TroskyColors.textGreen,
+            _RowAction(
+              label: l10n.driverDropOff,
+              semanticsLabel: l10n.driverDropOffNamed(p.passengerFullName),
+              busy: busy,
+              onPressed: onDropOff,
+            )
+          else if (canDropOff && !p.boarded && !off)
+            _RowAction(
+              label: l10n.driverNoShow,
+              semanticsLabel: l10n.driverNoShowNamed(p.passengerFullName),
+              color: TroskyColors.textRed,
+              busy: busy,
+              onPressed: onNoShow,
+            )
+          else if (onRate case final rate?)
+            _RowAction(
+              label: l10n.driverRatePassenger,
+              semanticsLabel: l10n.driverRatePassengerNamed(
+                p.passengerFullName,
               ),
-              child: busy
-                  ? const SizedBox.square(
-                      dimension: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(
-                      l10n.driverDropOff,
-                      semanticsLabel: l10n.driverDropOffNamed(
-                        p.passengerFullName,
-                      ),
-                    ),
+              busy: false,
+              onPressed: rate,
             )
           else
             TroskyChip(label: chip, color: color),
@@ -679,6 +769,40 @@ class _ManifestRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// What the driver can do about one passenger, at the end of their row.
+class _RowAction extends StatelessWidget {
+  const _RowAction({
+    required this.label,
+    required this.semanticsLabel,
+    required this.busy,
+    required this.onPressed,
+    this.color,
+  });
+
+  final String label;
+  final String semanticsLabel;
+  final bool busy;
+  final VoidCallback onPressed;
+
+  /// Green when null.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: busy ? null : onPressed,
+    style: TextButton.styleFrom(
+      minimumSize: const Size(48, 48),
+      foregroundColor: color ?? TroskyColors.textGreen,
+    ),
+    child: busy
+        ? const SizedBox.square(
+            dimension: 16,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : Text(label, semanticsLabel: semanticsLabel),
+  );
 }
 
 /// The trip's next step, as D3's two buttons.

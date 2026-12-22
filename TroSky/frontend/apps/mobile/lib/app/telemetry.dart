@@ -200,8 +200,10 @@ const Map<String, Set<String>> _telemetrySchema = {
   'driver_trip_started': {},
   'driver_trip_step': {'step', 'ok', 'waiting'},
   'driver_passenger_dropped': {'ok', 'waiting'},
+  'driver_passenger_no_show': {'ok', 'waiting'},
+  'driver_passenger_rated': {'ok'},
   // Decision 65: an action made without a connection reached the server
-  // later. `step` is start, pause, resume, end or dropOff.
+  // later. `step` is start, pause, resume, end, dropOff or noShow.
   'driver_trip_action_sent_later': {'step', 'ok'},
   'driver_gps_started': {},
   'driver_gps_refused': {'code'},
@@ -213,6 +215,7 @@ const Map<String, Set<String>> _telemetrySchema = {
   'driver_withdraw_check_failed': {'reason'},
   'driver_statement_shared': {'kind', 'trips', 'ok'},
   'driver_trips_tab': {'tab'},
+  'driver_history_filter': {'status', 'dates'},
   'driver_request_opened': {},
   'driver_request_answered': {'accepted', 'ok', 'reason'},
   'driver_trip_answered': {'accepted', 'ok', 'reason'},

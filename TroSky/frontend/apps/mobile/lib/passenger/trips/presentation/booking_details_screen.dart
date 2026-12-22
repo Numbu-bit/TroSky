@@ -369,6 +369,15 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
                 ? null
                 : l10n.bookingArrival(clockTime(arrives)),
           ),
+          if (missedVehicleLine(
+                l10n,
+                booking,
+                plate: trip?.vehicle?.registrationNumber,
+              )
+              case final line?) ...[
+            const SizedBox(height: TroskySpacing.s14),
+            _MissedNote(text: line),
+          ],
           if (cancellationLine(l10n, booking) case final line?) ...[
             const SizedBox(height: TroskySpacing.s8),
             Padding(
@@ -527,6 +536,34 @@ SearchPrefill? _journeyAgain(BookingResponse booking, BookingChip chip) {
     originStopName: fromName,
     destinationStopId: to,
     destinationStopName: toName,
+  );
+}
+
+/// Which vehicle they ride on after missing theirs (decision 92).
+class _MissedNote extends StatelessWidget {
+  const _MissedNote({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: TroskySpacing.s16,
+        vertical: TroskySpacing.s14,
+      ),
+      decoration: BoxDecoration(
+        color: TroskyColors.amberA10,
+        borderRadius: BorderRadius.circular(TroskyRadii.r14),
+      ),
+      child: Text(
+        text,
+        style: TroskyTypography.body13Medium.copyWith(
+          color: TroskyColors.textPrimary,
+        ),
+      ),
+    ),
   );
 }
 

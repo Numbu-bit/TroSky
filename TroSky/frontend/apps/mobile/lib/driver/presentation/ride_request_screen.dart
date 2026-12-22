@@ -378,6 +378,22 @@ class _RequestBody extends StatelessWidget {
                         ),
                     ],
                   ),
+                  if (r.passengerRating case final rating?) ...[
+                    const SizedBox(height: TroskySpacing.s4),
+                    Text(
+                      l10n.driverRequestRating(
+                        driverScore(rating),
+                        r.passengerRatingCount,
+                      ),
+                      semanticsLabel: l10n.driverRequestRatingLabel(
+                        driverScore(rating),
+                        r.passengerRatingCount,
+                      ),
+                      style: TroskyTypography.body12SemiBold.copyWith(
+                        color: TroskyColors.textGold,
+                      ),
+                    ),
+                  ],
                   if (r.seatNumbers.isNotEmpty) ...[
                     const SizedBox(height: TroskySpacing.s8),
                     Wrap(

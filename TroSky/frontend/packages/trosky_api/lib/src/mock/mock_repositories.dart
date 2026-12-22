@@ -316,6 +316,14 @@ class MockDriverRepository implements DriverRepository {
       _authenticated(_tokens(), latency, _backend.driverRatingSummary);
 
   @override
+  Future<Result<DriverPerformanceResponse>> performance({int days = 30}) =>
+      _authenticated(
+        _tokens(),
+        latency,
+        (token) => _backend.driverPerformance(token, days),
+      );
+
+  @override
   Future<Result<List<VehicleDocumentResponse>>> myDocuments() =>
       _authenticated(_tokens(), latency, _backend.driverDocuments);
 
@@ -383,11 +391,20 @@ class MockDriverTripRepository implements DriverTripRepository {
   Future<Result<Paginated<DriverTripSummary>>> myTrips({
     List<TripStatus>? statuses,
     DateTime? day,
+    DateTime? from,
+    DateTime? to,
+    bool latestFirst = false,
     int limit = 20,
     int offset = 0,
   }) => _run(
-    (w) =>
-        w.myTrips(statuses: statuses, day: day, limit: limit, offset: offset),
+    (w) => w.myTrips(
+      statuses: statuses,
+      from: day ?? from,
+      to: day ?? to,
+      latestFirst: latestFirst,
+      limit: limit,
+      offset: offset,
+    ),
   );
 
   @override
@@ -482,6 +499,19 @@ class MockDriverTripRepository implements DriverTripRepository {
     String tripId,
     String bookingPassengerId,
   ) => _run((w) => w.alight(tripId, bookingPassengerId));
+
+  @override
+  Future<Result<NoShowResponse>> noShow(
+    String tripId,
+    String bookingPassengerId,
+  ) => _run((w) => w.noShow(tripId, bookingPassengerId));
+
+  @override
+  Future<Result<void>> ratePassenger(
+    String tripId,
+    String bookingId,
+    RatePassengerRequest request,
+  ) => _run((w) => w.ratePassenger(tripId, bookingId));
 
   @override
   Future<Result<EarningsSummaryResponse>> earnings({

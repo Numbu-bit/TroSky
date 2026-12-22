@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../app/app_language.dart';
+import '../../app/app_providers.dart';
 import '../../app/routes.dart';
 import '../../app/telemetry.dart';
 import '../../l10n/app_localizations.dart';
@@ -105,7 +108,14 @@ class _DriverTripsScreenState extends ConsumerState<DriverTripsScreen> {
                     switch (_tab) {
                       _Tab.today => const _Today(),
                       _Tab.upcoming => const _Listed(DriverTripsList.upcoming),
-                      _Tab.past => const _Listed(DriverTripsList.past),
+                      _Tab.past => const Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _HistoryFilters(),
+                          SizedBox(height: TroskySpacing.s10),
+                          _Listed(DriverTripsList.past),
+                        ],
+                      ),
                     },
                   ],
                 ),
@@ -176,7 +186,10 @@ class _Listed extends ConsumerWidget {
     if (page.items.isEmpty && !page.hasMore) {
       return _Empty(switch (list) {
         DriverTripsList.upcoming => l10n.driverNoUpcomingTrips,
-        DriverTripsList.past => l10n.driverNoPastTrips,
+        DriverTripsList.past =>
+          ref.watch(driverHistoryFilterProvider).isEmpty
+              ? l10n.driverNoPastTrips
+              : l10n.driverHistoryNoMatch,
       });
     }
     return _Rows([
@@ -187,6 +200,89 @@ class _Listed extends ConsumerWidget {
         onMore: () => ref.read(provider.notifier).loadMore(),
       ),
     ]);
+  }
+}
+
+/// Past: all, completed or cancelled, over the days picked (decision 92).
+class _HistoryFilters extends ConsumerWidget {
+  const _HistoryFilters();
+
+  void _track(WidgetRef ref) {
+    final filter = ref.read(driverHistoryFilterProvider);
+    ref
+        .read(telemetryProvider)
+        .emit(
+          TelemetryEvent('driver_history_filter', {
+            'status': filter.status?.name ?? 'all',
+            'dates': filter.from != null,
+          }),
+        );
+  }
+
+  Future<void> _pickDates(BuildContext context, WidgetRef ref) async {
+    final filter = ref.read(driverHistoryFilterProvider);
+    final today = dayAfter(ref.read(clockProvider)(), 0);
+    final (from, to) = (filter.from, filter.to);
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(today.year - 3, today.month, today.day),
+      lastDate: today,
+      currentDate: today,
+      initialDateRange: from == null || to == null
+          ? null
+          : DateTimeRange(start: from, end: to),
+    );
+    if (picked == null || !context.mounted) return;
+    ref
+        .read(driverHistoryFilterProvider.notifier)
+        .dates(picked.start, picked.end);
+    _track(ref);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final filter = ref.watch(driverHistoryFilterProvider);
+    final day = DateFormat('d MMM', dateLocale(l10n));
+    return Wrap(
+      spacing: TroskySpacing.s8,
+      children: [
+        for (final (status, label) in [
+          (null, l10n.driverHistoryAll),
+          (TripStatus.completed, l10n.driverTripDone),
+          (TripStatus.cancelled, l10n.driverTripCancelled),
+        ])
+          ChoiceChip(
+            label: Text(label),
+            selected: filter.status == status,
+            onSelected: (_) {
+              ref.read(driverHistoryFilterProvider.notifier).status(status);
+              _track(ref);
+            },
+          ),
+        InputChip(
+          label: Text(switch ((filter.from, filter.to)) {
+            (final from?, final to?) =>
+              from == to
+                  ? day.format(from)
+                  : l10n.driverHistoryDates(day.format(from), day.format(to)),
+            _ => l10n.driverHistoryAnyDate,
+          }),
+          selected: filter.from != null,
+          showCheckmark: false,
+          onPressed: () => _pickDates(context, ref),
+          deleteButtonTooltipMessage: l10n.driverHistoryClearDates,
+          onDeleted: filter.from == null
+              ? null
+              : () {
+                  ref
+                      .read(driverHistoryFilterProvider.notifier)
+                      .dates(null, null);
+                  _track(ref);
+                },
+        ),
+      ],
+    );
   }
 }
 

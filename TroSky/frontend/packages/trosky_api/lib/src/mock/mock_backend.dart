@@ -810,6 +810,25 @@ class MockBackend {
     ),
   );
 
+  /// `GET /drivers/me/performance`: a new driver has nothing to go by.
+  Result<DriverPerformanceResponse> driverPerformance(
+    String? accessToken,
+    int days,
+  ) => asDriver(accessToken, (_, driverId) {
+    final seeded = driverId == _seedDriverId;
+    return Ok(
+      DriverPerformanceResponse(
+        days: days,
+        requestsReceived: seeded ? 50 : 0,
+        requestsAccepted: seeded ? 46 : 0,
+        acceptanceRate: seeded ? 92 : null,
+        tripsAccepted: seeded ? 40 : 0,
+        tripsCancelled: seeded ? 1 : 0,
+        cancellationRate: seeded ? 3 : null,
+      ),
+    );
+  });
+
   /// `GET /drivers/me/documents`: the seeded driver's papers, one still
   /// waiting for review; a new driver has none.
   Result<List<VehicleDocumentResponse>> driverDocuments(String? accessToken) =>

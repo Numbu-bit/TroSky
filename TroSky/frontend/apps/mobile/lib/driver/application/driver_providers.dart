@@ -121,6 +121,12 @@ final driverEarningsTodayProvider =
           .earnings(period: EarningsPeriod.day),
     );
 
+/// Acceptance and cancellation rates over 30 days, for Profile.
+final driverPerformanceProvider =
+    _driverData<Result<DriverPerformanceResponse>>(
+      (ref) => ref.read(driverRepositoryProvider).performance(),
+    );
+
 /// The driver's rating, for the Home stat tile.
 final driverRatingProvider = _driverData<Result<DriverRatingSummaryResponse>>(
   (ref) => ref.read(driverRepositoryProvider).ratingSummary(),

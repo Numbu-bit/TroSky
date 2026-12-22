@@ -5332,4 +5332,144 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deleteAccountDriverHeld =>
       'The TroSky team is still checking some of your pay. You can delete your account once that is settled.';
+
+  @override
+  String get driverNoShow => 'Not here';
+
+  @override
+  String driverNoShowNamed(String name) {
+    return '$name isn\'t here';
+  }
+
+  @override
+  String driverNoShowTitle(String name) {
+    return '$name isn\'t here?';
+  }
+
+  @override
+  String driverNoShowBody(String stop) {
+    return 'Only if you came to $stop and waited. Their seat is free from now on. They get no refund: TroSky puts them on the next vehicle.';
+  }
+
+  @override
+  String get driverNoShowDone => 'Marked as not here. Their seat is free.';
+
+  @override
+  String get driverNoShowTooEarly => 'You haven\'t reached their stop yet.';
+
+  @override
+  String get driverNoShowBoarded => 'This passenger has already boarded.';
+
+  @override
+  String get driverRatePassenger => 'Rate';
+
+  @override
+  String driverRatePassengerNamed(String name) {
+    return 'Rate $name';
+  }
+
+  @override
+  String get driverRatePassengerBody =>
+      'Other drivers see the average on booking requests. The passenger isn\'t told.';
+
+  @override
+  String get driverRatePassengerHint => 'Anything to add? (optional)';
+
+  @override
+  String get driverRatePassengerSend => 'Send rating';
+
+  @override
+  String get driverRatePassengerNotYet =>
+      'You can rate them once their ride is over.';
+
+  @override
+  String get driverRatePassengerDone => 'Thanks, your rating is saved.';
+
+  @override
+  String driverRequestRating(String score, int count) {
+    return '★ $score ($count)';
+  }
+
+  @override
+  String driverRequestRatingLabel(String score, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count drivers',
+      one: '1 driver',
+    );
+    return 'Rated $score out of 5 by $_temp0';
+  }
+
+  @override
+  String get driverPerformanceTitle => 'Last 30 days';
+
+  @override
+  String get driverPerformanceNone =>
+      'Your acceptance and cancellation rates show here once you answer requests.';
+
+  @override
+  String driverPerformancePercent(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get driverPerformanceAccepted => 'Requests accepted';
+
+  @override
+  String driverPerformanceAcceptedOf(int accepted, int total) {
+    return '$accepted of $total';
+  }
+
+  @override
+  String get driverPerformanceCancelled => 'Trips given back';
+
+  @override
+  String driverPerformanceCancelledOf(int cancelled, int total) {
+    return '$cancelled of $total';
+  }
+
+  @override
+  String get driverHistoryAll => 'All';
+
+  @override
+  String get driverHistoryAnyDate => 'Any date';
+
+  @override
+  String driverHistoryDates(String from, String to) {
+    return '$from – $to';
+  }
+
+  @override
+  String get driverHistoryClearDates => 'Show every date';
+
+  @override
+  String get driverHistoryNoMatch => 'No trips match these filters.';
+
+  @override
+  String get bookingStatusNextVehicle => 'Next vehicle soon';
+
+  @override
+  String get bookingMissedWaiting =>
+      'You weren\'t there when your vehicle came. We\'ll put you on the next one with a free seat and tell you which. There\'s nothing more to pay.';
+
+  @override
+  String bookingMissedMovedTo(String plate) {
+    return 'You weren\'t there when your vehicle came, so we moved you to $plate. Your ticket works on this one.';
+  }
+
+  @override
+  String get bookingMissedMoved =>
+      'You weren\'t there when your vehicle came, so we moved you to this one. Your ticket works on it.';
+
+  @override
+  String get bookingMissedEnded =>
+      'You weren\'t there when your vehicle came, so there is no refund.';
+
+  @override
+  String get cancelNoRefundTitle => 'No refund';
+
+  @override
+  String get cancelNoRefundBody =>
+      'You already missed a vehicle on this ticket. If you cancel, the ticket ends and nothing comes back.';
 }

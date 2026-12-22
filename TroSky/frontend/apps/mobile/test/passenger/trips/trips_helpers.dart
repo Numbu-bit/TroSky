@@ -106,6 +106,9 @@ class ScriptedBookings implements BookingRepository {
   /// When set, `GET /bookings` pages through these instead.
   List<BookingResponse>? served;
 
+  /// Changes what `GET /bookings/{id}` answers.
+  BookingResponse Function(BookingResponse)? edit;
+
   Object get provider => bookingRepositoryProvider.overrideWith((ref) {
     _inner = MockBookingRepository(
       world.backend,
@@ -153,8 +156,10 @@ class ScriptedBookings implements BookingRepository {
       _inner.summary(month: month);
 
   @override
-  Future<Result<BookingResponse>> get(String bookingId) =>
-      _inner.get(bookingId);
+  Future<Result<BookingResponse>> get(String bookingId) async {
+    final result = await _inner.get(bookingId);
+    return edit == null ? result : result.map(edit!);
+  }
 
   @override
   Future<Result<BookingResponse>> cancel(

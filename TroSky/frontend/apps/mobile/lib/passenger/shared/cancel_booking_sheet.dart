@@ -181,6 +181,11 @@ class _CancelBookingSheetState extends ConsumerState<CancelBookingSheet> {
                 title: l10n.cancelReviewTitle,
                 body: l10n.cancelReviewBody,
               )
+            else if (_paid && widget.booking.noShowCount > 0)
+              TroskyRefundBox(
+                title: l10n.cancelNoRefundTitle,
+                body: l10n.cancelNoRefundBody,
+              )
             else if (_paid)
               TroskyRefundBox(
                 title: l10n.cancelRefundTitle(

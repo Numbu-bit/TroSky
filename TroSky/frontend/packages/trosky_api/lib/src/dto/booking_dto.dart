@@ -220,6 +220,14 @@ abstract class BookingResponse with _$BookingResponse {
     @JsonKey(unknownEnumValue: null) CancelReason? cancelReason,
     @JsonKey(unknownEnumValue: null) CancelledBy? cancelledBy,
     DateTime? cancelledAt,
+
+    /// Times the vehicle came and nobody was there. Above 0 the booking
+    /// isn't refunded: it was moved to the next vehicle, or it ended.
+    @Default(0) int noShowCount,
+
+    /// Missed its vehicle; [trip] is the one missed until a next one has
+    /// room.
+    @Default(false) bool awaitingNextVehicle,
   }) = _BookingResponse;
 
   factory BookingResponse.fromJson(Map<String, dynamic> json) =>

@@ -50,6 +50,7 @@ class TripActionsNotice extends ConsumerWidget {
         TripActionKind.resume => l10n.driverResumeTrip,
         TripActionKind.end => l10n.driverCompleteTrip,
         TripActionKind.dropOff => l10n.driverDropOff,
+        TripActionKind.noShow => l10n.driverNoShow,
       };
 }
 

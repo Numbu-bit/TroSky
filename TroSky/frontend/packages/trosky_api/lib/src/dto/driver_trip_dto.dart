@@ -145,6 +145,10 @@ abstract class BookingRequestResponse with _$BookingRequestResponse {
     @JsonKey(fromJson: decimalString) required String driverEarning,
     @JsonKey(fromJson: decimalStringOrNull) String? distanceKm,
     int? durationMinutes,
+
+    /// How drivers rated whoever booked, on average; null: not rated yet.
+    @JsonKey(fromJson: decimalStringOrNull) String? passengerRating,
+    @Default(0) int passengerRatingCount,
   }) = _BookingRequestResponse;
 
   factory BookingRequestResponse.fromJson(Map<String, dynamic> json) =>
@@ -297,6 +301,12 @@ abstract class ManifestEntryResponse with _$ManifestEntryResponse {
 
     /// Null: still aboard (or not yet boarded).
     DateTime? alightedAt,
+
+    /// Null in a list the phone saved before the app knew it.
+    String? bookingId,
+
+    /// Their ride is over and the driver hasn't rated them for it yet.
+    @Default(false) bool canRate,
   }) = _ManifestEntryResponse;
 
   factory ManifestEntryResponse.fromJson(Map<String, dynamic> json) =>
@@ -318,6 +328,53 @@ abstract class AlightResponse with _$AlightResponse {
 
   factory AlightResponse.fromJson(Map<String, dynamic> json) =>
       _$AlightResponseFromJson(json);
+}
+
+/// `NoShowResponse`: the vehicle came and the passenger wasn't there. They
+/// aren't refunded; the booking goes to the next vehicle, or ends.
+@freezed
+abstract class NoShowResponse with _$NoShowResponse {
+  const factory NoShowResponse({
+    required String bookingPassengerId,
+    required String bookingId,
+
+    /// [BookingStatus.cancelled]: that was their last chance.
+    @JsonKey(unknownEnumValue: BookingStatus.confirmed)
+    required BookingStatus bookingStatus,
+    required bool movedToNextVehicle,
+    required bool awaitingNextVehicle,
+  }) = _NoShowResponse;
+
+  factory NoShowResponse.fromJson(Map<String, dynamic> json) =>
+      _$NoShowResponseFromJson(json);
+}
+
+/// `RatePassengerRequest`: 1 to 5, and an optional comment (500 at most).
+@freezed
+abstract class RatePassengerRequest with _$RatePassengerRequest {
+  const factory RatePassengerRequest({required int score, String? comment}) =
+      _RatePassengerRequest;
+
+  factory RatePassengerRequest.fromJson(Map<String, dynamic> json) =>
+      _$RatePassengerRequestFromJson(json);
+}
+
+/// `DriverPerformanceResponse`: how the driver answers requests and keeps
+/// the trips they take. Rates are per cent, null with nothing to go by.
+@freezed
+abstract class DriverPerformanceResponse with _$DriverPerformanceResponse {
+  const factory DriverPerformanceResponse({
+    required int days,
+    required int requestsReceived,
+    required int requestsAccepted,
+    int? acceptanceRate,
+    required int tripsAccepted,
+    required int tripsCancelled,
+    int? cancellationRate,
+  }) = _DriverPerformanceResponse;
+
+  factory DriverPerformanceResponse.fromJson(Map<String, dynamic> json) =>
+      _$DriverPerformanceResponseFromJson(json);
 }
 
 /// `EarningsBucketResponse`: one day, week (from Monday) or month.

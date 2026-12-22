@@ -807,12 +807,14 @@ class _Actions extends ConsumerWidget {
       booking.status == BookingStatus.confirmed;
 
   bool get _canShowTicket =>
-      booking.status == BookingStatus.confirmed ||
+      booking.status == BookingStatus.confirmed &&
+          !booking.awaitingNextVehicle ||
       booking.status == BookingStatus.completed;
 
   /// Nothing to follow before it is paid, or once it is over.
   bool get _canTrack =>
       booking.status == BookingStatus.confirmed &&
+      !booking.awaitingNextVehicle &&
       booking.trip?.status != TripStatus.completed &&
       booking.trip?.status != TripStatus.cancelled;
 

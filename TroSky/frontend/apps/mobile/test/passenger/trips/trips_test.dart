@@ -378,6 +378,33 @@ void main() {
       }
     });
 
+    testWidgets('missed the vehicle: which one they are on now, and no '
+        'refund when cancelling', (tester) async {
+      final world = withHistory();
+      final bookings = ScriptedBookings(world)
+        ..edit = (b) => b.copyWith(noShowCount: 1);
+      await openTrips(tester, world: world, overrides: [bookings.provider]);
+      await openBooking(tester, 'Madina', 'Circle');
+      expect(find.textContaining('so we moved you to'), findsOneWidget);
+      await tester.tap(link('Cancel booking'));
+      await tester.pumpAndSettle();
+      expect(find.text('No refund'), findsOneWidget);
+      expect(find.text('Refund: ₵17.00'), findsNothing);
+    });
+
+    testWidgets('missed it and no vehicle has room yet: says so, no ticket to '
+        'show and nothing to board', (tester) async {
+      final world = withHistory();
+      final bookings = ScriptedBookings(world)
+        ..edit = (b) => b.copyWith(noShowCount: 1, awaitingNextVehicle: true);
+      await openTrips(tester, world: world, overrides: [bookings.provider]);
+      await openBooking(tester, 'Achimota', 'Lapaz');
+      expect(headerChip(tester), 'Next vehicle soon');
+      expect(find.textContaining('the next one with a free seat'), findsOne);
+      expect(find.byType(TroskyButton), findsNothing);
+      expect(link('Cancel booking'), findsOneWidget);
+    });
+
     testWidgets('Pay now and View status open Payment; back comes here', (
       tester,
     ) async {

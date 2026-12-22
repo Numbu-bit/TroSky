@@ -5407,4 +5407,147 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get deleteAccountDriverHeld =>
       'L’équipe TroSky vérifie encore une partie de vos gains. Vous pourrez supprimer votre compte une fois que ce sera réglé.';
+
+  @override
+  String get driverNoShow => 'Absent';
+
+  @override
+  String driverNoShowNamed(String name) {
+    return '$name est absent';
+  }
+
+  @override
+  String driverNoShowTitle(String name) {
+    return '$name n\'est pas là ?';
+  }
+
+  @override
+  String driverNoShowBody(String stop) {
+    return 'Seulement si vous êtes venu à $stop et avez attendu. Leur place est libre dès maintenant. Pas de remboursement : TroSky les met dans le prochain véhicule.';
+  }
+
+  @override
+  String get driverNoShowDone => 'Noté absent. La place est libre.';
+
+  @override
+  String get driverNoShowTooEarly =>
+      'Vous n\'avez pas encore atteint leur arrêt.';
+
+  @override
+  String get driverNoShowBoarded => 'Ce passager est déjà à bord.';
+
+  @override
+  String get driverRatePassenger => 'Noter';
+
+  @override
+  String driverRatePassengerNamed(String name) {
+    return 'Noter $name';
+  }
+
+  @override
+  String get driverRatePassengerBody =>
+      'Les autres chauffeurs voient la moyenne sur les demandes. Le passager n\'est pas informé.';
+
+  @override
+  String get driverRatePassengerHint =>
+      'Quelque chose à ajouter ? (facultatif)';
+
+  @override
+  String get driverRatePassengerSend => 'Envoyer la note';
+
+  @override
+  String get driverRatePassengerNotYet =>
+      'Vous pourrez les noter une fois le trajet terminé.';
+
+  @override
+  String get driverRatePassengerDone => 'Merci, votre note est enregistrée.';
+
+  @override
+  String driverRequestRating(String score, int count) {
+    return '★ $score ($count)';
+  }
+
+  @override
+  String driverRequestRatingLabel(String score, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count chauffeurs',
+      one: '1 chauffeur',
+    );
+    return 'Noté $score sur 5 par $_temp0';
+  }
+
+  @override
+  String get driverPerformanceTitle => '30 derniers jours';
+
+  @override
+  String get driverPerformanceNone =>
+      'Vos taux d\'acceptation et d\'annulation s\'affichent ici dès que vous répondez à des demandes.';
+
+  @override
+  String driverPerformancePercent(int percent) {
+    return '$percent %';
+  }
+
+  @override
+  String get driverPerformanceAccepted => 'Demandes acceptées';
+
+  @override
+  String driverPerformanceAcceptedOf(int accepted, int total) {
+    return '$accepted sur $total';
+  }
+
+  @override
+  String get driverPerformanceCancelled => 'Trajets rendus';
+
+  @override
+  String driverPerformanceCancelledOf(int cancelled, int total) {
+    return '$cancelled sur $total';
+  }
+
+  @override
+  String get driverHistoryAll => 'Tous';
+
+  @override
+  String get driverHistoryAnyDate => 'Toutes les dates';
+
+  @override
+  String driverHistoryDates(String from, String to) {
+    return '$from – $to';
+  }
+
+  @override
+  String get driverHistoryClearDates => 'Afficher toutes les dates';
+
+  @override
+  String get driverHistoryNoMatch =>
+      'Aucun trajet ne correspond à ces filtres.';
+
+  @override
+  String get bookingStatusNextVehicle => 'Prochain véhicule bientôt';
+
+  @override
+  String get bookingMissedWaiting =>
+      'Vous n\'étiez pas là quand votre véhicule est passé. Nous vous mettrons dans le prochain qui a une place et vous dirons lequel. Rien de plus à payer.';
+
+  @override
+  String bookingMissedMovedTo(String plate) {
+    return 'Vous n\'étiez pas là quand votre véhicule est passé : vous êtes maintenant dans $plate. Votre ticket est valable pour celui-ci.';
+  }
+
+  @override
+  String get bookingMissedMoved =>
+      'Vous n\'étiez pas là quand votre véhicule est passé : vous êtes maintenant dans celui-ci. Votre ticket y est valable.';
+
+  @override
+  String get bookingMissedEnded =>
+      'Vous n\'étiez pas là quand votre véhicule est passé : il n\'y a pas de remboursement.';
+
+  @override
+  String get cancelNoRefundTitle => 'Pas de remboursement';
+
+  @override
+  String get cancelNoRefundBody =>
+      'Vous avez déjà manqué un véhicule avec ce ticket. Si vous annulez, il prend fin sans remboursement.';
 }

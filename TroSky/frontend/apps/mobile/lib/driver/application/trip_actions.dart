@@ -1,5 +1,5 @@
 // What the driver does during a trip (Start, Pause, Resume, Complete, Drop
-// off), sent in order and kept until the server has it (decision 65).
+// off, Not here), sent in order and kept until the server has it (decision 65).
 //
 // Accra has dead zones. An action that can't reach the server waits here,
 // shows on screen as done with a notice that it still has to be sent, and
@@ -31,7 +31,7 @@ import '../../app/encrypted_box.dart';
 import '../../app/telemetry.dart';
 import 'driver_providers.dart';
 
-enum TripActionKind { start, pause, resume, end, dropOff }
+enum TripActionKind { start, pause, resume, end, dropOff, noShow }
 
 /// One thing the driver did on a trip.
 @immutable
@@ -53,7 +53,8 @@ class TripAction {
   /// When the driver did it.
   final DateTime at;
 
-  /// [TripActionKind.dropOff]: the `booking_passenger_id`.
+  /// [TripActionKind.dropOff] and [TripActionKind.noShow]: the
+  /// `booking_passenger_id`.
   final String? passengerId;
 
   /// [TripActionKind.end]: where the trip ended, when known.
@@ -306,6 +307,7 @@ class TripActions extends Notifier<TripActionsState> {
         settled: [
           for (final action in state.settled)
             if (action.kind == TripActionKind.dropOff ||
+                action.kind == TripActionKind.noShow ||
                 action.kind == TripActionKind.end)
               action,
         ],
@@ -542,6 +544,7 @@ class TripActions extends Notifier<TripActionsState> {
         action.tripId,
         action.passengerId!,
       ),
+      TripActionKind.noShow => trips.noShow(action.tripId, action.passengerId!),
     };
   }
 }
@@ -571,19 +574,30 @@ List<DriverTripSummary> withDriverActions(
                     TripActionKind.resume => TripStatus.inProgress,
                     TripActionKind.pause => TripStatus.paused,
                     TripActionKind.end => TripStatus.completed,
-                    TripActionKind.dropOff => status,
+                    TripActionKind.dropOff || TripActionKind.noShow => status,
                   },
                 ),
           ),
       ];
 
 /// [passengers] of [tripId] as the driver left them: those dropped
-/// off on the phone are off, sent or not.
-List<ManifestEntryResponse> withDropOffs(
+/// off on the phone are off, and those not there are gone, sent or not.
+List<ManifestEntryResponse> withPassengerActions(
   List<ManifestEntryResponse> passengers,
   String tripId,
   List<TripAction> done,
 ) {
+  final missed = {
+    for (final action in done)
+      if (action.tripId == tripId && action.kind == TripActionKind.noShow)
+        action.passengerId,
+  };
+  if (missed.isNotEmpty) {
+    passengers = [
+      for (final p in passengers)
+        if (!missed.contains(p.bookingPassengerId)) p,
+    ];
+  }
   final off = {
     for (final action in done)
       if (action.tripId == tripId && action.kind == TripActionKind.dropOff)

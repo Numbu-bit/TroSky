@@ -129,9 +129,18 @@ String driverFailureMessage(BuildContext context, AppFailure failure) {
     'DRIVER_OFFLINE' => l10n.driverGoOnlineForCode,
     'INVALID_STATE_TRANSITION' => l10n.driverActionNotNow,
     'FORBIDDEN' => l10n.driverNotYourTrip,
+    'NOT_AT_PICKUP_YET' => l10n.driverNoShowTooEarly,
+    'PASSENGER_BOARDED' => l10n.driverNoShowBoarded,
+    'TRIP_NOT_ON_THE_ROAD' => l10n.driverActionNotNow,
     'LICENSE_ALREADY_REGISTERED' => l10n.driverLicenceTaken,
     _ => failureMessage(context, failure),
   };
+}
+
+/// "4.80" as "4.8": the scores come as Decimal strings.
+String driverScore(String decimal) {
+  final value = double.tryParse(decimal);
+  return value == null ? decimal : value.toStringAsFixed(1);
 }
 
 /// "You're offline" with Retry, when the app started offline or the

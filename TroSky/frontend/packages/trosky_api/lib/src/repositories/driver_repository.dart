@@ -27,6 +27,9 @@ abstract interface class DriverRepository {
   /// The driver's rating, for the dashboard.
   Future<Result<DriverRatingSummaryResponse>> ratingSummary();
 
+  /// Acceptance and cancellation rates over the last [days].
+  Future<Result<DriverPerformanceResponse>> performance({int days = 30});
+
   /// D-10: the driver's uploaded documents and their review status
   /// (`GET /drivers/me/documents`, the same shape as a vehicle's).
   Future<Result<List<VehicleDocumentResponse>>> myDocuments();
@@ -69,11 +72,15 @@ abstract interface class DriverRepository {
 /// Every `/driver-trips/{id}` call is refused with 403 unless the signed-in
 /// driver is the trip's active driver; the backend checks, not the app.
 abstract interface class DriverTripRepository {
-  /// Trips this driver is assigned to, soonest departure first; [statuses]
-  /// and [day] narrow them.
+  /// Trips this driver is assigned to, soonest departure first unless
+  /// [latestFirst]; [statuses], [day], and [from] and [to] (both days
+  /// included) narrow them.
   Future<Result<Paginated<DriverTripSummary>>> myTrips({
     List<TripStatus>? statuses,
     DateTime? day,
+    DateTime? from,
+    DateTime? to,
+    bool latestFirst = false,
     int limit = 20,
     int offset = 0,
   });
@@ -149,6 +156,22 @@ abstract interface class DriverTripRepository {
     String bookingPassengerId,
   );
 
+  /// The vehicle came and this passenger wasn't there: no refund, and the
+  /// next vehicle for them. Idempotent. 409 `NOT_AT_PICKUP_YET` before the
+  /// vehicle reaches their stop, `PASSENGER_BOARDED` once they board.
+  Future<Result<NoShowResponse>> noShow(
+    String tripId,
+    String bookingPassengerId,
+  );
+
+  /// Rates whoever made this booking, once, after their ride (409
+  /// `ALREADY_RATED`, `BOOKING_NOT_COMPLETED`). They aren't told.
+  Future<Result<void>> ratePassenger(
+    String tripId,
+    String bookingId,
+    RatePassengerRequest request,
+  );
+
   /// Earnings totalled per [period], for the current period by default.
   Future<Result<EarningsSummaryResponse>> earnings({
     EarningsPeriod period = EarningsPeriod.week,
@@ -187,6 +210,16 @@ class LiveDriverRepository implements DriverRepository {
       apiCall(
         () => _dio.post<Object?>('/drivers/me', data: request.toJson()),
         (data) => DriverResponse.fromJson(jsonObject(data)),
+      );
+
+  @override
+  Future<Result<DriverPerformanceResponse>> performance({int days = 30}) =>
+      apiCall(
+        () => _dio.get<Object?>(
+          '/drivers/me/performance',
+          queryParameters: {'days': days},
+        ),
+        (data) => DriverPerformanceResponse.fromJson(jsonObject(data)),
       );
 
   @override
@@ -286,6 +319,9 @@ class LiveDriverTripRepository implements DriverTripRepository {
   Future<Result<Paginated<DriverTripSummary>>> myTrips({
     List<TripStatus>? statuses,
     DateTime? day,
+    DateTime? from,
+    DateTime? to,
+    bool latestFirst = false,
     int limit = 20,
     int offset = 0,
   }) => apiCall(
@@ -295,6 +331,9 @@ class LiveDriverTripRepository implements DriverTripRepository {
         if (statuses != null && statuses.isNotEmpty)
           'status': statuses.map(tripStatusName).join(','),
         if (day != null) 'date': dateOnly(day),
+        if (from != null) 'from': dateOnly(from),
+        if (to != null) 'to': dateOnly(to),
+        if (latestFirst) 'order': 'desc',
         'limit': limit,
         'offset': offset,
       },
@@ -441,6 +480,30 @@ class LiveDriverTripRepository implements DriverTripRepository {
       '${_trip(tripId)}/passengers/${_id(bookingPassengerId)}/alight',
     ),
     (data) => AlightResponse.fromJson(jsonObject(data)),
+  );
+
+  @override
+  Future<Result<NoShowResponse>> noShow(
+    String tripId,
+    String bookingPassengerId,
+  ) => apiCall(
+    () => _dio.post<Object?>(
+      '${_trip(tripId)}/passengers/${_id(bookingPassengerId)}/no-show',
+    ),
+    (data) => NoShowResponse.fromJson(jsonObject(data)),
+  );
+
+  @override
+  Future<Result<void>> ratePassenger(
+    String tripId,
+    String bookingId,
+    RatePassengerRequest request,
+  ) => apiCall(
+    () => _dio.post<Object?>(
+      '${_trip(tripId)}/bookings/${_id(bookingId)}/passenger-rating',
+      data: request.toJson(),
+    ),
+    (_) {},
   );
 
   @override

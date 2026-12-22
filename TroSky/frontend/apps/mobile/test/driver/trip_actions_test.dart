@@ -16,6 +16,7 @@ import 'package:mobile/passenger/home/data/location_service.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
+import 'package:trosky_ui/trosky_ui.dart';
 
 import '../helpers/fakes.dart';
 import 'driver_screens_test.dart' show goOnline, openDriverHome, settle;
@@ -50,12 +51,18 @@ class FlakyTrips extends MockDriverTripRepository {
   Future<Result<Paginated<DriverTripSummary>>> myTrips({
     List<TripStatus>? statuses,
     DateTime? day,
+    DateTime? from,
+    DateTime? to,
+    bool latestFirst = false,
     int limit = 20,
     int offset = 0,
   }) => _call(
     () => super.myTrips(
       statuses: statuses,
       day: day,
+      from: from,
+      to: to,
+      latestFirst: latestFirst,
       limit: limit,
       offset: offset,
     ),
@@ -93,6 +100,12 @@ class FlakyTrips extends MockDriverTripRepository {
     String tripId,
     String bookingPassengerId,
   ) => _call(() => super.alight(tripId, bookingPassengerId), 'dropOff');
+
+  @override
+  Future<Result<NoShowResponse>> noShow(
+    String tripId,
+    String bookingPassengerId,
+  ) => _call(() => super.noShow(tripId, bookingPassengerId), 'noShow');
 }
 
 ProviderContainer _container(WidgetTester tester) =>
@@ -224,6 +237,95 @@ void main() {
     await settle(tester);
     expect(flaky.reached, ['start', 'dropOff']);
     expect(find.textContaining('Offline. List saved at'), findsNothing);
+    // The server has it: now they can be rated.
+    expect(find.text('Rate'), findsOneWidget);
+  });
+
+  testWidgets('"Not here" asks first, then the passenger is off the list; '
+      'offline it waits', (tester) async {
+    await _openTrip(tester);
+    expect(find.text('Not here'), findsNothing); // Not before the trip runs.
+    await _tap(tester, find.text('Start Trip'));
+    final before = find.text('Not here').evaluate().length;
+    expect(before, greaterThan(1));
+
+    await _tap(tester, find.text('Not here').first);
+    expect(find.textContaining("isn't here?"), findsOneWidget);
+    expect(find.textContaining('They get no refund'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await settle(tester);
+    expect(flaky.reached, ['start']);
+
+    await _tap(tester, find.text('Not here').first);
+    await tester.tap(find.text('Not here').last);
+    await settle(tester);
+    expect(flaky.reached, ['start', 'noShow']);
+    expect(
+      find.text('Marked as not here. Their seat is free.'),
+      findsOneWidget,
+    );
+    expect(find.text('Not here').evaluate().length, before - 1);
+
+    flaky.failure = const NetworkFailure();
+    await _tap(tester, find.text('Not here').first);
+    await tester.tap(find.text('Not here').last);
+    await settle(tester);
+    expect(find.text('Not here').evaluate().length, before - 2);
+    flaky.failure = null;
+    await tester.tap(find.text('Try now'));
+    await settle(tester);
+    expect(flaky.reached, ['start', 'noShow', 'noShow']);
+    expect(find.text('Not here').evaluate().length, before - 2);
+  });
+
+  testWidgets('"Not here" before their stop: says why, they stay listed', (
+    tester,
+  ) async {
+    await _openTrip(tester);
+    await _tap(tester, find.text('Start Trip'));
+    final before = find.text('Not here').evaluate().length;
+    flaky.refusal = const ConflictFailure(
+      code: 'NOT_AT_PICKUP_YET',
+      message: 'no',
+    );
+    await _tap(tester, find.text('Not here').first);
+    await tester.tap(find.text('Not here').last);
+    await settle(tester);
+    expect(find.text("You haven't reached their stop yet."), findsOneWidget);
+    expect(find.text('Not here').evaluate().length, before);
+  });
+
+  testWidgets('once they are off, the driver rates them, once', (tester) async {
+    final w = await _openTrip(tester);
+    final tripId = tester
+        .widget<ActiveTripScreen>(find.byType(ActiveTripScreen))
+        .tripId;
+    final signedIn = w.backend.login(
+      const LoginRequest(
+        identifier: MockBackend.driverPhone,
+        password: MockBackend.seedPassword,
+      ),
+    );
+    final reference = w.backend
+        .asDriver(
+          signedIn.valueOrNull!.accessToken,
+          (world, _) => Ok(world.debugTicketReferences(tripId).first),
+        )
+        .valueOrNull!;
+    await flaky.validateTicket(tripId, ValidateTicketRequest.typed(reference));
+    await _tap(tester, find.text('Start Trip'));
+    expect(find.text('Rate'), findsNothing);
+    await _tap(tester, find.text('Drop Off'));
+    await _tap(tester, find.text('Rate'));
+
+    final send = find.widgetWithText(TroskyButton, 'Send rating');
+    expect(tester.widget<TroskyButton>(send).onPressed, isNull);
+    await tester.tap(find.byTooltip('4 stars'));
+    await tester.pump();
+    await tester.tap(send);
+    await settle(tester);
+    expect(find.text('Thanks, your rating is saved.'), findsOneWidget);
+    expect(find.text('Rate'), findsNothing);
     expect(find.text('Dropped off'), findsOneWidget);
   });
 

@@ -407,6 +407,8 @@ void main() {
       await settle(tester);
       final button = find.byKey(const Key('driverProfileManageDocuments'));
       await tester.scrollUntilVisible(button, 200);
+      await tester.ensureVisible(button);
+      await tester.pump();
       await tester.tap(button);
       await settle(tester);
       expect(find.byType(DriverDocumentsScreen), findsOneWidget);

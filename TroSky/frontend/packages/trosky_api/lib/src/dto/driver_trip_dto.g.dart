@@ -178,6 +178,8 @@ _BookingRequestResponse _$BookingRequestResponseFromJson(
   driverEarning: decimalString(json['driver_earning']),
   distanceKm: decimalStringOrNull(json['distance_km']),
   durationMinutes: (json['duration_minutes'] as num?)?.toInt(),
+  passengerRating: decimalStringOrNull(json['passenger_rating']),
+  passengerRatingCount: (json['passenger_rating_count'] as num?)?.toInt() ?? 0,
 );
 
 Map<String, dynamic> _$BookingRequestResponseToJson(
@@ -203,6 +205,8 @@ Map<String, dynamic> _$BookingRequestResponseToJson(
   'driver_earning': instance.driverEarning,
   'distance_km': ?instance.distanceKm,
   'duration_minutes': ?instance.durationMinutes,
+  'passenger_rating': ?instance.passengerRating,
+  'passenger_rating_count': instance.passengerRatingCount,
 };
 
 _DeclineRequest _$DeclineRequestFromJson(Map<String, dynamic> json) =>
@@ -325,6 +329,8 @@ _ManifestEntryResponse _$ManifestEntryResponseFromJson(
   alightedAt: json['alighted_at'] == null
       ? null
       : DateTime.parse(json['alighted_at'] as String),
+  bookingId: json['booking_id'] as String?,
+  canRate: json['can_rate'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$ManifestEntryResponseToJson(
@@ -342,6 +348,8 @@ Map<String, dynamic> _$ManifestEntryResponseToJson(
   'boarded': instance.boarded,
   'boarded_at': ?instance.boardedAt?.toIso8601String(),
   'alighted_at': ?instance.alightedAt?.toIso8601String(),
+  'booking_id': ?instance.bookingId,
+  'can_rate': instance.canRate,
 };
 
 _AlightResponse _$AlightResponseFromJson(Map<String, dynamic> json) =>
@@ -390,6 +398,63 @@ const _$BookingStatusEnumMap = {
   BookingStatus.completed: 'completed',
   BookingStatus.refundPending: 'refund_pending',
   BookingStatus.refunded: 'refunded',
+};
+
+_NoShowResponse _$NoShowResponseFromJson(Map<String, dynamic> json) =>
+    _NoShowResponse(
+      bookingPassengerId: json['booking_passenger_id'] as String,
+      bookingId: json['booking_id'] as String,
+      bookingStatus: $enumDecode(
+        _$BookingStatusEnumMap,
+        json['booking_status'],
+        unknownValue: BookingStatus.confirmed,
+      ),
+      movedToNextVehicle: json['moved_to_next_vehicle'] as bool,
+      awaitingNextVehicle: json['awaiting_next_vehicle'] as bool,
+    );
+
+Map<String, dynamic> _$NoShowResponseToJson(_NoShowResponse instance) =>
+    <String, dynamic>{
+      'booking_passenger_id': instance.bookingPassengerId,
+      'booking_id': instance.bookingId,
+      'booking_status': _$BookingStatusEnumMap[instance.bookingStatus]!,
+      'moved_to_next_vehicle': instance.movedToNextVehicle,
+      'awaiting_next_vehicle': instance.awaitingNextVehicle,
+    };
+
+_RatePassengerRequest _$RatePassengerRequestFromJson(
+  Map<String, dynamic> json,
+) => _RatePassengerRequest(
+  score: (json['score'] as num).toInt(),
+  comment: json['comment'] as String?,
+);
+
+Map<String, dynamic> _$RatePassengerRequestToJson(
+  _RatePassengerRequest instance,
+) => <String, dynamic>{'score': instance.score, 'comment': ?instance.comment};
+
+_DriverPerformanceResponse _$DriverPerformanceResponseFromJson(
+  Map<String, dynamic> json,
+) => _DriverPerformanceResponse(
+  days: (json['days'] as num).toInt(),
+  requestsReceived: (json['requests_received'] as num).toInt(),
+  requestsAccepted: (json['requests_accepted'] as num).toInt(),
+  acceptanceRate: (json['acceptance_rate'] as num?)?.toInt(),
+  tripsAccepted: (json['trips_accepted'] as num).toInt(),
+  tripsCancelled: (json['trips_cancelled'] as num).toInt(),
+  cancellationRate: (json['cancellation_rate'] as num?)?.toInt(),
+);
+
+Map<String, dynamic> _$DriverPerformanceResponseToJson(
+  _DriverPerformanceResponse instance,
+) => <String, dynamic>{
+  'days': instance.days,
+  'requests_received': instance.requestsReceived,
+  'requests_accepted': instance.requestsAccepted,
+  'acceptance_rate': ?instance.acceptanceRate,
+  'trips_accepted': instance.tripsAccepted,
+  'trips_cancelled': instance.tripsCancelled,
+  'cancellation_rate': ?instance.cancellationRate,
 };
 
 _EarningsBucketResponse _$EarningsBucketResponseFromJson(
