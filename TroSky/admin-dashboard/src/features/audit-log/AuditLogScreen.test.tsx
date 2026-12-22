@@ -15,6 +15,7 @@ const entryRows = () =>
 describe('Audit log', () => {
   it('records an approval: who, why, and the values before and after', async () => {
     const driver = getDb().drivers.find((candidate) => candidate.status === 'pending')!
+    for (const document of driver.documents) document.status = 'approved'
     const before = driver.status
     signInAs(ADMIN)
     await api.POST('/api/v1/admin/drivers/{driver_id}/approve', {

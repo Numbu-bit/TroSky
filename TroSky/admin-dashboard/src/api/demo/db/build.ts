@@ -484,6 +484,22 @@ export function buildDemoDb(now: number = Date.now(), seed = 20_261_004): DemoDb
       user.suspension_reason = 'Dangerous driving reported by several passengers.'
     }
   })
+  // Everyone waiting has sent a Ghana Card, which approval needs. From its own
+  // random numbers, so the rest of the platform stays as it was.
+  const cardRandom = new Random(20_261_222)
+  for (const driver of drivers) {
+    if (driver.status !== 'pending') continue
+    if (driver.documents.some((document) => document.document_type === 'ghana_card')) continue
+    driver.documents.push({
+      id: cardRandom.uuid(),
+      document_type: 'ghana_card',
+      status: 'pending',
+      uploaded_at: driver.created_at,
+      expires_at: null,
+      original_filename: `ghana-card-${cardRandom.int(1000, 9999)}.jpg`,
+      rejection_reason: null,
+    })
+  }
   const workingDrivers = drivers.filter((driver) => driver.status === 'approved')
   const driverByVehicle = new Map(
     workingDrivers

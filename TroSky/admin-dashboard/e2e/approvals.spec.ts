@@ -16,13 +16,25 @@ test.beforeEach(async ({ page }) => {
   await signIn(page)
 })
 
-test('approves a driver once every check is ticked', async ({ page }) => {
+test('approves a driver once every document is accepted and every check ticked', async ({
+  page,
+}) => {
   const name = await openFirstDriver(page)
   const approve = page.getByRole('button', { name: 'Approve driver' })
   await expect(approve).toBeDisabled()
 
   const checks = page.getByRole('group', { name: /Checks/ }).getByRole('checkbox')
   for (const check of await checks.all()) await check.check()
+  await expect(approve).toBeDisabled()
+  const documents = page.getByRole('list', { name: 'Documents' }).getByRole('button')
+  for (const document of await documents.all()) {
+    await document.click()
+    await page
+      .getByRole('region', { name: /^Review / })
+      .getByRole('button', { name: 'Accept' })
+      .click()
+    await expect(document).toContainText('Accepted')
+  }
   await expect(approve).toBeEnabled()
   await approve.click()
   await expect(page.getByRole('alertdialog')).toContainText(`Approve ${name}?`)

@@ -9,7 +9,9 @@ import {
   Flame,
   Gauge,
   Inbox,
+  KeyRound,
   LayoutDashboard,
+  type LucideIcon,
   MapPinned,
   MessageSquareWarning,
   RadioTower,
@@ -24,7 +26,6 @@ import {
   Users,
   Wallet,
   Waypoints,
-  type LucideIcon,
 } from 'lucide-react'
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
 
@@ -312,6 +313,15 @@ export const SCREENS: Screen[] = [
     group: null,
     permissions: [],
     Component: lazy(() => import('@/features/team/MySessionsPage')),
+  },
+  {
+    key: 'my-password',
+    path: 'me/password',
+    label: 'Change password',
+    icon: KeyRound,
+    group: null,
+    permissions: [],
+    Component: lazy(() => import('@/features/team/ChangePasswordPage')),
   },
 ]
 

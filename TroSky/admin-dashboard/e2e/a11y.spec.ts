@@ -68,6 +68,7 @@ const SCREENS = [
   '/audit-log',
   '/settings',
   '/me/sessions',
+  '/me/password',
   '/no-such-page',
 ]
 

@@ -6,6 +6,7 @@ import type { Schemas } from '@/api/types'
 import { ConfirmButton } from '@/components/confirm/ConfirmButton'
 import { ConfirmFacts } from '@/components/confirm/ConfirmDialog'
 import { ErrorState } from '@/components/feedback/states'
+import { PhoneReveal } from '@/components/PhoneReveal'
 import { StatusBadge } from '@/components/status/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -21,7 +22,7 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { errorMessage } from '@/api/errors'
-import { formatAge, formatDate, formatPhone, humanize } from '@/lib/format'
+import { formatAge, formatDate, humanize } from '@/lib/format'
 import { useNow } from '@/lib/use-now'
 
 import {
@@ -34,7 +35,15 @@ import {
 } from './api'
 import { Checklist } from './Checklist'
 import { Documents, Expiry, Facts } from './DocumentList'
-import { CHECKLISTS, DOCUMENT_LABELS, EXPECTED } from './documents'
+import { documentName } from './document-name'
+import {
+  approvalNote,
+  CHECKLISTS,
+  DOCUMENT_LABELS,
+  EXPECTED,
+  paperProblems,
+  type PaperProblem,
+} from './documents'
 
 type Document = Schemas['DocumentSummary']
 const DECIDABLE = new Set(['pending', 'under_review'])
@@ -147,6 +156,7 @@ function Decisions({
   name,
   status,
   documents,
+  problems,
   facts,
   onDecided,
 }: {
@@ -155,12 +165,14 @@ function Decisions({
   name: string
   status: Schemas['ApprovalStatus']
   documents: Document[]
+  problems: PaperProblem[]
   facts: [string, ReactNode][]
   onDecided: () => void
 }) {
   const [checked, setChecked] = useState<Set<string>>(new Set())
   const decide = useDecide()
-  const ready = checked.size === CHECKLISTS[kind].length
+  const ticked = checked.size === CHECKLISTS[kind].length
+  const ready = ticked && problems.length === 0
   const what = kind === 'drivers' ? 'driver' : 'vehicle'
 
   if (!DECIDABLE.has(status)) {
@@ -189,7 +201,7 @@ function Decisions({
           confirmLabel={`Approve ${what}`}
           reason={{ label: 'Note for the record', placeholder: 'Anything worth keeping.' }}
           onConfirm={async (notes) => {
-            await decide.mutateAsync({ kind, id, approve: true, notes })
+            await decide.mutateAsync({ kind, id, approve: true, notes: approvalNote(kind, notes) })
             toast.success(`${name} approved.`)
             onDecided()
           }}
@@ -224,13 +236,21 @@ function Decisions({
           onDone={onDecided}
         />
       </div>
-      {!ready ? (
-        <p className="text-xs text-muted-foreground">Tick every check to approve.</p>
+      {problems.length > 0 ? (
+        <div className="rounded-md bg-warning-soft p-3 text-sm text-warning-text">
+          <p className="font-medium">This {what} can’t be approved yet</p>
+          <ul className="mt-1 list-disc pl-5" aria-label="Documents to accept first">
+            {problems.map((problem) => (
+              <li key={`${problem.type}-${problem.side}`}>
+                {documentName({ document_type: problem.type, side: problem.side })}: {problem.why}
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
-      {kind === 'drivers' ? (
+      {!ticked ? (
         <p className="text-xs text-muted-foreground">
-          Accept the licence, the Ghana Card and the profile photo first: a driver can’t be approved
-          without them.
+          Tick every check to approve. What you checked is kept with the decision.
         </p>
       ) : null}
     </div>
@@ -285,7 +305,7 @@ function DriverReview({ id, onDecided }: { id: string; onDecided: () => void }) 
   const data = driver.data
   const name = data.full_name ?? 'Unnamed applicant'
   const facts: [string, ReactNode][] = [
-    ['Phone', formatPhone(data.phone_number)],
+    ['Phone', <PhoneReveal phone={data.phone_number} />],
     ['Email', data.email ?? '—'],
     ['Licence', <span className="figure">{data.license_number}</span>],
     ['Class', data.license_class ?? '—'],
@@ -311,6 +331,12 @@ function DriverReview({ id, onDecided }: { id: string; onDecided: () => void }) 
           name={name}
           status={data.status}
           documents={data.documents}
+          problems={paperProblems(
+            'drivers',
+            data.documents,
+            { driver_license: data.license_expiry },
+            now,
+          )}
           facts={[
             ['Licence', data.license_number],
             ['Expires', formatDate(`${data.license_expiry}T12:00:00Z`)],
@@ -362,6 +388,15 @@ function VehicleReview({ id, onDecided }: { id: string; onDecided: () => void })
           name={data.registration_number}
           status={data.status}
           documents={data.documents}
+          problems={paperProblems(
+            'vehicles',
+            data.documents,
+            {
+              vehicle_insurance: data.insurance_expiry,
+              roadworthiness_certificate: data.roadworthy_expiry,
+            },
+            now,
+          )}
           facts={[
             ['Vehicle', data.make_model ?? humanize(data.vehicle_type)],
             ['Seats', String(data.capacity)],

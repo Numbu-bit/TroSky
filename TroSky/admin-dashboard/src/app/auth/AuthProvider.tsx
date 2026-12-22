@@ -6,10 +6,28 @@ import { api, onSessionEnded, refreshSession, unwrap } from '@/api/client'
 import { isApiError } from '@/api/errors'
 import { tokenStore } from '@/api/tokens'
 
-import { AuthContext, NotOnTeamError, type AdminMe, type AuthState } from './auth-context'
+import {
+  AuthContext,
+  NotOnTeamError,
+  type AdminMe,
+  type AuthState,
+  type SignOutReason,
+} from './auth-context'
+import { idleTimeLeft, markActive } from './idle'
+
+/** Signing out here doesn't wait longer than this for the server's answer. */
+const LOGOUT_WAIT_MS = 3_000
 
 async function fetchMe(): Promise<AdminMe> {
   return unwrap(api.GET('/api/v1/admin/me'))
+}
+
+/** End the session on the server too, so its tokens stop working. */
+async function revokeSession(): Promise<void> {
+  await Promise.race([
+    api.POST('/api/v1/auth/logout').catch(() => undefined),
+    new Promise((resolve) => setTimeout(resolve, LOGOUT_WAIT_MS)),
+  ])
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -21,7 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const endSession = useCallback(
-    (reason: 'expired' | 'signed-out') => {
+    (reason: SignOutReason) => {
       tokenStore.clear()
       queryClient.clear()
       setState({ status: 'signed-out', reason })
@@ -34,6 +52,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false
     async function restore() {
+      // Left alone too long, then reloaded or reopened: not signed back in.
+      const left = idleTimeLeft()
+      if (tokenStore.refresh && left !== null && left <= 0) {
+        await revokeSession()
+        tokenStore.clear()
+        if (!cancelled) setState({ status: 'signed-out', reason: 'idle' })
+        return
+      }
       if (!tokenStore.access && (await refreshSession()) !== 'renewed') {
         if (!cancelled) setState({ status: 'signed-out' })
         return
@@ -66,6 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         api.POST('/api/v1/auth/login', { body: { identifier: identifier.trim(), password } }),
       )
       tokenStore.set(pair)
+      markActive()
       try {
         signIn(await fetchMe())
       } catch (error) {
@@ -79,10 +106,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [signIn],
   )
 
-  const logout = useCallback(async () => {
-    await api.POST('/api/v1/auth/logout').catch(() => undefined)
-    endSession('signed-out')
-  }, [endSession])
+  const logout = useCallback(
+    async (reason: 'signed-out' | 'idle' = 'signed-out') => {
+      await revokeSession()
+      endSession(reason)
+    },
+    [endSession],
+  )
 
   const value = useMemo(() => ({ state, login, logout }), [state, login, logout])
   return <AuthContext value={value}>{children}</AuthContext>

@@ -23,6 +23,7 @@ import { Label } from '@/components/ui/label'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useAccounts } from '@/features/accounts/api'
 import { formatDateTime, formatMoney, maskPhone } from '@/lib/format'
+import { largeAmountCheck } from '@/lib/large-amount'
 import { usePage } from '@/lib/url-state'
 import { useDebounced } from '@/lib/use-debounced'
 import { cn } from '@/lib/utils'
@@ -166,6 +167,7 @@ function Adjust({ wallet }: { wallet: Schemas['AdminWalletResponse'] }) {
         }
         confirmLabel={direction === 'credit' ? 'Add money' : 'Take money'}
         destructive={direction === 'debit'}
+        typedAmount={largeAmountCheck(amount)}
         onConfirm={async () => {
           try {
             const result = await adjust.mutateAsync({
@@ -193,7 +195,7 @@ function Adjust({ wallet }: { wallet: Schemas['AdminWalletResponse'] }) {
 
 function WalletPage() {
   const { userId = '' } = useParams()
-  const { can } = useSession()
+  const { can, me } = useSession()
   const { page, limit, setPage } = usePage()
   const wallet = useWallet(userId, page, limit)
   const back = (
@@ -308,7 +310,18 @@ function WalletPage() {
             empty={<EmptyState icon={Wallet} title="No transactions yet" />}
           />
         </Section>
-        <Adjust wallet={data} />
+        {data.user.id === me.id ? (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Adjust the balance</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm text-muted-foreground">
+              This is your own wallet. Ask another admin to adjust it.
+            </CardContent>
+          </Card>
+        ) : (
+          <Adjust wallet={data} />
+        )}
       </div>
     </>
   )

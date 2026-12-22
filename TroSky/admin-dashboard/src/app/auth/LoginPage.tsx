@@ -87,6 +87,13 @@ export default function LoginPage() {
             <CardDescription>Use your TroSky admin account.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            {state.status === 'signed-out' && state.reason === 'idle' ? (
+              <p className="flex gap-2 rounded-md bg-info-soft p-3 text-sm text-info-text">
+                <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+                You were signed out because nobody used the dashboard for a while. Sign in again to
+                go back to where you were.
+              </p>
+            ) : null}
             {state.status === 'signed-out' && state.reason === 'expired' ? (
               <p className="flex gap-2 rounded-md bg-info-soft p-3 text-sm text-info-text">
                 <Info className="mt-0.5 size-4 shrink-0" aria-hidden />

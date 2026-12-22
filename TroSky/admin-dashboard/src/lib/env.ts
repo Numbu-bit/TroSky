@@ -14,6 +14,8 @@ export const env = {
     .filter(Boolean),
   /** Live data refresh, 5-10 s (SRS FR-006). */
   liveRefreshSeconds: clamp(Number(raw.VITE_LIVE_REFRESH_SECONDS ?? 8), 5, 10),
+  /** Minutes without a touch before an admin is signed out; 0 turns it off. */
+  idleMinutes: clamp(Number(raw.VITE_IDLE_SIGN_OUT_MINUTES || 30), 0, 240),
 } as const
 
 /**

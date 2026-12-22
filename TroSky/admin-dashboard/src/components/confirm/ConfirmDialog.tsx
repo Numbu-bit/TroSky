@@ -12,6 +12,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 
@@ -34,6 +35,8 @@ export interface ConfirmDialogProps {
   destructive?: boolean
   /** Ask for a reason (sent to the API where it accepts one). */
   reason?: ReasonOptions
+  /** Ask for this amount to be typed again first (see largeAmountCheck). */
+  typedAmount?: { label: string; expected: number }
   /** Resolve to close; throw to stay open and show why. */
   onConfirm: (reason: string) => Promise<void> | void
 }
@@ -51,35 +54,45 @@ export function ConfirmDialog({
   confirmLabel,
   destructive,
   reason,
+  typedAmount,
   onConfirm,
 }: ConfirmDialogProps) {
   const [text, setText] = useState('')
+  const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const running = useRef(false)
   const reasonId = useId()
+  const typedId = useId()
 
   const trimmed = text.trim()
   const minLength = reason?.required ? Math.max(reason.minLength ?? 3, 1) : 0
   const reasonOk = !reason || trimmed.length >= minLength
+  // "1,500", "GH₵1500.00": how it is written doesn't matter, the number does.
+  const typedNumber = typed.replace(/[^\d.]/g, '')
+  const typedOk =
+    !typedAmount || (typedNumber !== '' && Number(typedNumber) === typedAmount.expected)
+  const ready = reasonOk && typedOk
 
   function change(next: boolean) {
     if (busy) return
     if (!next) {
       setText('')
+      setTyped('')
       setFailure(null)
     }
     onOpenChange(next)
   }
 
   async function confirm() {
-    if (running.current || !reasonOk) return
+    if (running.current || !ready) return
     running.current = true
     setBusy(true)
     setFailure(null)
     try {
       await onConfirm(trimmed)
       setText('')
+      setTyped('')
       onOpenChange(false)
     } catch (error) {
       setFailure(errorMessage(error))
@@ -122,6 +135,18 @@ export function ConfirmDialog({
             ) : null}
           </div>
         ) : null}
+        {typedAmount ? (
+          <div className="space-y-1.5">
+            <Label htmlFor={typedId}>{typedAmount.label}</Label>
+            <Input
+              id={typedId}
+              inputMode="decimal"
+              autoComplete="off"
+              value={typed}
+              onChange={(event) => setTyped(event.target.value)}
+            />
+          </div>
+        ) : null}
         {failure ? (
           <p role="alert" className="rounded-md bg-danger-soft p-2 text-sm text-danger-text">
             {failure}
@@ -131,7 +156,7 @@ export function ConfirmDialog({
           <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
           <Button
             variant={destructive ? 'destructive' : 'default'}
-            disabled={busy || !reasonOk}
+            disabled={busy || !ready}
             onClick={() => void confirm()}
           >
             {busy ? <LoaderCircle className="animate-spin" aria-hidden /> : null}

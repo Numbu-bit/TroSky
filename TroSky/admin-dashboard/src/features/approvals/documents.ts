@@ -3,6 +3,8 @@ import type { Tone } from '@/components/status/StatusBadge'
 
 import type { DocumentType, QueueKind } from './api'
 
+type Document = Schemas['DocumentSummary']
+
 export const DOCUMENT_LABELS: Record<DocumentType, string> = {
   driver_license: 'Driver’s licence',
   profile_photo: 'Profile photo',
@@ -28,6 +30,7 @@ export const EXPECTED: Record<QueueKind, { type: DocumentType; required: boolean
     { type: 'driver_license', required: true },
     { type: 'profile_photo', required: true },
     { type: 'ghana_card', required: true },
+    { type: 'police_report', required: false },
   ],
   vehicles: [
     { type: 'vehicle_registration', required: true },
@@ -36,7 +39,7 @@ export const EXPECTED: Record<QueueKind, { type: DocumentType; required: boolean
   ],
 }
 
-/** What the reviewer confirms before approving. Kept on this screen only. */
+/** What the reviewer confirms before approving: kept in the decision's note. */
 export const CHECKLISTS: Record<QueueKind, { id: string; label: string }[]> = {
   drivers: [
     {
@@ -60,4 +63,63 @@ export const CHECKLISTS: Record<QueueKind, { id: string; label: string }[]> = {
     { id: 'roadworthy', label: 'The roadworthiness certificate is in date.' },
     { id: 'capacity', label: 'The seat count fits the vehicle type.' },
   ],
+}
+
+const TWO_SIDED = new Set<DocumentType>(['driver_license', 'ghana_card'])
+
+export interface PaperProblem {
+  type: DocumentType
+  side: Document['side']
+  /** "not uploaded", "not accepted yet": said after the document's name. */
+  why: string
+}
+
+function whyNot(uploads: Document[]): string {
+  if (uploads.length === 0) return 'not uploaded'
+  const latest = uploads.reduce((a, b) => (b.uploaded_at > a.uploaded_at ? b : a))
+  if (latest.status === 'rejected') return 'sent back, not uploaded again'
+  if (latest.status === 'approved' || latest.status === 'expired') return 'expired'
+  return 'not accepted yet'
+}
+
+/**
+ * What still stands between an application and approval: every required
+ * document accepted and in date. For drivers it is the rule the backend
+ * applies (driver_papers.py): a licence or card sent in two sides needs both.
+ * For vehicles the backend applies none, so this screen is the only check.
+ *
+ * ``fallbackExpiry`` is the date on the application, for a document accepted
+ * without one of its own.
+ */
+export function paperProblems(
+  kind: QueueKind,
+  documents: Document[],
+  fallbackExpiry: Partial<Record<DocumentType, string | null>>,
+  now: number,
+): PaperProblem[] {
+  const today = new Date(now).toISOString().slice(0, 10)
+  const good = (document: Document) => {
+    const expiry = document.expiry_date ?? fallbackExpiry[document.document_type] ?? null
+    return document.status === 'approved' && (expiry === null || expiry >= today)
+  }
+  return EXPECTED[kind]
+    .filter((expected) => expected.required)
+    .flatMap(({ type }): PaperProblem[] => {
+      const uploads = documents.filter((document) => document.document_type === type)
+      const twoSided = TWO_SIDED.has(type)
+      if (uploads.some((document) => good(document) && (!twoSided || !document.side))) return []
+      if (!twoSided || !uploads.some((document) => document.side)) {
+        return [{ type, side: null, why: whyNot(uploads) }]
+      }
+      return (['front', 'back'] as const)
+        .map((side) => ({ side, uploads: uploads.filter((document) => document.side === side) }))
+        .filter((half) => !half.uploads.some(good))
+        .map((half) => ({ type, side: half.side, why: whyNot(half.uploads) }))
+    })
+}
+
+/** The note kept with an approval: the reviewer's own words, then what they checked. */
+export function approvalNote(kind: QueueKind, note: string): string {
+  const checks = CHECKLISTS[kind].map((check) => `- ${check.label}`).join('\n')
+  return [note, `Checked before approving:\n${checks}`].filter(Boolean).join('\n\n')
 }
