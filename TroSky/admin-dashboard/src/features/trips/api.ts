@@ -139,6 +139,18 @@ export function useCancelTrip(tripId: string) {
   )
 }
 
+/** Cancel trips chosen from the list, each with the same reason. */
+export function useCancelTrips() {
+  return useTripMutation(({ id, reason }: { id: string; reason: string }) =>
+    unwrap(
+      api.POST('/api/v1/admin/trips/{trip_id}/cancel', {
+        params: { path: { trip_id: id } },
+        body: { reason },
+      }),
+    ),
+  )
+}
+
 /** Answer a trip for its driver (dispatch): accept, or decline with a reason. */
 export function useAnswerForDriver(tripId: string) {
   return useTripMutation(({ accept, reason }: { accept: boolean; reason?: string }) =>

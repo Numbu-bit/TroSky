@@ -1,5 +1,5 @@
 import { type ColumnDef } from '@tanstack/react-table'
-import { ShieldCheck } from 'lucide-react'
+import { CircleSlash, ShieldCheck, UserCheck } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -9,18 +9,23 @@ import { errorMessage } from '@/api/errors'
 import { useSession } from '@/app/auth/auth-context'
 import { BarList } from '@/components/charts/BarList'
 import { StatTile } from '@/components/charts/StatTile'
+import { ConfirmButton } from '@/components/confirm/ConfirmButton'
+import { BulkBar } from '@/components/data-table/BulkBar'
 import { DataTable } from '@/components/data-table/DataTable'
+import { useSelection } from '@/components/data-table/use-selection'
 import { EmptyState, ErrorState } from '@/components/feedback/states'
 import { StatusBadge } from '@/components/status/StatusBadge'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { CsvButton, FilterRow, FilterSelect } from '@/features/fleet/Filters'
 import { usePeriod } from '@/features/shared/period'
 import { formatMoney, formatNumber, formatPercent, formatRelative } from '@/lib/format'
+import { plural } from '@/lib/plural'
 import { usePage, useUrlState } from '@/lib/url-state'
 import { useNow } from '@/lib/use-now'
 import { cn } from '@/lib/utils'
 
-import { useFlags, useFraudStats, type Flag } from './api'
+import { useFlags, useFraudStats, useUpdateFlags, type Flag } from './api'
 import { FLAG_STATUS, OPEN_FILTER, SEVERITY } from './labels'
 
 export function RiskBadge({ score, severity }: { score: number; severity: Flag['severity'] }) {
@@ -104,7 +109,7 @@ function Figures() {
 /** What the fraud rules found, riskiest first, with who is looking into each. */
 export function FlagsPanel() {
   const navigate = useNavigate()
-  const { me } = useSession()
+  const { me, can } = useSession()
   const [period] = usePeriod()
   const stats = useFraudStats(period.from, period.to)
   const [filters, update] = useUrlState({
@@ -118,6 +123,14 @@ export function FlagsPanel() {
   const { page, limit, setPage } = usePage()
   const flags = useFlags(filters, page, me.id, limit)
   const now = useNow(60_000)
+  const manages = can('fraud:manage')
+  const change = useUpdateFlags()
+  const { chosen, clear, actOnEach, selection } = useSelection({
+    rows: flags.data?.items,
+    getId: (flag: Flag) => flag.id,
+    label: (flag) => flag.summary,
+    canSelect: (flag) => flag.status === 'open' || flag.status === 'investigating',
+  })
   const [downloading, setDownloading] = useState(false)
 
   const columns: ColumnDef<Flag, unknown>[] = [
@@ -266,11 +279,60 @@ export function FlagsPanel() {
         />
         <CsvButton onClick={() => void download()} busy={downloading} />
       </FilterRow>
+      {manages ? (
+        <BulkBar count={chosen.length} onClear={clear}>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={change.isPending}
+            onClick={async () => {
+              const done = await actOnEach((flag) =>
+                change.mutateAsync({ id: flag.id, assigned_to: me.id }),
+              )
+              if (done) toast.success(`${plural(done, 'flag')} yours now.`)
+            }}
+          >
+            <UserCheck aria-hidden /> Take them
+          </Button>
+          <ConfirmButton
+            size="sm"
+            variant="outline"
+            icon={CircleSlash}
+            label="False alarms"
+            title={`Close ${plural(chosen.length, 'flag')} as ${chosen.length === 1 ? 'a false alarm' : 'false alarms'}?`}
+            description="The reason is kept with each flag, and the rules' precision counts them."
+            details={
+              <ul className="max-h-40 list-disc overflow-y-auto pl-4">
+                {chosen.map((flag) => (
+                  <li key={flag.id}>{flag.summary}</li>
+                ))}
+              </ul>
+            }
+            confirmLabel="Close them"
+            reason={{
+              label: 'Why (kept with each flag)',
+              required: true,
+              minLength: 5,
+              maxLength: 1000,
+            }}
+            onConfirm={async (reason) => {
+              const done = await actOnEach((flag) =>
+                change.mutateAsync({ id: flag.id, status: 'false_positive', reason }),
+              )
+              if (done)
+                toast.success(
+                  `${plural(done, 'flag')} closed as false alarm${done === 1 ? '' : 's'}.`,
+                )
+            }}
+          />
+        </BulkBar>
+      ) : null}
       <DataTable
         columns={columns}
         rows={flags.data?.items}
         total={flags.data?.total}
         getRowId={(row) => row.id}
+        selection={manages ? selection : undefined}
         caption="Fraud flags"
         isPending={flags.isPending}
         isError={flags.isError}

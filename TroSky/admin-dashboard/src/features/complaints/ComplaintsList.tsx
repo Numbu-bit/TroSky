@@ -1,5 +1,5 @@
 import { type ColumnDef } from '@tanstack/react-table'
-import { Download, MessageSquareWarning } from 'lucide-react'
+import { Download, MessageSquareWarning, UserCheck } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -7,7 +7,9 @@ import { toast } from 'sonner'
 import { downloadFile } from '@/api/client'
 import { errorMessage } from '@/api/errors'
 import { useSession } from '@/app/auth/auth-context'
+import { BulkBar } from '@/components/data-table/BulkBar'
 import { DataTable } from '@/components/data-table/DataTable'
+import { useSelection } from '@/components/data-table/use-selection'
 import { EmptyState } from '@/components/feedback/states'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { StatusBadge } from '@/components/status/StatusBadge'
@@ -22,12 +24,20 @@ import {
 } from '@/components/ui/select'
 import { formatDateTime, formatRelative, maskPhone } from '@/lib/format'
 import { isModuleEnabled } from '@/lib/modules'
+import { plural } from '@/lib/plural'
 import { usePage, useUrlState } from '@/lib/url-state'
 import { useNow } from '@/lib/use-now'
 
-import { useComplaints, type Complaint, type ComplaintCategory } from './api'
+import { useComplaints, useUpdateComplaints, type Complaint, type ComplaintCategory } from './api'
 import { ComplaintStats } from './ComplaintStats'
-import { CATEGORY, COMPLAINT_STATUS, NOT_CLOSED, PRIORITIES, PRIORITY } from './labels'
+import {
+  CATEGORY,
+  COMPLAINT_STATUS,
+  NOT_CLOSED,
+  OPEN_STATUSES,
+  PRIORITIES,
+  PRIORITY,
+} from './labels'
 import { Due } from './Due'
 
 const ANY = 'any'
@@ -96,6 +106,13 @@ export function ComplaintsList() {
   const query = { ...filters, status: filters.status === ANY ? '' : filters.status }
   const complaints = useComplaints(query, page, limit, me.id)
   const now = useNow(30_000)
+  const change = useUpdateComplaints()
+  const { chosen, clear, actOnEach, selection } = useSelection({
+    rows: complaints.data?.items,
+    getId: (complaint: Complaint) => complaint.id,
+    label: (complaint) => complaint.subject,
+    canSelect: (complaint) => OPEN_STATUSES.has(complaint.status),
+  })
   const [downloading, setDownloading] = useState(false)
 
   const columns: ColumnDef<Complaint, unknown>[] = [
@@ -262,7 +279,23 @@ export function ComplaintsList() {
           </>
         ) : null}
       </div>
+      <BulkBar count={chosen.length} onClear={clear}>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={change.isPending}
+          onClick={async () => {
+            const done = await actOnEach((complaint) =>
+              change.mutateAsync({ id: complaint.id, assigned_to: me.id }),
+            )
+            if (done) toast.success(`${plural(done, 'complaint')} yours now.`)
+          }}
+        >
+          <UserCheck aria-hidden /> Take them
+        </Button>
+      </BulkBar>
       <DataTable
+        selection={insights ? selection : undefined}
         columns={columns}
         rows={complaints.data?.items}
         total={complaints.data?.total}

@@ -1,5 +1,5 @@
 import { type ColumnDef } from '@tanstack/react-table'
-import { ArrowRight, Bus, Download } from 'lucide-react'
+import { ArrowRight, Ban, Bus, Download } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -8,7 +8,10 @@ import { downloadFile } from '@/api/client'
 import { errorMessage } from '@/api/errors'
 import type { Schemas } from '@/api/types'
 import { useSession } from '@/app/auth/auth-context'
+import { ConfirmButton } from '@/components/confirm/ConfirmButton'
+import { BulkBar } from '@/components/data-table/BulkBar'
 import { DataTable } from '@/components/data-table/DataTable'
+import { useSelection } from '@/components/data-table/use-selection'
 import { EmptyState } from '@/components/feedback/states'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { DriverPicker } from '@/components/pickers/pickers'
@@ -25,9 +28,10 @@ import {
 } from '@/components/ui/select'
 import { useRoutes } from '@/features/shared/reference'
 import { accraDateKey, formatDayMonth, formatNumber, formatTime, humanize } from '@/lib/format'
+import { plural } from '@/lib/plural'
 import { usePage, useUrlState } from '@/lib/url-state'
 
-import { useTrips } from './api'
+import { useCancelTrips, useTrips } from './api'
 import { DriverAnswer } from './DriverAnswer'
 import { TRIP_STATUSES, tripStatusTone } from './status'
 import { CreateTripDialog, TripFromTimetableDialog } from './TripDialogs'
@@ -66,6 +70,15 @@ export function TripsList() {
   const trips = useTrips(query, page, limit)
   const rows = trips.data?.items
   const manages = can('trips:manage')
+  const cancel = useCancelTrips()
+  // Only trips that haven't left: one on the road is cancelled from its own page.
+  const { chosen, clear, actOnEach, selection } = useSelection({
+    rows,
+    getId: (trip: TripRow) => trip.trip_id,
+    label: (trip) => `${trip.route_name}, ${formatTime(trip.scheduled_departure_at)}`,
+    canSelect: (trip) => trip.status === 'scheduled' || trip.status === 'boarding',
+  })
+  const seats = chosen.reduce((sum, trip) => sum + trip.seats_booked, 0)
   const picksDrivers = can('drivers:approve', 'trips:monitor_live')
 
   const columns: ColumnDef<TripRow, unknown>[] = [
@@ -261,7 +274,47 @@ export function TripsList() {
           </div>
         ) : null}
       </div>
+      {manages ? (
+        <BulkBar count={chosen.length} onClear={clear}>
+          <ConfirmButton
+            size="sm"
+            variant="outline"
+            icon={Ban}
+            label={chosen.length === 1 ? 'Cancel this trip' : 'Cancel these trips'}
+            title={`Cancel ${plural(chosen.length, 'trip')}?`}
+            description="Every booking on them is cancelled and the passengers are told. Paid fares go to the refunds queue for approval."
+            details={
+              <>
+                <p className="font-medium">{plural(seats, 'booked seat')} in all</p>
+                <ul className="mt-1 max-h-40 list-disc overflow-y-auto pl-4">
+                  {chosen.map((trip) => (
+                    <li key={trip.trip_id}>
+                      {trip.route_name}, {formatDayMonth(trip.scheduled_departure_at)}{' '}
+                      {formatTime(trip.scheduled_departure_at)}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            }
+            confirmLabel={`Cancel ${plural(chosen.length, 'trip')}`}
+            destructive
+            reason={{
+              label: 'Reason (passengers see it)',
+              required: true,
+              minLength: 5,
+              placeholder: 'e.g. The road is closed.',
+            }}
+            onConfirm={async (reason) => {
+              const done = await actOnEach((trip) =>
+                cancel.mutateAsync({ id: trip.trip_id, reason }),
+              )
+              if (done) toast.success(`${plural(done, 'trip')} cancelled.`)
+            }}
+          />
+        </BulkBar>
+      ) : null}
       <DataTable
+        selection={manages ? selection : undefined}
         columns={columns}
         rows={rows}
         total={trips.data?.total}

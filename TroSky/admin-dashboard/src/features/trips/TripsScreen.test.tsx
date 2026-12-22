@@ -42,6 +42,22 @@ describe('Trips list', () => {
     }
   })
 
+  it('cancels several trips at once, with one reason', async () => {
+    const { user } = renderApp(`/trips?status=scheduled&date=${tomorrow()}`, { as: ADMIN })
+    await screen.findByRole('table', { name: 'Trips' })
+    const boxes = screen.getAllByRole('checkbox', { name: /^Select (?!every)/ })
+    await user.click(boxes[0]!)
+    await user.click(boxes[1]!)
+    const before = getDb().trips.filter((trip) => trip.status === 'cancelled').length
+    await user.click(screen.getByRole('button', { name: 'Cancel these trips' }))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Cancel 2 trips?' })
+    expect(within(dialog).getByText(/booked seats? in all$/)).toBeInTheDocument()
+    await user.type(within(dialog).getByRole('textbox'), 'The road is closed.')
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel 2 trips' }))
+    expect(await screen.findByText('2 trips cancelled.')).toBeInTheDocument()
+    expect(getDb().trips.filter((trip) => trip.status === 'cancelled')).toHaveLength(before + 2)
+  })
+
   it('filters by status, and remembers it in the address', async () => {
     const { user, router } = renderApp('/trips', { as: ADMIN })
     await screen.findByRole('table', { name: 'Trips' })

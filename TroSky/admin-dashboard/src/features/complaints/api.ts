@@ -116,6 +116,19 @@ export function useUpdateComplaint(id: string) {
   )
 }
 
+/** The same change, for complaints chosen from the list. */
+export function useUpdateComplaints() {
+  return useComplaintMutation(
+    ({ id, ...body }: { id: string } & Schemas['ComplaintUpdateRequest']) =>
+      unwrap(
+        api.PATCH('/api/v1/admin/complaints/{complaint_id}', {
+          params: { path: { complaint_id: id } },
+          body,
+        }),
+      ),
+  )
+}
+
 /** An internal note for the team, or a message sent to the passenger. */
 export function useAddComplaintNote(id: string) {
   return useComplaintMutation((body: Schemas['ComplaintNoteRequest']) =>

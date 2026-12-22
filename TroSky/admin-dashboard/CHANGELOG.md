@@ -228,3 +228,14 @@ Notable changes to the TroSky admin dashboard, newest last. The dashboard as fir
   sent.
 - **Demo mode** refuses a driver without accepted documents, as the backend does; every driver
   waiting has sent a Ghana Card.
+
+## 2026-12-22 - Several rows at once, and undoing a setting
+
+- **Tick boxes in three lists.** Fraud flags: take them, or close them as false alarms with one
+  reason. Complaints: take them. Trips that haven't left: cancel them with one reason, after a list
+  of the trips and how many booked seats they have. Only rows on screen are ever acted on. What fails
+  stays ticked, with the reason shown.
+- The API takes one record at a time, so each row is its own request and its own audit log entry.
+  Approvals have no tick boxes on purpose: every application needs its documents looked at.
+- **"History" on each platform setting**: who changed it, when, why, from what to what. "Put back"
+  sets the value from before a change, with a note in the audit log. It needs `audit_logs:view`.
