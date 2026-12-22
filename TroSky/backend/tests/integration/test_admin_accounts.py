@@ -29,7 +29,7 @@ from app.core.permissions import Permission, Principal, SystemRole
 from app.core.security import TokenType, create_token
 from app.models.drivers import DocumentStatus, DocumentType, DriverDocument, DriverStatusHistory
 from app.models.feedback import ComplaintCategory
-from app.models.identity import User, UserSession
+from app.models.identity import RefreshToken, User, UserSession
 from app.models.notifications import Notification
 from app.models.payments import PaymentMethod, WalletReferenceType
 from app.models.routes import Stop
@@ -43,6 +43,24 @@ from app.services.role_service import grant_role
 from app.services.wallet_service import WalletService
 from tests.integration.scenarios import book, build_trip_scenario, driver_service, fleet_service
 from tests.phones import international_phone
+
+
+async def _signed_in(db_session: AsyncSession, record: UserSession) -> UserSession:
+    """``record`` with a refresh token that can still be used, as a sign-in
+    leaves it: only such sessions count as signed in."""
+    db_session.add(record)
+    await db_session.flush()
+    db_session.add(
+        RefreshToken(
+            session_id=record.id,
+            user_id=record.user_id,
+            token_hash=secrets.token_hex(32),
+            expires_at=datetime.now(UTC) + timedelta(days=30),
+        )
+    )
+    await db_session.flush()
+    return record
+
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -140,6 +158,10 @@ class TestUsers:
                 is_default=True,
             )
         )
+        await _signed_in(
+            db_session, UserSession(user_id=passenger.id, last_seen_at=datetime.now(UTC))
+        )
+        # An old sign-in whose refresh token is gone: not counted.
         db_session.add(UserSession(user_id=passenger.id, last_seen_at=datetime.now(UTC)))
         await ComplaintService(db_session).file_complaint(
             passenger.id,
@@ -182,8 +204,16 @@ class TestUsers:
             ip_address=None,
             user_agent=None,
         )
-        await sessions.create_session(
-            user_id=user.id, device_id="tablet", device_name=None, ip_address=None, user_agent=None
+        await _signed_in(db_session, phone)
+        await _signed_in(
+            db_session,
+            await sessions.create_session(
+                user_id=user.id,
+                device_id="tablet",
+                device_name=None,
+                ip_address=None,
+                user_agent=None,
+            ),
         )
         accounts = AdminAccountsService(db_session)
 

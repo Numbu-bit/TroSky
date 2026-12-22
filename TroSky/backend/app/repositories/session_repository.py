@@ -5,10 +5,31 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import ColumnElement, and_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.identity import RefreshToken, UserSession
+
+
+def still_signed_in() -> ColumnElement[bool]:
+    """Whether a session can still act on the account: it isn't revoked and
+    holds a refresh token that is neither revoked nor expired.
+
+    Refresh tokens are renewed each time the app uses one and last
+    ``REFRESH_TOKEN_TTL_SECONDS`` (30 days), so a session left unused that
+    long drops out here. Its last access token expired long before. Use it in
+    a query on :class:`UserSession`; the token check correlates to it.
+    """
+    live_token = (
+        select(RefreshToken.id)
+        .where(
+            RefreshToken.session_id == UserSession.id,
+            RefreshToken.revoked_at.is_(None),
+            RefreshToken.expires_at > datetime.now(UTC),
+        )
+        .exists()
+    )
+    return and_(UserSession.revoked_at.is_(None), live_token)
 
 
 class SessionRepository:
@@ -117,9 +138,12 @@ class SessionRepository:
         return bool(await self._session.scalar(select(signed_in)))
 
     async def list_active_sessions_for_user(self, user_id: uuid.UUID) -> list[UserSession]:
+        """The devices that can still act on the account (:func:`still_signed_in`),
+        most recently used first. Sessions whose refresh token ran out are
+        left out: that device has to sign in again anyway."""
         result = await self._session.execute(
             select(UserSession)
-            .where(UserSession.user_id == user_id, UserSession.revoked_at.is_(None))
+            .where(UserSession.user_id == user_id, still_signed_in())
             .order_by(UserSession.last_seen_at.desc())
         )
         return list(result.scalars().all())

@@ -27,7 +27,16 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   driver still signed in on another device (a session whose refresh token hasn't expired) stays
   online, and so does one with a trip under way or someone aboard. Booking requests skip offline
   drivers only with `DRIVER_ONLINE_REQUIRED_FOR_REQUESTS` on.
-
+- **Devices & sessions lists only devices that can still act on the account.** `GET /auth/sessions`
+  (and `GET /admin/me/sessions`, an administrator's view of a user's sessions and its
+  `active_sessions` count) leaves out sessions whose refresh token expired, that is, unused for
+  `REFRESH_TOKEN_TTL_SECONDS` (30 days). Those devices have to sign in again anyway. One test account
+  listed 7+ sessions, mostly months-old sign-ins from dev builds.
+- **Sessions keep the sign-in's `User-Agent`** (trimmed to 255 characters) in `user_agent`, which was
+  always null. The app names a session by it when it sent no device name (older builds, the web).
+- **A session's `ip_address` can't be forged.** Sign-in took the first `X-Forwarded-For` address from
+  anyone; it now believes the header only from our own proxies (`TRUSTED_PROXY_CIDRS`), as rate
+  limits already did.
 - **Trip search no longer says a long-late trip reaches the pickup "now".** A trip still to leave more
   than `TRIP_NOT_STARTED_ALERT_MINUTES` (15) after its departure time, with no live position, now has
   `reaches_pickup_at: null`: nobody knows when it will go, or whether it will. It comes after the trips

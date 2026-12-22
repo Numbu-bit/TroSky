@@ -67,6 +67,18 @@ from app.utilities.regions import country_at, country_names
 logger = get_logger(__name__)
 
 
+_USER_AGENT_MAX_LENGTH = 255
+
+
+def _clip_user_agent(value: str | None) -> str | None:
+    """The sign-in's ``User-Agent`` header as saved on its session: trimmed
+    to 255 characters, ``None`` when there was none. The Devices & sessions
+    screen names a session by it when the app sent no device name (older
+    builds, the web, other clients)."""
+    clipped = (value or "").strip()[:_USER_AGENT_MAX_LENGTH]
+    return clipped or None
+
+
 class AuthService:
     def __init__(
         self,
@@ -345,7 +357,12 @@ class AuthService:
             raise AccountLockedError(details={"locked_until": user.locked_until.isoformat()})
 
     async def login_password(
-        self, identifier: str, password: str, device: DeviceContext | None, ip_address: str | None
+        self,
+        identifier: str,
+        password: str,
+        device: DeviceContext | None,
+        ip_address: str | None,
+        user_agent: str | None = None,
     ) -> TokenPairResponse:
         user = await self._resolve_user(identifier)
         if user is None:
@@ -370,7 +387,7 @@ class AuthService:
             )
 
         await self._users.record_login_success(user)
-        return await self._issue_token_pair(user, device, ip_address)
+        return await self._issue_token_pair(user, device, ip_address, user_agent)
 
     async def request_login_otp(self, target: str, channel: OtpChannel) -> None:
         user = await self._resolve_user(target)
@@ -382,7 +399,12 @@ class AuthService:
         )
 
     async def login_otp(
-        self, target: str, code: str, device: DeviceContext | None, ip_address: str | None
+        self,
+        target: str,
+        code: str,
+        device: DeviceContext | None,
+        ip_address: str | None,
+        user_agent: str | None = None,
     ) -> TokenPairResponse:
         user = await self._resolve_user(target)
         if user is None:
@@ -392,10 +414,14 @@ class AuthService:
         challenge = await self._otp.verify_otp(target=target, purpose=OtpPurpose.LOGIN, code=code)
         await self._mark_contact_verified(user, challenge.channel)
         await self._users.record_login_success(user)
-        return await self._issue_token_pair(user, device, ip_address)
+        return await self._issue_token_pair(user, device, ip_address, user_agent)
 
     async def _issue_token_pair(
-        self, user: User, device: DeviceContext | None, ip_address: str | None
+        self,
+        user: User,
+        device: DeviceContext | None,
+        ip_address: str | None,
+        user_agent: str | None,
     ) -> TokenPairResponse:
         if device is not None and device.device_id:
             blocked = await self._session.scalar(
@@ -409,7 +435,7 @@ class AuthService:
             device_id=device.device_id if device else None,
             device_name=device.device_name if device else None,
             ip_address=ip_address,
-            user_agent=None,
+            user_agent=_clip_user_agent(user_agent),
         )
         if device is not None:
             await self._register_login_device(user.id, device)
