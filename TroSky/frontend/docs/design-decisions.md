@@ -1261,8 +1261,10 @@ Audit 03, passenger side, on today's backend.
    for the stop above. A failed answer keeps what is known.
 4. **Over is over.** When the rider got off, the trip ended or was cancelled, updates stop and
    Share Trip becomes "Rate your trip" (`RATE_ENABLED`) or "Done". SOS stays.
-5. **An old position says so:** "Bus last seen N min ago" from 90 s, "Waiting for the bus to share
-   its location" before the first.
+5. **An old position says so:** "Bus last seen N min ago" from 90 s, or as soon as the
+   backend calls it stale (30 s by default; under a minute it reads "a little old"). Before the
+   first: "Waiting for the bus to share its location", or "Can't get the bus's location right now.
+   Trying again." when the question itself failed.
 6. **The socket opens with a one-time ticket** (`POST /auth/ws/ticket`, B5), no longer with the
    access token in the URL. It asks for the last position on connecting and after 20 s of silence,
    and stays open while the app is only covered (share sheet, notification shade).

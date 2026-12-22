@@ -60,6 +60,9 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
   bool _framed = false;
   bool _over = false;
 
+  /// Asking for the first position failed, so it isn't the bus that is quiet.
+  bool _noAnswer = false;
+
   // 10 Hz paint cap: drop ticks that arrive faster.
   static const _minRepaintGap = Duration(milliseconds: 100);
 
@@ -125,7 +128,15 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
   void _refresh() => unawaited(ref.read(_progressProvider.notifier).refresh());
 
   void _subscribe() {
-    _sub = _service?.read().start(widget.args.trip.id).listen(_onUpdate);
+    _sub = _service
+        ?.read()
+        .start(widget.args.trip.id)
+        .listen(_onUpdate, onError: _onNoAnswer);
+  }
+
+  void _onNoAnswer(Object _) {
+    if (!mounted || _noAnswer || _location != null) return;
+    setState(() => _noAnswer = true);
   }
 
   /// The trip ended for this rider: stop the live updates.
@@ -186,6 +197,7 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
     _map.fitCamera(
       CameraFit.bounds(
         bounds: LatLngBounds.fromPoints([bus, stop]),
+        // Clear of the status chip and the bottom card, with room for a pin.
         padding: const EdgeInsets.fromLTRB(60, 120, 60, 340),
         maxZoom: 16,
       ),
@@ -395,7 +407,9 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
   String? _banner(AppLocalizations l10n, TrackStatus status, DateTime now) {
     if (status.kind.isOver) return null;
     final location = _location;
-    if (location == null) return l10n.trackTripNoPosition;
+    if (location == null) {
+      return _noAnswer ? l10n.trackTripNoAnswer : l10n.trackTripNoPosition;
+    }
     final age = now.difference(location.recordedAt);
     if (location.isStale || age > positionStaleAfter) {
       return age.inMinutes < 1
@@ -731,19 +745,26 @@ class _FallbackBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       liveRegion: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: TroskySpacing.s12,
-          vertical: TroskySpacing.s6,
-        ),
+      // White under the amber, so the map doesn't show through the words.
+      child: DecoratedBox(
         decoration: BoxDecoration(
-          color: TroskyColors.amberA15,
+          color: TroskyColors.surface,
           borderRadius: BorderRadius.circular(TroskyRadii.full),
         ),
-        child: Text(
-          message,
-          style: TroskyTypography.body12SemiBoldH133.copyWith(
-            color: TroskyColors.goldText,
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: TroskySpacing.s12,
+            vertical: TroskySpacing.s6,
+          ),
+          decoration: BoxDecoration(
+            color: TroskyColors.amberA15,
+            borderRadius: BorderRadius.circular(TroskyRadii.full),
+          ),
+          child: Text(
+            message,
+            style: TroskyTypography.body12SemiBoldH133.copyWith(
+              color: TroskyColors.textPrimary,
+            ),
           ),
         ),
       ),

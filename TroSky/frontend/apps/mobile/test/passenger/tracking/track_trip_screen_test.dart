@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app/telemetry.dart';
 import 'package:mobile/passenger/tracking/data/trip_tracking_service.dart';
 import 'package:trosky_api/trosky_api.dart';
+import 'package:trosky_core/trosky_core.dart';
 
 import '../../helpers/fakes.dart';
 
@@ -56,6 +57,7 @@ void main() {
     TrackWorld? world,
     List<TripTrackingUpdate>? updates,
     MockTracking? service,
+    TripDetailResponse? trip,
     double textScale = 1,
     Size size = const Size(400, 900),
   }) async {
@@ -67,6 +69,7 @@ void main() {
         telemetry: RecordingTelemetry(),
         world: w,
         textScale: textScale,
+        trip: trip,
       ),
     );
     await tester.pump();
@@ -94,6 +97,40 @@ void main() {
     await tester.pump();
     expect(world.etaStops.last, 's2');
     expect(find.text('Arriving in ~12 min'), findsOneWidget);
+  });
+
+  testWidgets('opened before the stops had loaded: a rider waiting down the '
+      'road still gets the pickup', (tester) async {
+    final world = TrackWorld()..booking = trackBooking(from: 'm');
+    await open(
+      tester,
+      world: world,
+      updates: [busAt(5.66, -0.17)],
+      trip: trackTrip().copyWith(stops: const []),
+    );
+    await tester.pump();
+    expect(world.etaStops, ['m']);
+    expect(find.text('At your pickup in ~12 min'), findsOneWidget);
+  });
+
+  testWidgets('no answer about the first position is not the bus being quiet', (
+    tester,
+  ) async {
+    final service = MockTracking([]);
+    await open(tester, service: service);
+    service.fail(
+      const NetworkFailure(code: 'NETWORK_ERROR', message: 'no connection'),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(
+      find.text("Can't get the bus's location right now. Trying again."),
+      findsOneWidget,
+    );
+    service.push(busAt(5.645, -0.175));
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining("Can't get the bus"), findsNothing);
   });
 
   testWidgets('a trip cancelled while watching says so and stops', (

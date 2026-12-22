@@ -151,9 +151,9 @@ class RiderJourney {
 
   /// Whether the bus at [bus] has gone past the pickup: the stop nearest to
   /// it comes after the pickup. A rider who boards at the first stop has no
-  /// wait once the trip is moving.
+  /// wait once the trip is moving. Not known until the stops have loaded.
   bool pickupPassed(LatLng? bus, {required bool moving}) {
-    if (stops.isEmpty) return true;
+    if (stops.isEmpty) return false;
     if (_from == 0 && moving) return true;
     if (bus == null) return false;
     var nearest = 0;

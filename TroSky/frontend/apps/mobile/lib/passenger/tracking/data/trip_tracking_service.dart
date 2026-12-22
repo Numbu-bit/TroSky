@@ -163,8 +163,9 @@ class LiveTripTrackingService implements TripTrackingService {
       _scheduleBackoff();
       return;
     }
+    WebSocketChannel? opened;
     try {
-      final channel = openSocket(_wsUri(_tripId!, ticket));
+      final channel = opened = openSocket(_wsUri(_tripId!, ticket));
       // Treat the ready future as a connect timeout.
       await channel.ready.timeout(wsConnectTimeout);
       if (attempt != _attempt) {
@@ -178,6 +179,9 @@ class LiveTripTrackingService implements TripTrackingService {
       _backoffAttempt = 0;
       _wsRetryTimer?.cancel();
       _wsRetryTimer = null;
+      // Or it would replace this socket when it fires.
+      _backoffTimer?.cancel();
+      _backoffTimer = null;
       _socketSub = channel.stream.listen(
         _onSocketMessage,
         onError: (_) => _onSocketClosed(),
@@ -187,6 +191,9 @@ class LiveTripTrackingService implements TripTrackingService {
       unawaited(_pollNow());
       _watchSilence();
     } on Object catch (error, stack) {
+      // One that connects after the timeout would stay open, unseen, and
+      // count towards the server's limit of sockets per rider.
+      unawaited(opened?.sink.close());
       if (attempt != _attempt) return;
       // H5: the error can quote the URL, ticket included: redact it.
       developer.log(
@@ -267,6 +274,12 @@ class LiveTripTrackingService implements TripTrackingService {
             ? TripTrackingSource.pollFallback
             : TripTrackingSource.webSocket,
       );
+    } else if (result case Err(
+      :final failure,
+    ) when failure is! NotFoundFailure && !_out.isClosed) {
+      // "Not found" is a bus that hasn't shared a position yet; anything
+      // else is a question that got no answer.
+      _out.addError(failure);
     }
   }
 

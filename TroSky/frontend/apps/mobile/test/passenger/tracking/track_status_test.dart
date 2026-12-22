@@ -151,5 +151,11 @@ void main() {
       expect(j.pickupPassed(null, moving: false), isFalse);
       expect(j.pickupPassed(null, moving: true), isTrue);
     });
+
+    test('before the stops have loaded nothing is passed', () {
+      final j = RiderJourney.of(booking(from: 'b', to: 'c'), trip(const []));
+      expect(j.pickupPassed(null, moving: true), isFalse);
+      expect(j.pickupPassed(const LatLng(5.6, -0.18), moving: true), isFalse);
+    });
   });
 }

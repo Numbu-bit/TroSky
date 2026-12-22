@@ -78,7 +78,7 @@ The backend already supports this. `POST /auth/register` takes `role: passenger 
 | Seat hold | `SEAT_RESERVATION_HOLD_SECONDS = 600`; bookings carry `expires_at` | Show a countdown from `expires_at`; on expiry, go back to seat selection |
 | Payment channels | `mtn_momo`, `telecel_cash`, `airteltigo_money`, `card`, `wallet` | Only **MTN MoMo and Wallet actually work** today (the others raise `ProviderError`). Show them as "Coming soon" or hide them |
 | Payment status | `pending → processing → successful / failed / cancelled / refunded / partially_refunded` | Poll `POST /payments/{id}/sync` while the "Approve on your phone" screen is showing |
-| Live tracking | WebSocket `/api/v1/ws/trips/{trip_id}/track?token=<access>` | Reconnect with backoff; fall back to polling `GET /trips/{id}/location` + `/eta` every 5–10 s |
+| Live tracking | WebSocket `/api/v1/ws/trips/{trip_id}/track?ticket=<one-time>` (ticket from `POST /auth/ws/ticket`, a new one per connection) | Reconnect with backoff; fall back to polling `GET /trips/{id}/location` + `/eta` every 5–10 s |
 | Pagination | `{items, total, limit, offset}` | One shared paginated-list widget |
 | Tickets | The API returns an opaque signed token; **the client draws the QR** | Render with `qr_flutter`. Store confirmed tickets locally so they work **offline** |
 | Sign-up then OTP | `/auth/verify-otp` returns only a message, no tokens | After a successful OTP, silently call `/auth/login` with the credentials just entered |
@@ -125,7 +125,7 @@ Use the **Screen ID** as the screenshot filename (e.g. `S-04.png`). "Figma" is t
 | P-08 | **Approve on your phone** (MoMo pending). **Design: derived** (decision 32). Built 29 Oct 2026: checks every 5 s, backing off after errors; counts down the seat hold; "I didn't get a prompt" (tips, Check again); reopened from Home or Trips it finds the payment and carries on | `POST /payments/{id}/sync` (poll), `GET /payments` (reopened) | ✅ (G36 open) |
 | P-09 | **Payment success / failed**. **Design: derived** (decision 32). Built 29 Oct 2026: paid (booking reference, Go to Trips; "View ticket" waits for Step 16), failed (the reason, Try again, Change method), time ran out (Search again) | `GET /bookings/{id}` | ✅ |
 | P-10 | Ticket (QR) | `GET /bookings/{id}/tickets`, `GET /tickets/{id}` | ✅ |
-| P-11 | Live bus tracking (map + ETA) | WS track, `GET /trips/{id}/location`, `/eta` | ✅ |
+| P-11 | Live bus tracking (map + ETA). The rider's own stops, the old-position, cancelled and completed states (decision 60) are **Design: derived** | WS track, `GET /trips/{id}/location`, `/eta` | ✅ |
 | P-12 | SOS (confirm + sent) | `POST /trips/{id}/sos`, `GET /sos/{id}` | ✅ |
 | P-13 | Report incident | `POST /trips/{id}/incidents` | ✅ |
 | P-14 | Rate driver (single 1–5 score + comment) | `POST /bookings/{id}/rating` | ✅ (categories: G13 done) |

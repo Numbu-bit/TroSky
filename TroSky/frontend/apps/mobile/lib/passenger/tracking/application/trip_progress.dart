@@ -126,11 +126,13 @@ class TripProgressController extends _$TripProgressController {
     if (_over) return;
 
     final stop = state.targetStop;
+    // Without the stops an ETA would be to the end of the line.
+    if (stop == null) return;
     final eta = await ref
         .read(trackingRepositoryProvider)
-        .tripEta(state.trip.id, destinationStopId: stop?.id);
+        .tripEta(state.trip.id, destinationStopId: stop.id);
     // Got on while it was being worked out: that answer is to the old stop.
-    if (!ref.mounted || state.targetStop?.id != stop?.id) return;
+    if (!ref.mounted || state.targetStop?.id != stop.id) return;
     switch (eta) {
       case Ok(:final value):
         state = state.copyWith(etaAt: () => value.etaAt);

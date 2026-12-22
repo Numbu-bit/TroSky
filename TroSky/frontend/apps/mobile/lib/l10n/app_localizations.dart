@@ -3139,6 +3139,12 @@ abstract class AppLocalizations {
   /// **'Waiting for the bus to share its location'**
   String get trackTripNoPosition;
 
+  /// P-11 banner when asking for the first position failed (no connection or a server error).
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t get the bus\'s location right now. Trying again.'**
+  String get trackTripNoAnswer;
+
   /// P-11 banner when the backend says the position is stale but it is under a minute old.
   ///
   /// In en, this message translates to:

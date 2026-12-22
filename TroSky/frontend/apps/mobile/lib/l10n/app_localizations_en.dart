@@ -1817,6 +1817,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trackTripNoPosition => 'Waiting for the bus to share its location';
 
   @override
+  String get trackTripNoAnswer =>
+      'Can\'t get the bus\'s location right now. Trying again.';
+
+  @override
   String get trackTripPositionOld => 'The bus\'s location is a little old';
 
   @override

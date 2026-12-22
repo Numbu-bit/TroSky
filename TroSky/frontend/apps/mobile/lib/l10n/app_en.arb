@@ -2470,6 +2470,8 @@
   "@trackTripStatusCancelled": { "description": "P-11 amber chip when the trip or the booking was cancelled." },
   "trackTripNoPosition": "Waiting for the bus to share its location",
   "@trackTripNoPosition": { "description": "P-11 banner until the first position arrives." },
+  "trackTripNoAnswer": "Can't get the bus's location right now. Trying again.",
+  "@trackTripNoAnswer": { "description": "P-11 banner when asking for the first position failed (no connection or a server error)." },
   "trackTripPositionOld": "The bus's location is a little old",
   "@trackTripPositionOld": { "description": "P-11 banner when the backend says the position is stale but it is under a minute old." },
   "trackTripLastSeen": "Bus last seen {minutes} min ago",

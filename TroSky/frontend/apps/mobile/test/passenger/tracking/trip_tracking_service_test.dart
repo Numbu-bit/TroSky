@@ -37,9 +37,11 @@ class _Socket implements WebSocketChannel {
 class _Tracking implements TrackingRepository {
   int polls = 0;
   DateTime at = DateTime.utc(2026, 12, 22, 8);
+  AppFailure? failure;
   @override
   Future<Result<LiveLocationResponse>> tripLocation(String tripId) async {
     polls++;
+    if (failure case final failure?) return Err(failure);
     return Ok(
       LiveLocationResponse(
         tripId: tripId,
@@ -65,6 +67,7 @@ void main() {
   late _Tracking repo;
   late List<_Socket> sockets;
   late List<TripTrackingUpdate> updates;
+  late List<Object> failures;
   var tickets = 0;
   String? Function() nextTicket = () => null;
 
@@ -79,7 +82,7 @@ void main() {
         return socket;
       },
     );
-    service.start('t1').listen(updates.add);
+    service.start('t1').listen(updates.add, onError: failures.add);
     return service;
   }
 
@@ -94,6 +97,7 @@ void main() {
     repo = _Tracking();
     sockets = [];
     updates = [];
+    failures = [];
     tickets = 0;
     nextTicket = () => 'one-time-${++tickets}';
   });
@@ -167,6 +171,32 @@ void main() {
       nextTicket = () => 'back';
       async.elapse(const Duration(seconds: 3));
       expect(sockets, hasLength(1));
+      service.dispose();
+    });
+  });
+
+  test('a socket that connects after the timeout is closed', () {
+    fakeAsync((async) {
+      final ready = Completer<void>();
+      final service = start(ready: ready.future);
+      async.elapse(const Duration(seconds: 6));
+      expect(sockets.first.sink.closed, isTrue);
+      expect(updates.last.source, TripTrackingSource.pollFallback);
+      service.dispose();
+    });
+  });
+
+  test('says when a poll got no answer, but not when there is no position', () {
+    fakeAsync((async) {
+      nextTicket = () => null;
+      repo.failure = const NotFoundFailure(code: 'NOT_FOUND', message: '');
+      final service = start();
+      async.flushMicrotasks();
+      expect(failures, isEmpty);
+      repo.failure = const NetworkFailure(code: 'NETWORK_ERROR', message: '');
+      async.elapse(const Duration(seconds: 6));
+      expect(failures, isNotEmpty);
+      expect(updates, isEmpty);
       service.dispose();
     });
   });

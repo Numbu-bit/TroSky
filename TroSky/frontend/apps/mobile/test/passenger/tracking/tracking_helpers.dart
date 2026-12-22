@@ -42,6 +42,8 @@ class MockTracking implements TripTrackingService {
 
   void push(TripTrackingUpdate update) => _controller.add(update);
 
+  void fail(AppFailure failure) => _controller.addError(failure);
+
   @override
   void pause() => pauseCount++;
 
@@ -227,6 +229,7 @@ Widget trackHost({
   bool disableAnimations = false,
   TrackWorld? world,
   double textScale = 1,
+  TripDetailResponse? trip,
 }) => ProviderScope(
   overrides: [
     bookingRepositoryProvider.overrideWithValue(world ??= TrackWorld()),
@@ -255,7 +258,7 @@ Widget trackHost({
         textScaler: TextScaler.linear(textScale),
       ),
       child: TrackTripScreen(
-        args: TrackTripArgs(booking: world.booking, trip: trackTrip()),
+        args: TrackTripArgs(booking: world.booking, trip: trip ?? trackTrip()),
       ),
     ),
   ),
