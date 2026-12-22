@@ -704,7 +704,6 @@ class _TypeTicketDialogState extends State<_TypeTicketDialog> {
           FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9-]')),
         ],
         decoration: InputDecoration(
-          enabledBorder: TroskyTheme.darkFieldLine,
           labelText: l10n.driverTicketReference,
           hintText: l10n.driverTicketHint,
         ),

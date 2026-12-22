@@ -302,7 +302,6 @@ class _TopUpScreenState extends ConsumerState<TopUpScreen> {
                   _failure = null;
                 }),
                 decoration: InputDecoration(
-                  enabledBorder: TroskyTheme.darkFieldLine,
                   labelText: l10n.walletTopUpCustomAmount,
                   labelStyle: TroskyTypography.body14Regular.copyWith(
                     color: TroskyColors.textSecondary,

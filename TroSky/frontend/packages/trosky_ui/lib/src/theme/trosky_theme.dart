@@ -130,13 +130,6 @@ abstract final class TroskyTheme {
     );
   }
 
-  /// The resting line of a field whose line was dark before decision 83
-  /// (amounts, payout numbers, a typed ticket): the theme's own is pale.
-  static final OutlineInputBorder darkFieldLine = OutlineInputBorder(
-    borderRadius: BorderRadius.circular(TroskyRadii.r12),
-    borderSide: const BorderSide(color: TroskyColors.textSecondary),
-  );
-
   /// Screens without a drawn header: a white bar with the design's back
   /// arrow, 18 px title and a hairline under it.
   static final AppBarThemeData _appBar = AppBarThemeData(

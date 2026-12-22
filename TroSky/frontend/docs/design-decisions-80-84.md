@@ -54,7 +54,7 @@ widgets once, so screens don't have to; every value is an existing token.
 | App bar | white, heading18Bold in ink, the design's back arrow, a hairline below, no tint on scroll |
 | Text button | body14Bold in green, 48 px |
 | Outlined button | `TroskyButton`'s outline: 1.5 px border, 14 px corners. No fill, as it is also used on the dark SOS screen |
-| Text field | outlined, 12 px corners (some were underlined; those keep their darker line, `darkFieldLine`) |
+| Text field | outlined, 12 px corners (some were underlined) |
 | Dialog | white, 20 px corners, heading18Bold title, body14 text |
 | Bottom sheet | white, 24 px top corners |
 | Tabs | body14Bold in green with a green line |
