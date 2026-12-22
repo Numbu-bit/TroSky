@@ -340,6 +340,8 @@ const Map<String, Set<String>> _telemetrySchema = {
   'track_trip_ws_fallback_to_poll': {'after_seconds'},
   'track_trip_ws_connected': {},
   'track_trip_recenter_tapped': {},
+  'track_trip_ended': {'outcome'},
+  'track_trip_rate_tapped': {},
   'track_trip_share_tapped': {},
   'track_trip_sos_tapped': {},
   'track_trip_call_driver_tapped': {},

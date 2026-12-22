@@ -1794,6 +1794,57 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trackTripStatusAtYourStop => 'At your stop';
 
   @override
+  String get trackTripStatusOnTheWay => 'On the way';
+
+  @override
+  String get trackTripStatusOnTheWayToPickup => 'On the way to you';
+
+  @override
+  String trackTripStatusPickupIn(int minutes) {
+    return 'At your pickup in ~$minutes min';
+  }
+
+  @override
+  String get trackTripStatusAtPickup => 'At your pickup stop';
+
+  @override
+  String get trackTripStatusPaused => 'Trip paused';
+
+  @override
+  String get trackTripStatusCancelled => 'Trip cancelled';
+
+  @override
+  String get trackTripNoPosition => 'Waiting for the bus to share its location';
+
+  @override
+  String get trackTripPositionOld => 'The bus\'s location is a little old';
+
+  @override
+  String trackTripLastSeen(int minutes) {
+    return 'Bus last seen $minutes min ago';
+  }
+
+  @override
+  String trackTripPickupPin(String stop) {
+    return 'Your pickup, $stop';
+  }
+
+  @override
+  String trackTripDropOffPin(String stop) {
+    return 'Your stop, $stop';
+  }
+
+  @override
+  String get trackTripRate => 'Rate your trip';
+
+  @override
+  String get trackTripDone => 'Done';
+
+  @override
+  String get trackTripShareSheetBody =>
+      'Family or friends can follow your trip live from the link. Stop sharing at any time.';
+
+  @override
   String get trackTripStatusCompleted => 'Trip completed';
 
   @override
@@ -1839,25 +1890,30 @@ class AppLocalizationsEn extends AppLocalizations {
     String seat,
     String plate,
   ) {
-    return 'Tracking my trotro: $route · ETA $time · Seat $seat · $plate';
+    String _temp0 = intl.Intl.selectLogic(seat, {
+      'none': '',
+      'other': ' · Seat $seat',
+    });
+    return 'Tracking my trotro: $route · ETA $time$_temp0 · $plate';
   }
 
   @override
-  String get trackTripFallbackBanner => 'Realtime offline, polling every 5 s';
+  String get trackTripFallbackBanner =>
+      'Slow connection. Checking every few seconds';
 
   @override
   String get trackTripSosTitle => 'Emergency';
 
   @override
   String get trackTripSosBody =>
-      'Full emergency features land in Step 19. If you are in danger, call 191 (Ghana Police).';
+      'If you are in danger, call 191 (Ghana Police) now.';
 
   @override
   String get trackTripSosCall => 'Call 191';
 
   @override
-  String trackTripSemanticsMap(int minutes) {
-    return 'Live tracking map, bus is $minutes minutes away';
+  String trackTripSemanticsMap(String status) {
+    return 'Live tracking map. $status';
   }
 
   @override
@@ -2862,7 +2918,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trackTripShareSheetTitle => 'Share this trip';
 
   @override
-  String get trackTripShareMintCta => 'Mint share link';
+  String get trackTripShareMintCta => 'Share live link';
 
   @override
   String trackTripShareReuseHint(String remaining) {
@@ -2873,7 +2929,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trackTripShareStopAction => 'Stop sharing';
 
   @override
-  String get trackTripShareStoppedToast => 'Share links revoked.';
+  String get trackTripShareStoppedToast =>
+      'Sharing stopped. Old links no longer work.';
 
   @override
   String get trackTripShareFailedToast => 'Couldn\'t share. Please try again.';

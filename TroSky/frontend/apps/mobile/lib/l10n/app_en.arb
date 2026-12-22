@@ -2453,6 +2453,46 @@
   },
   "trackTripStatusAtYourStop": "At your stop",
   "@trackTripStatusAtYourStop": { "description": "P-11 amber chip when within 100 m." },
+  "trackTripStatusOnTheWay": "On the way",
+  "@trackTripStatusOnTheWay": { "description": "P-11 amber chip on the road, while the arrival time isn't known." },
+  "trackTripStatusOnTheWayToPickup": "On the way to you",
+  "@trackTripStatusOnTheWayToPickup": { "description": "P-11 amber chip: the bus is heading for the rider's pickup, arrival time unknown." },
+  "trackTripStatusPickupIn": "At your pickup in ~{minutes} min",
+  "@trackTripStatusPickupIn": {
+    "description": "P-11 amber chip: minutes until the bus reaches the rider's pickup stop.",
+    "placeholders": { "minutes": { "type": "int" } }
+  },
+  "trackTripStatusAtPickup": "At your pickup stop",
+  "@trackTripStatusAtPickup": { "description": "P-11 amber chip when the bus is within 100 m of the rider's pickup." },
+  "trackTripStatusPaused": "Trip paused",
+  "@trackTripStatusPaused": { "description": "P-11 amber chip while the driver has paused the trip." },
+  "trackTripStatusCancelled": "Trip cancelled",
+  "@trackTripStatusCancelled": { "description": "P-11 amber chip when the trip or the booking was cancelled." },
+  "trackTripNoPosition": "Waiting for the bus to share its location",
+  "@trackTripNoPosition": { "description": "P-11 banner until the first position arrives." },
+  "trackTripPositionOld": "The bus's location is a little old",
+  "@trackTripPositionOld": { "description": "P-11 banner when the backend says the position is stale but it is under a minute old." },
+  "trackTripLastSeen": "Bus last seen {minutes} min ago",
+  "@trackTripLastSeen": {
+    "description": "P-11 banner when the position is old.",
+    "placeholders": { "minutes": { "type": "int" } }
+  },
+  "trackTripPickupPin": "Your pickup, {stop}",
+  "@trackTripPickupPin": {
+    "description": "Screen reader label of the pickup pin on P-11.",
+    "placeholders": { "stop": { "type": "String" } }
+  },
+  "trackTripDropOffPin": "Your stop, {stop}",
+  "@trackTripDropOffPin": {
+    "description": "Screen reader label of the drop-off pin on P-11.",
+    "placeholders": { "stop": { "type": "String" } }
+  },
+  "trackTripRate": "Rate your trip",
+  "@trackTripRate": { "description": "P-11 button once the trip is completed." },
+  "trackTripDone": "Done",
+  "@trackTripDone": { "description": "P-11 button that leaves the screen once the trip is over." },
+  "trackTripShareSheetBody": "Family or friends can follow your trip live from the link. Stop sharing at any time.",
+  "@trackTripShareSheetBody": { "description": "Live tracking share sheet: what the link does." },
   "trackTripStatusCompleted": "Trip completed",
   "@trackTripStatusCompleted": { "description": "P-11 amber chip once the trip finishes." },
   "trackTripEta": "ETA {time}",
@@ -2491,7 +2531,7 @@
       "seat": { "type": "String", "example": "4" }
     }
   },
-  "trackTripShareText": "Tracking my trotro: {route} · ETA {time} · Seat {seat} · {plate}",
+  "trackTripShareText": "Tracking my trotro: {route} · ETA {time}{seat, select, none{} other{ · Seat {seat}}} · {plate}",
   "@trackTripShareText": {
     "description": "Text template for Share Trip (no coords, no token).",
     "placeholders": {
@@ -2501,21 +2541,21 @@
       "plate": { "type": "String", "example": "GR-4821" }
     }
   },
-  "trackTripFallbackBanner": "Realtime offline, polling every 5 s",
+  "trackTripFallbackBanner": "Slow connection. Checking every few seconds",
   "@trackTripFallbackBanner": {
     "description": "Thin banner when the WS dropped and the service fell back to polling."
   },
   "trackTripSosTitle": "Emergency",
-  "trackTripSosBody": "Full emergency features land in Step 19. If you are in danger, call 191 (Ghana Police).",
+  "trackTripSosBody": "If you are in danger, call 191 (Ghana Police) now.",
   "trackTripSosCall": "Call 191",
   "@trackTripSosTitle": { "description": "Title of the SOS placeholder sheet." },
   "@trackTripSosBody": { "description": "Body copy of the SOS placeholder sheet." },
   "@trackTripSosCall": { "description": "Call-191 tertiary button in the SOS sheet." },
-  "trackTripSemanticsMap": "Live tracking map, bus is {minutes} minutes away",
+  "trackTripSemanticsMap": "Live tracking map. {status}",
   "@trackTripSemanticsMap": {
-    "description": "Semantics summary for the map.",
+    "description": "Semantics summary for the map: the status chip's text.",
     "placeholders": {
-      "minutes": { "type": "int", "example": "24" }
+      "status": { "type": "String", "example": "Arriving in ~24 min" }
     }
   },
 
@@ -3200,7 +3240,7 @@
   "@favouritePlaceDeleteFailed": { "description": "Place delete failure." },
   "trackTripShareSheetTitle": "Share this trip",
   "@trackTripShareSheetTitle": { "description": "Live tracking — share sheet title." },
-  "trackTripShareMintCta": "Mint share link",
+  "trackTripShareMintCta": "Share live link",
   "@trackTripShareMintCta": { "description": "Live tracking — share sheet primary action." },
   "trackTripShareReuseHint": "Using a link that expires {remaining}.",
   "@trackTripShareReuseHint": {
@@ -3209,7 +3249,7 @@
   },
   "trackTripShareStopAction": "Stop sharing",
   "@trackTripShareStopAction": { "description": "Live tracking — revoke all active share links." },
-  "trackTripShareStoppedToast": "Share links revoked.",
+  "trackTripShareStoppedToast": "Sharing stopped. Old links no longer work.",
   "@trackTripShareStoppedToast": { "description": "Live tracking — revoke success toast." },
   "trackTripShareFailedToast": "Couldn't share. Please try again.",
   "@trackTripShareFailedToast": { "description": "Live tracking — mint/revoke failure toast." },

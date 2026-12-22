@@ -3097,6 +3097,90 @@ abstract class AppLocalizations {
   /// **'At your stop'**
   String get trackTripStatusAtYourStop;
 
+  /// P-11 amber chip on the road, while the arrival time isn't known.
+  ///
+  /// In en, this message translates to:
+  /// **'On the way'**
+  String get trackTripStatusOnTheWay;
+
+  /// P-11 amber chip: the bus is heading for the rider's pickup, arrival time unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'On the way to you'**
+  String get trackTripStatusOnTheWayToPickup;
+
+  /// P-11 amber chip: minutes until the bus reaches the rider's pickup stop.
+  ///
+  /// In en, this message translates to:
+  /// **'At your pickup in ~{minutes} min'**
+  String trackTripStatusPickupIn(int minutes);
+
+  /// P-11 amber chip when the bus is within 100 m of the rider's pickup.
+  ///
+  /// In en, this message translates to:
+  /// **'At your pickup stop'**
+  String get trackTripStatusAtPickup;
+
+  /// P-11 amber chip while the driver has paused the trip.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip paused'**
+  String get trackTripStatusPaused;
+
+  /// P-11 amber chip when the trip or the booking was cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip cancelled'**
+  String get trackTripStatusCancelled;
+
+  /// P-11 banner until the first position arrives.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the bus to share its location'**
+  String get trackTripNoPosition;
+
+  /// P-11 banner when the backend says the position is stale but it is under a minute old.
+  ///
+  /// In en, this message translates to:
+  /// **'The bus\'s location is a little old'**
+  String get trackTripPositionOld;
+
+  /// P-11 banner when the position is old.
+  ///
+  /// In en, this message translates to:
+  /// **'Bus last seen {minutes} min ago'**
+  String trackTripLastSeen(int minutes);
+
+  /// Screen reader label of the pickup pin on P-11.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pickup, {stop}'**
+  String trackTripPickupPin(String stop);
+
+  /// Screen reader label of the drop-off pin on P-11.
+  ///
+  /// In en, this message translates to:
+  /// **'Your stop, {stop}'**
+  String trackTripDropOffPin(String stop);
+
+  /// P-11 button once the trip is completed.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate your trip'**
+  String get trackTripRate;
+
+  /// P-11 button that leaves the screen once the trip is over.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get trackTripDone;
+
+  /// Live tracking share sheet: what the link does.
+  ///
+  /// In en, this message translates to:
+  /// **'Family or friends can follow your trip live from the link. Stop sharing at any time.'**
+  String get trackTripShareSheetBody;
+
   /// P-11 amber chip once the trip finishes.
   ///
   /// In en, this message translates to:
@@ -3166,7 +3250,7 @@ abstract class AppLocalizations {
   /// Text template for Share Trip (no coords, no token).
   ///
   /// In en, this message translates to:
-  /// **'Tracking my trotro: {route} · ETA {time} · Seat {seat} · {plate}'**
+  /// **'Tracking my trotro: {route} · ETA {time}{seat, select, none{} other{ · Seat {seat}}} · {plate}'**
   String trackTripShareText(
     String route,
     String time,
@@ -3177,7 +3261,7 @@ abstract class AppLocalizations {
   /// Thin banner when the WS dropped and the service fell back to polling.
   ///
   /// In en, this message translates to:
-  /// **'Realtime offline, polling every 5 s'**
+  /// **'Slow connection. Checking every few seconds'**
   String get trackTripFallbackBanner;
 
   /// Title of the SOS placeholder sheet.
@@ -3189,7 +3273,7 @@ abstract class AppLocalizations {
   /// Body copy of the SOS placeholder sheet.
   ///
   /// In en, this message translates to:
-  /// **'Full emergency features land in Step 19. If you are in danger, call 191 (Ghana Police).'**
+  /// **'If you are in danger, call 191 (Ghana Police) now.'**
   String get trackTripSosBody;
 
   /// Call-191 tertiary button in the SOS sheet.
@@ -3198,11 +3282,11 @@ abstract class AppLocalizations {
   /// **'Call 191'**
   String get trackTripSosCall;
 
-  /// Semantics summary for the map.
+  /// Semantics summary for the map: the status chip's text.
   ///
   /// In en, this message translates to:
-  /// **'Live tracking map, bus is {minutes} minutes away'**
-  String trackTripSemanticsMap(int minutes);
+  /// **'Live tracking map. {status}'**
+  String trackTripSemanticsMap(String status);
 
   /// P-17 header.
   ///
@@ -5037,7 +5121,7 @@ abstract class AppLocalizations {
   /// Live tracking — share sheet primary action.
   ///
   /// In en, this message translates to:
-  /// **'Mint share link'**
+  /// **'Share live link'**
   String get trackTripShareMintCta;
 
   /// Live tracking — reused cached share link helper.
@@ -5055,7 +5139,7 @@ abstract class AppLocalizations {
   /// Live tracking — revoke success toast.
   ///
   /// In en, this message translates to:
-  /// **'Share links revoked.'**
+  /// **'Sharing stopped. Old links no longer work.'**
   String get trackTripShareStoppedToast;
 
   /// Live tracking — mint/revoke failure toast.

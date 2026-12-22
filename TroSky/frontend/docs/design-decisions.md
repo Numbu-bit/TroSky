@@ -1246,6 +1246,37 @@ Maps" was dropped: decision 55's version is the one in the app.
 - **Tiles in production:** public OSM tiles are for testing only; at launch `MAP_TILE_URL` switches
   to Stadia Maps (owner's choice, 17 Dec 2026), an env change only.
 
+## 60. Live tracking follows the rider's own trip (22 Dec 2026)
+Audit 03, passenger side, on today's backend.
+
+1. **To the rider's own stops.** The pin and the ETA were to the bus's last stop. Now they are to
+   the rider's pickup until they are on board, then to where they get off. On board means a ticket
+   was scanned, or the bus is nearer to a later stop than the pickup, or the trip has left the
+   stop where the rider boards first.
+2. **The chip** adds "At your pickup in ~N min", "At your pickup stop", "On the way" (no ETA yet),
+   "On the way to you", "Trip paused" and "Trip cancelled". The minutes count down from the ETA's
+   time of day between answers. It used to say "Boarding at origin" for a paused or cancelled trip.
+3. **Kept fresh.** Every 30 s while the screen is in front: `GET /bookings/{id}` (its trip status:
+   the live frames carry none, G48), the tickets until one is scanned, and `GET /trips/{id}/eta`
+   for the stop above. A failed answer keeps what is known.
+4. **Over is over.** When the rider got off, the trip ended or was cancelled, updates stop and
+   Share Trip becomes "Rate your trip" (`RATE_ENABLED`) or "Done". SOS stays.
+5. **An old position says so:** "Bus last seen N min ago" from 90 s, "Waiting for the bus to share
+   its location" before the first.
+6. **The socket opens with a one-time ticket** (`POST /auth/ws/ticket`, B5), no longer with the
+   access token in the URL. It asks for the last position on connecting and after 20 s of silence,
+   and stays open while the app is only covered (share sheet, notification shade).
+7. **Map:** the dashes run through the route's stops (straight lines, not the road), the rider's own
+   dot, the OpenStreetMap credit, and Home's my-location button for "Recentre".
+8. **Card:** the driver's photo, the seat's number (it showed the seat's internal id), the vehicle
+   type in words.
+9. **Copy:** "Share live link" with a line on what it does; "Sharing stopped. Old links no longer
+   work."; the SOS sheet no longer mentions a build step.
+10. **Analytics:** `track_trip_ended {outcome}`, `track_trip_rate_tapped`.
+11. **Design: derived** for the new states. Goldens for the owner to approve, in
+   `apps/mobile/test/passenger/tracking/goldens/`: `track_on_board_390`,
+   `track_to_pickup_stale_390`, `track_cancelled_390`.
+
 ## 65. Driver trip actions survive a bad connection (22 Dec 2026)
 
 **Status: derived, waiting for the owner's approval.** No Figma frame shows a trip action without

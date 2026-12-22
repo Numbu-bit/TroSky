@@ -9,7 +9,6 @@ import 'package:latlong2/latlong.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_ui/trosky_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/offline_banner.dart';
 import '../../../../app/routes.dart';
@@ -17,6 +16,7 @@ import '../../../../app/telemetry.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../safety/domain/safety_args.dart';
 import '../../application/home_providers.dart';
+import 'osm_attribution.dart';
 
 /// A vehicle with this many free seats or fewer has the amber pin, as the
 /// design's 2-seat one does.
@@ -45,10 +45,6 @@ class HomeMap extends ConsumerStatefulWidget {
   /// Nearby vehicles are asked for again once the passenger is this far
   /// from where they were last asked for (the 30 s refresh covers the rest).
   static const double vehiclesRequeryM = 1000;
-
-  static final Uri osmCopyright = Uri.parse(
-    'https://www.openstreetmap.org/copyright',
-  );
 
   @override
   ConsumerState<HomeMap> createState() => _HomeMapState();
@@ -331,7 +327,7 @@ class _HomeMapState extends ConsumerState<HomeMap>
           ),
         ),
         // The sheet covers the bottom 8 px of the map.
-        const Positioned(left: 8, bottom: 12, child: _Attribution()),
+        const Positioned(left: 8, bottom: 12, child: OsmAttribution()),
         Positioned(
           right: 6,
           bottom: 58,
@@ -390,47 +386,6 @@ class _HomeMapState extends ConsumerState<HomeMap>
         amber: seats <= fewSeats,
         heading: vehicle.heading,
         semanticsLabel: l10n.homeVehicle(vehicle.routeName, seats),
-      ),
-    );
-  }
-}
-
-/// "© OpenStreetMap contributors", required on every map using its data
-/// (decision 13). Opens the copyright page.
-class _Attribution extends StatelessWidget {
-  const _Attribution();
-
-  static const String text = '© OpenStreetMap contributors';
-
-  static void _open() => unawaited(
-    launchUrl(HomeMap.osmCopyright, mode: LaunchMode.externalApplication),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      link: true,
-      label: text,
-      onTap: _open,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: _open,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: TroskySpacing.s4,
-            vertical: TroskySpacing.s1,
-          ),
-          decoration: BoxDecoration(
-            color: TroskyColors.whiteA85,
-            borderRadius: BorderRadius.circular(TroskyRadii.r4),
-          ),
-          child: Text(
-            text,
-            style: TroskyTypography.body10Regular.copyWith(
-              color: TroskyColors.textSecondary,
-            ),
-          ),
-        ),
       ),
     );
   }
