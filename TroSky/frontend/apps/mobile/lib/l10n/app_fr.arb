@@ -427,7 +427,7 @@
   "testerMenuWakeFail": "Le serveur n’a pas répondu",
   "testerMenuWakeMockMode": "Version de simulation : aucun serveur à réveiller",
   "testerMenuTopUp": "Recharger mon portefeuille de 100 ₵",
-  "testerMenuTopUpOk": "Portefeuille rechargé. Nouveau solde : ₵{balance}",
+  "testerMenuTopUpOk": "Portefeuille rechargé. Nouveau solde : {balance} ₵",
   "testerMenuTopUpMissing": "Recharge non prise en charge par ce serveur (PR #53 non déployée).",
   "testerMenuTopUpError": "Échec de la recharge : {message}",
   "testerMenuTopUpSignIn": "Connectez-vous d’abord pour recharger votre portefeuille",

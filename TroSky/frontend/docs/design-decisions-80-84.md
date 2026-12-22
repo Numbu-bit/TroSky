@@ -165,7 +165,7 @@ The owner asked for French right after English, then Twi, Ga and Ewe, all in one
    could be read as one cedi. The amount fields and the API keep the point.
 6. **Still English:** messages the server writes, the small labels in the onboarding drawings, Android's
    name for the booking alert channel, the map credit, and the columns of the driver's earnings file.
-7. **Checked on screen:** 13 screens at 390 x 844, none cut off. Four are kept as pictures in
+7. **Checked on screen:** 13 screens at 390 x 844, and 43 again after the corrections, none cut off. Four are kept as pictures in
    `design/fr/derived/`.
 8. **The translators' sheet** has a French column too, until a French speaker has checked it. A space at
    the end of a line is put back if a cell loses it.
@@ -173,3 +173,6 @@ The owner asked for French right after English, then Twi, Ga and Ewe, all in one
    not read French.
 10. **Later:** the crash screen follows the phone's language, not the one picked in the app; "1h 30m" on
    Trip details; and the iOS project must list French before an iOS release.
+11. **Seat screen, large text** (any language): Riders and Clear move to a line of their own, and the
+    screen also scrolls on a phone both short and narrow for its text. French left the seats a letter's
+    width there. Normal text is as drawn.

@@ -211,7 +211,11 @@ class _TopUpScreenState extends ConsumerState<TopUpScreen> {
     ref.invalidate(expandedTransactionsProvider);
     final l10n = AppLocalizations.of(context);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l10n.walletTopUpSuccess(payment.amount))),
+      SnackBar(
+        content: Text(
+          l10n.walletTopUpSuccess(formatCurrencyGhs(payment.amount)),
+        ),
+      ),
     );
     context.pop();
   }

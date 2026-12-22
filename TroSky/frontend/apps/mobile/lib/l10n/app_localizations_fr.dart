@@ -1566,7 +1566,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String testerMenuTopUpOk(String balance) {
-    return 'Portefeuille rechargé. Nouveau solde : ₵$balance';
+    return 'Portefeuille rechargé. Nouveau solde : $balance ₵';
   }
 
   @override

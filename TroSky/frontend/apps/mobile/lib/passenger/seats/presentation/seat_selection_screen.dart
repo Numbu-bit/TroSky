@@ -511,8 +511,11 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
       vertical: TroskySpacing.s12,
     );
     // With very large text the panel would leave no room for the seats, so
-    // the whole screen scrolls instead (decision 81).
-    if (MediaQuery.textScalerOf(context).scale(1) > 1.5) {
+    // the whole screen scrolls instead (decision 81); sooner on a phone that
+    // is short and narrow for its text.
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final size = MediaQuery.sizeOf(context);
+    if (textScale > 1.5 || size.height < 700 && size.width / textScale < 250) {
       return ListView(
         padding: EdgeInsets.zero,
         children: [
@@ -874,7 +877,9 @@ class _FarePanel extends StatelessWidget {
         ? null
         : ExcludeSemantics(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
+              crossAxisAlignment: large
+                  ? CrossAxisAlignment.start
+                  : CrossAxisAlignment.end,
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -1000,57 +1005,69 @@ class _GroupStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    // Large text: Riders and Clear go on a line of their own, so the seats
+    // keep the width (a long translation wrapped to a letter or two).
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.2;
+    final chosen = <Widget>[
+      const Text(
+        '👥',
+        textScaler: TextScaler.noScaling,
+        style: TroskyTypography.body14Regular,
+      ),
+      const SizedBox(width: TroskySpacing.s10),
+      Expanded(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                numbers.length == 1
+                    ? l10n.seatsOneSelected
+                    : l10n.seatsManySelected(numbers.length),
+                style: TroskyTypography.body12Bold.copyWith(
+                  color: TroskyColors.textGreenOnTint,
+                ),
+              ),
+              Text(
+                l10n.seatsList(numbers.join(', ')),
+                style: TroskyTypography.body11Regular.copyWith(
+                  color: TroskyColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ];
+    final actions = <Widget>[
+      _StripAction(
+        label: l10n.seatsRiders,
+        semanticsLabel: l10n.seatsRidersLabel,
+        color: TroskyColors.textLink,
+        onTap: onRiders,
+      ),
+      _StripAction(
+        label: l10n.seatsClear,
+        color: TroskyColors.textRed,
+        onTap: onClear,
+      ),
+    ];
     return Container(
       padding: const EdgeInsets.only(left: TroskySpacing.s12),
       decoration: BoxDecoration(
         color: TroskyColors.greenA06,
         borderRadius: BorderRadius.circular(TroskyRadii.r12),
       ),
-      child: Row(
-        children: [
-          const Text(
-            '👥',
-            textScaler: TextScaler.noScaling,
-            style: TroskyTypography.body14Regular,
-          ),
-          const SizedBox(width: TroskySpacing.s10),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    numbers.length == 1
-                        ? l10n.seatsOneSelected
-                        : l10n.seatsManySelected(numbers.length),
-                    style: TroskyTypography.body12Bold.copyWith(
-                      color: TroskyColors.textGreenOnTint,
-                    ),
-                  ),
-                  Text(
-                    l10n.seatsList(numbers.join(', ')),
-                    style: TroskyTypography.body11Regular.copyWith(
-                      color: TroskyColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          _StripAction(
-            label: l10n.seatsRiders,
-            semanticsLabel: l10n.seatsRidersLabel,
-            color: TroskyColors.textLink,
-            onTap: onRiders,
-          ),
-          _StripAction(
-            label: l10n.seatsClear,
-            color: TroskyColors.textRed,
-            onTap: onClear,
-          ),
-        ],
-      ),
+      child: large
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(children: chosen),
+                Wrap(children: actions),
+              ],
+            )
+          : Row(children: [...chosen, ...actions]),
     );
   }
 }
