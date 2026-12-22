@@ -128,13 +128,16 @@ async def refresh(body: RefreshRequest, auth: AuthServiceDep) -> TokenPairRespon
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
 async def logout(principal: CurrentPrincipal, auth: AuthServiceDep) -> None:
-    """Log out the current device (revokes the current session only)."""
+    """Log out the current device (revokes the current session only). A
+    driver signed in nowhere else goes offline, unless a trip of theirs is
+    under way."""
     await auth.logout(principal.session_id)
 
 
 @router.post("/logout-all", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
 async def logout_all(principal: CurrentPrincipal, auth: AuthServiceDep) -> None:
-    """Log out every device (revokes all sessions for this account)."""
+    """Log out every device (revokes all sessions for this account). A driver
+    goes offline, unless a trip of theirs is under way."""
     await auth.logout_all(principal.user_id)
 
 
@@ -190,7 +193,9 @@ async def list_sessions(principal: CurrentPrincipal, auth: AuthServiceDep) -> li
 async def revoke_session(
     session_id: uuid.UUID, principal: CurrentPrincipal, auth: AuthServiceDep
 ) -> None:
-    """Revoke a specific device session (e.g. remote sign-out of a lost phone)."""
+    """Revoke a specific device session (e.g. remote sign-out of a lost phone).
+    A driver left signed in nowhere goes offline, unless a trip of theirs is
+    under way."""
     await auth.revoke_session_for_user(principal.user_id, session_id)
 
 

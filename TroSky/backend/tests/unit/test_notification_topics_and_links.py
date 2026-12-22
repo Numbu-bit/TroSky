@@ -135,6 +135,28 @@ class TestDelivery:
         for topic in (NotificationTopic.SAFETY, NotificationTopic.ACCOUNT):
             assert all(delivers(off, topic, c) for c in ("push", "sms", "email"))
 
+    def test_driver_jobs_ignore_the_bookings_switch_and_always_push(self) -> None:
+        # A driver who turns "Bookings & trips" off still gets their requests.
+        no_bookings = _preferences(booking_updates_enabled=False)
+        assert not delivers(no_bookings, NotificationTopic.BOOKING_UPDATES, "push")
+        assert all(
+            delivers(no_bookings, NotificationTopic.DRIVER_JOBS, c)
+            for c in ("push", "sms", "email")
+        )
+        # Push always; SMS and email follow their channel switches.
+        quiet = _preferences(
+            push_enabled=False,
+            sms_enabled=False,
+            email_enabled=False,
+            booking_updates_enabled=False,
+        )
+        assert delivers(quiet, NotificationTopic.DRIVER_JOBS, "push")
+        assert not delivers(quiet, NotificationTopic.DRIVER_JOBS, "sms")
+        assert not delivers(quiet, NotificationTopic.DRIVER_JOBS, "email")
+        assert all(
+            delivers(None, NotificationTopic.DRIVER_JOBS, c) for c in ("push", "sms", "email")
+        )
+
     def test_without_saved_preferences_the_defaults_apply(self) -> None:
         assert delivers(None, NotificationTopic.BOOKING_UPDATES, "sms")
         assert delivers(None, NotificationTopic.PAYMENT, "email")
@@ -147,6 +169,7 @@ class TestDelivery:
             NotificationTopic.BOOKING_UPDATES,
             NotificationTopic.PAYMENT,
             NotificationTopic.ACCOUNT,
+            NotificationTopic.DRIVER_JOBS,
         ):
             assert category_for(topic) == NotificationCategory.TRANSACTIONAL
 
