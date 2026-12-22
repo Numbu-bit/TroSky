@@ -186,26 +186,27 @@ class _AlertRow extends ConsumerWidget {
       ),
     };
     final plate = alert.vehicle.registrationNumber;
+    void open() {
+      ref
+          .read(telemetryProvider)
+          .emit(
+            TelemetryEvent('fleet_alert_opened', {'level': alert.level.name}),
+          );
+      context.go(
+        FleetRoute.vehicle.path.replaceFirst(
+          ':vehicleId',
+          Uri.encodeComponent(alert.vehicle.id),
+        ),
+      );
+    }
+
     return Semantics(
       button: true,
       label: '$levelLabel. $plate, $title: $detail',
       excludeSemantics: true,
+      onTap: open,
       child: InkWell(
-        onTap: () {
-          ref
-              .read(telemetryProvider)
-              .emit(
-                TelemetryEvent('fleet_alert_opened', {
-                  'level': alert.level.name,
-                }),
-              );
-          context.go(
-            FleetRoute.vehicle.path.replaceFirst(
-              ':vehicleId',
-              Uri.encodeComponent(alert.vehicle.id),
-            ),
-          );
-        },
+        onTap: open,
         child: Container(
           constraints: const BoxConstraints(minHeight: FleetLayout.alertRow),
           padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s12),

@@ -178,9 +178,9 @@ and its planned screens A-01 to A-14 were removed (`design-decisions.md`, 26).
 |---|---|---|---|
 | F-01 | Fleet owner login (sign up is in the mobile app). **Design: derived** (decision 35); built 15 Dec 2026; code sign-in, forgot password and idle sign-out 22 Dec 2026 (decision 70) | `POST /auth/login`, `/auth/resend-otp`, `/auth/otp-login`, `/auth/password/forgot`, `/auth/password/reset` (accounts are made in the mobile app) | ✅ |
 | F-02 | Company profile setup. **Design: derived** (decision 35); built 15 Dec 2026 | `POST/GET /fleet-owners/me` | ✅ |
-| F-03 | Fleets (create / list; rename not built yet). **Design: derived** (decision 35); built 15 Dec 2026 | `POST/GET/PATCH /fleets` | ✅ |
+| F-03 | Fleets (create, list, edit; decision 71). **Design: derived** (decision 35); built 15 Dec 2026 | `POST/GET/PATCH /fleets` | ✅ |
 | F-04 | Fleet dashboard (revenue, trips, ratings). **Design: derived** (decision 35); built 15 Dec 2026 | `GET /fleets/{id}/analytics` | ✅ |
-| F-05 | Vehicles (list, add; edit not built yet). **Design: derived** (decision 35); built 15 Dec 2026 | `/fleets/{id}/vehicles`, `/vehicles/{id}` | ✅ |
+| F-05 | Vehicles (list, search, add, edit, CSV; decision 71). **Design: derived** (decision 35); built 15 Dec 2026 | `/fleets/{id}/vehicles`, `/vehicles/{id}` | ✅ |
 | F-06 | Vehicle documents. **Design: derived** (decision 35); built 15 Dec 2026 | `/vehicles/{id}/documents` | ✅ |
 | F-07 | Seat layout editor. **Design: derived** (decision 35); built 15 Dec 2026 | `PUT/GET /vehicles/{id}/seat-layout` | ✅ |
 | F-08 | Assign / unassign driver. **Design: derived** (decision 35); built 15 Dec 2026 | `GET /fleets/driver-lookup?phone=` for the `driver_id`, `GET /fleets/{fleet_id}/drivers`, then `/vehicles/{id}/assign-driver` | ✅ (G10 done) |
@@ -244,6 +244,9 @@ Ranked by how badly each blocks the frontend. Most are small additions to router
 | G72 | `POST /users/me/change-password` ignores its `Idempotency-Key`: a repeat after a lost answer reads as a wrong current password | F-12 (decision 70) | Use the key as `/wallet/topups` does |
 | G73 | `POST /auth/otp-login` shows which numbers have an account: 404 for an unknown one, `OTP_ATTEMPTS_EXCEEDED`, and locked or suspended before the code is checked | F-01, S-07 (decision 70) | `OTP_NOT_FOUND` for an unknown number, as `/auth/password/reset` answers; check the account's state after the code |
 | G74 | `POST /auth/logout` needs a live access token, so a sign-out after 15 quiet minutes leaves the session active on the server | F-01 idle sign-out (decision 70), all apps | Accept the refresh token in the body and end its session |
+| G81 | A fleet or a vehicle can't be closed: `is_active` on a fleet changes nothing, and a vehicle has no such field | F-03, F-05 (decision 71) | `is_active` that stops new trips and bookings, on both |
+| G82 | A document can't be over 5 MB: the 5 MB cap on every request comes before the 10 MB allowed for a file | F-06 (decision 71) | A higher body cap for the document upload routes only |
+| G83 | The owner's own money isn't kept: no owner share, balance, payouts or statements | F-10 (decision 71) | The split between owner and driver per vehicle, an owner wallet, withdrawals and a monthly statement |
 | **G18** | **Sign up is phone → Send OTP only** (passwordless) with a "Continue with Email" option | Register requires phone + **Gmail** email + name + password, *then* the OTP | Decided 1 Oct 2026: keep the backend; see design-decisions.md, decision 6 |
 
 ---

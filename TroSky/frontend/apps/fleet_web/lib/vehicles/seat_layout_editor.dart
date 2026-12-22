@@ -9,6 +9,7 @@ import '../app/telemetry.dart';
 import '../common/failure_copy.dart';
 import '../common/fleet_dialog.dart';
 import '../common/fleet_dropdown.dart';
+import '../common/fleet_widgets.dart';
 import '../common/form_frame.dart';
 import '../common/status_copy.dart';
 import '../fleet/fleet_providers.dart';
@@ -194,7 +195,10 @@ class _SeatLayoutEditorState extends ConsumerState<SeatLayoutEditor> {
         );
         setState(() {
           _busy = false;
-          _error = failureCopy(l10n, failure);
+          // Seats that passengers booked can't be replaced.
+          _error = failure is ServerFailure && widget.layout != null
+              ? l10n.seatsEditRefused
+              : failureCopy(l10n, failure);
         });
     }
   }
@@ -210,6 +214,11 @@ class _SeatLayoutEditorState extends ConsumerState<SeatLayoutEditor> {
       busy: _busy,
       onAction: _submit,
       children: [
+        if (widget.layout != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: TroskySpacing.s16),
+            child: FleetNote(l10n.seatsEditNote),
+          ),
         FleetField(
           label: l10n.seatsName,
           field: FleetInput(
@@ -313,6 +322,7 @@ class _BrushChip extends StatelessWidget {
     selected: selected,
     label: label,
     excludeSemantics: true,
+    onTap: onTap,
     child: InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(TroskyRadii.full),
@@ -438,6 +448,7 @@ class _Place extends StatelessWidget {
             button: true,
             label: label,
             excludeSemantics: true,
+            onTap: onTap,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: onTap,

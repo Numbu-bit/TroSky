@@ -161,6 +161,7 @@ class FleetInput extends StatelessWidget {
     this.keyboard,
     this.formatters = const [],
     this.enabled = true,
+    this.onChanged,
     this.onSubmitted,
   });
 
@@ -173,6 +174,7 @@ class FleetInput extends StatelessWidget {
   final TextInputType? keyboard;
   final List<TextInputFormatter> formatters;
   final bool enabled;
+  final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
 
   @override
@@ -185,6 +187,7 @@ class FleetInput extends StatelessWidget {
     keyboardType: keyboard,
     inputFormatters: [...formatters, LengthLimitingTextInputFormatter(max)],
     enabled: enabled,
+    onChanged: onChanged,
     textInputAction: onSubmitted == null
         ? TextInputAction.next
         : TextInputAction.done,

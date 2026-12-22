@@ -248,6 +248,7 @@ class _NavItem extends StatelessWidget {
         selected: selected,
         label: label,
         excludeSemantics: true,
+        onTap: onTap,
         child: Material(
           color: selected ? TroskyColors.whiteA10 : TroskyColors.transparent,
           shape: RoundedRectangleBorder(
@@ -317,6 +318,7 @@ class _Company extends ConsumerWidget {
                   '${owner?.businessName ?? ''}, '
                   '${AppLocalizations.of(context).navAccount}',
               excludeSemantics: true,
+              onTap: () => openAccount(context, ref, from: 'sidebar'),
               child: InkWell(
                 borderRadius: BorderRadius.circular(TroskyRadii.r10),
                 onTap: () => openAccount(context, ref, from: 'sidebar'),

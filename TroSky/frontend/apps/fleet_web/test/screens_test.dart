@@ -147,7 +147,7 @@ void main() {
       await pumpFleetApp(tester, signInAs: owner);
       await openPage(tester, 'Vehicles');
       await tapText(tester, 'Add vehicle');
-      final fields = find.byType(TextField);
+      final fields = dialogField;
       await tester.enterText(fields.at(0), 'gr 4821-22');
       await tester.enterText(fields.at(1), '14');
       await tapText(tester, 'Add vehicle');
@@ -163,7 +163,7 @@ void main() {
       final app = await pumpFleetApp(tester, signInAs: owner);
       await openPage(tester, 'Vehicles');
       await tapText(tester, 'Add vehicle');
-      final fields = find.byType(TextField);
+      final fields = dialogField;
       await tester.enterText(fields.at(0), 'gt 2207-24');
       await tester.enterText(fields.at(1), '14');
       await tapText(tester, 'Add vehicle');
@@ -214,7 +214,7 @@ void main() {
         },
       );
       await tapText(tester, 'Choose file');
-      expect(find.text('The file must be 10 MB or smaller.'), findsOneWidget);
+      expect(find.text('The file must be 5 MB or smaller.'), findsOneWidget);
       expect(read, isFalse);
 
       picker.next = PickedDocument(
@@ -265,7 +265,7 @@ void main() {
       await tapText(tester, 'GW 3390-21');
       expect(find.text('No drivers on this vehicle'), findsOneWidget);
       await tapText(tester, 'Assign driver');
-      await tester.enterText(find.byType(TextField).first, '0201234567');
+      await tester.enterText(dialogField.first, '0201234567');
       await tapText(tester, 'Find driver');
       expect(find.text('+23320•••4567'), findsOneWidget);
       expect(find.text('+233201234567'), findsNothing);
@@ -291,7 +291,7 @@ void main() {
       await openPage(tester, 'Drivers');
       expect(find.text('Kofi Boateng'), findsOneWidget);
       await tapText(tester, 'Assign driver');
-      await tester.enterText(find.byType(TextField).first, '0241234567');
+      await tester.enterText(dialogField.first, '0241234567');
       await tapText(tester, 'Find driver');
       expect(
         find.text('No approved TroSky driver uses this number.'),

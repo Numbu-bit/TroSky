@@ -17,6 +17,7 @@ import '../drivers/assign_driver_dialog.dart';
 import '../fleet/fleet_page.dart';
 import '../fleet/fleet_providers.dart';
 import '../l10n/app_localizations.dart';
+import 'edit_vehicle_dialog.dart';
 import 'seat_layout_editor.dart';
 import 'upload_document_dialog.dart';
 import 'vehicles_screen.dart';
@@ -81,14 +82,15 @@ class VehicleScreen extends ConsumerWidget {
   }
 }
 
-class _Details extends StatelessWidget {
+class _Details extends ConsumerWidget {
   const _Details({required this.vehicle});
 
   final VehicleResponse vehicle;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final layout = ref.watch(seatLayoutProvider(vehicle.id));
     final facts = [
       (l10n.vehicleType, vehicleTypeLabel(l10n, vehicle.vehicleType)),
       (l10n.vehicleMake, vehicle.make ?? l10n.dash),
@@ -101,7 +103,18 @@ class _Details extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          FleetCardTitle(l10n.vehicleDetails),
+          FleetCardTitle(
+            l10n.vehicleDetails,
+            trailing: FleetTextButton(
+              label: l10n.edit,
+              spoken: l10n.vehicleEditTitle(vehicle.registrationNumber),
+              onPressed: () => showEditVehicleDialog(
+                context,
+                vehicle: vehicle,
+                seats: layout.value?.totalSeats,
+              ),
+            ),
+          ),
           Wrap(
             spacing: TroskySpacing.s32,
             runSpacing: TroskySpacing.s16,

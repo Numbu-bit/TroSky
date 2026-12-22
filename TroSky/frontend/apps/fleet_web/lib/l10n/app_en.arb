@@ -293,9 +293,9 @@
       }
     }
   },
-  "kpiRevenue": "Revenue, all time",
+  "kpiRevenue": "Passenger fares, all time",
   "@kpiRevenue": {
-    "description": "F-04 card."
+    "description": "Overview and Account: the fares passengers paid."
   },
   "kpiRating": "Average rating, {count} ratings",
   "@kpiRating": {
@@ -638,9 +638,9 @@
   "@docFile": {
     "description": "F-06 field."
   },
-  "docFileHint": "PDF, JPG or PNG, up to 10 MB",
+  "docFileHint": "PDF, JPG or PNG, up to 5 MB. Bigger photos are made smaller for you.",
   "@docFileHint": {
-    "description": "F-06 with no file."
+    "description": "Under the file chooser."
   },
   "docFileChoose": "Choose file",
   "@docFileChoose": {
@@ -666,9 +666,9 @@
   "@docWrongType": {
     "description": "F-06 wrong file type."
   },
-  "docTooLarge": "The file must be 10 MB or smaller.",
+  "docTooLarge": "The file must be 5 MB or smaller.",
   "@docTooLarge": {
-    "description": "F-06 file too large or empty."
+    "description": "Error."
   },
   "docUnreadable": "We couldn't read that file. Choose it again.",
   "@docUnreadable": {
@@ -961,33 +961,33 @@
   "@earningsTitle": {
     "description": "V4 page title."
   },
-  "earningsSubtitle": "All your fleets combined",
+  "earningsSubtitle": "Passenger fares, all your fleets combined",
   "@earningsSubtitle": {
-    "description": "V4 line under the title."
+    "description": "Under Earnings' title."
   },
   "earningsEmpty": "No fleets yet, so nothing earned yet.",
   "@earningsEmpty": {
     "description": "V4 when the owner has no fleet."
   },
-  "earningsTotal": "Total fleet revenue",
+  "earningsTotal": "Total passenger fares",
   "@earningsTotal": {
-    "description": "V4 navy card label."
+    "description": "V4: above the big number."
   },
-  "earningsAllTime": "All time, from completed trips. TroSky's fee is not included.",
+  "earningsAllTime": "All time, from completed bookings. This is what passengers paid, before the driver's share, and not your payout. TroSky's booking fee isn't included.",
   "@earningsAllTime": {
-    "description": "V4 under the total: what it covers."
+    "description": "V4: under the big number."
   },
   "earningsTrips": "Trips completed",
   "@earningsTrips": {
     "description": "V4 and V7: completed trips."
   },
-  "earningsPerTrip": "Per completed trip",
+  "earningsPerTrip": "Fares per completed trip",
   "@earningsPerTrip": {
-    "description": "V4: average revenue per completed trip."
+    "description": "V4: average fares per completed trip."
   },
-  "earningsByFleet": "Revenue by fleet",
+  "earningsByFleet": "Fares by fleet",
   "@earningsByFleet": {
-    "description": "V4 card title."
+    "description": "V4: the split by fleet."
   },
   "earningsFleetTrips": "{count, plural, =1{1 trip completed} other{{count} trips completed}}",
   "@earningsFleetTrips": {
@@ -1408,5 +1408,109 @@
   "idleStay": "Stay signed in",
   "@idleStay": {
     "description": "Keeps the session."
+  },
+  "edit": "Edit",
+  "@edit": {
+    "description": "Opens a form to change something."
+  },
+  "fleetEditTitle": "Edit fleet",
+  "@fleetEditTitle": {
+    "description": "Title of the edit form for a fleet."
+  },
+  "fleetEditLabel": "Edit {name}",
+  "@fleetEditLabel": {
+    "description": "What a screen reader says for a fleet's Edit.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "vehicleEditTitle": "Edit {plate}",
+  "@vehicleEditTitle": {
+    "description": "Title of the edit form for a vehicle.",
+    "placeholders": {
+      "plate": {
+        "type": "String"
+      }
+    }
+  },
+  "vehicleEditNote": "The registration number and type can't be changed here. If one is wrong, contact TroSky.",
+  "@vehicleEditNote": {
+    "description": "In the edit form for a vehicle."
+  },
+  "vehicleKeepValue": "The make, model and year can be changed but not left empty.",
+  "@vehicleKeepValue": {
+    "description": "Error: a saved value was removed."
+  },
+  "vehicleCapacityBelowSeats": "The seat layout has {seats} seats. Take seats out of the layout first.",
+  "@vehicleCapacityBelowSeats": {
+    "description": "Error: fewer passengers than seats.",
+    "placeholders": {
+      "seats": {
+        "type": "int"
+      }
+    }
+  },
+  "seatsEditNote": "Once passengers have booked seats in this vehicle, TroSky may refuse a new layout.",
+  "@seatsEditNote": {
+    "description": "In the seat layout editor, when a layout exists."
+  },
+  "seatsEditRefused": "TroSky couldn't change this layout. A vehicle with bookings keeps the layout it has.",
+  "@seatsEditRefused": {
+    "description": "Error: the server failed on a layout that already existed."
+  },
+  "searchVehicles": "Search registration, make or model",
+  "@searchVehicles": {
+    "description": "The search field on Vehicles."
+  },
+  "searchDrivers": "Search name, phone or registration",
+  "@searchDrivers": {
+    "description": "The search field on Drivers."
+  },
+  "filterStatus": "Status",
+  "@filterStatus": {
+    "description": "What a screen reader says for the status filter."
+  },
+  "filterAll": "All statuses",
+  "@filterAll": {
+    "description": "The status filter's first choice."
+  },
+  "searchNone": "Nothing matches",
+  "@searchNone": {
+    "description": "A search or filter with no results."
+  },
+  "searchClear": "Clear search",
+  "@searchClear": {
+    "description": "Shows every row again."
+  },
+  "showMore": "Show more ({count} left)",
+  "@showMore": {
+    "description": "Shows more rows of a long table.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportCsv": "Export CSV",
+  "@exportCsv": {
+    "description": "Downloads the list as a spreadsheet file."
+  },
+  "exportFailed": "The file couldn't be saved. Try again.",
+  "@exportFailed": {
+    "description": "The browser refused the download."
+  },
+  "exportFares": "Fares (GHS)",
+  "@exportFares": {
+    "description": "CSV column."
+  },
+  "exportFleet": "Fleet",
+  "@exportFleet": {
+    "description": "CSV column."
+  },
+  "exportRating": "Average rating",
+  "@exportRating": {
+    "description": "CSV column."
   }
 }

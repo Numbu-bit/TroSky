@@ -13,6 +13,7 @@ import '../common/failure_copy.dart';
 import '../common/fleet_widgets.dart';
 import '../common/format.dart';
 import '../common/status_copy.dart';
+import '../fleet/edit_fleet_dialog.dart';
 import '../fleet/fleet_page.dart';
 import '../fleet/fleet_providers.dart';
 import '../l10n/app_localizations.dart';
@@ -72,7 +73,15 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
       screen: 'overview',
       builder: (context, fleet) => FleetPage(
         children: [
-          FleetPageTitle(title: l10n.navOverview, subtitle: fleet.name),
+          FleetPageTitle(
+            title: l10n.navOverview,
+            subtitle: fleet.name,
+            action: FleetTextButton(
+              label: l10n.fleetEditTitle,
+              spoken: l10n.fleetEditLabel(fleet.name),
+              onPressed: () => showEditFleetDialog(context, fleet),
+            ),
+          ),
           _Totals(fleetId: fleet.id),
           _LiveTrips(fleetId: fleet.id),
         ],

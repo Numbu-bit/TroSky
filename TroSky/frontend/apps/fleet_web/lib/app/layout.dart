@@ -25,6 +25,9 @@ abstract final class FleetLayout {
   /// dropdown that sits in the same forms.
   static const double fieldHeight = 54;
 
+  /// A list's search and status sit side by side from here.
+  static const double filterRowFrom = 560;
+
   /// V4 and V6 (`VehicleOwnerDesigns.tsx`): a fleet's colour dot,
   /// `width: 8, height: 8`.
   static const double dot = 8;

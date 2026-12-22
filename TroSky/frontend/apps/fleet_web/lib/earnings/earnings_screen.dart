@@ -4,7 +4,9 @@ import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 import '../app/layout.dart';
+import '../app/providers.dart';
 import '../app/telemetry.dart';
+import '../common/csv.dart';
 import '../common/failure_copy.dart';
 import '../common/fleet_widgets.dart';
 import '../common/format.dart';
@@ -52,6 +54,13 @@ class _EarningsScreenState extends ConsumerState<EarningsScreen> {
         FleetPageTitle(
           title: l10n.earningsTitle,
           subtitle: l10n.earningsSubtitle,
+          action: switch (totals) {
+            AsyncData(:final value) when value.isNotEmpty => FleetTextButton(
+              label: l10n.exportCsv,
+              onPressed: () => _export(l10n, value),
+            ),
+            _ => null,
+          },
         ),
         ...switch (totals) {
           AsyncData(:final value) when value.isEmpty => [
@@ -88,6 +97,30 @@ class _EarningsScreenState extends ConsumerState<EarningsScreen> {
       ],
     );
   }
+
+  void _export(AppLocalizations l10n, List<FleetTotals> fleets) => exportCsv(
+    context,
+    ref,
+    name: 'earnings',
+    today: ref.read(clockProvider)(),
+    rows: [
+      [
+        l10n.exportFleet,
+        l10n.exportFares,
+        l10n.earningsTrips,
+        l10n.kpiVehicles,
+        l10n.exportRating,
+      ],
+      for (final f in fleets)
+        [
+          f.fleet.name,
+          fromPesewas(f.revenue),
+          '${f.summary.completedTrips}',
+          '${f.summary.vehicleCount}',
+          f.summary.averageRating ?? '',
+        ],
+    ],
+  );
 }
 
 /// V4's navy card: total revenue in amber, then trips and vehicles.

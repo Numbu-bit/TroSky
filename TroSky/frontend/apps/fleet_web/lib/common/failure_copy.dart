@@ -14,6 +14,8 @@ String failureCopy(AppLocalizations l10n, Object failure) => switch (failure) {
   AppFailure(code: 'VEHICLE_ALREADY_REGISTERED') => l10n.errorVehicleTaken,
   AppFailure(code: 'SEAT_LAYOUT_EXCEEDS_CAPACITY') =>
     l10n.errorSeatsOverCapacity,
+  // The upload was over the server's limit for a request.
+  AppFailure(statusCode: 413) => l10n.docTooLarge,
   ConflictFailure() => l10n.errorConflict,
   ValidationFailure() => l10n.errorValidation,
   _ => l10n.errorGeneric,

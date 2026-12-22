@@ -208,10 +208,10 @@ void main() {
       await _pump(tester, hold: hold);
       await openPage(tester, 'Earnings');
       expect(find.byType(FleetLoadingRows), findsWidgets);
-      expect(find.text('Total fleet revenue'), findsNothing);
+      expect(find.text('Total passenger fares'), findsNothing);
       hold.complete();
       await tester.pumpAndSettle();
-      expect(find.text('Total fleet revenue'), findsOneWidget);
+      expect(find.text('Total passenger fares'), findsOneWidget);
     });
 
     testWidgets('error: Earnings offline, then Try again', (tester) async {
@@ -220,7 +220,7 @@ void main() {
       expect(find.text(_offlineCopy), findsOneWidget);
       app.repo().failing.clear();
       await tapText(tester, 'Try again');
-      expect(find.text('Total fleet revenue'), findsOneWidget);
+      expect(find.text('Total passenger fares'), findsOneWidget);
       expect(retried(app.telemetry), {'screen': 'earnings'});
     });
 

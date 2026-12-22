@@ -3,7 +3,7 @@ import 'package:fleet_web/app/providers.dart';
 import 'package:fleet_web/app/telemetry.dart';
 import 'package:fleet_web/app/web_session.dart';
 import 'package:fleet_web/vehicles/document_picker.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -97,3 +97,9 @@ Future<void> openPage(WidgetTester tester, String page) async {
   await tester.tap(find.text(page).first);
   await tester.pumpAndSettle();
 }
+
+/// The fields of the open dialog (the page behind may have its own).
+final dialogField = find.descendant(
+  of: find.byType(Dialog),
+  matching: find.byType(TextField),
+);

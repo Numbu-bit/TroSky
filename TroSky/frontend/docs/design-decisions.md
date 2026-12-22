@@ -1486,3 +1486,32 @@ no new colours, sizes or icons.
 8. **Goldens:** every console golden changes (the logo). New: `f01_code`, `f01_new_password`,
    `f01_idle_warning`, `f12_security`, `f12_change_password`; copy them to `design/F-01/derived/` and
    `design/F-12/derived/` for the owner to approve.
+
+## 71. Fleet console: editing, search, export, 5 MB uploads, what the money means (audit 06, 22 Dec 2026)
+From endpoints the backend already has. Derived from F-05, F-08 and F-10; no new colours, sizes or
+icons.
+
+1. **Edit a vehicle (F-05).** `PATCH /vehicles/{id}`: passengers, make, model, year. Only what changed
+   is sent. Not below the seat layout's seats. A saved make, model or year can't be emptied (the
+   backend skips a null). Registration number and type stay fixed: they are what TroSky checked.
+2. **Edit a fleet (F-03),** from the Overview: name and description (`PATCH /fleets/{id}`). There is no
+   "close fleet": `is_active` changes nothing on the backend, so a button would mislead (G81).
+3. **Search and status filter** on Vehicles and Drivers, over the rows already loaded. Spaces and dashes
+   don't matter, and 024… finds +23324…. A table shows 50 rows, then "Show more".
+4. **Export CSV** on Vehicles, Drivers (what the filter shows) and Earnings. Made in the browser. A
+   value that a spreadsheet would run as a formula gets a leading apostrophe.
+5. **Uploads: 5 MB, not 10.** The backend refuses any request over 5 MB (413), so its 10 MB for a file
+   can't be reached (G82). A bigger photo is drawn again as a JPEG of at most 3000 px in the browser;
+   a bigger PDF is refused with the real limit.
+6. **"Revenue" is now "passenger fares".** The backend's figure is the sum of completed fares before the
+   driver's share, and nothing is paid to the owner from it (G83). The page says so.
+7. **Seat layout.** Replacing one on a vehicle with bookings fails on the backend (500). The editor
+   warns first and explains the failure.
+8. **Screen readers.** The menu, the account link, alert rows, seats and Show/Hide password were
+   announced as buttons but couldn't be pressed. They can now.
+9. **Analytics:** `fleet_edited`, `fleet_edit_failed {reason}`, `fleet_vehicle_edited`,
+   `fleet_vehicle_edit_failed {reason}`, `fleet_list_filtered {list, by}`,
+   `fleet_exported {list, rows, saved}`. The words searched for are never sent.
+10. **Goldens:** changed: `f04_*`, `f05_*`, `f06_*`, `f07_*`, `f08_*`, `f10_*`, `f12_*`. New:
+    `f03_edit_fleet`, `f05_edit_vehicle`, `f05_search_none`; copy them to `design/F-03/derived/` and
+    `design/F-05/derived/` for the owner to approve.

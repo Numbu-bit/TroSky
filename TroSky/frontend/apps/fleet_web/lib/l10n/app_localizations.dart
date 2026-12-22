@@ -484,10 +484,10 @@ abstract class AppLocalizations {
   /// **'Trips completed of {total}'**
   String kpiTrips(String total);
 
-  /// F-04 card.
+  /// Overview and Account: the fares passengers paid.
   ///
   /// In en, this message translates to:
-  /// **'Revenue, all time'**
+  /// **'Passenger fares, all time'**
   String get kpiRevenue;
 
   /// F-04 card.
@@ -946,10 +946,10 @@ abstract class AppLocalizations {
   /// **'File'**
   String get docFile;
 
-  /// F-06 with no file.
+  /// Under the file chooser.
   ///
   /// In en, this message translates to:
-  /// **'PDF, JPG or PNG, up to 10 MB'**
+  /// **'PDF, JPG or PNG, up to 5 MB. Bigger photos are made smaller for you.'**
   String get docFileHint;
 
   /// F-06 opens the file chooser.
@@ -976,10 +976,10 @@ abstract class AppLocalizations {
   /// **'Upload a PDF, JPG or PNG.'**
   String get docWrongType;
 
-  /// F-06 file too large or empty.
+  /// Error.
   ///
   /// In en, this message translates to:
-  /// **'The file must be 10 MB or smaller.'**
+  /// **'The file must be 5 MB or smaller.'**
   String get docTooLarge;
 
   /// F-06 file couldn't be read.
@@ -1318,10 +1318,10 @@ abstract class AppLocalizations {
   /// **'Fleet earnings'**
   String get earningsTitle;
 
-  /// V4 line under the title.
+  /// Under Earnings' title.
   ///
   /// In en, this message translates to:
-  /// **'All your fleets combined'**
+  /// **'Passenger fares, all your fleets combined'**
   String get earningsSubtitle;
 
   /// V4 when the owner has no fleet.
@@ -1330,16 +1330,16 @@ abstract class AppLocalizations {
   /// **'No fleets yet, so nothing earned yet.'**
   String get earningsEmpty;
 
-  /// V4 navy card label.
+  /// V4: above the big number.
   ///
   /// In en, this message translates to:
-  /// **'Total fleet revenue'**
+  /// **'Total passenger fares'**
   String get earningsTotal;
 
-  /// V4 under the total: what it covers.
+  /// V4: under the big number.
   ///
   /// In en, this message translates to:
-  /// **'All time, from completed trips. TroSky\'s fee is not included.'**
+  /// **'All time, from completed bookings. This is what passengers paid, before the driver\'s share, and not your payout. TroSky\'s booking fee isn\'t included.'**
   String get earningsAllTime;
 
   /// V4 and V7: completed trips.
@@ -1348,16 +1348,16 @@ abstract class AppLocalizations {
   /// **'Trips completed'**
   String get earningsTrips;
 
-  /// V4: average revenue per completed trip.
+  /// V4: average fares per completed trip.
   ///
   /// In en, this message translates to:
-  /// **'Per completed trip'**
+  /// **'Fares per completed trip'**
   String get earningsPerTrip;
 
-  /// V4 card title.
+  /// V4: the split by fleet.
   ///
   /// In en, this message translates to:
-  /// **'Revenue by fleet'**
+  /// **'Fares by fleet'**
   String get earningsByFleet;
 
   /// V4 row: one fleet's completed trips.
@@ -1851,6 +1851,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stay signed in'**
   String get idleStay;
+
+  /// Opens a form to change something.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// Title of the edit form for a fleet.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit fleet'**
+  String get fleetEditTitle;
+
+  /// What a screen reader says for a fleet's Edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {name}'**
+  String fleetEditLabel(String name);
+
+  /// Title of the edit form for a vehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {plate}'**
+  String vehicleEditTitle(String plate);
+
+  /// In the edit form for a vehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'The registration number and type can\'t be changed here. If one is wrong, contact TroSky.'**
+  String get vehicleEditNote;
+
+  /// Error: a saved value was removed.
+  ///
+  /// In en, this message translates to:
+  /// **'The make, model and year can be changed but not left empty.'**
+  String get vehicleKeepValue;
+
+  /// Error: fewer passengers than seats.
+  ///
+  /// In en, this message translates to:
+  /// **'The seat layout has {seats} seats. Take seats out of the layout first.'**
+  String vehicleCapacityBelowSeats(int seats);
+
+  /// In the seat layout editor, when a layout exists.
+  ///
+  /// In en, this message translates to:
+  /// **'Once passengers have booked seats in this vehicle, TroSky may refuse a new layout.'**
+  String get seatsEditNote;
+
+  /// Error: the server failed on a layout that already existed.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky couldn\'t change this layout. A vehicle with bookings keeps the layout it has.'**
+  String get seatsEditRefused;
+
+  /// The search field on Vehicles.
+  ///
+  /// In en, this message translates to:
+  /// **'Search registration, make or model'**
+  String get searchVehicles;
+
+  /// The search field on Drivers.
+  ///
+  /// In en, this message translates to:
+  /// **'Search name, phone or registration'**
+  String get searchDrivers;
+
+  /// What a screen reader says for the status filter.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get filterStatus;
+
+  /// The status filter's first choice.
+  ///
+  /// In en, this message translates to:
+  /// **'All statuses'**
+  String get filterAll;
+
+  /// A search or filter with no results.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches'**
+  String get searchNone;
+
+  /// Shows every row again.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get searchClear;
+
+  /// Shows more rows of a long table.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more ({count} left)'**
+  String showMore(int count);
+
+  /// Downloads the list as a spreadsheet file.
+  ///
+  /// In en, this message translates to:
+  /// **'Export CSV'**
+  String get exportCsv;
+
+  /// The browser refused the download.
+  ///
+  /// In en, this message translates to:
+  /// **'The file couldn\'t be saved. Try again.'**
+  String get exportFailed;
+
+  /// CSV column.
+  ///
+  /// In en, this message translates to:
+  /// **'Fares (GHS)'**
+  String get exportFares;
+
+  /// CSV column.
+  ///
+  /// In en, this message translates to:
+  /// **'Fleet'**
+  String get exportFleet;
+
+  /// CSV column.
+  ///
+  /// In en, this message translates to:
+  /// **'Average rating'**
+  String get exportRating;
 }
 
 class _AppLocalizationsDelegate

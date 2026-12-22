@@ -52,9 +52,8 @@ class FleetDropdown<T> extends StatelessWidget {
             ),
             onChanged: onChanged == null
                 ? null
-                : (next) {
-                    if (next != null) onChanged!(next);
-                  },
+                // null is one of the items when T is nullable.
+                : (next) => onChanged!(next as T),
             items: [
               for (final item in items)
                 DropdownMenuItem(value: item, child: Text(itemLabel(item))),

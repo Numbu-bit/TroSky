@@ -108,6 +108,8 @@ const Map<String, Set<String>> _telemetrySchema = {
   'fleet_created': {},
   'fleet_create_failed': {'reason'},
   'fleet_switched': {},
+  'fleet_edited': {},
+  'fleet_edit_failed': {'reason'},
   // Overview and live trips (F-04, F-09)
   'fleet_overview_opened': {},
   'fleet_live_refreshed': {'count'},
@@ -116,6 +118,11 @@ const Map<String, Set<String>> _telemetrySchema = {
   'fleet_vehicle_opened': {},
   'fleet_vehicle_added': {'type'},
   'fleet_vehicle_add_failed': {'reason'},
+  'fleet_vehicle_edited': {},
+  'fleet_vehicle_edit_failed': {'reason'},
+  // Lists: a filter used, a file saved
+  'fleet_list_filtered': {'list', 'by'},
+  'fleet_exported': {'list', 'rows', 'saved'},
   // Documents (F-06)
   'fleet_document_uploaded': {'type'},
   'fleet_document_upload_failed': {'reason'},

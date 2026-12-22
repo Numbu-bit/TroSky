@@ -231,7 +231,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get kpiRevenue => 'Revenue, all time';
+  String get kpiRevenue => 'Passenger fares, all time';
 
   @override
   String kpiRating(String count) {
@@ -485,7 +485,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get docFile => 'File';
 
   @override
-  String get docFileHint => 'PDF, JPG or PNG, up to 10 MB';
+  String get docFileHint =>
+      'PDF, JPG or PNG, up to 5 MB. Bigger photos are made smaller for you.';
 
   @override
   String get docFileChoose => 'Choose file';
@@ -502,7 +503,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get docWrongType => 'Upload a PDF, JPG or PNG.';
 
   @override
-  String get docTooLarge => 'The file must be 10 MB or smaller.';
+  String get docTooLarge => 'The file must be 5 MB or smaller.';
 
   @override
   String get docUnreadable => 'We couldn\'t read that file. Choose it again.';
@@ -703,26 +704,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get earningsTitle => 'Fleet earnings';
 
   @override
-  String get earningsSubtitle => 'All your fleets combined';
+  String get earningsSubtitle => 'Passenger fares, all your fleets combined';
 
   @override
   String get earningsEmpty => 'No fleets yet, so nothing earned yet.';
 
   @override
-  String get earningsTotal => 'Total fleet revenue';
+  String get earningsTotal => 'Total passenger fares';
 
   @override
   String get earningsAllTime =>
-      'All time, from completed trips. TroSky\'s fee is not included.';
+      'All time, from completed bookings. This is what passengers paid, before the driver\'s share, and not your payout. TroSky\'s booking fee isn\'t included.';
 
   @override
   String get earningsTrips => 'Trips completed';
 
   @override
-  String get earningsPerTrip => 'Per completed trip';
+  String get earningsPerTrip => 'Fares per completed trip';
 
   @override
-  String get earningsByFleet => 'Revenue by fleet';
+  String get earningsByFleet => 'Fares by fleet';
 
   @override
   String earningsFleetTrips(int count) {
@@ -1039,4 +1040,79 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get idleStay => 'Stay signed in';
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get fleetEditTitle => 'Edit fleet';
+
+  @override
+  String fleetEditLabel(String name) {
+    return 'Edit $name';
+  }
+
+  @override
+  String vehicleEditTitle(String plate) {
+    return 'Edit $plate';
+  }
+
+  @override
+  String get vehicleEditNote =>
+      'The registration number and type can\'t be changed here. If one is wrong, contact TroSky.';
+
+  @override
+  String get vehicleKeepValue =>
+      'The make, model and year can be changed but not left empty.';
+
+  @override
+  String vehicleCapacityBelowSeats(int seats) {
+    return 'The seat layout has $seats seats. Take seats out of the layout first.';
+  }
+
+  @override
+  String get seatsEditNote =>
+      'Once passengers have booked seats in this vehicle, TroSky may refuse a new layout.';
+
+  @override
+  String get seatsEditRefused =>
+      'TroSky couldn\'t change this layout. A vehicle with bookings keeps the layout it has.';
+
+  @override
+  String get searchVehicles => 'Search registration, make or model';
+
+  @override
+  String get searchDrivers => 'Search name, phone or registration';
+
+  @override
+  String get filterStatus => 'Status';
+
+  @override
+  String get filterAll => 'All statuses';
+
+  @override
+  String get searchNone => 'Nothing matches';
+
+  @override
+  String get searchClear => 'Clear search';
+
+  @override
+  String showMore(int count) {
+    return 'Show more ($count left)';
+  }
+
+  @override
+  String get exportCsv => 'Export CSV';
+
+  @override
+  String get exportFailed => 'The file couldn\'t be saved. Try again.';
+
+  @override
+  String get exportFares => 'Fares (GHS)';
+
+  @override
+  String get exportFleet => 'Fleet';
+
+  @override
+  String get exportRating => 'Average rating';
 }

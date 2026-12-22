@@ -184,4 +184,24 @@ void main() {
     await tester.tap(find.byTooltip('Account'));
     await tester.pumpAndSettle();
   });
+
+  _golden('f03_edit_fleet', (tester) async {
+    await pumpFleetApp(tester, signInAs: _owner);
+    await tapText(tester, 'Edit fleet');
+  });
+
+  _golden('f05_edit_vehicle', (tester) async {
+    await pumpFleetApp(tester, signInAs: _owner);
+    await openPage(tester, 'Vehicles');
+    await tapText(tester, 'GR 4821-22');
+    await tester.tap(find.bySemanticsLabel('Edit GR 4821-22'));
+    await tester.pumpAndSettle();
+  });
+
+  _golden('f05_search_none', (tester) async {
+    await pumpFleetApp(tester, signInAs: _owner);
+    await openPage(tester, 'Vehicles');
+    await tester.enterText(find.byType(TextField), 'zzz');
+    await tester.pumpAndSettle();
+  });
 }
