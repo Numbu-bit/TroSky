@@ -20,12 +20,23 @@ export function markActive(now = Date.now()): void {
   lastHere = localStore.get(KEY) === String(now) ? null : now
 }
 
+/**
+ * When the admin last touched the dashboard, in milliseconds since 1970;
+ * null before anything was recorded. Every API request sends it as
+ * `X-Last-Activity`, so the backend ends an idle session too, even while the
+ * dashboard keeps fetching on its own.
+ */
+export function lastActive(): number | null {
+  const stored = Number(localStore.get(KEY) ?? Number.NaN)
+  const last = Math.max(Number.isFinite(stored) ? stored : 0, lastHere ?? 0)
+  return last === 0 ? null : last
+}
+
 /** Milliseconds left before signing out; null when there is nothing to count from. */
 export function idleTimeLeft(now = Date.now()): number | null {
   if (IDLE_LIMIT_MS === 0) return null
-  const stored = Number(localStore.get(KEY) ?? Number.NaN)
-  const last = Math.max(Number.isFinite(stored) ? stored : 0, lastHere ?? 0)
-  if (last === 0) return null
+  const last = lastActive()
+  if (last === null) return null
   // A time ahead of the clock (it was set back) counts as just now.
   return Math.min(last, now) + IDLE_LIMIT_MS - now
 }

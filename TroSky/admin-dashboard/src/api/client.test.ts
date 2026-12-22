@@ -1,8 +1,10 @@
 import { http, HttpResponse } from 'msw'
 
+import { markActive } from '@/app/auth/idle'
+import { localStore } from '@/lib/storage'
 import { server } from '@/test/server'
 
-import { refreshSession } from './client'
+import { api, refreshSession } from './client'
 import { tokenStore } from './tokens'
 
 describe('refreshing the session', () => {
@@ -78,5 +80,53 @@ describe('refreshing the session', () => {
 
     expect(await refreshSession()).toBe('unreachable')
     expect(tokenStore.refresh).toBe('still-good')
+  })
+})
+
+describe('telling the backend when the admin was last active', () => {
+  const KEY = 'trosky-admin:last-active'
+  beforeEach(() => localStore.remove(KEY))
+
+  /** The headers the next GET /admin/me arrives with. */
+  async function sent(): Promise<Headers> {
+    let headers: Headers | null = null
+    server.use(
+      http.get('*/api/v1/admin/me', ({ request }) => {
+        headers = request.headers
+        return HttpResponse.json({}, { status: 200 })
+      }),
+    )
+    await api.GET('/api/v1/admin/me')
+    if (!headers) throw new Error('No request was sent.')
+    return headers
+  }
+
+  it('sends the time of the last touch with the token', async () => {
+    tokenStore.set({ access_token: 'access', refresh_token: 'refresh' })
+    const touched = Date.now() - 5 * 60_000
+    markActive(touched)
+
+    const headers = await sent()
+
+    expect(headers.get('Authorization')).toBe('Bearer access')
+    expect(headers.get('X-Last-Activity')).toBe(String(touched))
+  })
+
+  it('sends nothing before a touch is recorded, so the backend counts from now', async () => {
+    tokenStore.set({ access_token: 'access', refresh_token: 'refresh' })
+
+    const headers = await sent()
+
+    expect(headers.get('Authorization')).toBe('Bearer access')
+    expect(headers.get('X-Last-Activity')).toBeNull()
+  })
+
+  it('sends nothing when signed out', async () => {
+    markActive()
+
+    const headers = await sent()
+
+    expect(headers.get('Authorization')).toBeNull()
+    expect(headers.get('X-Last-Activity')).toBeNull()
   })
 })
