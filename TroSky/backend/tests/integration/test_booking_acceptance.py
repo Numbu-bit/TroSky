@@ -54,6 +54,7 @@ from tests.integration.scenarios import (
     approved_driver,
     book,
     build_trip_scenario,
+    scan_tickets,
 )
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
@@ -628,6 +629,7 @@ class TestGettingOff:
     ) -> None:
         scenario, booking = await self._riding(db_session, make_user)
         [rider] = await BookingRepository(db_session).list_passengers(booking.id)
+        await scan_tickets(db_session, booking.id, by=scenario.driver_user_id)
 
         passenger, ended = await AlightingService(db_session).mark_off(
             scenario.trip_id,
@@ -666,6 +668,7 @@ class TestGettingOff:
             destination=scenario.stop_ids[CIRCLE],
         )
         assert taken.status == BookingStatus.CONFIRMED
+        await scan_tickets(db_session, taken.id, by=scenario.driver_user_id)
 
         # Ending the trip does not pay the driver for that booking twice.
         await TripService(db_session).end_trip(scenario.trip_id, scenario.driver_user_id)

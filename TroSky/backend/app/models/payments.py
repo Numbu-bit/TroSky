@@ -39,7 +39,7 @@ from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, Index, UniqueCon
 from sqlalchemy import Enum as PgEnum
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy.types import TIMESTAMP, Boolean, Numeric, String
+from sqlalchemy.types import TIMESTAMP, Boolean, Numeric, SmallInteger, String
 
 from app.models.base import UUIDAuditBase, enum_values
 from app.providers.payments.base import PaymentChannel
@@ -242,6 +242,9 @@ class PaymentMethod(UUIDAuditBase):
     is_default: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    # When the person entered the code sent to this number. Payouts go only
+    # to such a number, or to the account's own proven one.
+    verified_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
 
     __table_args__ = (
         UniqueConstraint(
@@ -388,3 +391,44 @@ class WithdrawalRequest(UUIDAuditBase):
     )
 
     __mapper_args__ = {"version_id_col": version}  # noqa: RUF012 - SQLAlchemy special attribute
+
+
+class HeldEarningStatus(StrEnum):
+    HELD = "held"
+    RELEASED = "released"  # credited to the driver's wallet
+    REFUSED = "refused"
+
+
+class HeldEarning(UUIDAuditBase):
+    """The part of a driver's share for passengers whose ticket was never
+    scanned: not in the wallet until an admin releases it."""
+
+    __tablename__ = "held_earnings"
+
+    booking_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("bookings.id", ondelete="RESTRICT"), nullable=False
+    )
+    trip_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("trips.id", ondelete="RESTRICT"), nullable=False
+    )
+    driver_user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    passengers_not_scanned: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default=HeldEarningStatus.HELD, server_default="held"
+    )
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    decided_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+    decision_note: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint("amount > 0", name="amount_positive"),
+        CheckConstraint("status IN ('held', 'released', 'refused')", name="status_known"),
+        UniqueConstraint("booking_id", name="uq_held_earnings_booking_id"),
+        Index("ix_held_earnings_status_created_at", "status", "created_at"),
+        Index("ix_held_earnings_driver_user_id", "driver_user_id"),
+    )

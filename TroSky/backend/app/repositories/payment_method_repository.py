@@ -44,6 +44,20 @@ class PaymentMethodRepository:
         )
         return result.scalar_one_or_none()
 
+    async def is_confirmed(self, user_id: uuid.UUID, phone_number: str) -> bool:
+        """Whether the person entered a code sent to this number, saved for
+        any network."""
+        found = await self._session.scalar(
+            select(PaymentMethod.id)
+            .where(
+                PaymentMethod.user_id == user_id,
+                PaymentMethod.phone_number == phone_number,
+                PaymentMethod.verified_at.is_not(None),
+            )
+            .limit(1)
+        )
+        return found is not None
+
     async def count_for_user(self, user_id: uuid.UUID) -> int:
         result = await self._session.execute(
             select(func.count(PaymentMethod.id)).where(PaymentMethod.user_id == user_id)

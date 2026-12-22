@@ -36,6 +36,7 @@ from app.repositories.driver_repository import DriverRepository
 from app.repositories.route_geometry import RouteGeometry, RouteGeometryRepository
 from app.repositories.trip_repository import TripRepository
 from app.services.driver_share import driver_share
+from app.services.held_earnings_service import HeldEarningsService
 from app.services.notification_service import NotificationService
 from app.services.vehicle_position import has_reached, latest_position
 from app.services.wallet_service import WalletService
@@ -146,20 +147,29 @@ class AlightingService:
         stop_id: uuid.UUID | None,
     ) -> None:
         """The booking's ride is over: complete it, credit the driver their
-        share of the fare, and offer the passenger a way on from ``stop_id``."""
+        share of the fare for the passengers who were scanned aboard, hold the
+        rest (``HeldEarningsService``), and offer the passenger a way on from
+        ``stop_id``."""
         await self._bookings.set_status(
             booking, new_status=BookingStatus.COMPLETED, changed_by=changed_by, reason=reason
         )
         share = driver_share(booking.fare_amount, self._settings)
         if share > 0 and driver_user_id is not None:
-            await self._wallets.credit(
-                driver_user_id,
-                amount=share,
-                reference_type=WalletReferenceType.TRIP_EARNING,
-                reference_id=booking.id,
-                description=f"Trip earning for booking {booking.booking_reference}",
-                idempotency_key=f"trip-earning-{booking.id}",
-            )
+            earnings = HeldEarningsService(self._session, self._settings)
+            paid, held, not_scanned = await earnings.split_by_boarding(booking, share)
+            if paid > 0:
+                await self._wallets.credit(
+                    driver_user_id,
+                    amount=paid,
+                    reference_type=WalletReferenceType.TRIP_EARNING,
+                    reference_id=booking.id,
+                    description=f"Trip earning for booking {booking.booking_reference}",
+                    idempotency_key=f"trip-earning-{booking.id}",
+                )
+            if held > 0:
+                await earnings.hold(
+                    booking, driver_user_id=driver_user_id, amount=held, passengers=not_scanned
+                )
         if stop_id is not None:
             await self._offer_onward(booking, stop_id)
 

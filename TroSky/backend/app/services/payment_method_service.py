@@ -41,6 +41,18 @@ class PaymentMethodService:
             raise NotFoundError("Payment method not found.")
         return method
 
+    async def refuse_if_full(self, user_id: uuid.UUID) -> int:
+        """How many methods are saved, unless there is no room for another."""
+        existing = await self._methods.count_for_user(user_id)
+        limit = self._settings.PAYMENT_METHODS_MAX_PER_USER
+        if existing >= limit:
+            raise ConflictError(
+                f"You can save up to {limit} payment methods.",
+                code="PAYMENT_METHODS_LIMIT_REACHED",
+                details={"limit": limit},
+            )
+        return existing
+
     async def add_method(
         self,
         user_id: uuid.UUID,
@@ -65,14 +77,7 @@ class PaymentMethodService:
             raise ConflictError(
                 "This number is already saved for that network.", code="PAYMENT_METHOD_EXISTS"
             )
-        existing = await self._methods.count_for_user(user_id)
-        limit = self._settings.PAYMENT_METHODS_MAX_PER_USER
-        if existing >= limit:
-            raise ConflictError(
-                f"You can save up to {limit} payment methods.",
-                code="PAYMENT_METHODS_LIMIT_REACHED",
-                details={"limit": limit},
-            )
+        existing = await self.refuse_if_full(user_id)
         # The first one saved is the default whatever was asked.
         is_default = make_default or existing == 0
         if is_default:

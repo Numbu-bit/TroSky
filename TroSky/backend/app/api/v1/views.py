@@ -112,6 +112,7 @@ def payment_method_response(method: PaymentMethod) -> PaymentMethodResponse:
         masked_number=mask_phone_number(method.phone_number),
         label=method.label,
         is_default=method.is_default,
+        is_confirmed=method.verified_at is not None,
         created_at=method.created_at,
     )
 

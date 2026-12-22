@@ -35,7 +35,7 @@ per-row below for that reason, not because it's excluded.
 | `GET/POST /users/me/ghana-card` | The caller's own card only; the number comes back masked. Sending is rate-limited per person (`identity:ghana_card`, 5 a day), and 409 after 3 tries in 24 hours. |
 | `POST /auth/logout`, `/auth/logout-all`, `GET /auth/sessions`, `DELETE /auth/sessions/{id}` | Caller's own sessions only. |
 | `POST /bookings`, `GET /bookings`, `GET /bookings/{id}`, `POST /bookings/{id}/cancel`, `POST /bookings/{id}/pay`, `GET /bookings/{id}/tickets`, `POST/GET /bookings/{id}/rating` | 404 (not 403) on another passenger's booking, unless the caller also holds `bookings:view_any`. `pay` rate-limited (`payments:initiate`). |
-| `GET/POST /payments*`, `GET/POST /wallet*`, `GET/POST /wallet/withdrawals*` | Caller's own payments/wallet only, unless `payments:review` / `withdrawals:review`. Wallet topup rate-limited (`payments:initiate`), withdrawal requests too (`wallet:withdraw`). |
+| `GET/POST /payments*`, `GET/POST /wallet*`, `GET/POST /wallet/withdrawals*` | Caller's own payments/wallet only, unless `payments:review` / `withdrawals:review`. Wallet topup rate-limited (`payments:initiate`), withdrawal requests too (`wallet:withdraw`), and payout number codes (`wallet:payout_code`, `wallet:payout_confirm`). |
 | `GET /tickets/{id}` | 404 on another passenger's ticket unless `bookings:view_any`. |
 | `GET /trips/{id}/location`, `/eta`, `WS /ws/trips/{id}/track` | Gated by `TrackingService.can_watch_trip` — the trip's assigned driver, a passenger with an active booking on it, or `trips:monitor_live`. Not a role/permission decorator; an in-service check (Phase 8). The socket is opened with `?ticket=` (one use, 60 s) from `POST /auth/ws/ticket`; the deprecated `?token=` works while `WS_QUERY_TOKEN_ALLOWED` is on. Either way the session checks rerun every `WS_AUTH_RECHECK_SECONDS`. |
 | `POST /auth/ws/ticket` | Any signed-in caller; the ticket carries their session, and the socket (or admin stream) still applies its own checks: `can_watch_trip`, or the stream's topic permissions. Rate-limited (`auth:ws_ticket`). |
@@ -80,7 +80,7 @@ just role membership. Includes `GET /fleets/{id}/analytics`.
 | `sos:review` | `GET /admin/sos-alerts`, `POST /admin/sos-alerts/{id}/acknowledge`, `/resolve` |
 | `users:manage` | `GET /admin/users` |
 | `users:suspend` | `POST /admin/users/{id}/suspend`, `/reactivate` |
-| `withdrawals:review` | `GET /admin/withdrawals`, `POST /admin/withdrawals/{id}/approve`, `/reject`, `/complete`, `/fail` |
+| `withdrawals:review` | `GET /admin/withdrawals`, `POST /admin/withdrawals/{id}/approve`, `/reject`, `/complete`, `/fail`; `GET /admin/held-earnings`, `POST /admin/held-earnings/{id}/release`, `/refuse` |
 | `reports:view` | `GET /admin/reports/overview` |
 | `payments:review` | Read-bypass only (no dedicated admin payment-list route yet — `GET /payments` as an authenticated user plus this permission would need a small addition to list *any* user's payments; today it only unlocks reading a specific payment by id if you already have it). |
 | `trips:monitor_live` | Read-bypass only, on the live-tracking routes above. |

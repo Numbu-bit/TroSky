@@ -35,7 +35,7 @@ from app.services.system_settings_service import (
 from app.services.trip_search_service import TripSearchService
 from app.services.trip_service import TripService
 from app.services.trip_share_service import TripShareService
-from tests.integration.scenarios import TripScenario, book, build_trip_scenario
+from tests.integration.scenarios import TripScenario, book, build_trip_scenario, scan_tickets
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -102,6 +102,7 @@ class TestSettingsTakeEffect:
     async def test_the_drivers_share(self, db_session: AsyncSession, make_user) -> None:
         scenario = await _scenario(db_session, make_user, minutes=-5)
         booking = await book(db_session, (await make_user()).id, scenario, seat=0)
+        await scan_tickets(db_session, booking.id, by=scenario.driver_user_id)
         await _override(db_session, driver_earnings_share_percent="50.00")
         trips = TripService(db_session, await effective_settings(db_session))
 

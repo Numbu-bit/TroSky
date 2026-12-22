@@ -34,6 +34,7 @@ from app.repositories.driver_repository import DriverRepository
 from app.repositories.trip_repository import TripRepository
 from app.repositories.wallet_repository import WalletRepository
 from app.services.driver_availability_service import DriverAvailabilityService
+from app.services.held_earnings_service import HeldEarningsService
 from app.services.trip_service import TripService
 
 logger = get_logger(__name__)
@@ -94,6 +95,14 @@ class DriverAccountClosure:
                 "You can delete your account once it has.",
                 code="DRIVER_HAS_BALANCE",
                 details=details,
+            )
+        held = await HeldEarningsService(self._session, self._settings).held_total(user_id)
+        if held > 0:
+            raise ConflictError(
+                f"The TroSky team is still checking GHS {held:.2f} of your earnings. "
+                "You can delete your account once they have.",
+                code="DRIVER_HAS_BALANCE",
+                details={**details, "held_earnings": f"{held:.2f}"},
             )
 
     async def _refuse_if_on_a_trip(self, driver: Driver) -> None:

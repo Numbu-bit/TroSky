@@ -66,6 +66,9 @@ DEFAULT_RULES: dict[str, RateLimitRule] = {
     "identity:ghana_card": RateLimitRule("identity:ghana_card", limit=5, window_seconds=86400),
     "payments:initiate": RateLimitRule("payments:initiate", limit=10, window_seconds=300),
     "wallet:withdraw": RateLimitRule("wallet:withdraw", limit=10, window_seconds=3600),
+    # Each is a text TroSky pays for.
+    "wallet:payout_code": RateLimitRule("wallet:payout_code", limit=5, window_seconds=3600),
+    "wallet:payout_confirm": RateLimitRule("wallet:payout_confirm", limit=10, window_seconds=300),
     "tickets:validate": RateLimitRule("tickets:validate", limit=60, window_seconds=60),
     # A passenger scanning the driver's code: a few tries per boarding.
     "tickets:board": RateLimitRule("tickets:board", limit=10, window_seconds=60),

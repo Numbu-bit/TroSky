@@ -22,23 +22,35 @@ from app.api.dependencies import (
     WalletServiceDep,
     WithdrawalServiceDep,
 )
-from app.api.payment_dependencies import PaymentMethodServiceDep
-from app.api.v1.views import payment_source
+from app.api.payment_dependencies import (
+    HeldEarningsServiceDep,
+    PaymentMethodServiceDep,
+    PayoutNumberServiceDep,
+)
+from app.api.v1.views import payment_method_response, payment_source
 from app.core import alerts
-from app.core.config import from_minor_units
+from app.core.config import from_minor_units, get_settings
 from app.core.exceptions import AppError
 from app.core.permissions import Permission
 from app.core.ratelimit import rate_limit
-from app.models.payments import Payment, WalletReferenceType
+from app.models.payments import HeldEarningStatus, Payment, WalletReferenceType
 from app.providers.payments.base import PaymentChannel
 from app.schemas.common import MessageResponse, PaginatedResponse
 from app.schemas.payment import (
+    PaymentMethodResponse,
     PaymentResponse,
     WalletResponse,
     WalletTopupRequest,
     WalletTransactionResponse,
 )
-from app.schemas.withdrawal import RequestWithdrawalRequest, WithdrawalResponse
+from app.schemas.withdrawal import (
+    ConfirmPayoutNumberRequest,
+    HeldEarningResponse,
+    PayoutNumberCodeResponse,
+    PayoutNumberRequest,
+    RequestWithdrawalRequest,
+    WithdrawalResponse,
+)
 
 router = APIRouter()
 
@@ -180,6 +192,43 @@ async def list_wallet_transactions(
 
 
 @router.post(
+    "/wallet/payout-number/send-code",
+    response_model=PayoutNumberCodeResponse,
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("wallet:payout_code"))],
+)
+async def send_payout_number_code(
+    body: PayoutNumberRequest, principal: CurrentPrincipal, numbers: PayoutNumberServiceDep
+) -> PayoutNumberCodeResponse:
+    """Text a code to a Ghana mobile money number, to prove it is the
+    caller's before payouts go to it. Call again to resend: 429 within the
+    cooldown, or after 10 codes to one number in a day. 409
+    ``PAYMENT_METHODS_LIMIT_REACHED`` when no more numbers can be saved."""
+    masked = await numbers.send_code(
+        principal.user_id, channel=body.channel, typed=body.phone_number
+    )
+    return PayoutNumberCodeResponse(
+        masked_number=masked, expires_in_seconds=get_settings().OTP_EXPIRATION_SECONDS
+    )
+
+
+@router.post(
+    "/wallet/payout-number/confirm",
+    response_model=PaymentMethodResponse,
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("wallet:payout_confirm"))],
+)
+async def confirm_payout_number(
+    body: ConfirmPayoutNumberRequest, principal: CurrentPrincipal, numbers: PayoutNumberServiceDep
+) -> PaymentMethodResponse:
+    """Confirm the number with the code. It is saved among the caller's
+    payment methods with ``is_confirmed`` true. Wrong, expired or used-up
+    codes answer as ``POST /auth/verify-otp`` does."""
+    method = await numbers.confirm(
+        principal.user_id, channel=body.channel, typed=body.phone_number, code=body.code
+    )
+    return payment_method_response(method)
+
+
+@router.post(
     "/wallet/withdrawals",
     response_model=WithdrawalResponse,
     status_code=status.HTTP_201_CREATED,
@@ -199,7 +248,12 @@ async def request_withdrawal(
     the first request, never a second payout (409 with the same key and
     another amount, network or number). Requests waiting for approval count
     against the balance: 409 ``WITHDRAWAL_EXCEEDS_BALANCE``, with
-    ``details.awaiting_approval``, when they'd ask for more than it holds."""
+    ``details.awaiting_approval``, when they'd ask for more than it holds.
+
+    409 ``PAYOUT_NUMBER_NOT_CONFIRMED`` when the number is neither the
+    account's own proven one nor confirmed with a code: send one with
+    ``POST /wallet/payout-number/send-code``, confirm it, then send this
+    request again."""
     withdrawal = await service.request_withdrawal(
         principal.user_id,
         amount=body.amount,
@@ -208,6 +262,30 @@ async def request_withdrawal(
         idempotency_key=idempotency_key,
     )
     return WithdrawalResponse.model_validate(withdrawal)
+
+
+@router.get("/wallet/held-earnings", response_model=PaginatedResponse[HeldEarningResponse])
+async def list_my_held_earnings(
+    principal: CurrentPrincipal,
+    earnings: HeldEarningsServiceDep,
+    pagination: Pagination,
+    earning_status: HeldEarningStatus | None = None,
+) -> PaginatedResponse[HeldEarningResponse]:
+    """The calling driver's pay for passengers whose ticket was not scanned,
+    newest first: ``held`` until the team releases it to the wallet or
+    refuses it."""
+    items, total = await earnings.list_all(
+        status=earning_status,
+        driver_user_id=principal.user_id,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )
+    return PaginatedResponse(
+        items=[HeldEarningResponse.model_validate(item) for item in items],
+        total=total,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )
 
 
 @router.get("/wallet/withdrawals", response_model=PaginatedResponse[WithdrawalResponse])

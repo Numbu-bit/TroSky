@@ -15,7 +15,7 @@ from app.providers.payments.base import PaymentChannel
 from app.services.trip_service import TripService
 from app.services.wallet_service import WalletService
 from app.services.withdrawal_service import WithdrawalService
-from tests.integration.scenarios import book, build_trip_scenario
+from tests.integration.scenarios import book, build_trip_scenario, scan_tickets
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -154,8 +154,9 @@ class TestEarningsSummary:
         s = await build_trip_scenario(
             db_session, make_user, departure=datetime.now(UTC) + timedelta(minutes=5)
         )
-        await book(db_session, (await make_user()).id, s, seat=0)
-        await book(db_session, (await make_user()).id, s, seat=1)
+        for seat in (0, 1):
+            booking = await book(db_session, (await make_user()).id, s, seat=seat)
+            await scan_tickets(db_session, booking.id, by=s.driver_user_id)
         trips = TripService(db_session)
         await trips.start_trip(s.trip_id, s.driver_user_id)
         await trips.end_trip(s.trip_id, s.driver_user_id)

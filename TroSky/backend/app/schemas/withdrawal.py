@@ -8,7 +8,7 @@ from decimal import Decimal
 
 from pydantic import Field
 
-from app.models.payments import WithdrawalStatus
+from app.models.payments import HeldEarningStatus, WithdrawalStatus
 from app.providers.payments.base import PaymentChannel
 from app.schemas.common import ApiModel, RequestModel
 
@@ -17,6 +17,20 @@ class RequestWithdrawalRequest(RequestModel):
     amount: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
     channel: PaymentChannel
     destination_phone_number: str = Field(..., min_length=1, max_length=20)
+
+
+class PayoutNumberRequest(RequestModel):
+    channel: PaymentChannel
+    phone_number: str = Field(..., min_length=1, max_length=20, examples=["0241234567"])
+
+
+class ConfirmPayoutNumberRequest(PayoutNumberRequest):
+    code: str = Field(..., min_length=4, max_length=10, examples=["482913"])
+
+
+class PayoutNumberCodeResponse(ApiModel):
+    masked_number: str = Field(..., examples=["+23324•••4567"])
+    expires_in_seconds: int
 
 
 class WithdrawalResponse(ApiModel):
@@ -44,3 +58,22 @@ class CompleteWithdrawalRequest(RequestModel):
 
 class FailWithdrawalRequest(RequestModel):
     reason: str = Field(..., min_length=1, max_length=500)
+
+
+class HeldEarningResponse(ApiModel):
+    """Driver pay waiting for the team, as no ticket was scanned."""
+
+    id: uuid.UUID
+    booking_id: uuid.UUID
+    trip_id: uuid.UUID
+    amount: Decimal
+    passengers_not_scanned: int
+    status: HeldEarningStatus
+    decided_at: datetime | None
+    created_at: datetime
+
+
+class AdminHeldEarningResponse(HeldEarningResponse):
+    driver_user_id: uuid.UUID
+    decided_by: uuid.UUID | None
+    decision_note: str | None

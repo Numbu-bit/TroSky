@@ -263,6 +263,13 @@ class Settings(BaseSettings):
 
     # --- Earnings / withdrawals -------------------------------------------
     DRIVER_EARNINGS_SHARE_PERCENT: Decimal = Field(default=Decimal("80.00"), ge=0, le=100)
+    # Pay a driver at once only for passengers whose ticket was scanned; an
+    # admin releases the rest (app.services.held_earnings_service).
+    HOLD_UNSCANNED_EARNINGS: bool = True
+    # Payouts go only to a number the person confirmed with a code. Left out,
+    # that is as soon as codes can really be texted (SMS_PROVIDER hubtel or
+    # twilio): before then nobody could confirm one.
+    PAYOUT_NUMBER_MUST_BE_CONFIRMED: bool | None = None
     MIN_WITHDRAWAL_AMOUNT_GHS: Decimal = Field(default=Decimal("10.00"), gt=0)
 
     # --- Reservations / OTP / rate limits ---------------------------------
@@ -470,6 +477,12 @@ class Settings(BaseSettings):
     # Derived helpers
     # ------------------------------------------------------------------
     @property
+    def payout_numbers_need_a_code(self) -> bool:
+        if self.PAYOUT_NUMBER_MUST_BE_CONFIRMED is not None:
+            return self.PAYOUT_NUMBER_MUST_BE_CONFIRMED
+        return self.SMS_PROVIDER in (SmsProviderName.HUBTEL, SmsProviderName.TWILIO)
+
+    @property
     def is_production(self) -> bool:
         return self.APP_ENV == AppEnv.PRODUCTION
 
@@ -619,6 +632,9 @@ class Settings(BaseSettings):
             errors.append("DEBUG must be false in production")
         if self.EXPOSE_HEALTH_DETAILS:
             errors.append("EXPOSE_HEALTH_DETAILS must be false in production")
+
+        if self.PAYOUT_NUMBER_MUST_BE_CONFIRMED is False:
+            errors.append("PAYOUT_NUMBER_MUST_BE_CONFIRMED must not be false in production")
 
         webhook_secret = self.PAYMENTS_WEBHOOK_SIGNING_SECRET.get_secret_value()
         secrets_to_check: dict[str, str] = {

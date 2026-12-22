@@ -17,6 +17,7 @@ from app.schemas.booking import BookingCreateRequest, PassengerInput
 from app.services.booking_service import BookingService
 from app.services.rating_service import RatingService
 from app.services.trip_service import TripService
+from tests.integration.scenarios import scan_tickets
 from tests.integration.test_trip_service import _make_approved_driver_and_vehicle, _make_route
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
@@ -58,6 +59,7 @@ async def _make_completed_booking(
         idempotency_key=None,
     )
     await booking_service.confirm_booking(booking.id)
+    await scan_tickets(session, booking.id, by=driver_user_id)
     await trip_service.start_trip(trip.id, driver_user_id)
     await trip_service.end_trip(trip.id, driver_user_id)
     return booking.id, driver_user_id

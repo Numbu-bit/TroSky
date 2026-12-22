@@ -59,6 +59,8 @@ class OtpPurpose(StrEnum):
     # Proves a new address before it replaces the account's email
     # (POST /users/me/change-email). Keyed on the new address.
     EMAIL_CHANGE = "email_change"
+    # Proves a mobile money number before payouts go to it. Keyed on it.
+    PAYOUT_NUMBER = "payout_number"
 
 
 class DevicePlatform(StrEnum):

@@ -71,6 +71,9 @@ class PaymentMethodResponse(ApiModel):
     masked_number: str = Field(..., examples=["+23324•••4567"])
     label: str | None
     is_default: bool
+    is_confirmed: bool = Field(
+        ..., description="The person entered a code sent to it, so payouts may go to it."
+    )
     created_at: datetime
 
 

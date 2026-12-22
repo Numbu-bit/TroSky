@@ -7,6 +7,19 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Security
 
+- **No pay without a scan.** When a ride ends, the driver is credited at once only for passengers whose
+  ticket was scanned. The rest of their share is held (`GET /wallet/held-earnings` for the driver,
+  `GET /admin/held-earnings` for the team) until an admin sends
+  `POST /admin/held-earnings/{id}/release` or `/refuse`, both with optional `notes`. The driver is told
+  each time. A driver can't delete their account while pay is held. `HOLD_UNSCANNED_EARNINGS=false`
+  pays everything at once, as before. Migration `20261222_0039`.
+- **Payouts only to a confirmed number.** `POST /wallet/withdrawals` answers 409
+  `PAYOUT_NUMBER_NOT_CONFIRMED` unless the number is the account's own proven one or was confirmed by a
+  code: `POST /wallet/payout-number/send-code` (`channel`, `phone_number`), then
+  `POST /wallet/payout-number/confirm` with the `code`, which saves it as a payment method with
+  `is_confirmed` true and tells the person. It applies once texts can really be sent
+  (`SMS_PROVIDER` `hubtel` or `twilio`); `PAYOUT_NUMBER_MUST_BE_CONFIRMED` overrides that, but can't be
+  false in production. Migration `20261222_0038`.
 - **Nobody can hold someone else's number.** Signing up with a phone number or email that another
   sign-up took but never proved by a code now replaces that sign-up, once its last code has run out.
   Accounts with a booking, money, a driver or fleet profile or a team role are never replaced.
