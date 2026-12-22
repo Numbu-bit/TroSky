@@ -56,6 +56,7 @@ from app.repositories.driver_repository import DriverRepository
 from app.repositories.notification_repository import NotificationRepository
 from app.repositories.route_geometry import RouteGeometryRepository
 from app.repositories.route_repository import StopRepository
+from app.repositories.vehicle_repository import VehicleRepository
 from app.schemas.booking import BookingCreateRequest, PassengerInput
 from app.schemas.driver import DriverRegisterRequest
 from app.schemas.fleet import (
@@ -336,8 +337,13 @@ async def ensure_fleet(
                     ),
                 )
                 await fleets.set_seat_layout(owner.id, vehicle.id, _layout(seats))
-                await fleets.approve_vehicle(
-                    vehicle.id, reviewer_id=admin_reviewer.id, notes="Demo data"
+                # Straight to approved: FleetService.approve_vehicle wants its
+                # papers, and demo vehicles have none.
+                await VehicleRepository(session).set_status(
+                    vehicle,
+                    new_status=ApprovalStatus.APPROVED,
+                    changed_by=admin_reviewer.id,
+                    reason="Demo data",
                 )
                 await fleets.assign_driver(owner.id, vehicle.id, driver.id)
             pairs.append((vehicle, driver))

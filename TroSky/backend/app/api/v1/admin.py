@@ -221,6 +221,10 @@ async def approve_vehicle(
     principal: CurrentPrincipal,
     fleets: FleetServiceDep,
 ) -> VehicleResponse:
+    """Let a vehicle take trips. 409 ``VEHICLE_DOCUMENTS_INCOMPLETE`` until
+    its registration, insurance and roadworthiness certificate are each
+    approved and in date; ``details.documents`` lists what is missing,
+    waiting, sent back or expired."""
     vehicle = await fleets.approve_vehicle(
         vehicle_id, reviewer_id=principal.user_id, notes=body.notes
     )
@@ -860,7 +864,8 @@ async def approve_withdrawal(
 ) -> WithdrawalResponse:
     """Approving debits the requester's wallet immediately — see
     ``WithdrawalService`` for why that happens at approval, not request or
-    completion, time."""
+    completion, time. 403 ``OWN_WITHDRAWAL`` on the admin's own withdrawal,
+    here and on reject, complete and fail: another admin has to act."""
     withdrawal = await withdrawals.approve(
         withdrawal_id, reviewer_id=principal.user_id, notes=body.notes
     )

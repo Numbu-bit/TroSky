@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.bookings import Booking
 from app.models.drivers import DocumentStatus, DriverDocument
-from app.models.vehicles import VehicleType
+from app.models.vehicles import VehicleDocument, VehicleType
 from app.providers.storage.malware_scan import NoOpMalwareScanner
 from app.providers.storage.sandbox import SandboxStorageProvider
 from app.schemas.booking import BookingCreateRequest, PassengerInput
@@ -36,6 +36,7 @@ from app.services.driver_service import DriverService
 from app.services.fleet_service import FleetService
 from app.services.route_service import RouteService
 from app.services.trip_service import TripService
+from app.services.vehicle_papers import REQUIRED_VEHICLE_PAPERS
 
 
 @dataclass(frozen=True)
@@ -73,6 +74,24 @@ async def add_approved_papers(session: AsyncSession, driver_id: uuid.UUID) -> No
                 storage_key=f"drivers/{driver_id}/documents/{document_type.value}.jpg",
                 original_filename=f"{document_type.value}.jpg",
                 mime_type="image/jpeg",
+                file_size_bytes=100,
+                status=DocumentStatus.APPROVED,
+            )
+        )
+    await session.flush()
+
+
+async def add_approved_vehicle_papers(session: AsyncSession, vehicle_id: uuid.UUID) -> None:
+    """The registration, insurance and roadworthiness certificate a vehicle
+    can't be approved without, each already approved."""
+    for document_type in REQUIRED_VEHICLE_PAPERS:
+        session.add(
+            VehicleDocument(
+                vehicle_id=vehicle_id,
+                document_type=document_type,
+                storage_key=f"vehicles/{vehicle_id}/documents/{document_type.value}.pdf",
+                original_filename=f"{document_type.value}.pdf",
+                mime_type="application/pdf",
                 file_size_bytes=100,
                 status=DocumentStatus.APPROVED,
             )
@@ -187,6 +206,7 @@ async def _staffed_trip(
             ],
         ),
     )
+    await add_approved_vehicle_papers(session, vehicle.id)
     await fleets.approve_vehicle(vehicle.id, reviewer_id=(await make_user()).id, notes=None)
 
     trips = TripService(session)

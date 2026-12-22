@@ -40,6 +40,7 @@ from app.services.fleet_service import FleetService
 from app.services.route_service import RouteService
 from app.services.trip_service import TripService
 from app.utilities.geo import latlng_to_wkt
+from tests.integration.scenarios import add_approved_vehicle_papers
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -111,6 +112,7 @@ async def _build(session: AsyncSession, make_user) -> dict:
             ],
         ),
     )
+    await add_approved_vehicle_papers(session, vehicle.id)
     await fleets.approve_vehicle(vehicle.id, reviewer_id=(await make_user()).id, notes=None)
 
     trips = TripService(session)

@@ -23,7 +23,7 @@ from app.api.v1.listing import (
     export_window,
 )
 from app.core.config import from_minor_units, get_settings
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import ForbiddenError, NotFoundError
 from app.core.permissions import Permission, require_permissions
 from app.models.admin import AuditLog
 from app.models.identity import User, UserProfile
@@ -256,7 +256,12 @@ async def adjust_user_wallet(
     """Credit or debit a wallet by hand, with a reason (shown to the user as
     the transaction's description, and kept in the audit log). A debit may
     not take the balance below zero. Send an ``Idempotency-Key`` so a retry
-    does not adjust twice."""
+    does not adjust twice. 403 ``OWN_WALLET`` on the admin's own wallet:
+    another admin has to make it."""
+    if user_id == principal.user_id:
+        raise ForbiddenError(
+            "You can't adjust your own wallet. Another admin has to.", code="OWN_WALLET"
+        )
     await _owner(db, user_id)
     wallets = WalletService(db)
     description = f"Adjustment by TroSky: {body.reason}"

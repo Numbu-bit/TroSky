@@ -208,7 +208,9 @@ class TestApprovals:
         )
 
         assert asked.status_code == 201, asked.text
-        assert asked.json()["documents_returned"] == [str(document.id)]
+        # The new upload, and the insurance the scenario's vehicle was approved with.
+        assert str(document.id) in asked.json()["documents_returned"]
+        assert len(asked.json()["documents_returned"]) == 2
         assert asked.json()["notified_user_id"] == str(scenario.owner_user_id)
         assert link.json()["status"] == "rejected"  # returned by the request just made
         assert document.storage_key in link.json()["url"]

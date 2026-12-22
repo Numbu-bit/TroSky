@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
-from typing import Literal
+from typing import Literal, Protocol
 
 from app.core.exceptions import ConflictError
 from app.models.drivers import DocumentSide, DocumentStatus, DocumentType, DriverDocument
@@ -85,13 +85,18 @@ def paper_problems(
             for side in DocumentSide:
                 of_side = [d for d in uploads if d.side == side]
                 if not any(good(d) for d in of_side):
-                    problems.append(PaperProblem(document_type, side, _state(of_side)))
+                    problems.append(PaperProblem(document_type, side, upload_state(of_side)))
         else:
-            problems.append(PaperProblem(document_type, None, _state(uploads)))
+            problems.append(PaperProblem(document_type, None, upload_state(uploads)))
     return problems
 
 
-def _state(uploads: Sequence[DriverDocument]) -> PaperState:
+class _Upload(Protocol):
+    @property
+    def status(self) -> DocumentStatus: ...
+
+
+def upload_state(uploads: Sequence[_Upload]) -> PaperState:
     """Why none of these counts, going by the latest."""
     if not uploads:
         return "missing"
@@ -103,15 +108,21 @@ def _state(uploads: Sequence[DriverDocument]) -> PaperState:
     return "in_review"
 
 
-def papers_incomplete(problems: Sequence[PaperProblem]) -> ConflictError:
-    """409 ``DRIVER_DOCUMENTS_INCOMPLETE``, listing each paper and its state."""
+def papers_incomplete(
+    problems: Sequence[PaperProblem],
+    *,
+    subject: str = "driver",
+    code: str = "DRIVER_DOCUMENTS_INCOMPLETE",
+) -> ConflictError:
+    """409 ``DRIVER_DOCUMENTS_INCOMPLETE`` (or ``code``), listing each paper
+    and its state."""
     listed = " ".join(
         f"{_sentence_case(paper_name(p.document_type, p.side))}: {_WORDS[p.state]}."
         for p in problems
     )
     return ConflictError(
-        f"This driver can't be approved yet. {listed}",
-        code="DRIVER_DOCUMENTS_INCOMPLETE",
+        f"This {subject} can't be approved yet. {listed}",
+        code=code,
         details={
             "documents": [
                 {

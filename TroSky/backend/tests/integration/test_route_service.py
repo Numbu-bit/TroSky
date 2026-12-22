@@ -25,6 +25,7 @@ from app.schemas.fleet import (
 from app.services.fleet_service import FleetService
 from app.services.route_service import RouteService
 from app.services.trip_service import TripService
+from tests.integration.scenarios import add_approved_vehicle_papers
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -149,6 +150,7 @@ class TestSearch:
             ),
         )
 
+        await add_approved_vehicle_papers(db_session, vehicle.id)
         await fleet_service.approve_vehicle(
             vehicle.id, reviewer_id=(await make_user()).id, notes=None
         )
