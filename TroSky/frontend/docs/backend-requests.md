@@ -221,11 +221,20 @@ The P11 profile lets a passenger verify their Ghana Card (optional, never requir
 ### G42–G46 — Driver documents (20 Dec 2026)
 The driver app now uploads documents (D-02, decision 45) with the existing `POST/GET /drivers/me/documents`; nothing blocks it. Sent to the backend teammate (`patches/driver-documents/MESSAGE_FOR_BACKEND.md` in the project files):
 
-- **G42** `POST /admin/drivers/{driver_id}/approve` fails with a clear message unless the driver has an approved, in-date `driver_license`, `ghana_card` and `profile_photo`.
-- **G43** a rate limit on `POST /drivers/me/documents` (about 10 per hour per driver).
-- **G44** an optional `side` form field (`front` | `back`) on the upload, returned in `DriverDocumentResponse`.
+- **G42** (done) `POST /admin/drivers/{driver_id}/approve` fails with a clear message unless the driver has an approved, in-date `driver_license`, `ghana_card` and `profile_photo`.
+- **G43** (done) a rate limit on `POST /drivers/me/documents` (about 10 per hour per driver).
+- **G44** (done) an optional `side` form field (`front` | `back`) on the upload, returned in `DriverDocumentResponse`.
 - **G46** accept `Idempotency-Key` on `POST /drivers/me/documents` (and the vehicle one), so a retry after a lost answer doesn't store a side twice.
-- **G45** a notification to the driver when a document is approved or rejected (with the reason), deep link `/driver/documents`.
+- **G45** (done) a notification to the driver when a document is approved or rejected (with the reason), deep link `/driver/documents`.
+
+### G65–G69 — Driver app (22 Dec 2026)
+Found while building the audit's driver items (decisions 65 to 69). Nothing here blocks the app; each screen says or does what today's API allows. Sent to the backend teammate as `patches/night-driver/MESSAGE_FOR_BACKEND.md` in the project files.
+
+- **G65** `rejection_reason` on `GET /drivers/me`. When a rejected driver uploads a document again, their application returns to pending, so the admin queue shows it.
+- **G66** accept `Idempotency-Key` on `POST /trips/{id}/incidents` and `POST /trips/{id}/sos`, as bookings do.
+- **G67** `from`, `to` and `order=asc|desc` on `GET /drivers/me/trips`.
+- **G68** an optional `is_mocked` on `POST /driver-trips/{id}/location`, and a check for impossible speeds between two positions.
+- **G69** withdrawals go only to a number confirmed by a code, and each one needs a fresh code or password.
 
 ### G48 — Staleness and trip status in live tracking frames (21 Dec 2026)
 The driver app now sends trip GPS (decision 47), and the WebSocket's frames carry no `is_stale`, so the app now treats every pushed frame as fresh. Asked of the backend (in the audit's backend message): add `is_stale` and `trip_status` to the tracking frames, so the passenger app can tell a bus that has stopped reporting, or a trip that has ended. Nothing blocks the app meanwhile.

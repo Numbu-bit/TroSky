@@ -1359,6 +1359,50 @@ incident (Figma D8).
   `driver_sos_sent_390`, `driver_sos_failed_390`, `driver_incident_photo_left_390`,
   `driver_incident_390`, `driver_trip_390`, `driver_trip_waiting_390`.
 
+## 67. Driver trip history, and earnings by week or month (audit P1, 22 Dec 2026)
+**Status: derived, waiting for the owner's approval.** From the passenger Trips tabs (P-14) and the Figma D4 week view.
+
+- The Trips tab has Today, Upcoming and Past, loading more as asked. A finished trip opens its
+  receipts (Figma D7).
+- `GET /drivers/me/trips` only sorts soonest first and takes one date, so Past reads the pages from
+  the end. The order is right, but it costs an extra request (G67).
+- Earnings covers any week or month of the last year, with its total, chart and trips. "Share
+  statement" shares the period's trips as a CSV file: no passenger data, and names can't run as
+  spreadsheet formulas.
+- **Goldens:** `driver_trips_upcoming_390`, `driver_trips_past_390`, `driver_earnings_month_390`,
+  `driver_trips_390`, `driver_earnings_390`.
+
+## 68. Driver approval shows each document; insurance can be renewed (audit P1, 22 Dec 2026)
+**Status: derived, waiting for the owner's approval.** From D-02's document rows and D-03.
+
+- The approval screen lists each document with its status and the reviewer's reason. It checks by
+  itself every minute, and when the driver returns to the app.
+- `DriverResponse` has no reason for a rejected application (G65), so the app shows only the
+  documents' own reasons and says to contact support.
+- Uploads send `side`, and the sides are read from the server (G44 done). The old
+  `<paper>-front.jpg` file names are still understood.
+- Insurance certificate upload. A driver blocked for expired insurance is told so and taken there.
+- Home shows one notice, the most urgent: a document sent back, expired, or expiring within 30 days.
+- **Goldens:** `driver_rejected_390`, `driver_home_insurance_390`, `driver_awaiting_390`,
+  `driver_documents_390`.
+
+## 69. Withdrawal check, weekly goal, no made-up positions (audit P2, 22 Dec 2026)
+**Status: derived, waiting for the owner's approval.** No new colours, sizes or icons.
+
+- **Withdraw** asks for the fingerprint, face or phone PIN after the confirmation, whether or not app
+  lock is on. A phone without a screen lock isn't asked, so its owner can still be paid. This is a
+  check on the phone only; the server's own check is G69. The screen blocks screenshots.
+- **Weekly goal** on Earnings, for the current week. Kept on the phone per account, as the server has
+  no such field. Telemetry says only that a goal was saved or removed, never the amount.
+- **Fake GPS:** production builds (`DEPLOY_ENV=prod`) don't send positions that the phone marks as
+  coming from a mock-location app, and the trip screen says why. Test builds send them;
+  `--dart-define=REFUSE_FAKE_GPS=true|false` chooses for one build. A changed app can get around
+  this, so the server needs its own check (G68).
+- **Not built, as the server has no support yet:** passenger no-show, rating passengers, acceptance
+  rate, demand by stop, driving-hour limits and masked calls. They are in the message to the backend
+  teammate.
+- **Goldens:** `driver_earnings_goal_390`, and `driver_earnings_390` again.
+
 ## 70. Fleet console: ways back in, account security, idle sign-out, the logo (audit 06, 22 Dec 2026)
 All from endpoints the backend already has. Derived from F-01, F-08's dialog and F-12's cards;
 no new colours, sizes or icons.
