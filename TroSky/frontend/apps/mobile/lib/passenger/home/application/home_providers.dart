@@ -183,9 +183,11 @@ class LocationController extends _$LocationController {
     // its "turn on location" dialog, on every return to Home. Only a tap
     // on my-location should ask.
     _starting = true;
-    final bool enabled;
+    var enabled = false;
     try {
       enabled = await _service.serviceEnabled();
+    } on Exception {
+      // Unknown counts as off; the next try asks again.
     } finally {
       _starting = false;
     }
@@ -303,6 +305,16 @@ class LocationController extends _$LocationController {
 Future<NearbyStopResponse?> nearestStop(Ref ref) async {
   final position = ref.watch(locationControllerProvider.select((s) => s.area));
   if (position == null) return null;
+  // Ask again when the session comes back online: standing still, nothing
+  // else would after a failed request.
+  ref.watch(
+    sessionControllerProvider.select(
+      (session) => switch (session.value) {
+        SessionAuthenticated(:final offline) => offline,
+        _ => false,
+      },
+    ),
+  );
   final store = ref.read(homeStoreProvider);
   final now = ref.read(clockProvider)();
   const distance = Distance();

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:mobile/passenger/home/presentation/widgets/home_map.dart';
 import 'package:mobile/passenger/safety/application/safety_providers.dart';
 import 'package:mobile/passenger/safety/data/safety_outbox.dart';
 import 'package:mobile/entry/auth/presentation/sign_in_screen.dart';
@@ -341,6 +342,14 @@ void main() {
       expect(world.location.moves.hasListener, isFalse);
       await tapLabel(tester, 'My location');
       expect(world.location.followers, 2);
+      expect(world.location.moves.hasListener, isTrue);
+
+      // Without a tap, the next vehicle refresh reopens it.
+      world.location.moves.addError(Exception('location switched off'));
+      await tester.pumpAndSettle();
+      expect(world.location.moves.hasListener, isFalse);
+      await tester.pump(HomeMap.refreshEvery);
+      await tester.pumpAndSettle();
       expect(world.location.moves.hasListener, isTrue);
     });
 

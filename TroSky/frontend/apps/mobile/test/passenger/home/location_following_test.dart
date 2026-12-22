@@ -47,6 +47,9 @@ void main() {
         locationServiceProvider.overrideWithValue(location),
         homeStoreProvider.overrideWithValue(InMemoryHomeStore(asked: true)),
         routeRepositoryProvider.overrideWithValue(routes),
+        sessionControllerProvider.overrideWith(
+          () => FakeSessionController(signedIn: true),
+        ),
       ],
     );
     addTearDown(container.dispose);
