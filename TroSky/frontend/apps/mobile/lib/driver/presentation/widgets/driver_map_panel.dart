@@ -13,7 +13,6 @@ class DriverMapPanel extends StatefulWidget {
   const DriverMapPanel({
     super.key,
     this.overlay,
-    this.corner,
     this.onRefresh,
     this.minRestHeight = 0,
     required this.child,
@@ -21,7 +20,6 @@ class DriverMapPanel extends StatefulWidget {
 
   /// Over the map, just above the panel: see [DriverMap].
   final Widget? overlay;
-  final Widget? corner;
 
   /// Pulling the panel down past its lowest point.
   final RefreshCallback? onRefresh;
@@ -108,10 +106,7 @@ class _DriverMapPanelState extends State<DriverMapPanel> {
                   height,
                   math.max(free, DriverMapPanel.minMapHeight),
                 ),
-                child: DriverMap(
-                  overlay: widget.overlay,
-                  corner: widget.corner,
-                ),
+                child: DriverMap(overlay: widget.overlay),
               );
             },
           ),

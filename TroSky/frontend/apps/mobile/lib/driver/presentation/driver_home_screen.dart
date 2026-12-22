@@ -109,15 +109,15 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _Header(name: profile?.fullName, online: online),
+            _Header(
+              name: profile?.fullName,
+              online: online,
+              tripId: tripUnderWay(todays)?.tripId,
+            ),
             const TripActionsNotice(),
             Expanded(
               child: DriverMapPanel(
                 onRefresh: _refresh,
-                corner: DriverSosButton(
-                  from: 'home',
-                  tripId: tripUnderWay(todays)?.tripId,
-                ),
                 overlay: _OnlineButton(
                   online: online,
                   // While a trip runs or anyone is aboard.
@@ -173,10 +173,17 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
 // ──────────────────────────────────────────────────────────────── Header
 
 class _Header extends ConsumerWidget {
-  const _Header({required this.name, required this.online});
+  const _Header({
+    required this.name,
+    required this.online,
+    required this.tripId,
+  });
 
   final String? name;
   final bool online;
+
+  /// The trip under way, for SOS.
+  final String? tripId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -197,6 +204,8 @@ class _Header extends ConsumerWidget {
               children: [
                 Text(
                   l10n.driverDashboard,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TroskyTypography.body12Regular.copyWith(
                     color: TroskyColors.whiteA50,
                   ),
@@ -217,6 +226,11 @@ class _Header extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: TroskySpacing.s8),
+          // Here, not on the map: the panel can cover the map's buttons.
+          if (ref.watch(sosEnabledProvider)) ...[
+            DriverSosButton(from: 'home', tripId: tripId),
+            const SizedBox(width: TroskySpacing.s8),
+          ],
           _StatusPill(online: online),
           if (ref.watch(notificationsEnabledProvider)) ...[
             const SizedBox(width: TroskySpacing.s4),

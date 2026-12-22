@@ -1419,7 +1419,7 @@ a connection.
 **Status: derived, waiting for the owner's approval.** From the passenger SOS (Figma P10) and Report
 incident (Figma D8).
 
-- **SOS button**, behind `SOS_ENABLED`, on Driver Home's map and in the active trip's header. It opens
+- **SOS button**, behind `SOS_ENABLED`, in the header of Driver Home (on its map until decision 90) and of the active trip. It opens
   the existing hold-to-send screen with the trip's id and wording for a driver. The alert waits at most
   5 seconds for the phone's position, then goes without it.
 - **Photo:** Report incident takes one photo, from the camera or the gallery (4 MB at most). The report is filed first.
@@ -1635,5 +1635,7 @@ passenger's Home has, and for passengers to be able to turn their maps too.
    replace the trip's, which runs in the background for passengers. The map shows the trip's fixes
    (`driverMapFixProvider`) or the phone's own answer (app open, my-location), whichever is newer.
    Signing out forgets the trip's last position.
-6. **New:** `TroskyCompassButton` (my-location's disc) with lucide "navigation-2" in red; the string
+6. **SOS on driver Home moved from the map to the navy header**, left of the Online pill, as on the trip
+   screen: the raised panel would cover it on the map. A long name is shortened to make room.
+7. **New:** `TroskyCompassButton` (my-location's disc) with lucide "navigation-2" in red; the string
    `mapFaceNorth`; the events `map_north_tapped` {map} and `driver_map_locate_tapped`.

@@ -369,7 +369,7 @@ void main() {
   }
 
   _goldenTest(
-    'D1: Home with SOS on the map (decision 66)',
+    'D1: Home with SOS in the header (decision 90)',
     'driver_home_sos_390',
     (tester) => openDriverHome(
       tester,

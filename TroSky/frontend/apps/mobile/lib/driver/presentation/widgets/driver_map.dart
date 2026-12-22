@@ -25,13 +25,10 @@ import 'driver_map_panel.dart';
 /// It fills its parent, a [DriverMapPanel], whose panel covers the bottom
 /// [DriverMapPanel.overlap].
 class DriverMap extends ConsumerStatefulWidget {
-  const DriverMap({super.key, this.overlay, this.corner});
+  const DriverMap({super.key, this.overlay});
 
   /// Drawn over the map's bottom centre: the Online/Offline button.
   final Widget? overlay;
-
-  /// Drawn at the map's bottom right: the SOS button.
-  final Widget? corner;
 
   /// Streets, not neighbourhoods: the driver is looking for the next turn.
   static const double zoom = 15;
@@ -187,16 +184,10 @@ class _DriverMapState extends ConsumerState<DriverMap> {
         Positioned(
           right: TroskySpacing.s10,
           bottom: bottom,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TroskyMyLocationButton(
-                semanticsLabel: l10n.homeMyLocation,
-                following: _following,
-                onPressed: _locate,
-              ),
-              ?widget.corner,
-            ],
+          child: TroskyMyLocationButton(
+            semanticsLabel: l10n.homeMyLocation,
+            following: _following,
+            onPressed: _locate,
           ),
         ),
       ],
