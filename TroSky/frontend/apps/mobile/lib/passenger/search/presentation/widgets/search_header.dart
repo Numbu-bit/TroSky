@@ -61,7 +61,7 @@ class SearchHeader extends StatelessWidget {
                     children: [
                       Text(
                         label,
-                        style: TroskyTypography.body11Regular.copyWith(
+                        style: TroskyTypography.body12Regular.copyWith(
                           color: TroskyColors.whiteA50,
                         ),
                       ),

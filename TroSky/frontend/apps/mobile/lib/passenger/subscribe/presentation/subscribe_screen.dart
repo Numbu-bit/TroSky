@@ -161,7 +161,7 @@ class _SubscribeScreenState extends ConsumerState<SubscribeScreen> {
                             });
                           },
                         ),
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.symmetric(
                             vertical: TroskySpacing.s14,
                           ),
@@ -365,7 +365,7 @@ class _RouteCard extends ConsumerWidget {
           ),
           const SizedBox(height: TroskySpacing.s8),
           _PlaceRow(
-            dot: TroskyColors.navy,
+            dot: TroskyColors.iconNavy,
             label: l10n.favouritePlaceWork,
             place: nameOf(FavouritePlaceKind.work),
             loading: loading,
@@ -427,7 +427,7 @@ class _PlaceRow extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: TroskyTypography.body10Regular.copyWith(
+                  style: TroskyTypography.body11Regular.copyWith(
                     color: TroskyColors.textSecondary,
                   ),
                 ),
@@ -447,7 +447,7 @@ class _PlaceRow extends StatelessWidget {
             Text(
               l10n.subscribePlaceSet,
               style: TroskyTypography.body12SemiBold.copyWith(
-                color: TroskyColors.blueDark,
+                color: TroskyColors.textBlue,
               ),
             ),
         ],
@@ -499,10 +499,10 @@ class _DaysRow extends StatelessWidget {
             child: _ToggleChip(
               text: names[day]!,
               selected: selected.contains(day),
-              selectedColor: TroskyColors.navy,
+              selectedColor: TroskyColors.selectedFill,
               minHeight: 44,
               radius: TroskyRadii.r12,
-              textStyle: TroskyTypography.body11Bold,
+              textStyle: TroskyTypography.body12Bold,
               fill: true,
               onTap: () => onToggle(day),
             ),
@@ -547,8 +547,7 @@ class _ToggleChip extends StatelessWidget {
       label: semanticsLabel ?? text,
       onTap: onTap,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onTap,
         // A 48 px touch target around the drawn chip.
         child: ConstrainedBox(
@@ -625,7 +624,7 @@ class _SlotGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = evening ? TroskyColors.greenDark : TroskyColors.navy;
+    final accent = evening ? TroskyColors.greenDark : TroskyColors.selectedFill;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -657,7 +656,11 @@ class _SlotGroup extends StatelessWidget {
               ),
               child: Text(
                 selected,
-                style: TroskyTypography.body11Bold.copyWith(color: accent),
+                style: TroskyTypography.body12Bold.copyWith(
+                  color: evening
+                      ? TroskyColors.textGreenOnTint
+                      : TroskyColors.iconNavy,
+                ),
               ),
             ),
           ],
@@ -673,7 +676,7 @@ class _SlotGroup extends StatelessWidget {
                 selectedColor: accent,
                 minHeight: 0,
                 radius: TroskyRadii.r10,
-                textStyle: TroskyTypography.body11SemiBold,
+                textStyle: TroskyTypography.body12SemiBold,
                 semanticsLabel: '$title, $t',
                 onTap: () => onSelect(t),
               ),
@@ -733,8 +736,7 @@ class _PlanCard extends StatelessWidget {
         ].join(', '),
         onTap: onTap,
         excludeSemantics: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+        child: TroskyPressable(
           onTap: onTap,
           child: AnimatedContainer(
             duration: MediaQuery.disableAnimationsOf(context)
@@ -807,7 +809,7 @@ class _PlanCard extends StatelessWidget {
                               ),
                               child: Text(
                                 l10n.subscribeBestValue,
-                                style: TroskyTypography.body9Bold.copyWith(
+                                style: TroskyTypography.body11Bold.copyWith(
                                   color: TroskyColors.white,
                                 ),
                               ),
@@ -817,7 +819,7 @@ class _PlanCard extends StatelessWidget {
                       const SizedBox(height: 1),
                       Text(
                         trips,
-                        style: TroskyTypography.body11Regular.copyWith(
+                        style: TroskyTypography.body12Regular.copyWith(
                           color: TroskyColors.textSecondary,
                         ),
                       ),
@@ -837,14 +839,14 @@ class _PlanCard extends StatelessWidget {
                               .copyWith(
                                 color: plan == null
                                     ? TroskyColors.textSecondary
-                                    : TroskyColors.ink,
+                                    : TroskyColors.textPrimary,
                               ),
                     ),
                     if (saving != null)
                       Text(
                         saving,
-                        style: TroskyTypography.body11Bold.copyWith(
-                          color: TroskyColors.amberTextDeep,
+                        style: TroskyTypography.body12Bold.copyWith(
+                          color: TroskyColors.textAmber,
                         ),
                       ),
                   ],
@@ -897,12 +899,12 @@ class _SavingsCard extends StatelessWidget {
                 Text(
                   title,
                   style: TroskyTypography.heading14Bold.copyWith(
-                    color: TroskyColors.ink,
+                    color: TroskyColors.textPrimary,
                   ),
                 ),
                 Text(
                   l10n.subscribeSavingsVs,
-                  style: TroskyTypography.body11Regular.copyWith(
+                  style: TroskyTypography.body12Regular.copyWith(
                     color: TroskyColors.textSecondary,
                   ),
                 ),

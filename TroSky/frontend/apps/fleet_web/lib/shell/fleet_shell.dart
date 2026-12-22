@@ -210,7 +210,7 @@ class _Brand extends StatelessWidget {
                 const SizedBox(height: TroskySpacing.s2),
                 Text(
                   l10n.consoleLabel.toUpperCase(),
-                  style: TroskyTypography.body10RegularLs6.copyWith(
+                  style: TroskyTypography.body11Regular.copyWith(
                     // A:Shell's 35 % white is under 4.5:1 on navy.
                     color: TroskyColors.whiteA70,
                   ),
@@ -358,7 +358,9 @@ class _SignOut extends ConsumerWidget {
       ref.read(sessionControllerProvider.notifier).signOut();
     },
     style: TextButton.styleFrom(
-      foregroundColor: onNavy ? TroskyColors.whiteA70 : TroskyColors.greenDark,
+      foregroundColor: onNavy
+          ? TroskyColors.whiteA70
+          : TroskyColors.textGreenOnTint,
       minimumSize: const Size(48, 48),
       textStyle: TroskyTypography.body12SemiBold,
     ),
@@ -386,7 +388,7 @@ class _TopBar extends ConsumerWidget {
       TroskySpacing.s4,
       TroskySpacing.s4,
     ),
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       color: TroskyColors.surface,
       border: Border(bottom: BorderSide(color: TroskyColors.border)),
     ),
@@ -397,7 +399,7 @@ class _TopBar extends ConsumerWidget {
           tooltip: AppLocalizations.of(context).navAccount,
           onPressed: () => openAccount(context, ref, from: 'top_bar'),
           icon: TroskyIcons.userRound(
-            color: TroskyColors.navy,
+            color: TroskyColors.iconNavy,
             size: FleetLayout.iconSize,
           ),
         ),
@@ -456,7 +458,7 @@ class FleetPicker extends ConsumerWidget {
                   children: [
                     Text(
                       l10n.fleetLabel.toUpperCase(),
-                      style: TroskyTypography.body10RegularLs6.copyWith(
+                      style: TroskyTypography.body11Regular.copyWith(
                         color: muted,
                       ),
                     ),

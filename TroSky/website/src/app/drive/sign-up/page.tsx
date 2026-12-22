@@ -1,8 +1,9 @@
-import { ArrowRight, Handshake } from "lucide-react";
+import { ArrowRight, Handshake, SteeringWheel } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DriverForm } from "@/components/forms/DriverForm";
 import { Breadcrumbs } from "@/components/page/Breadcrumbs";
+import { FormAlternatives } from "@/components/page/FormAlternatives";
 import { FormHero } from "@/components/page/FormHero";
 import { RouteSteps } from "@/components/page/RouteSteps";
 import { GetTheApp } from "@/components/sections/GetTheApp";
@@ -38,9 +39,22 @@ export default function DriverSignUpPage() {
             ]}
           />
         }
+        label={{ icon: SteeringWheel, text: "TroSky for drivers" }}
         title={drive.signUp.headline}
         lead={appIsLive ? drive.signUp.leadLive : drive.interest.lead}
-        form={appIsLive ? undefined : <DriverForm title="Your details" />}
+        form={
+          appIsLive ? undefined : (
+            <DriverForm title="Your details" lead="The TroSky team uses them to call you about driving with TroSky." />
+          )
+        }
+        after={
+          appIsLive ? undefined : (
+            <FormAlternatives
+              question="Do you own vehicles?"
+              link={{ label: "Sign up as a fleet owner", href: "/fleet-owners/sign-up" }}
+            />
+          )
+        }
       />
 
       <RouteSteps

@@ -446,7 +446,7 @@ void main() {
       await tester.tap(find.text('Delete account'));
       await tester.pumpAndSettle();
       expect(
-        find.text('Withdraw your earnings before you delete your account.'),
+        find.textContaining('Withdraw your earnings, and wait'),
         findsOneWidget,
       );
       expect(

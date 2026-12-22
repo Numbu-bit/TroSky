@@ -26,6 +26,11 @@ const sizes: Record<Size, string> = {
 
 type Common = { variant?: Variant; size?: Size; className?: string; children: ReactNode };
 
+/** A button's look for a plain <a> (tel:, mailto:), which <ButtonLink> does not cover. */
+export function buttonClass(variant: Variant = "primary", size: Size = "md", className?: string): string {
+  return cn(base, variants[variant], sizes[size], className);
+}
+
 export function ButtonLink({
   variant = "primary",
   size = "md",

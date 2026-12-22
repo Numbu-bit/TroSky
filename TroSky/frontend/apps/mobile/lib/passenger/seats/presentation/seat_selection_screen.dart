@@ -174,6 +174,7 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
     } else {
       setState(() => _selected.add(seat.id));
     }
+    unawaited(HapticFeedback.selectionClick());
     setState(() {
       _idempotencyKey = null;
       _error = null;
@@ -396,20 +397,21 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
             Expanded(
               child: switch (seats) {
                 AsyncValue(:final value?) => _content(l10n, value),
-                AsyncValue(:final error?) => _LoadError(
-                  message: switch (error) {
+                AsyncValue(:final error?) => TroskyStateView(
+                  title: switch (error) {
                     AppFailure(code: 'CONFLICT') ||
                     NotFoundFailure() => l10n.seatsNoVehicle,
                     final AppFailure f => failureMessage(context, f),
                     _ => l10n.seatsLoadError,
                   },
-                  onRetry: () => ref.invalidate(_seats),
+                  actionLabel: l10n.offlineRetry,
+                  onAction: () => ref.invalidate(_seats),
                 ),
-                _ => Semantics(
+                _ => TroskyLoadingBlocks(
                   label: l10n.seatsLoading,
-                  child: const Center(
-                    child: CircularProgressIndicator(color: TroskyColors.green),
-                  ),
+                  count: 5,
+                  itemHeight: 56,
+                  padding: const EdgeInsets.all(TroskySpacing.s20),
                 ),
               },
             ),
@@ -422,100 +424,111 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
   Widget _content(AppLocalizations l10n, TripSeatsResponse map) {
     final booked = map.totalSeats - map.availableSeats;
     final layout = SeatMapLayout.of(map.seats);
+    final counter = Padding(
+      padding: const EdgeInsets.fromLTRB(
+        TroskySpacing.s14,
+        TroskySpacing.s14,
+        TroskySpacing.s14,
+        0,
+      ),
+      child: TroskyBookedCounter(
+        booked: booked,
+        total: map.totalSeats,
+        suffix: l10n.seatsBookedSuffix(map.totalSeats),
+        semanticsLabel: l10n.seatsBookedLabel(booked, map.totalSeats),
+      ),
+    );
+    final seatMap = Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: TroskySpacing.s16,
+        vertical: TroskySpacing.s20,
+      ),
+      decoration: BoxDecoration(
+        color: TroskyColors.surface,
+        borderRadius: BorderRadius.circular(TroskyRadii.r24),
+        boxShadow: TroskyShadows.seatMapCard,
+      ),
+      child: Column(
+        children: [
+          TroskyVehicleCab(plate: _trip.vehicleRegistrationNumber ?? ''),
+          const SizedBox(height: TroskySpacing.s16),
+          TroskySeatLegend(
+            available: l10n.seatsLegendAvailable,
+            taken: l10n.seatsLegendTaken,
+            selected: l10n.seatsLegendSelected,
+          ),
+          const SizedBox(height: TroskySpacing.s18),
+          // Wide vehicles shrink to fit the card.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: _SeatGrid(
+              layout: layout,
+              seat: (seat) => _seat(l10n, map, seat),
+            ),
+          ),
+          if (_zoneNote(l10n, map) case final note?) ...[
+            const SizedBox(height: TroskySpacing.s16),
+            Text(
+              note,
+              textAlign: TextAlign.center,
+              style: TroskyTypography.body12Regular.copyWith(
+                color: TroskyColors.textSecondary,
+              ),
+            ),
+          ],
+          if (map.availableSeats > 0)
+            TroskyTextLink(
+              prompt: '',
+              action: l10n.seatsPickForMe(widget.args.passengers),
+              onPressed: () => _pickForMe(map),
+            ),
+        ],
+      ),
+    );
+    final panel = _FarePanel(
+      fare: _fare(),
+      selected: [
+        for (final s in map.seats)
+          if (_selected.contains(s.id)) s,
+      ],
+      reserving: _reserving,
+      error: _error,
+      tripClosed: _tripClosed,
+      onRiders: _nameRiders,
+      onClear: () {
+        if (_waitsForAnswer()) return;
+        setState(() {
+          _selected.clear();
+          _idempotencyKey = null;
+        });
+      },
+      onReserve: () => _reserve(map),
+      onBackToResults: () => context.pop(),
+    );
+    const mapPadding = EdgeInsets.symmetric(
+      horizontal: TroskySpacing.s14,
+      vertical: TroskySpacing.s12,
+    );
+    // With very large text the panel would leave no room for the seats, so
+    // the whole screen scrolls instead (decision 81).
+    if (MediaQuery.textScalerOf(context).scale(1) > 1.5) {
+      return ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          counter,
+          Padding(padding: mapPadding, child: seatMap),
+          panel,
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            TroskySpacing.s14,
-            TroskySpacing.s14,
-            TroskySpacing.s14,
-            0,
-          ),
-          child: TroskyBookedCounter(
-            booked: booked,
-            total: map.totalSeats,
-            suffix: l10n.seatsBookedSuffix(map.totalSeats),
-            semanticsLabel: l10n.seatsBookedLabel(booked, map.totalSeats),
-          ),
-        ),
+        counter,
         Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: TroskySpacing.s14,
-              vertical: TroskySpacing.s12,
-            ),
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: TroskySpacing.s16,
-                vertical: TroskySpacing.s20,
-              ),
-              decoration: BoxDecoration(
-                color: TroskyColors.surface,
-                borderRadius: BorderRadius.circular(TroskyRadii.r24),
-                boxShadow: TroskyShadows.seatMapCard,
-              ),
-              child: Column(
-                children: [
-                  TroskyVehicleCab(
-                    plate: _trip.vehicleRegistrationNumber ?? '',
-                  ),
-                  const SizedBox(height: TroskySpacing.s16),
-                  TroskySeatLegend(
-                    available: l10n.seatsLegendAvailable,
-                    taken: l10n.seatsLegendTaken,
-                    selected: l10n.seatsLegendSelected,
-                  ),
-                  const SizedBox(height: TroskySpacing.s18),
-                  // Wide vehicles shrink to fit the card.
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: _SeatGrid(
-                      layout: layout,
-                      seat: (seat) => _seat(l10n, map, seat),
-                    ),
-                  ),
-                  if (_zoneNote(l10n, map) case final note?) ...[
-                    const SizedBox(height: TroskySpacing.s16),
-                    Text(
-                      note,
-                      textAlign: TextAlign.center,
-                      style: TroskyTypography.body12Regular.copyWith(
-                        color: TroskyColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                  if (map.availableSeats > 0)
-                    TroskyTextLink(
-                      prompt: '',
-                      action: l10n.seatsPickForMe(widget.args.passengers),
-                      onPressed: () => _pickForMe(map),
-                    ),
-                ],
-              ),
-            ),
-          ),
+          child: SingleChildScrollView(padding: mapPadding, child: seatMap),
         ),
-        _FarePanel(
-          fare: _fare(),
-          selected: [
-            for (final s in map.seats)
-              if (_selected.contains(s.id)) s,
-          ],
-          reserving: _reserving,
-          error: _error,
-          tripClosed: _tripClosed,
-          onRiders: _nameRiders,
-          onClear: () {
-            if (_waitsForAnswer()) return;
-            setState(() {
-              _selected.clear();
-              _idempotencyKey = null;
-            });
-          },
-          onReserve: () => _reserve(map),
-          onBackToResults: () => context.pop(),
-        ),
+        panel,
       ],
     );
   }
@@ -622,7 +635,7 @@ class _Header extends StatelessWidget {
                       args.trip.vehicleRegistrationNumber ?? '',
                       clockTime(args.trip.scheduledDepartureAt),
                     ),
-                    style: TroskyTypography.body11Regular.copyWith(
+                    style: TroskyTypography.body12Regular.copyWith(
                       color: TroskyColors.whiteA55,
                     ),
                   ),
@@ -792,6 +805,102 @@ class _FarePanel extends StatelessWidget {
       _ => l10n.seatsReserveMany(count, totalText),
     };
     final bottom = MediaQuery.viewPaddingOf(context).bottom;
+    // Very large text: the saving goes under the price (decision 81).
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.5;
+    final price = Semantics(
+      container: true,
+      label: [
+        if (count > 1)
+          l10n.seatsPriceTimes(_cedis2(l10n, perSeat), count)
+        else
+          l10n.seatsYouPayNow,
+        totalText,
+        ?fee,
+        if (solo != null) l10n.seatsWas(_cedis2(l10n, solo)),
+        if (dropsTo != null) ...[
+          l10n.seatsDropsTo(_cedis2(l10n, dropsTo)),
+          l10n.seatsAsMoreJoin,
+        ],
+      ].join(', '),
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            count > 1
+                ? l10n.seatsPriceTimes(_cedis2(l10n, perSeat), count)
+                : l10n.seatsYouPayNow,
+            style: TroskyTypography.body12Regular.copyWith(
+              color: TroskyColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: TroskySpacing.s2),
+          Wrap(
+            spacing: TroskySpacing.s8,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: TroskyPriceFlash(
+                  value: totalText,
+                  style: TroskyTypography.heading30ExtraBoldH100.copyWith(
+                    color: TroskyColors.textPrimary,
+                  ),
+                ),
+              ),
+              if (solo != null)
+                Text(
+                  _cedis2(l10n, solo),
+                  style: TroskyTypography.body13Regular.copyWith(
+                    color: TroskyColors.textSecondary,
+                    decoration: TextDecoration.lineThrough,
+                    decorationColor: TroskyColors.textSecondary,
+                  ),
+                ),
+            ],
+          ),
+          if (fee != null)
+            Text(
+              fee,
+              style: TroskyTypography.body12Regular.copyWith(
+                color: TroskyColors.textSecondary,
+              ),
+            ),
+        ],
+      ),
+    );
+    final drop = dropsTo == null
+        ? null
+        : ExcludeSemantics(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: TroskySpacing.s10,
+                    vertical: TroskySpacing.s4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: TroskyColors.amberA15,
+                    borderRadius: BorderRadius.circular(TroskyRadii.r20),
+                  ),
+                  child: Text(
+                    l10n.seatsDropsTo(_cedis2(l10n, dropsTo)),
+                    style: TroskyTypography.body12Bold.copyWith(
+                      color: TroskyColors.textGold,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: TroskySpacing.s3),
+                Text(
+                  l10n.seatsAsMoreJoin,
+                  style: TroskyTypography.body11Regular.copyWith(
+                    color: TroskyColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          );
     return Container(
       margin: EdgeInsets.fromLTRB(
         TroskySpacing.s14,
@@ -820,106 +929,21 @@ class _FarePanel extends StatelessWidget {
             ),
             const SizedBox(height: TroskySpacing.s12),
           ],
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Semantics(
-                  container: true,
-                  label: [
-                    if (count > 1)
-                      l10n.seatsPriceTimes(_cedis2(l10n, perSeat), count)
-                    else
-                      l10n.seatsYouPayNow,
-                    totalText,
-                    ?fee,
-                    if (solo != null) l10n.seatsWas(_cedis2(l10n, solo)),
-                    if (dropsTo != null) ...[
-                      l10n.seatsDropsTo(_cedis2(l10n, dropsTo)),
-                      l10n.seatsAsMoreJoin,
-                    ],
-                  ].join(', '),
-                  excludeSemantics: true,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        count > 1
-                            ? l10n.seatsPriceTimes(
-                                _cedis2(l10n, perSeat),
-                                count,
-                              )
-                            : l10n.seatsYouPayNow,
-                        style: TroskyTypography.body11Regular.copyWith(
-                          color: TroskyColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: TroskySpacing.s2),
-                      Wrap(
-                        spacing: TroskySpacing.s8,
-                        crossAxisAlignment: WrapCrossAlignment.end,
-                        children: [
-                          TroskyPriceFlash(
-                            value: totalText,
-                            style: TroskyTypography.heading30ExtraBoldH100
-                                .copyWith(color: TroskyColors.ink),
-                          ),
-                          if (solo != null)
-                            Text(
-                              _cedis2(l10n, solo),
-                              style: TroskyTypography.body13Regular.copyWith(
-                                color: TroskyColors.textSecondary,
-                                decoration: TextDecoration.lineThrough,
-                                decorationColor: TroskyColors.textSecondary,
-                              ),
-                            ),
-                        ],
-                      ),
-                      if (fee != null)
-                        Text(
-                          fee,
-                          style: TroskyTypography.body11Regular.copyWith(
-                            color: TroskyColors.textSecondary,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: TroskySpacing.s8),
-              if (dropsTo != null)
-                ExcludeSemantics(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: TroskySpacing.s10,
-                          vertical: TroskySpacing.s4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: TroskyColors.amberA15,
-                          borderRadius: BorderRadius.circular(TroskyRadii.r20),
-                        ),
-                        child: Text(
-                          l10n.seatsDropsTo(_cedis2(l10n, dropsTo)),
-                          style: TroskyTypography.body11Bold.copyWith(
-                            color: TroskyColors.goldText,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: TroskySpacing.s3),
-                      Text(
-                        l10n.seatsAsMoreJoin,
-                        style: TroskyTypography.body10Regular.copyWith(
-                          color: TroskyColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+          if (large) ...[
+            price,
+            if (drop != null) ...[
+              const SizedBox(height: TroskySpacing.s8),
+              Align(alignment: Alignment.centerLeft, child: drop),
             ],
-          ),
+          ] else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(child: price),
+                const SizedBox(width: TroskySpacing.s8),
+                ?drop,
+              ],
+            ),
           const SizedBox(height: TroskySpacing.s10),
           if (error case final error?) ...[
             Semantics(
@@ -928,7 +952,7 @@ class _FarePanel extends StatelessWidget {
                 error,
                 textAlign: TextAlign.center,
                 style: TroskyTypography.body13Regular.copyWith(
-                  color: TroskyColors.red,
+                  color: TroskyColors.textRed,
                 ),
               ),
             ),
@@ -991,13 +1015,13 @@ class _GroupStrip extends StatelessWidget {
                     numbers.length == 1
                         ? l10n.seatsOneSelected
                         : l10n.seatsManySelected(numbers.length),
-                    style: TroskyTypography.body11Bold.copyWith(
-                      color: TroskyColors.greenDark,
+                    style: TroskyTypography.body12Bold.copyWith(
+                      color: TroskyColors.textGreenOnTint,
                     ),
                   ),
                   Text(
                     l10n.seatsList(numbers.join(', ')),
-                    style: TroskyTypography.body10Regular.copyWith(
+                    style: TroskyTypography.body11Regular.copyWith(
                       color: TroskyColors.textSecondary,
                     ),
                   ),
@@ -1008,12 +1032,12 @@ class _GroupStrip extends StatelessWidget {
           _StripAction(
             label: l10n.seatsRiders,
             semanticsLabel: l10n.seatsRidersLabel,
-            color: TroskyColors.blue,
+            color: TroskyColors.textLink,
             onTap: onRiders,
           ),
           _StripAction(
             label: l10n.seatsClear,
-            color: TroskyColors.red,
+            color: TroskyColors.textRed,
             onTap: onClear,
           ),
         ],
@@ -1041,53 +1065,22 @@ class _StripAction extends StatelessWidget {
     label: semanticsLabel ?? label,
     onTap: onTap,
     excludeSemantics: true,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    child: TroskyPressable(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: TroskySpacing.s12,
-          vertical: TroskySpacing.s12,
-        ),
-        child: Text(
-          label,
-          style: TroskyTypography.body10Bold.copyWith(color: color),
+      child: TroskyTapArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: TroskySpacing.s12,
+            vertical: TroskySpacing.s12,
+          ),
+          child: Text(
+            label,
+            style: TroskyTypography.body11Bold.copyWith(color: color),
+          ),
         ),
       ),
     ),
   );
-}
-
-class _LoadError extends StatelessWidget {
-  const _LoadError({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(TroskySpacing.s24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: TroskyTypography.heading15Bold.copyWith(
-              color: TroskyColors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: TroskySpacing.s16),
-          TroskyButton(
-            label: AppLocalizations.of(context).offlineRetry,
-            variant: TroskyButtonVariant.outline,
-            onPressed: onRetry,
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// "₵14.00": the seat screen shows pesewas, as the design does.

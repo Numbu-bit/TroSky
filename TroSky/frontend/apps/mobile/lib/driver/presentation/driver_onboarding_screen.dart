@@ -183,7 +183,7 @@ class _DriverOnboardingScreenState
                       child: Text(
                         error,
                         style: TroskyTypography.body12Regular.copyWith(
-                          color: TroskyColors.red,
+                          color: TroskyColors.textRed,
                         ),
                       ),
                     ),

@@ -7,6 +7,7 @@ import '../tokens/trosky_colors.dart';
 import '../tokens/trosky_radii.dart';
 import '../tokens/trosky_spacing.dart';
 import '../tokens/trosky_typography.dart';
+import 'pressable.dart';
 
 /// Builds the glyph for a tab. Called twice per tab: once for the
 /// unselected state (muted) and once for the selected state (green).
@@ -48,7 +49,7 @@ class TroskyTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: TroskyColors.surface,
         border: Border(
           top: BorderSide(color: TroskyColors.border, width: TroskyBorders.w1),
@@ -98,8 +99,7 @@ class _Tab extends StatelessWidget {
       label: item.label,
       onTap: onTap,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s4),
@@ -107,16 +107,16 @@ class _Tab extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               item.icon(
-                selected ? TroskyColors.green : TroskyColors.textSecondary,
+                selected ? TroskyColors.textGreen : TroskyColors.textSecondary,
               ),
               const SizedBox(height: TroskySpacing.s2),
               Text(
                 item.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TroskyTypography.body10Medium.copyWith(
+                style: TroskyTypography.body11Medium.copyWith(
                   color: selected
-                      ? TroskyColors.green
+                      ? TroskyColors.textGreen
                       : TroskyColors.textSecondary,
                 ),
               ),
@@ -126,7 +126,7 @@ class _Tab extends StatelessWidget {
                   width: 16,
                   height: 3,
                   decoration: BoxDecoration(
-                    color: TroskyColors.green,
+                    color: TroskyColors.textGreen,
                     borderRadius: BorderRadius.circular(TroskyRadii.r2),
                   ),
                 ),

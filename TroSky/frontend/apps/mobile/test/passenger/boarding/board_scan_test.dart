@@ -4,6 +4,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:mobile/app/telemetry.dart';
@@ -81,6 +82,20 @@ const _to = 'Lapaz';
 const _here = LatLng(5.6131, -0.2297);
 
 const _otherTrip = '11111111-2222-4333-8444-555555555555';
+
+/// The haptics the app asked for, e.g. `HapticFeedbackType.selectionClick`.
+List<Object?> _haptics(WidgetTester tester) {
+  final felt = <Object?>[];
+  final messenger = tester.binding.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+    if (call.method == 'HapticFeedback.vibrate') felt.add(call.arguments);
+    return null;
+  });
+  addTearDown(
+    () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+  );
+  return felt;
+}
 
 void main() {
   late _Tel tel;
@@ -184,6 +199,15 @@ void main() {
     expect(find.byType(BookingDetailsScreen), findsOneWidget);
     // The tickets are used now: nothing left to board.
     expect(find.text('Scan to board'), findsNothing);
+  });
+
+  testWidgets('a good scan is felt', (tester) async {
+    final felt = _haptics(tester);
+    await openDetails(tester);
+    final trip = await openScanner(tester);
+    await scan(tester, codeFor(trip));
+    expect(find.text("You're on board"), findsOneWidget);
+    expect(felt, ['HapticFeedbackType.mediumImpact']);
   });
 
   testWidgets('shows "Boarding you" while the request is out', (tester) async {

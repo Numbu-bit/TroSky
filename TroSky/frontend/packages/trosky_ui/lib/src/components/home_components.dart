@@ -4,10 +4,14 @@ import '../icons/trosky_icons.dart';
 import '../tokens/trosky_borders.dart';
 import '../tokens/trosky_colors.dart';
 import '../tokens/trosky_gradients.dart';
+import '../tokens/trosky_motion.dart';
+import '../tokens/trosky_opacity.dart';
 import '../tokens/trosky_radii.dart';
 import '../tokens/trosky_shadows.dart';
 import '../tokens/trosky_spacing.dart';
 import '../tokens/trosky_typography.dart';
+import 'tap_area.dart';
+import 'pressable.dart';
 
 /// The search bar on the Home header (P5): white, 48 px tall, radius 14,
 /// the magnifier, a grey prompt, a 1 × 20 divider and a green [trailing]
@@ -34,8 +38,7 @@ class TroskySearchBar extends StatelessWidget {
       label: '$hint, $trailing',
       onTap: onPressed,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onPressed,
         child: Container(
           height: 48,
@@ -65,7 +68,7 @@ class TroskySearchBar extends StatelessWidget {
               Text(
                 trailing,
                 style: TroskyTypography.body12SemiBold.copyWith(
-                  color: TroskyColors.green,
+                  color: TroskyColors.textGreen,
                 ),
               ),
             ],
@@ -91,26 +94,27 @@ class TroskyRouteChip extends StatelessWidget {
       label: label,
       onTap: onPressed,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onPressed,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: TroskySpacing.s14,
-            vertical: TroskySpacing.s8,
-          ),
-          decoration: BoxDecoration(
-            color: TroskyColors.background,
-            borderRadius: BorderRadius.circular(TroskyRadii.r20),
-            border: Border.all(
-              color: TroskyColors.border,
-              width: TroskyBorders.w1,
+        child: TroskyTapArea(
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: TroskySpacing.s14,
+              vertical: TroskySpacing.s8,
             ),
-          ),
-          child: Text(
-            label,
-            style: TroskyTypography.body12Medium.copyWith(
-              color: TroskyColors.textPrimary,
+            decoration: BoxDecoration(
+              color: TroskyColors.background,
+              borderRadius: BorderRadius.circular(TroskyRadii.r20),
+              border: Border.all(
+                color: TroskyColors.border,
+                width: TroskyBorders.w1,
+              ),
+            ),
+            child: Text(
+              label,
+              style: TroskyTypography.body12Medium.copyWith(
+                color: TroskyColors.textPrimary,
+              ),
             ),
           ),
         ),
@@ -148,8 +152,7 @@ class TroskyPromoBanner extends StatelessWidget {
       label: '$title. $body. $action',
       onTap: onPressed,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onPressed,
         child: Container(
           padding: const EdgeInsets.symmetric(
@@ -168,7 +171,7 @@ class TroskyPromoBanner extends StatelessWidget {
                   children: [
                     Text(
                       eyebrow,
-                      style: TroskyTypography.body10BoldLs6.copyWith(
+                      style: TroskyTypography.body11BoldLs6.copyWith(
                         color: TroskyColors.amber,
                       ),
                     ),
@@ -182,7 +185,7 @@ class TroskyPromoBanner extends StatelessWidget {
                     const SizedBox(height: TroskySpacing.s2),
                     Text(
                       body,
-                      style: TroskyTypography.body11Regular.copyWith(
+                      style: TroskyTypography.body12Regular.copyWith(
                         color: TroskyColors.whiteA60,
                       ),
                     ),
@@ -203,7 +206,7 @@ class TroskyPromoBanner extends StatelessWidget {
                   action,
                   maxLines: 1,
                   style: TroskyTypography.body12Bold.copyWith(
-                    color: TroskyColors.ink,
+                    color: TroskyColors.onAmber,
                   ),
                 ),
               ),
@@ -235,31 +238,65 @@ class TroskySheetHandle extends StatelessWidget {
   }
 }
 
-/// A grey block standing in for content that is loading. It stays still:
-/// no shimmer, so it costs nothing on slow phones.
-class TroskySkeleton extends StatelessWidget {
+/// A grey block standing in for content that is loading. It fades
+/// gently in and out (decision 84); with reduce motion on it stays still.
+class TroskySkeleton extends StatefulWidget {
   const TroskySkeleton({
     super.key,
     required this.width,
     required this.height,
     this.radius = TroskyRadii.r8,
-    this.color = TroskyColors.border,
+    this.color,
   });
 
   final double width;
   final double height;
   final double radius;
-  final Color color;
+
+  /// The border grey when null.
+  final Color? color;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(radius),
-      ),
-    );
+  State<TroskySkeleton> createState() => _TroskySkeletonState();
+}
+
+class _TroskySkeletonState extends State<TroskySkeleton>
+    with SingleTickerProviderStateMixin {
+  // One pulse is there and back: half the design's pulse each way.
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: TroskyMotion.pulseDuration ~/ 2,
+  );
+  late final Animation<double> _opacity = _pulse
+      .drive(CurveTween(curve: TroskyMotion.easeInOut))
+      .drive(Tween<double>(begin: 1, end: TroskyOpacity.o50));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pulse.value = 0;
+    } else if (!_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    }
   }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: _opacity,
+    child: Container(
+      width: widget.width,
+      height: widget.height,
+      decoration: BoxDecoration(
+        color: widget.color ?? TroskyColors.border,
+        borderRadius: BorderRadius.circular(widget.radius),
+      ),
+    ),
+  );
 }

@@ -59,7 +59,7 @@ class FleetPageTitle extends StatelessWidget {
           child: Text(
             title,
             style: TroskyTypography.heading26ExtraBold.copyWith(
-              color: TroskyColors.ink,
+              color: TroskyColors.textPrimary,
             ),
           ),
         ),
@@ -102,7 +102,7 @@ class FleetCardTitle extends StatelessWidget {
             child: Text(
               text,
               style: TroskyTypography.heading15Bold.copyWith(
-                color: TroskyColors.ink,
+                color: TroskyColors.textPrimary,
               ),
             ),
           ),
@@ -236,7 +236,7 @@ class FleetMessage extends StatelessWidget {
             title,
             textAlign: TextAlign.center,
             style: TroskyTypography.body14SemiBold.copyWith(
-              color: TroskyColors.ink,
+              color: TroskyColors.textPrimary,
             ),
           ),
           if (body != null) ...[
@@ -302,7 +302,7 @@ class _FleetTableState extends State<FleetTable> {
         top: header ? 0 : TroskySpacing.s12,
         bottom: header ? TroskySpacing.s10 : TroskySpacing.s12,
       ),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: TroskyColors.border)),
       ),
       child: Row(
@@ -395,10 +395,10 @@ class FleetCell extends StatelessWidget {
         (strong ? TroskyTypography.body13Bold : TroskyTypography.body13Regular)
             .copyWith(
               color: strong
-                  ? TroskyColors.navy
+                  ? TroskyColors.iconNavy
                   : muted
                   ? TroskyColors.textSecondary
-                  : TroskyColors.ink,
+                  : TroskyColors.textPrimary,
             ),
   );
 }

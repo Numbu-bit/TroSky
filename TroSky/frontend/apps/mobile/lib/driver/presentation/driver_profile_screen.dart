@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +11,7 @@ import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../app/appearance.dart';
 import '../../app/routes.dart';
 import '../../app/telemetry.dart';
 import '../../l10n/app_localizations.dart';
@@ -182,6 +185,13 @@ class _DriverProfileScreenState extends ConsumerState<DriverProfileScreen> {
                               title: l10n.profileRowPrivacySecurity,
                               onTap: _openPrivacySecurity,
                             ),
+                            if (ref.watch(darkModeEnabledProvider))
+                              ProfileMenuRow(
+                                icon: Icons.dark_mode_outlined,
+                                title: l10n.appearanceTitle,
+                                onTap: () =>
+                                    unawaited(showAppearanceSheet(context)),
+                              ),
                             ProfileMenuRow(
                               icon: Icons.language_outlined,
                               title: l10n.profileRowLanguage,
@@ -439,13 +449,13 @@ class _RatingsCard extends ConsumerWidget {
                       const SizedBox(height: TroskySpacing.s2),
                       Text(
                         l10n.driverProfileOverall,
-                        style: TroskyTypography.body11Regular.copyWith(
+                        style: TroskyTypography.body12Regular.copyWith(
                           color: TroskyColors.textSecondary,
                         ),
                       ),
                       Text(
                         l10n.driverProfileRatingCount(rating.ratingCount),
-                        style: TroskyTypography.body11Regular.copyWith(
+                        style: TroskyTypography.body12Regular.copyWith(
                           color: TroskyColors.textSecondary,
                         ),
                       ),
@@ -518,7 +528,7 @@ class _RatingBar extends StatelessWidget {
                 height: 6,
                 child: Stack(
                   children: [
-                    const Positioned.fill(
+                    Positioned.fill(
                       child: ColoredBox(color: TroskyColors.border),
                     ),
                     FractionallySizedBox(
@@ -535,7 +545,7 @@ class _RatingBar extends StatelessWidget {
           Text(
             shown,
             style: TroskyTypography.body12Bold.copyWith(
-              color: TroskyColors.ink,
+              color: TroskyColors.textPrimary,
             ),
           ),
         ],
@@ -558,7 +568,7 @@ class _Row extends StatelessWidget {
     decoration: BoxDecoration(
       border: first
           ? null
-          : const Border(top: BorderSide(color: TroskyColors.border)),
+          : Border(top: BorderSide(color: TroskyColors.border)),
     ),
     child: Row(
       children: [
@@ -671,7 +681,7 @@ class _DocumentsCard extends ConsumerWidget {
                     context.pushNamed(AppRoute.driverDocuments.name),
                 style: TextButton.styleFrom(
                   minimumSize: const Size(48, 48),
-                  foregroundColor: TroskyColors.green,
+                  foregroundColor: TroskyColors.textGreen,
                 ),
                 icon: const Icon(Icons.upload_outlined, size: 18),
                 label: Text(l10n.driverProfileManageDocuments),
@@ -717,7 +727,7 @@ class _DocumentRow extends StatelessWidget {
       decoration: BoxDecoration(
         border: first
             ? null
-            : const Border(top: BorderSide(color: TroskyColors.border)),
+            : Border(top: BorderSide(color: TroskyColors.border)),
       ),
       child: MergeSemantics(
         child: Row(

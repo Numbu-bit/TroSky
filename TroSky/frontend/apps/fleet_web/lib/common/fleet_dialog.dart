@@ -43,7 +43,7 @@ class FleetDialog extends StatelessWidget {
               child: Text(
                 title,
                 style: TroskyTypography.heading20ExtraBold.copyWith(
-                  color: TroskyColors.ink,
+                  color: TroskyColors.textPrimary,
                 ),
               ),
             ),

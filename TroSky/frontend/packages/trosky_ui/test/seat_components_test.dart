@@ -14,7 +14,7 @@ Widget _price(String value, {bool reduceMotion = false}) => _frame(
   TroskyPriceFlash(
     value: value,
     style: TroskyTypography.heading30ExtraBoldH100.copyWith(
-      color: TroskyColors.ink,
+      color: TroskyColors.textPrimary,
     ),
   ),
   reduceMotion: reduceMotion,

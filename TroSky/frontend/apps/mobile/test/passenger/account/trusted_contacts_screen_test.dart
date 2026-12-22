@@ -129,10 +129,10 @@ void main() {
     expect(find.text('No trusted contacts yet'), findsOneWidget);
   });
 
-  testWidgets('loading: a spinner until the list comes', (tester) async {
+  testWidgets('loading: placeholders until the list comes', (tester) async {
     final repo = _Slow();
     await _open(tester, repo, settle: false);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(TroskyLoadingBlocks), findsOneWidget);
     repo.gate.complete();
     await tester.pumpAndSettle();
     expect(find.text('Ama Asante'), findsOneWidget);

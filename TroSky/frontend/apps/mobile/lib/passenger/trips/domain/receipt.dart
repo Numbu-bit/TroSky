@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:trosky_api/trosky_api.dart';
 
+import '../../../app/app_language.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../booking/presentation/booking_format.dart';
 
@@ -24,7 +25,7 @@ String receiptText(
   final trip = booking.trip;
   final from = booking.boardingStopName ?? trip?.originStopName;
   final to = booking.alightingStopName ?? trip?.destinationStopName;
-  final when = DateFormat('EEE d MMM y, HH:mm', l10n.localeName);
+  final when = DateFormat('EEE d MMM y, HH:mm', dateLocale(l10n));
   final paidAt = payment?.completedAt ?? payment?.createdAt;
   return [
     l10n.receiptHeading(booking.bookingReference),

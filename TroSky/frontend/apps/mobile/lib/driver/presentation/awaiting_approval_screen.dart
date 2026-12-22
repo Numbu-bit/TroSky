@@ -179,7 +179,7 @@ class _AwaitingApprovalScreenState
                   ),
                   child: Center(
                     child: TroskyIcons.hourglass(
-                      color: TroskyColors.goldText,
+                      color: TroskyColors.textGold,
                       size: 32,
                     ),
                   ),
@@ -210,7 +210,7 @@ class _AwaitingApprovalScreenState
                   driverFailureMessage(context, failure),
                   textAlign: TextAlign.center,
                   style: TroskyTypography.body13Regular.copyWith(
-                    color: TroskyColors.red,
+                    color: TroskyColors.textRed,
                   ),
                 ),
               ],
@@ -316,7 +316,7 @@ class _Papers extends StatelessWidget {
                     Text(
                       l10n.driverDocsRejectedReason(reason),
                       style: TroskyTypography.body13Regular.copyWith(
-                        color: TroskyColors.red,
+                        color: TroskyColors.textRed,
                       ),
                     ),
                   ],

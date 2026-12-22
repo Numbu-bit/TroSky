@@ -189,8 +189,11 @@ class _GhanaCardScreenState extends ConsumerState<GhanaCardScreen> {
     final l10n = AppLocalizations.of(context);
     final status = ref.watch(ghanaCardStatusProvider);
     final Widget body = switch (status.value) {
-      null when status.isLoading => const Center(
-        child: CircularProgressIndicator(),
+      null when status.isLoading => TroskyLoadingBlocks(
+        label: l10n.driverLoading,
+        count: 4,
+        itemHeight: 56,
+        padding: const EdgeInsets.all(TroskySpacing.s20),
       ),
       Ok(:final value)
           when value.status == GhanaCardStatus.pending ||
@@ -203,8 +206,10 @@ class _GhanaCardScreenState extends ConsumerState<GhanaCardScreen> {
           onSendAgain: () => setState(() => _sendAgain = true),
         ),
       Ok() => _form(l10n),
-      Err() || null => _LoadError(
-        onRetry: () => ref.invalidate(ghanaCardStatusProvider),
+      Err() || null => TroskyStateView(
+        title: l10n.ghanaCardLoadFailed,
+        actionLabel: l10n.ghanaCardRetry,
+        onAction: () => ref.invalidate(ghanaCardStatusProvider),
       ),
     };
     return TroskySecureScreen(
@@ -212,12 +217,7 @@ class _GhanaCardScreenState extends ConsumerState<GhanaCardScreen> {
         value: TroskySystemUi.darkIcons,
         child: Scaffold(
           backgroundColor: TroskyColors.background,
-          appBar: AppBar(
-            title: Text(l10n.ghanaCardTitle),
-            backgroundColor: TroskyColors.surface,
-            foregroundColor: TroskyColors.ink,
-            elevation: 0,
-          ),
+          appBar: AppBar(title: Text(l10n.ghanaCardTitle)),
           body: SafeArea(
             child: Column(
               children: [
@@ -281,7 +281,7 @@ class _GhanaCardScreenState extends ConsumerState<GhanaCardScreen> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(
+            Icon(
               Icons.lock_outline,
               size: 16,
               color: TroskyColors.textSecondary,
@@ -305,7 +305,7 @@ class _GhanaCardScreenState extends ConsumerState<GhanaCardScreen> {
               error,
               key: const Key('ghanaCardError'),
               style: TroskyTypography.body13Regular.copyWith(
-                color: TroskyColors.red,
+                color: TroskyColors.textRed,
               ),
             ),
           ),
@@ -362,7 +362,7 @@ class _PhotoSlot extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, size: 22, color: TroskyColors.navySlate),
+              Icon(icon, size: 22, color: TroskyColors.iconSlate),
               const SizedBox(width: TroskySpacing.s10),
               Expanded(
                 child: Column(
@@ -405,7 +405,7 @@ class _PhotoSlot extends StatelessWidget {
                   height: 140,
                   fit: BoxFit.cover,
                   gaplessPlayback: true,
-                  errorBuilder: (_, _, _) => const SizedBox(
+                  errorBuilder: (_, _, _) => SizedBox(
                     height: 140,
                     child: Center(
                       child: Icon(
@@ -435,8 +435,8 @@ class _PhotoSlot extends StatelessWidget {
                   onPressed: onCamera,
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(48, 48),
-                    foregroundColor: TroskyColors.ink,
-                    side: const BorderSide(color: TroskyColors.border),
+                    foregroundColor: TroskyColors.textPrimary,
+                    side: BorderSide(color: TroskyColors.border),
                   ),
                   icon: const Icon(Icons.photo_camera_outlined, size: 18),
                   label: Text(l10n.ghanaCardTakePhoto),
@@ -446,8 +446,8 @@ class _PhotoSlot extends StatelessWidget {
                     onPressed: onGallery,
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(48, 48),
-                      foregroundColor: TroskyColors.ink,
-                      side: const BorderSide(color: TroskyColors.border),
+                      foregroundColor: TroskyColors.textPrimary,
+                      side: BorderSide(color: TroskyColors.border),
                     ),
                     icon: const Icon(Icons.photo_library_outlined, size: 18),
                     label: Text(l10n.ghanaCardChooseGallery),
@@ -537,35 +537,6 @@ class _StatusView extends StatelessWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-class _LoadError extends StatelessWidget {
-  const _LoadError({required this.onRetry});
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(TroskySpacing.s24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              l10n.ghanaCardLoadFailed,
-              textAlign: TextAlign.center,
-              style: TroskyTypography.body14Regular.copyWith(
-                color: TroskyColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: TroskySpacing.s12),
-            TextButton(onPressed: onRetry, child: Text(l10n.ghanaCardRetry)),
-          ],
-        ),
-      ),
     );
   }
 }

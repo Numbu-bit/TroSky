@@ -263,9 +263,7 @@ class _ByFleet extends StatelessWidget {
                 decoration: BoxDecoration(
                   border: i == 0
                       ? null
-                      : const Border(
-                          top: BorderSide(color: TroskyColors.border),
-                        ),
+                      : Border(top: BorderSide(color: TroskyColors.border)),
                 ),
                 child: Row(
                   children: [
@@ -287,7 +285,7 @@ class _ByFleet extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TroskyTypography.body13SemiBold.copyWith(
-                              color: TroskyColors.ink,
+                              color: TroskyColors.textPrimary,
                             ),
                           ),
                           const SizedBox(height: TroskySpacing.s6),
@@ -314,7 +312,7 @@ class _ByFleet extends StatelessWidget {
                     Text(
                       cedis(l10n, fromPesewas(amounts[i])),
                       style: TroskyTypography.body13Bold.copyWith(
-                        color: TroskyColors.navy,
+                        color: TroskyColors.iconNavy,
                       ),
                     ),
                   ],

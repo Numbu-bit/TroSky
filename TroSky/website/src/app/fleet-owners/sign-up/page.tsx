@@ -1,8 +1,10 @@
+import { BusFront } from "lucide-react";
 import type { Metadata } from "next";
 import { PartnerForm } from "@/components/forms/PartnerForm";
 import { Breadcrumbs } from "@/components/page/Breadcrumbs";
 import { FaqSection } from "@/components/page/FaqSection";
 import { CheckList } from "@/components/page/FeatureGrid";
+import { FormAlternatives } from "@/components/page/FormAlternatives";
 import { FormHero } from "@/components/page/FormHero";
 import { SectionHeading } from "@/components/sections/SectionHeading";
 import { partners } from "@/content/copy";
@@ -32,9 +34,13 @@ export default function FleetOwnerSignUpPage() {
             ]}
           />
         }
+        label={{ icon: BusFront, text: "TroSky for fleet owners" }}
         title="Sign up as a fleet owner"
         lead={partners.body}
         form={<PartnerForm />}
+        after={
+          <FormAlternatives question="Do you drive?" link={{ label: "Sign up to drive", href: "/drive/sign-up" }} />
+        }
       />
 
       <section aria-labelledby="able-title" className="bg-(--surface) py-20 lg:py-24">

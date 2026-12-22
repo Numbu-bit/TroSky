@@ -13,6 +13,7 @@ import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../app/app_language.dart';
 import '../../../app/app_providers.dart';
 import '../../../app/feature_flag_providers.dart';
 import '../../../app/routes.dart';
@@ -484,7 +485,7 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
       ref.read(tripSeatsProvider(widget.args.trip.id)).value,
     );
     final plate = progress.trip.vehicle?.registrationNumber ?? '';
-    final time = DateFormat('HH:mm', l10n.localeName).format(
+    final time = DateFormat('HH:mm', dateLocale(l10n)).format(
       // When the rider gets off, not when the bus reaches their pickup.
       ((progress.pickedUp ? progress.etaAt : null) ??
               progress.trip.scheduledArrivalAt ??
@@ -691,7 +692,7 @@ class _StatusChip extends StatelessWidget {
         : l10n.trackTripEta(
             DateFormat(
               'HH:mm',
-              l10n.localeName,
+              dateLocale(l10n),
             ).format(status.etaAt!.toLocal()),
           );
     return Semantics(

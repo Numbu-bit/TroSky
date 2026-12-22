@@ -8,6 +8,7 @@ import '../tokens/trosky_radii.dart';
 import '../tokens/trosky_shadows.dart';
 import '../tokens/trosky_spacing.dart';
 import '../tokens/trosky_typography.dart';
+import 'pressable.dart';
 
 /// The P4 phone box as a text field: 54 px, white, 1.5 px border, radius
 /// 14, the input shadow, 16 px side padding.
@@ -170,7 +171,7 @@ class _TroskyInputFieldState extends State<TroskyInputField> {
                 note,
                 style: TroskyTypography.body12Regular.copyWith(
                   color: error != null
-                      ? TroskyColors.red
+                      ? TroskyColors.textRed
                       : TroskyColors.textSecondary,
                 ),
               ),
@@ -209,7 +210,7 @@ class TroskyPhonePrefix extends StatelessWidget {
         child: Container(
           constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.only(right: TroskySpacing.s12),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             border: Border(
               right: BorderSide(
                 color: TroskyColors.border,
@@ -246,7 +247,7 @@ class TroskyTextDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const line = Expanded(
+    final line = Expanded(
       child: SizedBox(height: 1, child: ColoredBox(color: TroskyColors.border)),
     );
     return Row(
@@ -316,7 +317,7 @@ class TroskyInfoNote extends StatelessWidget {
                   TextSpan(
                     text: highlight,
                     style: TroskyTypography.body12Bold.copyWith(
-                      color: TroskyColors.green,
+                      color: TroskyColors.textGreen,
                     ),
                   ),
                   TextSpan(text: after),
@@ -338,7 +339,7 @@ class TroskyTextLink extends StatelessWidget {
     required this.prompt,
     required this.action,
     required this.onPressed,
-    this.actionColor = TroskyColors.green,
+    this.actionColor,
     this.actionStyle,
   });
 
@@ -347,7 +348,7 @@ class TroskyTextLink extends StatelessWidget {
   final VoidCallback? onPressed;
 
   /// Green by default; "Back to Home" on Payment (P-07) is blue.
-  final Color actionColor;
+  final Color? actionColor;
 
   /// Inter 13/600 by default.
   final TextStyle? actionStyle;
@@ -359,8 +360,7 @@ class TroskyTextLink extends StatelessWidget {
       enabled: onPressed != null,
       label: prompt.isEmpty ? action : '$prompt $action',
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onPressed,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),
@@ -372,7 +372,7 @@ class TroskyTextLink extends StatelessWidget {
                   TextSpan(
                     text: action,
                     style: (actionStyle ?? TroskyTypography.body13SemiBold)
-                        .copyWith(color: actionColor),
+                        .copyWith(color: actionColor ?? TroskyColors.textGreen),
                   ),
                 ],
               ),

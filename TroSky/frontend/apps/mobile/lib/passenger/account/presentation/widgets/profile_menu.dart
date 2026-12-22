@@ -47,7 +47,7 @@ class ProfileMenuSection extends StatelessWidget {
               header: true,
               child: Text(
                 title,
-                style: TroskyTypography.body10Bold.copyWith(
+                style: TroskyTypography.body11Bold.copyWith(
                   color: TroskyColors.textSecondary,
                   letterSpacing: 0.5,
                 ),
@@ -102,13 +102,13 @@ class ProfileMenuRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = danger ? TroskyColors.red : TroskyColors.textPrimary;
+    final color = danger ? TroskyColors.textRed : TroskyColors.textPrimary;
     final count = badge ?? 0;
     final label = count > 0 ? badgeSemantics?.call(count) : null;
     return DecoratedBox(
       decoration: BoxDecoration(
         border: divided
-            ? const Border(top: BorderSide(color: TroskyColors.border))
+            ? Border(top: BorderSide(color: TroskyColors.border))
             : null,
       ),
       child: Semantics(
@@ -138,7 +138,7 @@ class ProfileMenuRow extends StatelessWidget {
                 child: Icon(
                   icon,
                   size: 20,
-                  color: danger ? TroskyColors.red : TroskyColors.navySlate,
+                  color: danger ? TroskyColors.textRed : TroskyColors.iconSlate,
                 ),
               ),
               const SizedBox(width: TroskySpacing.s10),
@@ -154,11 +154,7 @@ class ProfileMenuRow extends StatelessWidget {
                 const SizedBox(width: TroskySpacing.s8),
                 UnreadCountBadge(count: count),
               ],
-              const Icon(
-                Icons.chevron_right,
-                size: 18,
-                color: TroskyColors.chevron,
-              ),
+              Icon(Icons.chevron_right, size: 18, color: TroskyColors.chevron),
             ],
           ),
         ),
@@ -215,7 +211,7 @@ Future<AppRoute?> showPrivacySecuritySheet(
             ),
             if (lockOn)
               DecoratedBox(
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   border: Border(top: BorderSide(color: TroskyColors.border)),
                 ),
                 child: AppLockSwitchTile(from: appLockFrom),
@@ -303,7 +299,7 @@ class ProfileSignOutButton extends StatelessWidget {
       child: TextButton(
         onPressed: onPressed,
         style: TextButton.styleFrom(
-          foregroundColor: TroskyColors.red,
+          foregroundColor: TroskyColors.textRed,
           backgroundColor: TroskyColors.redA06,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(TroskyRadii.r16),

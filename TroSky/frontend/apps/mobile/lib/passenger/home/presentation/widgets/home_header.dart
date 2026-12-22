@@ -312,8 +312,7 @@ class _BellState extends ConsumerState<NotificationBell>
       label: label,
       onTap: widget.onPressed,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: () {
           ref.read(telemetryProvider).emit(TelemetryEvent(widget.tappedEvent));
           widget.onPressed();

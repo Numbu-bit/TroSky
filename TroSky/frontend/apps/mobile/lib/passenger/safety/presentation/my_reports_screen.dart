@@ -11,6 +11,7 @@ import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../../app/app_language.dart';
 import '../../../app/offline_banner.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
@@ -110,7 +111,7 @@ class _ReportRow extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         border: divided
-            ? const Border(top: BorderSide(color: TroskyColors.border))
+            ? Border(top: BorderSide(color: TroskyColors.border))
             : null,
       ),
       child: InkWell(
@@ -149,11 +150,7 @@ class _ReportRow extends StatelessWidget {
               ),
               const SizedBox(width: TroskySpacing.s8),
               _StatusChip(status: report.status),
-              const Icon(
-                Icons.chevron_right,
-                size: 18,
-                color: TroskyColors.chevron,
-              ),
+              Icon(Icons.chevron_right, size: 18, color: TroskyColors.chevron),
             ],
           ),
         ),
@@ -219,7 +216,7 @@ class ReportDetailsScreen extends ConsumerWidget {
               Text(
                 report.subject,
                 style: TroskyTypography.heading15Bold.copyWith(
-                  color: TroskyColors.ink,
+                  color: TroskyColors.textPrimary,
                 ),
               ),
               const SizedBox(height: TroskySpacing.s2),
@@ -293,7 +290,7 @@ class _StatusChip extends StatelessWidget {
 }
 
 String _date(AppLocalizations l10n, DateTime at) =>
-    DateFormat('d MMM y, HH:mm', l10n.localeName).format(at.toLocal());
+    DateFormat('d MMM y, HH:mm', dateLocale(l10n)).format(at.toLocal());
 
 class _Page extends StatelessWidget {
   const _Page({
@@ -311,12 +308,7 @@ class _Page extends StatelessWidget {
     value: TroskySystemUi.darkIcons,
     child: Scaffold(
       backgroundColor: TroskyColors.background,
-      appBar: AppBar(
-        title: Text(title),
-        backgroundColor: TroskyColors.surface,
-        foregroundColor: TroskyColors.ink,
-        elevation: 0,
-      ),
+      appBar: AppBar(title: Text(title)),
       body: SafeArea(
         child: Column(
           children: [

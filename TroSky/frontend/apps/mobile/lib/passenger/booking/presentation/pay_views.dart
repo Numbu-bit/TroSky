@@ -34,7 +34,7 @@ class PaymentMessage extends StatelessWidget {
                 (large
                         ? TroskyTypography.heading22ExtraBold
                         : TroskyTypography.heading20ExtraBold)
-                    .copyWith(color: TroskyColors.ink, height: 1.25),
+                    .copyWith(color: TroskyColors.textPrimary, height: 1.25),
           ),
         ),
         const SizedBox(height: TroskySpacing.s8),
@@ -191,7 +191,7 @@ class PayOutcome extends StatelessWidget {
                   reference,
                   textAlign: TextAlign.center,
                   style: TroskyTypography.heading20ExtraBold.copyWith(
-                    color: TroskyColors.ink,
+                    color: TroskyColors.textPrimary,
                   ),
                 ),
               ],

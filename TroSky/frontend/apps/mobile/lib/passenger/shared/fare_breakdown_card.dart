@@ -32,7 +32,9 @@ class FareBreakdownCard extends StatelessWidget {
         ),
         Text(
           amount,
-          style: TroskyTypography.body14Bold.copyWith(color: TroskyColors.ink),
+          style: TroskyTypography.body14Bold.copyWith(
+            color: TroskyColors.textPrimary,
+          ),
         ),
       ],
     );
@@ -49,7 +51,7 @@ class FareBreakdownCard extends StatelessWidget {
             line(l10n.bookingServiceFee, cedis(l10n, booking.platformFee)),
           ],
           const SizedBox(height: TroskySpacing.s14),
-          const Divider(height: 1, color: TroskyColors.border),
+          Divider(height: 1, color: TroskyColors.border),
           const SizedBox(height: TroskySpacing.s12),
           Align(
             alignment: Alignment.centerRight,
@@ -60,7 +62,7 @@ class FareBreakdownCard extends StatelessWidget {
                 Text(
                   cedis(l10n, booking.totalAmount),
                   style: TroskyTypography.heading26ExtraBold.copyWith(
-                    color: TroskyColors.green,
+                    color: TroskyColors.textGreen,
                   ),
                 ),
               ],

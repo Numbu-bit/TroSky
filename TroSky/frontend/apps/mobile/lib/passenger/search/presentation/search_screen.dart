@@ -432,7 +432,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         _Heading(l10n.searchFavouritesHeading),
         Wrap(
           spacing: TroskySpacing.s8,
-          runSpacing: TroskySpacing.s8,
+          // The chips carry 6 px of touch area above and below.
           children: [
             for (final route in favourites)
               TroskyRouteChip(
@@ -503,15 +503,15 @@ List<FavouritePlaceResponse> _searchablePlaces(
 
 /// The same icons as the places on Favourites (P-26).
 Widget _placeIcon(FavouritePlaceKind kind) => switch (kind) {
-  FavouritePlaceKind.home => const Icon(
+  FavouritePlaceKind.home => Icon(
     Icons.home_outlined,
     size: 20,
-    color: TroskyColors.navy,
+    color: TroskyColors.iconNavy,
   ),
-  FavouritePlaceKind.work => const Icon(
+  FavouritePlaceKind.work => Icon(
     Icons.work_outline,
     size: 20,
-    color: TroskyColors.success,
+    color: TroskyColors.textSuccess,
   ),
   FavouritePlaceKind.custom => const Icon(
     Icons.star_outline,
@@ -666,8 +666,7 @@ class _ChoiceRow extends StatelessWidget {
       label: [title, ?detail].join(', '),
       onTap: onPressed,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onPressed,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),
@@ -835,7 +834,7 @@ class _SearchButton extends StatelessWidget {
         ? TroskySpacing.s12
         : MediaQuery.viewPaddingOf(context).bottom + TroskySpacing.s12;
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: TroskyColors.surface,
         border: Border(
           top: BorderSide(color: TroskyColors.border, width: TroskyBorders.w1),
@@ -868,7 +867,7 @@ class PillBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: TroskyColors.surface,
         border: Border(
           bottom: BorderSide(
@@ -881,7 +880,8 @@ class PillBar extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(
           horizontal: TroskySpacing.s16,
-          vertical: TroskySpacing.s10,
+          // The pills carry 8 px of touch area above and below themselves.
+          vertical: TroskySpacing.s2,
         ),
         child: Row(
           children: [

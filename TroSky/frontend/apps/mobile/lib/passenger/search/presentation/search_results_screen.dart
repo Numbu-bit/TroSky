@@ -10,6 +10,7 @@ import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../../app/app_language.dart';
 import '../../../app/app_providers.dart';
 import '../../../app/offline_banner.dart';
 import '../../../app/routes.dart';
@@ -253,7 +254,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                     ? l10n.resultsHidePassed
                     : l10n.resultsShowAll,
                 actionColor: _showPassed
-                    ? TroskyColors.red
+                    ? TroskyColors.textRed
                     : TroskyColors.textSecondary,
                 onAction: () => setState(() => _showPassed = !_showPassed),
               ),
@@ -492,7 +493,10 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
     );
     final tomorrowTrips =
         tomorrowResults.value?.trips ?? const <TripSearchResultResponse>[];
-    final shortDate = DateFormat('EEE d MMM', l10n.localeName).format(tomorrow);
+    final shortDate = DateFormat(
+      'EEE d MMM',
+      dateLocale(l10n),
+    ).format(tomorrow);
     return ListView(
       controller: _scroll,
       physics: const AlwaysScrollableScrollPhysics(),

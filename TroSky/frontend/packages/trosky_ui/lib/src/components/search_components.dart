@@ -9,7 +9,9 @@ import '../tokens/trosky_radii.dart';
 import '../tokens/trosky_shadows.dart';
 import '../tokens/trosky_spacing.dart';
 import '../tokens/trosky_typography.dart';
+import 'tap_area.dart';
 import 'trosky_chip.dart';
+import 'pressable.dart';
 
 /// A filter pill on Search Results (P6): `padding: 6px 14px`, radius 20,
 /// Inter 12/600; navy when [selected], else grey on the page background.
@@ -33,27 +35,34 @@ class TroskyFilterPill extends StatelessWidget {
       label: label,
       onTap: onPressed,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onPressed,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: TroskySpacing.s14,
-            vertical: TroskySpacing.s6,
-          ),
-          decoration: BoxDecoration(
-            color: selected ? TroskyColors.navy : TroskyColors.background,
-            borderRadius: BorderRadius.circular(TroskyRadii.r20),
-            border: Border.all(
-              color: selected ? TroskyColors.navy : TroskyColors.border,
-              width: TroskyBorders.w1,
+        child: TroskyTapArea(
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: TroskySpacing.s14,
+              vertical: TroskySpacing.s6,
             ),
-          ),
-          child: Text(
-            label,
-            maxLines: 1,
-            style: TroskyTypography.body12SemiBold.copyWith(
-              color: selected ? TroskyColors.white : TroskyColors.textSecondary,
+            decoration: BoxDecoration(
+              color: selected
+                  ? TroskyColors.selectedFill
+                  : TroskyColors.background,
+              borderRadius: BorderRadius.circular(TroskyRadii.r20),
+              border: Border.all(
+                color: selected
+                    ? TroskyColors.selectedFill
+                    : TroskyColors.border,
+                width: TroskyBorders.w1,
+              ),
+            ),
+            child: Text(
+              label,
+              maxLines: 1,
+              style: TroskyTypography.body12SemiBold.copyWith(
+                color: selected
+                    ? TroskyColors.white
+                    : TroskyColors.textSecondary,
+              ),
             ),
           ),
         ),
@@ -185,7 +194,7 @@ class TroskyTripCard extends StatelessWidget {
                                 if (plate != null)
                                   Text(
                                     plate!,
-                                    style: TroskyTypography.body10Regular
+                                    style: TroskyTypography.body11Regular
                                         .copyWith(
                                           color: TroskyColors.textSecondary,
                                         ),
@@ -229,8 +238,7 @@ class TroskyTripCard extends StatelessWidget {
       label: semanticsLabel,
       onTap: onPressed,
       excludeSemantics: semanticsLabel != null,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onPressed,
         child: passed ? Opacity(opacity: TroskyOpacity.o45, child: card) : card,
       ),
@@ -255,7 +263,9 @@ class _Tag extends StatelessWidget {
     ),
     child: Text(
       text,
-      style: TroskyTypography.body10Bold.copyWith(color: TroskyColors.green),
+      style: TroskyTypography.body11Bold.copyWith(
+        color: TroskyColors.textGreen,
+      ),
     ),
   );
 }
@@ -289,8 +299,8 @@ class _PassedStrip extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: TroskyTypography.body10Bold.copyWith(
-              color: TroskyColors.red,
+            style: TroskyTypography.body11Bold.copyWith(
+              color: TroskyColors.textRed,
             ),
           ),
         ),
@@ -330,8 +340,8 @@ class _Badge extends StatelessWidget {
         Flexible(
           child: Text(
             text,
-            style: TroskyTypography.body10SemiBold.copyWith(
-              color: TroskyColors.greenDark,
+            style: TroskyTypography.body11SemiBold.copyWith(
+              color: TroskyColors.textGreenOnTint,
             ),
           ),
         ),
@@ -363,7 +373,7 @@ class _FareRow extends StatelessWidget {
       Text(
         fare.price,
         style: TroskyTypography.heading22ExtraBoldH100.copyWith(
-          color: TroskyColors.ink,
+          color: TroskyColors.textPrimary,
         ),
       ),
       if (fare.saving case final saving?)
@@ -379,8 +389,8 @@ class _FareRow extends StatelessWidget {
           child: Text(
             saving,
             maxLines: 1,
-            style: TroskyTypography.body11Bold.copyWith(
-              color: TroskyColors.goldText,
+            style: TroskyTypography.body12Bold.copyWith(
+              color: TroskyColors.textGold,
             ),
           ),
         ),
@@ -396,13 +406,13 @@ class TroskyInfoBanner extends StatelessWidget {
     super.key,
     required this.text,
     this.action,
-    this.actionColor = TroskyColors.textSecondary,
+    this.actionColor,
     this.onAction,
   });
 
   final String text;
   final String? action;
-  final Color actionColor;
+  final Color? actionColor;
   final VoidCallback? onAction;
 
   @override
@@ -427,8 +437,8 @@ class TroskyInfoBanner extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s8),
               child: Text(
                 text,
-                style: TroskyTypography.body11SemiBold.copyWith(
-                  color: TroskyColors.greenDark,
+                style: TroskyTypography.body12SemiBold.copyWith(
+                  color: TroskyColors.textGreenOnTint,
                 ),
               ),
             ),
@@ -439,20 +449,21 @@ class TroskyInfoBanner extends StatelessWidget {
               label: action,
               onTap: onAction,
               excludeSemantics: true,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
+              child: TroskyPressable(
                 onTap: onAction,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    TroskySpacing.s8,
-                    TroskySpacing.s8,
-                    TroskySpacing.s16,
-                    TroskySpacing.s8,
-                  ),
-                  child: Text(
-                    action!,
-                    style: TroskyTypography.body10Bold.copyWith(
-                      color: actionColor,
+                child: TroskyTapArea(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      TroskySpacing.s8,
+                      TroskySpacing.s8,
+                      TroskySpacing.s16,
+                      TroskySpacing.s8,
+                    ),
+                    child: Text(
+                      action!,
+                      style: TroskyTypography.body11Bold.copyWith(
+                        color: actionColor ?? TroskyColors.textSecondary,
+                      ),
                     ),
                   ),
                 ),
@@ -465,8 +476,8 @@ class TroskyInfoBanner extends StatelessWidget {
 }
 
 /// The white button with a dashed border at the end of Search Results
-/// ("Show 2 vehicles that already passed your stop", P6): 44 px tall,
-/// radius 16, a 1.5 px dashed border in the border grey.
+/// ("Show 2 vehicles that already passed your stop", P6): 48 px tall
+/// (the design's 44, decision 81), radius 16, a 1.5 px dashed border in the border grey.
 class TroskyDashedButton extends StatelessWidget {
   const TroskyDashedButton({
     super.key,
@@ -484,13 +495,12 @@ class TroskyDashedButton extends StatelessWidget {
       label: label,
       onTap: onPressed,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onPressed,
         child: CustomPaint(
           foregroundPainter: const _DashedBorder(),
           child: Container(
-            constraints: const BoxConstraints(minHeight: 44),
+            constraints: const BoxConstraints(minHeight: TroskyTapArea.min),
             padding: const EdgeInsets.symmetric(
               horizontal: TroskySpacing.s16,
               vertical: TroskySpacing.s8,

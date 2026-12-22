@@ -148,8 +148,11 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
     final l10n = AppLocalizations.of(context);
     final async = ref.watch(deviceSessionsProvider);
     final Widget body = switch (async.value) {
-      null when async.isLoading => const Center(
-        child: CircularProgressIndicator(),
+      null when async.isLoading => TroskyLoadingBlocks(
+        label: l10n.driverLoading,
+        count: 3,
+        itemHeight: 72,
+        padding: const EdgeInsets.all(TroskySpacing.s14),
       ),
       Ok(:final value) => RefreshIndicator(
         color: TroskyColors.green,
@@ -205,39 +208,17 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
           ],
         ),
       ),
-      _ => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(TroskySpacing.s24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                l10n.devicesLoadFailed,
-                textAlign: TextAlign.center,
-                style: TroskyTypography.body14Regular.copyWith(
-                  color: TroskyColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: TroskySpacing.s12),
-              TextButton(
-                onPressed: () => ref.invalidate(deviceSessionsProvider),
-                child: Text(l10n.ghanaCardRetry),
-              ),
-            ],
-          ),
-        ),
+      _ => TroskyStateView(
+        title: l10n.devicesLoadFailed,
+        actionLabel: l10n.ghanaCardRetry,
+        onAction: () => ref.invalidate(deviceSessionsProvider),
       ),
     };
     return AnnotatedRegion(
       value: TroskySystemUi.darkIcons,
       child: Scaffold(
         backgroundColor: TroskyColors.background,
-        appBar: AppBar(
-          title: Text(l10n.devicesTitle),
-          backgroundColor: TroskyColors.surface,
-          foregroundColor: TroskyColors.ink,
-          elevation: 0,
-        ),
+        appBar: AppBar(title: Text(l10n.devicesTitle)),
         body: SafeArea(
           child: Column(
             children: [
@@ -289,7 +270,7 @@ class _SessionRow extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         border: divided
-            ? const Border(top: BorderSide(color: TroskyColors.border))
+            ? Border(top: BorderSide(color: TroskyColors.border))
             : null,
       ),
       child: Padding(
@@ -304,7 +285,7 @@ class _SessionRow extends StatelessWidget {
             Icon(
               web ? Icons.computer_outlined : Icons.smartphone_outlined,
               size: 22,
-              color: TroskyColors.navySlate,
+              color: TroskyColors.iconSlate,
             ),
             const SizedBox(width: TroskySpacing.s10),
             Expanded(
@@ -360,7 +341,7 @@ class _SessionRow extends StatelessWidget {
                       key: ValueKey('devicesSignOut-${session.id}'),
                       onPressed: onSignOut,
                       style: TextButton.styleFrom(
-                        foregroundColor: TroskyColors.red,
+                        foregroundColor: TroskyColors.textRed,
                         minimumSize: const Size(48, 48),
                       ),
                       child: Text(
