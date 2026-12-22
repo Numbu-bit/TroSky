@@ -138,6 +138,8 @@ TripSearchResultResponse liveTrip({
   pickupSource: pickup == null ? null : PickupSource.gps,
   fare: fareOf(fare, solo: solo),
   rideMinutes: minutes,
+  // It leaves from the pickup.
+  reachesPickupAt: departs.toUtc(),
 );
 
 /// `GET /trips/search` answering pages of [trips] (or failing [failures]
@@ -162,6 +164,9 @@ class ScriptedTrips implements RouteRepository {
   /// next refresh sees.
   final Map<String, TripSeatsResponse> seatMaps;
   int seatRequests = 0;
+
+  /// The ride the last seat map was asked for.
+  (String?, String?)? seatStops;
 
   /// `GET /trips/{id}/fare-quote` by trip id: the [FareSummaryResponse] for
   /// one seat, scaled to the seats asked for. Without an entry, or with
@@ -195,6 +200,10 @@ class ScriptedTrips implements RouteRepository {
           ).compareTo(double.parse(b.fare?.current ?? b.fareAmount)),
           SearchSort.fastest => (a.rideMinutes ?? 0).compareTo(
             b.rideMinutes ?? 0,
+          ),
+          // Those without a time come last.
+          SearchSort.soonest => (a.reachesPickupAt ?? DateTime(9999)).compareTo(
+            b.reachesPickupAt ?? DateTime(9999),
           ),
         };
     shown.sort((a, b) {
@@ -277,8 +286,13 @@ class ScriptedTrips implements RouteRepository {
       _backend.tripDetail(tripId);
 
   @override
-  Future<Result<TripSeatsResponse>> tripSeats(String tripId) async {
+  Future<Result<TripSeatsResponse>> tripSeats(
+    String tripId, {
+    String? originStopId,
+    String? destinationStopId,
+  }) async {
     seatRequests++;
+    seatStops = (originStopId, destinationStopId);
     return switch (seatMaps[tripId]) {
       final map? => Ok(map),
       null => const Err(

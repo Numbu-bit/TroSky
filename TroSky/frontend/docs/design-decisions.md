@@ -1308,6 +1308,30 @@ Audit 04 and 07, passenger side, on today's backend.
    `trip_help_lost_item_390`, `rate_details_390`, `my_reports_390`, `my_reports_empty_390`,
    `report_details_390`.
 
+## 62. Booking: how many of you, which seats, who, and what it costs (22 Dec 2026)
+Audit 02, passenger side, on today's backend.
+
+1. **How many passengers** (1 to 10): a pill on Search and on Search Results opens a sheet. The search
+   sends `seats`, so fares are for the group, and "Best match" needs room for everyone.
+2. **Soonest** is the server's `sort=soonest` with its `reaches_pickup_at` (gap G47 done). The app no
+   longer works the times out itself.
+3. **A time earlier today** is refused with a message instead of silently searching the past.
+4. **Seats for this ride.** The seat map is asked for with the passenger's two stops. When the
+   backend keeps short and long rides apart (`SEAT_ZONES_ENFORCED`, off today), the other part's
+   seats are faded, a line says why, and tapping one explains. `SEAT_NOT_IN_ZONE` is handled.
+5. **"Pick a seat for me"** (or "Pick N seats for us"): side by side in one row when there are,
+   otherwise in seat order.
+6. **Who is travelling:** "Riders" in the group strip opens a name and an optional phone number per
+   seat. Left empty, the names stay as before ("Ama's guest 2").
+7. **What it costs, earlier:** "+ ₵0.50 service fee" under the price on Seat Selection, and the fare
+   breakdown (moved to `passenger/shared/`) on Payment once the driver has accepted. If the fare
+   changed while booking, Payment says from what to what.
+8. **Analytics:** `search_passengers_set {count}`, `seats_suggested {count}`, `riders_named {count}`.
+   Never a name or number.
+9. **Design: derived.** Goldens for the owner to approve, in
+   `apps/mobile/test/passenger/seats/goldens/`: `passengers_sheet_390`, `seat_selection_zone_390`,
+   `riders_sheet_390`. Changed: Search, Search Results, Seat Selection and Payment.
+
 ## 63. "I'm safe now" reaches staff (safety fix, Dec 2026)
 
 **Status: derived, waiting for the owner's approval.** The button on the SOS screen (P-12, passenger

@@ -313,13 +313,14 @@ void main() {
       trips[2] = trips[2].copyWith(
         status: TripStatus.inProgress,
         vehicleEtaToPickupMinutes: 2,
+        reachesPickupAt: DateTime(2026, 10, 1, 9, 2).toUtc(),
       );
       final routes = ScriptedTrips(world.backend, trips);
       await openLiveResults(tester, world, routes);
       expect(_plates(tester), ['A-1', 'B-2', 'C-3']);
 
       await tapPill(tester, 'Soonest');
-      expect(routes.queries.last.sort, SearchSort.departure);
+      expect(routes.queries.last.sort, SearchSort.soonest);
       expect(_plates(tester), ['C-3', 'A-1', 'B-2']);
       expect(_card(tester, 'C-3').tag, 'BEST MATCH');
       expect(_card(tester, 'A-1').badge, contains('~09:10'));
@@ -359,6 +360,26 @@ void main() {
       await tester.tap(find.text('Show all vehicles'));
       await tester.pumpAndSettle();
       expect(_plates(tester), ['A-1']);
+    });
+
+    testWidgets('passengers: the fares are asked for the whole group, and the '
+        'best match has room for it', (tester) async {
+      final world = morning();
+      final trips = _threeTrips();
+      trips[0] = trips[0].copyWith(availableSeats: 2);
+      final routes = ScriptedTrips(world.backend, trips);
+      await openLiveResults(tester, world, routes);
+      expect(routes.queries.last.seats, 1);
+      expect(_card(tester, 'A-1').tag, 'BEST MATCH');
+
+      await tapPill(tester, '1 passenger');
+      expect(find.text('How many passengers?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(ChoiceChip, '3'));
+      await tester.pumpAndSettle();
+      expect(routes.queries.last.seats, 3);
+      expect(find.text('3 passengers'), findsOneWidget);
+      expect(_card(tester, 'A-1').tag, isNull);
+      expect(_card(tester, 'B-2').tag, 'BEST MATCH');
     });
 
     testWidgets('Now searches from now; Schedule from the picked time', (

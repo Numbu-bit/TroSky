@@ -416,7 +416,7 @@ Response: `HTTP/1.1 500 INTERNAL_SERVER_ERROR`, body `{"error":{"code":"INTERNAL
 
 **Expected:** accept `Idempotency-Key` on `POST /wallet/withdrawals` the way `/wallet/topups` does (same key and body returns the first answer). The app will then send one per confirmed request.
 
-### G47 — Search sorted by when the vehicle reaches the passenger
+### G47 — Search sorted by when the vehicle reaches the passenger (done, used since decision 62)
 
 **Needed by:** the Soonest pill on Search Results (decision 46, `trip_view.dart`). The app works out
 when a vehicle that hasn't set off reaches the pickup from `estimated_duration_minutes −
