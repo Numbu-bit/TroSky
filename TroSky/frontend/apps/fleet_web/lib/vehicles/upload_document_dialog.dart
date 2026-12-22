@@ -227,7 +227,7 @@ class _PickRow extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TroskyTypography.body14Regular.copyWith(
-              color: TroskyColors.ink,
+              color: TroskyColors.textPrimary,
             ),
           ),
         ),

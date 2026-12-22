@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart' show Intl;
+import 'package:mobile/app/app_language.dart';
 import 'package:mobile/entry/auth/presentation/verify_code_screen.dart';
 import 'package:mobile/passenger/booking/presentation/payment_screen.dart';
 import 'package:mobile/passenger/home/data/location_service.dart';
@@ -28,6 +32,20 @@ String _price(WidgetTester tester) =>
     tester.widget<TroskyPriceFlash>(find.byType(TroskyPriceFlash)).value;
 
 Rect _rect(WidgetTester tester, String number) => tester.getRect(seat(number));
+
+/// The haptics the app asked for, e.g. `HapticFeedbackType.selectionClick`.
+List<Object?> _haptics(WidgetTester tester) {
+  final felt = <Object?>[];
+  final messenger = tester.binding.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+    if (call.method == 'HapticFeedback.vibrate') felt.add(call.arguments);
+    return null;
+  });
+  addTearDown(
+    () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+  );
+  return felt;
+}
 
 void main() {
   group('P7 in mock mode', () {
@@ -97,6 +115,16 @@ void main() {
       expect(find.text('1 seat selected'), findsNothing);
       expect(reserveButton(tester).label, 'Select Seats to Continue');
       expect(reserveButton(tester).onPressed, isNull);
+    });
+
+    testWidgets('choosing a seat ticks; a taken one does not', (tester) async {
+      final felt = _haptics(tester);
+      await openSeats(tester, world: morning());
+      await tapSeat(tester, '4');
+      expect(felt, ['HapticFeedbackType.selectionClick']);
+      await tester.tap(seat('2'));
+      await tester.pumpAndSettle();
+      expect(felt, hasLength(1));
     });
 
     testWidgets('taken seats cannot be chosen', (tester) async {
@@ -663,4 +691,47 @@ void main() {
       semantics.dispose();
     });
   });
+
+  testWidgets('text at twice the size: no overflow, Reserve is a scroll away', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await openSeats(tester, world: morning());
+    await tapSeat(tester, '4');
+    await tester.scrollUntilVisible(
+      find.byType(TroskyButton),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(SeatSelectionScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final scale in [1.0, 1.3, 1.5, 2.0]) {
+    testWidgets('French on a 320-wide phone, text x$scale: the price bar fits '
+        '(decision 88)', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      addTearDown(() => Intl.defaultLocale = null);
+      await openSeats(tester, size: const Size(360, 806));
+      await tapSeat(tester, '4');
+      await ProviderScope.containerOf(
+        tester.element(find.byType(SeatSelectionScreen)),
+      ).read(languageProvider.notifier).choose(const Locale('fr'));
+      tester.view.physicalSize = const Size(320, 640);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final note = tester.getRect(
+        find.textContaining('se joignent au trajet', skipOffstage: false),
+      );
+      expect(note.left, greaterThanOrEqualTo(0));
+      expect(note.right, lessThanOrEqualTo(320));
+      expect(find.text('14,00\u00A0₵', skipOffstage: false), findsWidgets);
+    });
+  }
 }

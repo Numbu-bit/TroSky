@@ -97,7 +97,7 @@ class TroskySeat extends StatelessWidget {
                 maxLines: 1,
                 // Part of the drawing: it must fit the cushion.
                 textScaler: TextScaler.noScaling,
-                style: TroskyTypography.heading11Bold.copyWith(
+                style: TroskyTypography.heading14Bold.copyWith(
                   color: TroskyColors.white,
                 ),
               ),
@@ -171,7 +171,7 @@ class TroskySeatLegend extends StatelessWidget {
         const SizedBox(width: TroskySpacing.s6),
         Text(
           label,
-          style: TroskyTypography.body11Medium.copyWith(
+          style: TroskyTypography.body12Medium.copyWith(
             color: TroskyColors.textSecondary,
           ),
         ),
@@ -221,8 +221,11 @@ class TroskyVehicleCab extends StatelessWidget {
           Text(
             plate,
             maxLines: 1,
-            textScaler: TextScaler.noScaling,
-            style: TroskyTypography.body10SemiBold.copyWith(
+            // Grows a little; more would push the cab over the seats.
+            textScaler: MediaQuery.textScalerOf(
+              context,
+            ).clamp(maxScaleFactor: 1.3),
+            style: TroskyTypography.body11SemiBold.copyWith(
               color: TroskyColors.whiteA70,
             ),
           ),
@@ -294,7 +297,7 @@ class TroskyBookedCounter extends StatelessWidget {
                   TextSpan(
                     text: '$booked',
                     style: TroskyTypography.heading16ExtraBold.copyWith(
-                      color: TroskyColors.green,
+                      color: TroskyColors.textGreen,
                     ),
                   ),
                   const WidgetSpan(child: SizedBox(width: TroskySpacing.s2)),

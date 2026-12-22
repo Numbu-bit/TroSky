@@ -28,7 +28,7 @@ from app.services.driver_service import DriverService
 from app.services.fleet_service import FleetService
 from app.services.trip_service import TripService
 from app.utilities.geo import latlng_to_wkt
-from tests.integration.scenarios import add_approved_papers
+from tests.integration.scenarios import add_approved_papers, add_approved_vehicle_papers
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -86,6 +86,7 @@ async def _make_approved_driver_and_vehicle(
             capacity=30,
         ),
     )
+    await add_approved_vehicle_papers(db_session, vehicle.id)
     await fleet_service.approve_vehicle(vehicle.id, reviewer_id=(await make_user()).id, notes=None)
 
     return driver_user_id, driver.id, vehicle.id

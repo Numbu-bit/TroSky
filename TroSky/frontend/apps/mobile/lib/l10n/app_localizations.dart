@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
+import 'app_localizations_fr.dart';
 
 // ignore_for_file: type=lint
 
@@ -92,7 +93,10 @@ abstract class AppLocalizations {
       ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('en')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('fr'),
+  ];
 
   /// Heading under the logo on the splash screen (S-01).
   ///
@@ -1203,6 +1207,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No stops match \"{query}\".'**
   String searchNoStops(String query);
+
+  /// Stop search: no stop has this name, but the app knows the place. The closest stops follow. Also under the stop field of the Add-place sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky doesn\'t stop at {place} yet. Nearest stops:'**
+  String searchPlaceNearestStops(String place);
+
+  /// Stop search: the app knows the place, but no stop is within 20 km of it.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky doesn\'t stop at or near {place} yet.'**
+  String searchPlaceNoStopsNear(String place);
+
+  /// How far a stop is from the place that was searched for, in a straight line.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} from {place}'**
+  String searchStopDistanceFrom(String distance, String place);
 
   /// Stop search failed; next to Retry.
   ///
@@ -4788,6 +4810,36 @@ abstract class AppLocalizations {
   /// **'Pending change cleared from this device. You can start a new change at any time.'**
   String get piiEmailPendingCleared;
 
+  /// Profile row and sheet title: light or dark (decision 85).
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get appearanceTitle;
+
+  /// Appearance sheet: follow the phone's light or dark setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as my phone'**
+  String get appearanceSystem;
+
+  /// Appearance sheet: always light.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get appearanceLight;
+
+  /// Appearance sheet: always dark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get appearanceDark;
+
+  /// Screen reader label for a favourite route; route is its name or 'A → B'.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite route, {route}'**
+  String favouriteRouteSemantics(String route);
+
   /// P-28 Language screen app-bar title.
   ///
   /// In en, this message translates to:
@@ -5055,7 +5107,7 @@ abstract class AppLocalizations {
   /// P-25: the server refused because the driver has a trip in hand.
   ///
   /// In en, this message translates to:
-  /// **'You\'re on a trip, or have accepted one. Finish it, or decline it, first.'**
+  /// **'You\'re on a trip, or have accepted one. Finish it and check that every passenger has got off, or ask the TroSky team to give it to another driver.'**
   String get deleteAccountDriverTrip;
 
   /// P-25 inline failure.
@@ -5327,6 +5379,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Password or email changes, documents, support replies. Always on.'**
   String get notifPrefsAccountAlwaysOn;
+
+  /// Screen reader: a notification category that is always on.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, on, cannot be turned off'**
+  String notifPrefsAlwaysOnSemantics(String label);
+
+  /// Screen reader: a notification category that is switched on.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, enabled'**
+  String notifPrefsOnSemantics(String label);
+
+  /// Screen reader: a notification category that is switched off.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, disabled'**
+  String notifPrefsOffSemantics(String label);
 
   /// Preference toggle.
   ///
@@ -8595,8 +8665,32 @@ abstract class AppLocalizations {
   /// P-25 for a driver: amber note above the scope list.
   ///
   /// In en, this message translates to:
-  /// **'Withdraw your earnings before you delete your account.'**
+  /// **'Withdraw your earnings, and wait until they\'re paid, before you delete your account.'**
   String get deleteAccountDriverEarningsNote;
+
+  /// P-25 for a driver: the wallet has enough to withdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'You still have {amount} in earnings. Withdraw it, and wait until it\'s paid, before you delete your account.'**
+  String deleteAccountDriverBalanceNote(String amount);
+
+  /// P-25 for a driver: the wallet has too little to withdraw, and the account can't be deleted until it's empty.
+  ///
+  /// In en, this message translates to:
+  /// **'You still have {amount}, less than the smallest withdrawal of {minimum}. Ask the TroSky team to pay it out before you delete your account.'**
+  String deleteAccountDriverSmallBalanceNote(String amount, String minimum);
+
+  /// P-25: the server refused because a driver's withdrawal is still on its way.
+  ///
+  /// In en, this message translates to:
+  /// **'Your withdrawal hasn\'t been paid yet. You can delete your account once it has.'**
+  String get deleteAccountDriverPending;
+
+  /// P-25 for a driver: warning when their own passenger bookings are still open.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You\'ve booked a seat on a trip as a passenger. Cancel it first if you won\'t take it.} other{You\'ve booked seats on {count} trips as a passenger. Cancel them first if you won\'t take them.}}'**
+  String deleteAccountDriverTripsNote(int count);
 
   /// P-20 Preferences in the driver app: what the Bookings & trips switch does for a driver.
   ///
@@ -8802,7 +8896,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['en'].contains(locale.languageCode);
+      <String>['en', 'fr'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -8813,6 +8907,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   switch (locale.languageCode) {
     case 'en':
       return AppLocalizationsEn();
+    case 'fr':
+      return AppLocalizationsFr();
   }
 
   throw FlutterError(

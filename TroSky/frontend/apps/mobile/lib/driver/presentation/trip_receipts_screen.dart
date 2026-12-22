@@ -154,7 +154,7 @@ class _Header extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TroskyTypography.body12Regular.copyWith(
-                      color: TroskyColors.whiteA70,
+                      color: TroskyColors.onGreenCaption,
                     ),
                   ),
               ],
@@ -191,7 +191,7 @@ class _Collected extends StatelessWidget {
           Text(
             cedis(data.totalCollected),
             style: TroskyTypography.heading34ExtraBold.copyWith(
-              color: TroskyColors.green,
+              color: TroskyColors.textGreen,
             ),
           ),
           const SizedBox(height: TroskySpacing.s12),
@@ -235,7 +235,7 @@ class _Stat extends StatelessWidget {
         ),
         Text(
           label,
-          style: TroskyTypography.body10Regular.copyWith(
+          style: TroskyTypography.body11Regular.copyWith(
             color: TroskyColors.textSecondary,
           ),
         ),
@@ -249,7 +249,7 @@ Color channelColor(PaymentChannel channel) => switch (channel) {
   PaymentChannel.mtnMomo ||
   PaymentChannel.telecelCash ||
   PaymentChannel.airteltigoMoney => TroskyColors.amber,
-  PaymentChannel.wallet => TroskyColors.blue,
+  PaymentChannel.wallet => TroskyColors.textLink,
   PaymentChannel.card => TroskyColors.green,
 };
 
@@ -399,7 +399,7 @@ class _ReceiptRow extends StatelessWidget {
                 ),
                 Text(
                   line,
-                  style: TroskyTypography.body11Regular.copyWith(
+                  style: TroskyTypography.body12Regular.copyWith(
                     color: TroskyColors.textSecondary,
                   ),
                 ),
@@ -409,7 +409,7 @@ class _ReceiptRow extends StatelessWidget {
           Text(
             cedis(receipt.amount),
             style: TroskyTypography.heading14Bold.copyWith(
-              color: TroskyColors.green,
+              color: TroskyColors.textGreen,
             ),
           ),
         ],

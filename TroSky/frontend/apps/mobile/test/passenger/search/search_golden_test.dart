@@ -52,6 +52,14 @@ void main() {
     await _golden(tester, SearchScreen, 'search');
   });
 
+  testWidgets('P-02 Search: a place without a stop, its nearest stops', (
+    tester,
+  ) async {
+    await openSearch(tester, world: morning());
+    await typeStop(tester, 'to', 'Bortianor');
+    await _golden(tester, SearchScreen, 'search_place_nearest_stops');
+  });
+
   testWidgets('P-03 Search Results at the design frame, 390 x 844', (
     tester,
   ) async {

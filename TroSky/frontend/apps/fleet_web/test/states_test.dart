@@ -102,10 +102,19 @@ Future<void> _emptyFleet(WidgetTester tester) async {
   await tapText(tester, 'Create fleet');
 }
 
+/// Skeletons pulse for as long as they show, so pumpAndSettle would never
+/// return while the data is held back; with reduce motion they are still.
+void _reduceMotion(WidgetTester tester) {
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+}
+
 void main() {
   testWidgets('loading: the overview shows skeletons, never a bare spinner', (
     tester,
   ) async {
+    _reduceMotion(tester);
     final hold = Completer<void>();
     await _pump(tester, hold: hold);
     expect(find.byType(FleetLoadingRows), findsWidgets);
@@ -233,6 +242,7 @@ void main() {
     testWidgets('loading: Earnings shows skeletons until the totals come', (
       tester,
     ) async {
+      _reduceMotion(tester);
       final hold = Completer<void>();
       await _pump(tester, hold: hold);
       await openPage(tester, 'Earnings');

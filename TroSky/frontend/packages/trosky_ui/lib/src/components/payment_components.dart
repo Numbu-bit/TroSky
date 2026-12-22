@@ -69,7 +69,7 @@ class TroskyPayWithCard extends StatelessWidget {
     required this.detail,
     required this.action,
     required this.onPressed,
-    this.detailColor = TroskyColors.textSecondary,
+    this.detailColor,
   });
 
   /// "Pay with"; shown in capitals.
@@ -81,7 +81,7 @@ class TroskyPayWithCard extends StatelessWidget {
 
   /// "Balance ₵128.50", "024 *** 4567".
   final String detail;
-  final Color detailColor;
+  final Color? detailColor;
 
   /// "Change".
   final String action;
@@ -98,10 +98,7 @@ class TroskyPayWithCard extends StatelessWidget {
         color: TroskyColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
-          side: const BorderSide(
-            color: TroskyColors.border,
-            width: TroskyBorders.w1,
-          ),
+          side: BorderSide(color: TroskyColors.border, width: TroskyBorders.w1),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -129,13 +126,13 @@ class TroskyPayWithCard extends StatelessWidget {
                           Text(
                             title,
                             style: TroskyTypography.body14Bold.copyWith(
-                              color: TroskyColors.ink,
+                              color: TroskyColors.textPrimary,
                             ),
                           ),
                           Text(
                             detail,
                             style: TroskyTypography.body12Regular.copyWith(
-                              color: detailColor,
+                              color: detailColor ?? TroskyColors.textSecondary,
                             ),
                           ),
                         ],
@@ -145,7 +142,7 @@ class TroskyPayWithCard extends StatelessWidget {
                     Text(
                       action,
                       style: TroskyTypography.body14Bold.copyWith(
-                        color: TroskyColors.blue,
+                        color: TroskyColors.textLink,
                       ),
                     ),
                   ],
@@ -222,7 +219,7 @@ class TroskyPayMethodOption extends StatelessWidget {
                             ),
                             Text(
                               detail,
-                              style: TroskyTypography.body11Regular.copyWith(
+                              style: TroskyTypography.body12Regular.copyWith(
                                 color: TroskyColors.textSecondary,
                               ),
                             ),
@@ -232,8 +229,8 @@ class TroskyPayMethodOption extends StatelessWidget {
                       if (note case final note?)
                         Text(
                           note,
-                          style: TroskyTypography.body11Medium.copyWith(
-                            color: TroskyColors.redDark,
+                          style: TroskyTypography.body12Medium.copyWith(
+                            color: TroskyColors.textRedOnTint,
                           ),
                         ),
                     ],

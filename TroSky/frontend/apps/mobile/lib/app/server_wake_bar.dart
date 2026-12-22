@@ -62,7 +62,7 @@ class _Bar extends StatelessWidget {
             children: [
               SizedBox.square(
                 dimension: style.fontSize,
-                child: const CircularProgressIndicator(
+                child: CircularProgressIndicator(
                   strokeWidth: 2,
                   color: TroskyColors.textPrimary,
                 ),

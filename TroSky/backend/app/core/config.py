@@ -343,8 +343,18 @@ class Settings(BaseSettings):
     PAYMENT_METHODS_MAX_PER_USER: int = Field(default=10, gt=0)
     INCIDENT_PHOTO_MAX_SIZE_BYTES: int = Field(default=8 * 1024 * 1024, gt=0)
     PASSWORD_RESET_TOKEN_TTL_SECONDS: int = Field(default=1800, gt=0)
+    # Wrong passwords lock one account from one IP address for
+    # LOGIN_LOCKOUT_SECONDS after LOGIN_MAX_FAILED_ATTEMPTS, so nobody can lock
+    # someone else out by typing their number with wrong passwords. The whole
+    # account locks only after LOGIN_ACCOUNT_MAX_FAILED_ATTEMPTS in a row from
+    # anywhere: a guess spread over many addresses.
     LOGIN_MAX_FAILED_ATTEMPTS: int = Field(default=5, gt=0)
+    LOGIN_ACCOUNT_MAX_FAILED_ATTEMPTS: int = Field(default=50, gt=0)
     LOGIN_LOCKOUT_SECONDS: int = Field(default=900, gt=0)
+    # A team member's session (admin, staff) ends after this long without
+    # activity, and this long after sign-in at most (app.services.session_limits).
+    ADMIN_SESSION_IDLE_SECONDS: int = Field(default=1800, ge=60)
+    ADMIN_SESSION_MAX_SECONDS: int = Field(default=12 * 3600, ge=300)
     RATE_LIMIT_DEFAULT_PER_MINUTE: int = Field(default=60, gt=0)
     RATE_LIMIT_OVERRIDES: str = Field(
         default="",

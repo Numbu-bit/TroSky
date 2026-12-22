@@ -47,7 +47,7 @@ class EmergencyNumbers extends StatelessWidget {
               child: OutlinedButton(
                 onPressed: () => onCall(service),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: TroskyColors.surface,
+                  foregroundColor: TroskyColors.white,
                   side: const BorderSide(color: TroskyColors.whiteA40),
                   minimumSize: const Size(48, 56),
                   padding: const EdgeInsets.all(TroskySpacing.s4),
@@ -61,7 +61,7 @@ class EmergencyNumbers extends StatelessWidget {
                     Text(
                       service.number,
                       style: TroskyTypography.body16Regular.copyWith(
-                        color: TroskyColors.surface,
+                        color: TroskyColors.white,
                       ),
                     ),
                     FittedBox(

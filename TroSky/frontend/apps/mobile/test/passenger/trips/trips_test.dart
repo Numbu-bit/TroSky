@@ -63,6 +63,7 @@ void main() {
     ) async {
       await openTrips(tester);
       await showPast(tester);
+      final completed = rowOf(tester, 'Circle', 'Tema');
       final seen = <String>{...routes(tester)};
       await tester.scrollUntilVisible(
         row('Lapaz', 'Madina'),
@@ -82,7 +83,6 @@ void main() {
         'Kaneshie → Lapaz',
         'Lapaz → Madina',
       });
-      final completed = rowOf(tester, 'Circle', 'Tema');
       expect(
         (completed.when, completed.status, completed.tone, completed.struck),
         ('Yesterday, 17:15', 'Completed', TroskyTagTone.green, false),

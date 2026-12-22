@@ -13,14 +13,14 @@ class TroskyButtonVariant {
   const TroskyButtonVariant._({
     required this.height,
     required this.radius,
-    required this.background,
-    required this.foreground,
+    required this._background,
+    required this._foreground,
     required this.textStyle,
     required this.shadow,
-    this.border,
     this.pressedBackground,
-    this.idleBackground,
-    this.idleForeground,
+    this._border,
+    this._idleBackground,
+    this._idleForeground,
   });
 
   /// White "Next" on Onboarding 1: 54 px pill, 95 % white, dark green
@@ -28,8 +28,8 @@ class TroskyButtonVariant {
   static final onboardingLight = TroskyButtonVariant._(
     height: 54,
     radius: TroskyRadii.r27,
-    background: TroskyColors.whiteA95,
-    foreground: TroskyColors.greenDark,
+    background: () => TroskyColors.whiteA95,
+    foreground: () => TroskyColors.greenDark,
     textStyle: TroskyTypography.heading16Bold,
     shadow: TroskyShadows.onboardingLightButton,
   );
@@ -41,8 +41,8 @@ class TroskyButtonVariant {
   static final onboardingGreen = TroskyButtonVariant._(
     height: 54,
     radius: TroskyRadii.r27,
-    background: TroskyColors.greenDark,
-    foreground: TroskyColors.white,
+    background: () => TroskyColors.greenDark,
+    foreground: () => TroskyColors.white,
     textStyle: TroskyTypography.heading16Bold,
     shadow: TroskyShadows.onboardingGreenButton,
     pressedBackground: TroskyColors.splashGreenDeep,
@@ -54,8 +54,8 @@ class TroskyButtonVariant {
   static final primary = TroskyButtonVariant._(
     height: 54,
     radius: TroskyRadii.r27,
-    background: TroskyColors.greenDark,
-    foreground: TroskyColors.white,
+    background: () => TroskyColors.greenDark,
+    foreground: () => TroskyColors.white,
     textStyle: TroskyTypography.heading15Bold,
     shadow: TroskyShadows.primaryButton,
     pressedBackground: TroskyColors.splashGreenDeep,
@@ -66,8 +66,8 @@ class TroskyButtonVariant {
   static final amber = TroskyButtonVariant._(
     height: 54,
     radius: TroskyRadii.r27,
-    background: TroskyColors.amber,
-    foreground: TroskyColors.ink,
+    background: () => TroskyColors.amber,
+    foreground: () => TroskyColors.ink,
     textStyle: TroskyTypography.heading16Bold,
     shadow: TroskyShadows.amberButton,
   );
@@ -81,13 +81,13 @@ class TroskyButtonVariant {
   static final seatCta = TroskyButtonVariant._(
     height: 52,
     radius: TroskyRadii.r26,
-    background: TroskyColors.greenDark,
-    foreground: TroskyColors.white,
+    background: () => TroskyColors.greenDark,
+    foreground: () => TroskyColors.white,
     textStyle: TroskyTypography.heading14Bold,
     shadow: TroskyShadows.primaryButton,
     pressedBackground: TroskyColors.splashGreenDeep,
-    idleBackground: TroskyColors.border,
-    idleForeground: TroskyColors.textSecondary,
+    idleBackground: () => TroskyColors.border,
+    idleForeground: () => TroskyColors.textSecondary,
   );
 
   /// Red "Cancel booking" on the cancel sheet (P-16): the primary button's
@@ -95,8 +95,8 @@ class TroskyButtonVariant {
   static final danger = TroskyButtonVariant._(
     height: 54,
     radius: TroskyRadii.r27,
-    background: TroskyColors.red,
-    foreground: TroskyColors.white,
+    background: () => TroskyColors.buttonRed,
+    foreground: () => TroskyColors.white,
     textStyle: TroskyTypography.heading15Bold,
     shadow: const [],
     pressedBackground: TroskyColors.redDark,
@@ -105,14 +105,12 @@ class TroskyButtonVariant {
   static final outline = TroskyButtonVariant._(
     height: 50,
     radius: TroskyRadii.r14,
-    background: TroskyColors.surface,
-    foreground: TroskyColors.textPrimary,
+    background: () => TroskyColors.surface,
+    foreground: () => TroskyColors.textPrimary,
     textStyle: TroskyTypography.body14Medium,
     shadow: const [],
-    border: const BorderSide(
-      color: TroskyColors.border,
-      width: TroskyBorders.w1p5,
-    ),
+    border: () =>
+        BorderSide(color: TroskyColors.border, width: TroskyBorders.w1p5),
   );
 
   /// White pill with a grey line, "Cancel request" on Payment (P-07): the
@@ -121,23 +119,29 @@ class TroskyButtonVariant {
   static final outlinePill = TroskyButtonVariant._(
     height: 54,
     radius: TroskyRadii.r27,
-    background: TroskyColors.surface,
-    foreground: TroskyColors.ink,
+    background: () => TroskyColors.surface,
+    foreground: () => TroskyColors.textPrimary,
     textStyle: TroskyTypography.heading15Bold,
     shadow: const [],
-    border: const BorderSide(
-      color: TroskyColors.border,
-      width: TroskyBorders.w1p5,
-    ),
+    border: () =>
+        BorderSide(color: TroskyColors.border, width: TroskyBorders.w1p5),
   );
 
   final double height;
   final double radius;
-  final Color background;
-  final Color foreground;
+
+  // Read on every build: some follow the light or dark look.
+  final Color Function() _background;
+  final Color Function() _foreground;
+  final BorderSide Function()? _border;
+  final Color Function()? _idleBackground;
+  final Color Function()? _idleForeground;
+
+  Color get background => _background();
+  Color get foreground => _foreground();
+  BorderSide? get border => _border?.call();
   final TextStyle textStyle;
   final List<BoxShadow> shadow;
-  final BorderSide? border;
 
   /// Background while pressed. The design defines no pressed state; the green
   /// buttons (greenDark at rest, decision 39) press to splashGreenDeep, and
@@ -146,8 +150,8 @@ class TroskyButtonVariant {
 
   /// A disabled look the design draws itself (P7). When set, a disabled
   /// button uses these colours at full opacity instead of fading.
-  final Color? idleBackground;
-  final Color? idleForeground;
+  Color? get idleBackground => _idleBackground?.call();
+  Color? get idleForeground => _idleForeground?.call();
 }
 
 /// Full-width button in one of the [TroskyButtonVariant] styles.

@@ -132,12 +132,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
       value: TroskySystemUi.darkIcons,
       child: Scaffold(
         backgroundColor: TroskyColors.background,
-        appBar: AppBar(
-          title: Text(l10n.reportTitle),
-          backgroundColor: TroskyColors.surface,
-          foregroundColor: TroskyColors.ink,
-          elevation: 0,
-        ),
+        appBar: AppBar(title: Text(l10n.reportTitle)),
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(TroskySpacing.s16),
@@ -155,7 +150,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               Text(
                 l10n.reportCategoryLabel,
                 style: TroskyTypography.body14SemiBold.copyWith(
-                  color: TroskyColors.ink,
+                  color: TroskyColors.textPrimary,
                 ),
               ),
               const SizedBox(height: TroskySpacing.s8),
@@ -184,7 +179,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               Text(
                 l10n.reportDescriptionLabel,
                 style: TroskyTypography.body14SemiBold.copyWith(
-                  color: TroskyColors.ink,
+                  color: TroskyColors.textPrimary,
                 ),
               ),
               const SizedBox(height: TroskySpacing.s8),
@@ -194,7 +189,6 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                 maxLength: 500,
                 decoration: InputDecoration(
                   hintText: l10n.reportDescriptionHint,
-                  border: const OutlineInputBorder(),
                 ),
                 onChanged: (_) => setState(() {}),
               ),
@@ -203,7 +197,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                 Text(
                   l10n.reportSubmitFailure,
                   style: TroskyTypography.body14Regular.copyWith(
-                    color: TroskyColors.red,
+                    color: TroskyColors.textRed,
                   ),
                 ),
               ],

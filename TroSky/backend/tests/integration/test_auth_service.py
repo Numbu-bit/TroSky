@@ -207,6 +207,26 @@ class TestPasswordLogin:
         with pytest.raises(AccountLockedError):
             await service.login_password(_PHONE, "Str0ngPass", None, "127.0.0.1")
 
+    async def test_the_lock_holds_only_where_the_guesses_came_from(
+        self, db_session: AsyncSession, seeded_roles, require_redis: None
+    ) -> None:
+        """Typing someone's number with wrong passwords doesn't lock them
+        out of their own phone."""
+        redis = await _get_redis(require_redis)
+        await self._register_and_verify(db_session, redis)
+        service = _auth_service(db_session, redis)
+
+        for _ in range(get_settings().LOGIN_MAX_FAILED_ATTEMPTS):
+            with pytest.raises(InvalidCredentialsError):
+                await service.login_password(_PHONE, "WrongPassword1", None, "203.0.113.9")
+
+        with pytest.raises(AccountLockedError) as locked:
+            await service.login_password(_PHONE, "Str0ngPass", None, "203.0.113.9")
+        elsewhere = await service.login_password(_PHONE, "Str0ngPass", None, "198.51.100.4")
+
+        assert "locked_until" in locked.value.details
+        assert elsewhere.access_token
+
 
 class TestTokenRefresh:
     async def _login(self, db_session: AsyncSession, redis: Redis):

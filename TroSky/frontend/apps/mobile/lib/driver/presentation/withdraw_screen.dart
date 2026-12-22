@@ -8,6 +8,7 @@ import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../app/amount_input.dart';
 import '../../app/app_lock.dart';
 import '../../app/secure_window.dart';
 import '../../app/telemetry.dart';
@@ -296,7 +297,7 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
                                 child: _QuickAmount(
                                   label: cedis(
                                     '$cedisValue',
-                                  ).replaceAll('.00', ''),
+                                  ).replaceFirst(RegExp(r'[.,]00(?=\D*$)'), ''),
                                   selected: pesewas == cedisValue * 100,
                                   onTap: () {
                                     _amount.text = '$cedisValue';
@@ -340,7 +341,7 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
                           ),
                           child: Text(
                             l10n.driverWithdrawNote,
-                            style: TroskyTypography.body11Regular.copyWith(
+                            style: TroskyTypography.body12Regular.copyWith(
                               color: TroskyColors.textSecondary,
                             ),
                           ),
@@ -488,7 +489,7 @@ class _BalanceCard extends StatelessWidget {
               child: Text(
                 balance == null ? '–' : cedis(balance),
                 style: TroskyTypography.heading38ExtraBold.copyWith(
-                  color: TroskyColors.navy,
+                  color: TroskyColors.onAmberNavy,
                 ),
               ),
             ),
@@ -524,12 +525,12 @@ class _MiniStat extends StatelessWidget {
           Text(
             shown,
             style: TroskyTypography.heading14Bold.copyWith(
-              color: TroskyColors.navy,
+              color: TroskyColors.onAmberNavy,
             ),
           ),
           Text(
             label,
-            style: TroskyTypography.body10Regular.copyWith(
+            style: TroskyTypography.body11Regular.copyWith(
               color: TroskyColors.navyA60,
             ),
           ),
@@ -578,7 +579,7 @@ class _AmountField extends StatelessWidget {
               Text(
                 '₵',
                 style: TroskyTypography.heading24ExtraBold.copyWith(
-                  color: TroskyColors.green,
+                  color: TroskyColors.textGreen,
                 ),
               ),
               const SizedBox(width: TroskySpacing.s8),
@@ -592,6 +593,7 @@ class _AmountField extends StatelessWidget {
                       decimal: true,
                     ),
                     inputFormatters: [
+                      ...decimalCommaFormatters(context),
                       FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                       LengthLimitingTextInputFormatter(12),
                     ],
@@ -621,7 +623,7 @@ class _AmountField extends StatelessWidget {
                 ),
                 child: Text(
                   l10n.driverWithdrawMax,
-                  style: TroskyTypography.body11SemiBold,
+                  style: TroskyTypography.body12SemiBold,
                 ),
               ),
             ],
@@ -632,7 +634,7 @@ class _AmountField extends StatelessWidget {
           Text(
             error!,
             style: TroskyTypography.body12Regular.copyWith(
-              color: TroskyColors.red,
+              color: TroskyColors.textRed,
             ),
           ),
         ],
@@ -679,7 +681,7 @@ class _QuickAmount extends StatelessWidget {
                 label,
                 style: TroskyTypography.body12SemiBold.copyWith(
                   color: selected
-                      ? TroskyColors.greenDark
+                      ? TroskyColors.textGreenOnTint
                       : TroskyColors.textSecondary,
                 ),
               ),
@@ -780,7 +782,7 @@ class _NumberCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: TroskySpacing.s10),
+          const SizedBox(height: TroskySpacing.s16),
           TextField(
             controller: controller,
             onChanged: (_) => onChanged(),
@@ -854,23 +856,23 @@ class _HistoryRow extends StatelessWidget {
     final (status, color) = switch (withdrawal.status) {
       WithdrawalStatus.pending => (
         l10n.driverWithdrawalPending,
-        TroskyColors.amberTextDeep,
+        TroskyColors.textAmber,
       ),
       WithdrawalStatus.approved => (
         l10n.driverWithdrawalApproved,
-        TroskyColors.blue,
+        TroskyColors.textLink,
       ),
       WithdrawalStatus.completed => (
         l10n.driverWithdrawalCompleted,
-        TroskyColors.greenDark,
+        TroskyColors.textGreenOnTint,
       ),
       WithdrawalStatus.rejected => (
         l10n.driverWithdrawalRejected,
-        TroskyColors.red,
+        TroskyColors.textRed,
       ),
       WithdrawalStatus.failed => (
         l10n.driverWithdrawalFailed,
-        TroskyColors.red,
+        TroskyColors.textRed,
       ),
     };
     final network = channelName(l10n, withdrawal.channel);
@@ -916,7 +918,7 @@ class _HistoryRow extends StatelessWidget {
                   ),
                   Text(
                     when,
-                    style: TroskyTypography.body11Regular.copyWith(
+                    style: TroskyTypography.body12Regular.copyWith(
                       color: TroskyColors.textSecondary,
                     ),
                   ),
@@ -929,12 +931,12 @@ class _HistoryRow extends StatelessWidget {
                 Text(
                   cedis(withdrawal.amount),
                   style: TroskyTypography.heading13Bold.copyWith(
-                    color: TroskyColors.green,
+                    color: TroskyColors.textGreen,
                   ),
                 ),
                 Text(
                   status,
-                  style: TroskyTypography.body10Regular.copyWith(color: color),
+                  style: TroskyTypography.body11Regular.copyWith(color: color),
                 ),
               ],
             ),

@@ -224,7 +224,7 @@ class _Kpi extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TroskyTypography.heading28ExtraBoldH100.copyWith(
-              color: TroskyColors.ink,
+              color: TroskyColors.textPrimary,
             ),
           ),
           const SizedBox(height: TroskySpacing.s4),

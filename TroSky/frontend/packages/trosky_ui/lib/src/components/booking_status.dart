@@ -67,7 +67,9 @@ class TroskyTripSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final timeColor = highlighted ? TroskyColors.blue : TroskyColors.ink;
+    final timeColor = highlighted
+        ? TroskyColors.textLink
+        : TroskyColors.textPrimary;
     return Container(
       padding: const EdgeInsets.fromLTRB(
         TroskySpacing.s20,
@@ -197,15 +199,15 @@ class _Times extends StatelessWidget {
   final Color timeColor;
   final bool stacked;
 
-  static final TextStyle dayStyle = TroskyTypography.body13Regular.copyWith(
+  // Getters, not finals: the roles change with the look (decision 85).
+  static TextStyle get dayStyle => TroskyTypography.body13Regular.copyWith(
     color: TroskyColors.textSecondary,
   );
-  static final TextStyle previousStyle = TroskyTypography.body13Regular
-      .copyWith(
-        color: TroskyColors.textSecondary,
-        decoration: TextDecoration.lineThrough,
-        decorationColor: TroskyColors.textSecondary,
-      );
+  static TextStyle get previousStyle => TroskyTypography.body13Regular.copyWith(
+    color: TroskyColors.textSecondary,
+    decoration: TextDecoration.lineThrough,
+    decorationColor: TroskyColors.textSecondary,
+  );
   static const TextStyle timeStyle = TroskyTypography.heading18ExtraBold;
 
   @override
@@ -256,9 +258,8 @@ class _Route extends StatelessWidget {
   /// The indent, the halo and the gap before the names.
   static const double leading = TroskySpacing.s12 + _halo + TroskySpacing.s28;
 
-  static final TextStyle nameStyle = TroskyTypography.heading17Bold.copyWith(
-    color: TroskyColors.ink,
-  );
+  static TextStyle get nameStyle =>
+      TroskyTypography.heading17Bold.copyWith(color: TroskyColors.textPrimary);
 
   @override
   Widget build(BuildContext context) {
@@ -279,7 +280,7 @@ class _Route extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(width: TroskySpacing.s12),
-        const ExcludeSemantics(
+        ExcludeSemantics(
           child: Column(
             children: [
               _Dot(color: TroskyColors.green, halo: TroskyColors.greenA15),
@@ -288,7 +289,7 @@ class _Route extends StatelessWidget {
                 height: _gap,
                 child: ColoredBox(color: TroskyColors.border),
               ),
-              _Dot(color: TroskyColors.navy, halo: TroskyColors.border),
+              _Dot(color: TroskyColors.iconNavy, halo: TroskyColors.border),
             ],
           ),
         ),
@@ -348,7 +349,7 @@ class _Fact extends StatelessWidget {
         Text(
           fact.value,
           style: TroskyTypography.heading14Bold.copyWith(
-            color: fact.valueColor ?? TroskyColors.ink,
+            color: fact.valueColor ?? TroskyColors.textPrimary,
           ),
         ),
       ],
@@ -378,12 +379,14 @@ class TroskyTag extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          TroskyIcons.arrowUp(color: TroskyColors.blue),
+          TroskyIcons.arrowUp(color: TroskyColors.textLink),
           const SizedBox(width: TroskySpacing.s6),
-          Text(
-            label.toUpperCase(),
-            style: TroskyTypography.body11BoldLs5.copyWith(
-              color: TroskyColors.blue,
+          Flexible(
+            child: Text(
+              label.toUpperCase(),
+              style: TroskyTypography.body11BoldLs5.copyWith(
+                color: TroskyColors.textLink,
+              ),
             ),
           ),
         ],
@@ -416,13 +419,13 @@ class TroskyStatusBanner extends StatelessWidget {
         TroskyColors.greenA10,
         TroskyColors.greenA20,
         TroskyColors.green,
-        TroskyColors.greenDark,
+        TroskyColors.textGreenOnTint,
       ),
       TroskyStatusTone.info => (
         TroskyColors.blueA10,
         TroskyColors.blueA20,
         TroskyColors.blue,
-        TroskyColors.blue,
+        TroskyColors.textLink,
       ),
     };
     return Semantics(
@@ -598,7 +601,7 @@ class TroskyCountdown extends StatelessWidget {
             Text(
               time,
               style: TroskyTypography.heading32ExtraBold.copyWith(
-                color: TroskyColors.greenDark,
+                color: TroskyColors.textGreenOnTint,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
@@ -623,14 +626,12 @@ class TroskyCountdown extends StatelessWidget {
 /// your booking" (P-07): 84 px, radius 24. "Booking cancelled" (P-16) has
 /// it in pale green ([color]).
 class TroskyStatusTile extends StatelessWidget {
-  const TroskyStatusTile({
-    super.key,
-    required this.icon,
-    this.color = TroskyColors.qrFrame,
-  });
+  const TroskyStatusTile({super.key, required this.icon, this.color});
 
   final Widget icon;
-  final Color color;
+
+  /// The grey qrFrame tile when null.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
@@ -638,7 +639,7 @@ class TroskyStatusTile extends StatelessWidget {
       width: 84,
       height: 84,
       decoration: BoxDecoration(
-        color: color,
+        color: color ?? TroskyColors.qrFrame,
         borderRadius: BorderRadius.circular(TroskyRadii.r24),
       ),
       alignment: Alignment.center,

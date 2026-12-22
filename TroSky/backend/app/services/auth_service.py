@@ -8,9 +8,10 @@ no HTTP-status-code decisions live in ``app.api.v1.auth`` — only here.
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from redis.asyncio import Redis
+from redis.exceptions import RedisError
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -60,11 +61,17 @@ from app.schemas.auth import (
 from app.services.driver_availability_service import DriverAvailabilityService
 from app.services.notification_service import NotificationService
 from app.services.otp_service import OtpService, normalize_otp_target
+from app.services.session_limits import is_team, session_ended, why_ended
 from app.utilities.password_policy import PasswordPolicyError, validate_password_policy
 from app.utilities.phone import InvalidPhoneNumberError, normalize_phone_number
 from app.utilities.regions import country_at, country_names
 
 logger = get_logger(__name__)
+
+
+def _attempts_key(user_id: uuid.UUID, ip_address: str | None) -> str:
+    """Redis key counting wrong passwords for one account from one address."""
+    return f"login:failures:{user_id}:{ip_address or 'unknown'}"
 
 
 _USER_AGENT_MAX_LENGTH = 255
@@ -97,6 +104,7 @@ class AuthService:
         self._otp_repo = OtpRepository(session)
         self._notification_prefs = NotificationPreferenceRepository(session)
         self._devices = DeviceRepository(session)
+        self._redis = redis
         self._otp = OtpService(session, redis, sms_provider, email_provider, self._settings)
 
     @property
@@ -368,12 +376,15 @@ class AuthService:
         if user is None:
             raise InvalidCredentialsError()
 
+        attempts_key = _attempts_key(user.id, ip_address)
+        await self._refuse_if_locked_here(attempts_key)
         self._assert_login_allowed(user)
 
         if not await verify_password_async(password, user.password_hash):
+            await self._count_failure_here(attempts_key)
             await self._users.record_login_failure(
                 user,
-                max_attempts=self._settings.LOGIN_MAX_FAILED_ATTEMPTS,
+                max_attempts=self._settings.LOGIN_ACCOUNT_MAX_FAILED_ATTEMPTS,
                 lockout_seconds=self._settings.LOGIN_LOCKOUT_SECONDS,
             )
             keep_writes_on_failure(self._session)
@@ -387,7 +398,39 @@ class AuthService:
             )
 
         await self._users.record_login_success(user)
+        await self._forget_failures_here(attempts_key)
         return await self._issue_token_pair(user, device, ip_address, user_agent)
+
+    async def _refuse_if_locked_here(self, key: str) -> None:
+        """423 while this account is locked for this IP address. Without Redis
+        the per-address lock is skipped; the account-wide one still holds."""
+        try:
+            failures = int(await self._redis.get(key) or 0)
+            ttl = await self._redis.ttl(key) if failures else 0
+        except RedisError:
+            logger.warning("login_attempts_unavailable")
+            return
+        if failures >= self._settings.LOGIN_MAX_FAILED_ATTEMPTS and ttl > 0:
+            until = datetime.now(UTC) + timedelta(seconds=ttl)
+            raise AccountLockedError(details={"locked_until": until.isoformat()})
+
+    async def _count_failure_here(self, key: str) -> None:
+        """One more wrong password for this account from this address. The
+        count lasts LOGIN_LOCKOUT_SECONDS from the latest one, so the lock
+        does too."""
+        try:
+            async with self._redis.pipeline(transaction=True) as pipe:
+                pipe.incr(key)
+                pipe.expire(key, self._settings.LOGIN_LOCKOUT_SECONDS)
+                await pipe.execute()
+        except RedisError:
+            logger.warning("login_attempts_unavailable")
+
+    async def _forget_failures_here(self, key: str) -> None:
+        try:
+            await self._redis.delete(key)
+        except RedisError:
+            logger.warning("login_attempts_unavailable")
 
     async def request_login_otp(self, target: str, channel: OtpChannel) -> None:
         user = await self._resolve_user(target)
@@ -528,6 +571,11 @@ class AuthService:
         self._assert_login_allowed(user)
 
         roles = await self._users.get_roles_for_user(user.id)
+        ended = why_ended(session_record, roles, now=datetime.now(UTC), settings=self._settings)
+        if ended:
+            await self._sessions.revoke_session(session_record.id, reason=ended)
+            keep_writes_on_failure(self._session)
+            raise session_ended(ended)
         new_pair = await self._issue_tokens_for_session(user.id, session_record.id, roles)
 
         new_token_record = await self._sessions.get_refresh_token_by_hash(
@@ -536,7 +584,8 @@ class AuthService:
         await self._sessions.revoke_refresh_token(
             stored, replaced_by_id=new_token_record.id if new_token_record else None
         )
-        await self._sessions.touch_last_seen(session_record.id)
+        if not is_team(roles):  # a team member's refresh isn't activity (session_limits)
+            await self._sessions.touch_last_seen(session_record.id)
         return new_pair
 
     # ------------------------------------------------------------------

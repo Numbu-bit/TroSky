@@ -640,6 +640,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String searchPlaceNearestStops(String place) {
+    return 'TroSky doesn\'t stop at $place yet. Nearest stops:';
+  }
+
+  @override
+  String searchPlaceNoStopsNear(String place) {
+    return 'TroSky doesn\'t stop at or near $place yet.';
+  }
+
+  @override
+  String searchStopDistanceFrom(String distance, String place) {
+    return '$distance from $place';
+  }
+
+  @override
   String get searchStopsError => 'Couldn\'t search stops.';
 
   @override
@@ -2768,6 +2783,23 @@ class AppLocalizationsEn extends AppLocalizations {
       'Pending change cleared from this device. You can start a new change at any time.';
 
   @override
+  String get appearanceTitle => 'Appearance';
+
+  @override
+  String get appearanceSystem => 'Same as my phone';
+
+  @override
+  String get appearanceLight => 'Light';
+
+  @override
+  String get appearanceDark => 'Dark';
+
+  @override
+  String favouriteRouteSemantics(String route) {
+    return 'Favourite route, $route';
+  }
+
+  @override
   String get languageTitle => 'Language';
 
   @override
@@ -2918,7 +2950,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccountDriverTrip =>
-      'You\'re on a trip, or have accepted one. Finish it, or decline it, first.';
+      'You\'re on a trip, or have accepted one. Finish it and check that every passenger has got off, or ask the TroSky team to give it to another driver.';
 
   @override
   String get deleteAccountFailure => 'Couldn\'t delete. Please try again.';
@@ -3062,6 +3094,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get notifPrefsAccountAlwaysOn =>
       'Password or email changes, documents, support replies. Always on.';
+
+  @override
+  String notifPrefsAlwaysOnSemantics(String label) {
+    return '$label, on, cannot be turned off';
+  }
+
+  @override
+  String notifPrefsOnSemantics(String label) {
+    return '$label, enabled';
+  }
+
+  @override
+  String notifPrefsOffSemantics(String label) {
+    return '$label, disabled';
+  }
 
   @override
   String get notifPrefsPushEnabled => 'Push notifications';
@@ -5032,7 +5079,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccountDriverEarningsNote =>
-      'Withdraw your earnings before you delete your account.';
+      'Withdraw your earnings, and wait until they\'re paid, before you delete your account.';
+
+  @override
+  String deleteAccountDriverBalanceNote(String amount) {
+    return 'You still have $amount in earnings. Withdraw it, and wait until it\'s paid, before you delete your account.';
+  }
+
+  @override
+  String deleteAccountDriverSmallBalanceNote(String amount, String minimum) {
+    return 'You still have $amount, less than the smallest withdrawal of $minimum. Ask the TroSky team to pay it out before you delete your account.';
+  }
+
+  @override
+  String get deleteAccountDriverPending =>
+      'Your withdrawal hasn\'t been paid yet. You can delete your account once it has.';
+
+  @override
+  String deleteAccountDriverTripsNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'You\'ve booked seats on $count trips as a passenger. Cancel them first if you won\'t take them.',
+      one:
+          'You\'ve booked a seat on a trip as a passenger. Cancel it first if you won\'t take it.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get notifPrefsBookingUpdatesDescDriver =>

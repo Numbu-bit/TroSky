@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings, get_settings
 from app.core.exceptions import (
     ConflictError,
+    ForbiddenError,
     InvalidStateTransitionError,
     NotFoundError,
     WalletFrozenError,
@@ -34,6 +35,15 @@ logger = get_logger(__name__)
 _WITHDRAWABLE_CHANNELS = frozenset(
     {PaymentChannel.MTN_MOMO, PaymentChannel.TELECEL_CASH, PaymentChannel.AIRTELTIGO_MONEY}
 )
+
+
+def _refuse_own(withdrawal: WithdrawalRequest, reviewer_id: uuid.UUID) -> None:
+    """No admin approves, rejects, completes or fails their own payout."""
+    if withdrawal.user_id == reviewer_id:
+        raise ForbiddenError(
+            "You can't act on your own withdrawal. Another admin has to.",
+            code="OWN_WITHDRAWAL",
+        )
 
 
 class WithdrawalService:
@@ -119,6 +129,7 @@ class WithdrawalService:
         withdrawal = await self._withdrawals.get_withdrawal_request_for_update(withdrawal_id)
         if withdrawal is None:
             raise NotFoundError("Withdrawal request not found.")
+        _refuse_own(withdrawal, reviewer_id)
         if withdrawal.status != WithdrawalStatus.PENDING:
             raise InvalidStateTransitionError(
                 f"Cannot approve a withdrawal request in status '{withdrawal.status.value}'."
@@ -146,6 +157,7 @@ class WithdrawalService:
         withdrawal = await self._withdrawals.get_withdrawal_request_for_update(withdrawal_id)
         if withdrawal is None:
             raise NotFoundError("Withdrawal request not found.")
+        _refuse_own(withdrawal, reviewer_id)
         if withdrawal.status != WithdrawalStatus.PENDING:
             raise InvalidStateTransitionError(
                 f"Cannot reject a withdrawal request in status '{withdrawal.status.value}'."
@@ -167,6 +179,7 @@ class WithdrawalService:
         withdrawal = await self._withdrawals.get_withdrawal_request_for_update(withdrawal_id)
         if withdrawal is None:
             raise NotFoundError("Withdrawal request not found.")
+        _refuse_own(withdrawal, reviewer_id)
         if withdrawal.status == WithdrawalStatus.COMPLETED:
             return withdrawal  # idempotent
         if withdrawal.status != WithdrawalStatus.APPROVED:
@@ -188,6 +201,7 @@ class WithdrawalService:
         withdrawal = await self._withdrawals.get_withdrawal_request_for_update(withdrawal_id)
         if withdrawal is None:
             raise NotFoundError("Withdrawal request not found.")
+        _refuse_own(withdrawal, reviewer_id)
         if withdrawal.status != WithdrawalStatus.APPROVED:
             raise InvalidStateTransitionError(
                 f"Cannot fail a withdrawal request in status '{withdrawal.status.value}'."

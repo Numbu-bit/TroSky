@@ -31,7 +31,7 @@ from app.services.driver_service import DriverService
 from app.services.fleet_service import FleetService
 from app.services.rating_service import RatingService
 from app.services.trip_service import TripService
-from tests.integration.scenarios import add_approved_papers
+from tests.integration.scenarios import add_approved_papers, add_approved_vehicle_papers
 from tests.integration.test_trip_service import _make_route
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
@@ -68,6 +68,7 @@ async def _make_fleet_with_completed_trip(
             capacity=1,
         ),
     )
+    await add_approved_vehicle_papers(session, vehicle.id)
     await fleet_service.approve_vehicle(vehicle.id, reviewer_id=(await make_user()).id, notes=None)
     _, seat_rows = await fleet_service.set_seat_layout(
         owner_user_id,

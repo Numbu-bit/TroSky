@@ -109,7 +109,7 @@ class NotificationPrimerSheet extends StatelessWidget {
             child: Text(
               l10n.pushPrimerTitle,
               style: TroskyTypography.heading22ExtraBold.copyWith(
-                color: TroskyColors.ink,
+                color: TroskyColors.textPrimary,
               ),
             ),
           ),

@@ -67,12 +67,7 @@ class _RequestResetScreenState extends ConsumerState<RequestResetScreen> {
         value: TroskySystemUi.darkIcons,
         child: Scaffold(
           backgroundColor: TroskyColors.background,
-          appBar: AppBar(
-            title: Text(l10n.resetRequestTitle),
-            backgroundColor: TroskyColors.surface,
-            foregroundColor: TroskyColors.ink,
-            elevation: 0,
-          ),
+          appBar: AppBar(title: Text(l10n.resetRequestTitle)),
           body: SafeArea(
             child: ListView(
               padding: const EdgeInsets.all(TroskySpacing.s16),
@@ -87,7 +82,6 @@ class _RequestResetScreenState extends ConsumerState<RequestResetScreen> {
                   keyboardType: TextInputType.emailAddress,
                   decoration: InputDecoration(
                     labelText: l10n.resetIdentifierLabel,
-                    border: const OutlineInputBorder(),
                   ),
                 ),
                 if (_sent) ...[
@@ -212,12 +206,7 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
         value: TroskySystemUi.darkIcons,
         child: Scaffold(
           backgroundColor: TroskyColors.background,
-          appBar: AppBar(
-            title: Text(l10n.resetNewTitle),
-            backgroundColor: TroskyColors.surface,
-            foregroundColor: TroskyColors.ink,
-            elevation: 0,
-          ),
+          appBar: AppBar(title: Text(l10n.resetNewTitle)),
           body: SafeArea(
             child: ListView(
               padding: const EdgeInsets.all(TroskySpacing.s16),
@@ -226,10 +215,7 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
                   controller: _code,
                   keyboardType: TextInputType.number,
                   onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    labelText: l10n.resetCodeLabel,
-                    border: const OutlineInputBorder(),
-                  ),
+                  decoration: InputDecoration(labelText: l10n.resetCodeLabel),
                 ),
                 const SizedBox(height: TroskySpacing.s12),
                 TextField(
@@ -239,7 +225,6 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
                   autofillHints: const [AutofillHints.newPassword],
                   decoration: InputDecoration(
                     labelText: l10n.resetNewPasswordLabel,
-                    border: const OutlineInputBorder(),
                   ),
                 ),
                 const SizedBox(height: TroskySpacing.s12),
@@ -250,7 +235,6 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
                   autofillHints: const [AutofillHints.newPassword],
                   decoration: InputDecoration(
                     labelText: l10n.resetConfirmPasswordLabel,
-                    border: const OutlineInputBorder(),
                   ),
                 ),
                 if (_failure != null) ...[
@@ -258,7 +242,7 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
                   Text(
                     l10n.resetFailure,
                     style: TroskyTypography.body14Regular.copyWith(
-                      color: TroskyColors.red,
+                      color: TroskyColors.textRed,
                     ),
                   ),
                 ],

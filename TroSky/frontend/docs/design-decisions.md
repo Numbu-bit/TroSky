@@ -1156,7 +1156,7 @@ report a problem, About or delete account (Play requires in-app account deletion
    switch tab (`go`) wait, and screens that open on top (Documents, the inbox) still open over
    them (`pushDestination`, `app/open_routes.dart`). Tapping such a link in an inbox opened over
    one of those screens goes back to it.
-6. **Delete account for a driver** says "Withdraw your earnings before you delete your account."
+6. **Delete account for a driver** says to withdraw the earnings first (wording: decision 73, item 10)
    (amberTextDeep, body14SemiBold) and lists what goes for a driver.
 7. **Header photo.** The avatar shows the photo set in Personal information, else the initial.
 8. **No new visuals:** P11 components, Material icons as on P11, existing bell. The red count on
@@ -1582,4 +1582,31 @@ Derived from Home's map (decisions 13 and 56) inside F-04's "On the road now" ca
    says it may be out of date. A vehicle's Edit waits for its seats. A big photo shows "Getting your
    photo ready…" and can't be mistaken for the file before it.
 10. **A driver whose account can't be deleted** is told why: earnings or a withdrawal still there,
-    or a trip in hand (the backend's `DRIVER_HAS_BALANCE` and `DRIVER_ON_TRIP`).
+    or a trip in hand (the backend's `DRIVER_HAS_BALANCE` and `DRIVER_ON_TRIP`). The amount decides
+    the advice, before and after they confirm: withdraw it, ask the team when it is under the
+    smallest withdrawal, or wait for the payout. An accepted trip can't be declined in the app, so
+    the driver is sent to the team.
+
+## 80 to 84
+Sizes, touch areas, shared states and the Material theme (22 Dec 2026) are in
+[design-decisions-80-84.md](design-decisions-80-84.md).
+
+## 89. A place without a stop shows the nearest stops (owner's phone test, 22 Dec 2026)
+**Status:** derived (P-02's own rows and note), waiting for the owner's approval.
+
+"Kasoa", "Old Barrier" and "Bortianor" found nothing: `GET /stops?q=` knows only TroSky's stops, and
+the test server has about ten.
+
+1. **190 places** in and around Accra are in the app (`known_places_data.dart`), with other spellings.
+   They are not stops and can't be booked. Positions come from the World Bank's 2015 trotro survey
+   (CC BY 4.0) and OpenStreetMap (ODbL).
+2. **Only when no stop matches** does Search look there: neither the text typed nor the place's own
+   names ("Madina, Accra", "Nkrumah Circle"). Ambiguous text ("barrier") names no place. It then says "TroSky doesn't stop at Bortianor
+   yet. Nearest stops:" with up to three stops from `GET /stops/nearby` (20 km, its limit), each with
+   its straight-line distance from the place. Tapping one chooses it.
+3. **Add a place** (P-26) does the same in its stop list.
+4. An unknown name still says "No stops match". What people type is never sent to analytics.
+5. As soon as the backend has a stop of that name, the stop is shown instead (gap G90).
+6. **Golden:** new `search_place_nearest_stops`, also in `design/P-02/derived/`.
+7. **Credit:** the World Bank's and OpenStreetMap's licences ask for one, so both are named under
+   About > Open-source licenses, as "Accra places".

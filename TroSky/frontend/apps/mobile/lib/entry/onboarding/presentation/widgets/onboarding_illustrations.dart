@@ -115,7 +115,7 @@ class _Page1Painter extends CustomPainter {
     paintSvgText(
       canvas,
       'YOUR SEAT',
-      TroskyTypography.svgBody9Bold.copyWith(color: TroskyColors.ink),
+      TroskyTypography.svgBody9Bold.copyWith(color: TroskyColors.onAmber),
       const Offset(108, 85),
       anchor: SvgTextAnchor.middle,
     );
@@ -171,7 +171,9 @@ class _Page2Painter extends CustomPainter {
     paintSvgText(
       canvas,
       '₵',
-      TroskyTypography.svgHeading16ExtraBold.copyWith(color: TroskyColors.ink),
+      TroskyTypography.svgHeading16ExtraBold.copyWith(
+        color: TroskyColors.onAmber,
+      ),
       const Offset(120, 95),
       anchor: SvgTextAnchor.middle,
     );

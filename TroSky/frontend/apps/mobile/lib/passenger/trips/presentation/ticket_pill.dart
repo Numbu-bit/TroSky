@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../../app/app_language.dart';
 import '../../../l10n/app_localizations.dart';
 
 /// The pill above the QR. Colour + label come from [ticketPillStateFor]
@@ -46,5 +47,5 @@ class TicketPill extends StatelessWidget {
 
   String _validatedTime(AppLocalizations l10n, DateTime? at) => at == null
       ? ''
-      : DateFormat('HH:mm', l10n.localeName).format(at.toLocal());
+      : DateFormat('HH:mm', dateLocale(l10n)).format(at.toLocal());
 }

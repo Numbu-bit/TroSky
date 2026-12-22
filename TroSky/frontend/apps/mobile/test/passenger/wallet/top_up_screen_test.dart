@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart' show Intl;
 import 'package:mobile/app/telemetry.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 import 'package:mobile/passenger/wallet/domain/wallet_args.dart';
@@ -134,6 +135,7 @@ Widget _host({
   required _FakeRepo repo,
   TelemetryService? telemetry,
   PaymentChannel channel = PaymentChannel.mtnMomo,
+  Locale locale = const Locale('en'),
 }) => ProviderScope(
   overrides: [
     paymentRepositoryProvider.overrideWithValue(repo),
@@ -147,7 +149,7 @@ Widget _host({
       GlobalWidgetsLocalizations.delegate,
       GlobalCupertinoLocalizations.delegate,
     ],
-    supportedLocales: const [Locale('en')],
+    supportedLocales: [locale],
     home: TopUpScreen(
       args: TopUpArgs(method: _method(channel: channel)),
     ),
@@ -187,6 +189,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('between'), findsOneWidget);
     expect(repo.topupCalls, isEmpty);
+  });
+
+  testWidgets('French: "10,50" typed is 10,50 ₵, not 1 050 ₵ (decision 88)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    // As DateLanguageDelegate does in the app.
+    Intl.defaultLocale = 'fr';
+    addTearDown(() => Intl.defaultLocale = null);
+    final repo = _FakeRepo();
+    await tester.pumpWidget(_host(repo: repo, locale: const Locale('fr')));
+    await tester.pumpAndSettle();
+    // Read as 1.000: refused, never sent as another sum.
+    await tester.enterText(find.byType(TextField), '1,000');
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(TroskyButton, 'Recharger 0,00\u00A0₵'),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('compris entre 1\u00A0₵ et 1\u00A0000\u00A0₵'),
+      findsOneWidget,
+    );
+    expect(repo.topupCalls, isEmpty);
+
+    await tester.enterText(find.byType(TextField), '10,50');
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(TroskyButton, 'Recharger 10,50\u00A0₵'),
+    );
+    await tester.pump();
+    expect(repo.topupCalls.single.$1.amount, '10.50');
   });
 
   testWidgets('Submit calls repository with the idempotency key and amount', (

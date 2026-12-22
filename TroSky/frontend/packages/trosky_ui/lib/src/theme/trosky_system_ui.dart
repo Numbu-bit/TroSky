@@ -19,8 +19,12 @@ abstract final class TroskySystemUi {
     systemNavigationBarContrastEnforced: false,
   );
 
-  /// Dark icons, for light backgrounds.
-  static const SystemUiOverlayStyle darkIcons = SystemUiOverlayStyle(
+  /// Dark icons, for light backgrounds. In dark mode those are dark, so the
+  /// icons are light.
+  static SystemUiOverlayStyle get darkIcons =>
+      TroskyColors.isDark ? lightIcons : _darkIcons;
+
+  static const SystemUiOverlayStyle _darkIcons = SystemUiOverlayStyle(
     statusBarColor: TroskyColors.transparent,
     statusBarIconBrightness: Brightness.dark,
     statusBarBrightness: Brightness.light,

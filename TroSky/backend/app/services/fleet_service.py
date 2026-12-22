@@ -50,6 +50,7 @@ from app.schemas.fleet import (
 )
 from app.services.document_service import check_expiry_date, store_uploaded_document
 from app.services.role_service import grant_role
+from app.services.vehicle_papers import vehicle_paper_problems, vehicle_papers_incomplete
 from app.utilities.phone import (
     InvalidPhoneNumberError,
     mask_phone_number,
@@ -495,6 +496,11 @@ class FleetService:
             raise NotFoundError("Vehicle not found.")
         if vehicle.status == ApprovalStatus.APPROVED:
             raise InvalidStateTransitionError("This vehicle is already approved.")
+        problems = vehicle_paper_problems(
+            await self._vehicles.list_documents(vehicle.id), today=date.today()
+        )
+        if problems:
+            raise vehicle_papers_incomplete(problems)
         await self._vehicles.record_approval_decision(
             vehicle,
             reviewer_id=reviewer_id,

@@ -78,6 +78,7 @@ class _BoardScanScreenState extends ConsumerState<BoardScanScreen> {
 
   void _fail(String message, String reason) {
     _emit('board_failed', {'reason': reason});
+    unawaited(HapticFeedback.heavyImpact());
     setState(() {
       _phase = _Phase.failed;
       _problem = message;
@@ -162,6 +163,7 @@ class _BoardScanScreenState extends ConsumerState<BoardScanScreen> {
         unawaited(_saveTickets(container, repository, bookingId));
         if (!mounted) return;
         _emit('board_succeeded');
+        unawaited(HapticFeedback.mediumImpact());
         setState(() => _phase = _Phase.boarded);
       case Err(:final failure):
         if (!mounted) return;
@@ -270,7 +272,7 @@ class _BoardScanScreenState extends ConsumerState<BoardScanScreen> {
                               '${trip.destinationStopName}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TroskyTypography.body11Regular.copyWith(
+                              style: TroskyTypography.body12Regular.copyWith(
                                 color: TroskyColors.whiteA50,
                               ),
                             ),
@@ -413,7 +415,7 @@ class _Status extends StatelessWidget {
                       phase == _Phase.cameraUnavailable
                   ? TroskyColors.amber
                   : phase == _Phase.boarded
-                  ? TroskyColors.green
+                  ? TroskyColors.textGreen
                   : TroskyColors.white,
             ),
           ),

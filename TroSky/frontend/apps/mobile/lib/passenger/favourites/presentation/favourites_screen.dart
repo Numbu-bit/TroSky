@@ -27,6 +27,9 @@ import 'package:go_router/go_router.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../search/application/search_providers.dart';
+import '../../search/domain/known_place.dart';
+import '../../search/presentation/trip_view.dart' show formatDistance;
 import '../../search/search_prefill.dart';
 import '../application/favourites_providers.dart';
 
@@ -137,17 +140,12 @@ class _FavouritesScreenState extends ConsumerState<FavouritesScreen> {
       value: TroskySystemUi.darkIcons,
       child: Scaffold(
         backgroundColor: TroskyColors.background,
-        appBar: AppBar(
-          title: Text(l10n.favouritesTitle),
-          backgroundColor: TroskyColors.surface,
-          foregroundColor: TroskyColors.ink,
-          elevation: 0,
-        ),
+        appBar: AppBar(title: Text(l10n.favouritesTitle)),
         floatingActionButton: FloatingActionButton(
           tooltip: l10n.favouritePlaceAddFabTooltip,
           onPressed: () => _addPlace(),
           backgroundColor: TroskyColors.navy,
-          foregroundColor: TroskyColors.surface,
+          foregroundColor: TroskyColors.white,
           child: const Icon(Icons.add),
         ),
         body: SafeArea(
@@ -257,14 +255,24 @@ class _PlacesSection extends StatelessWidget {
       children: [
         _SectionHeader(label: l10n.favouritesPlacesHeader),
         async.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.symmetric(vertical: TroskySpacing.s16),
-            child: Center(child: CircularProgressIndicator()),
+          loading: () => TroskyLoadingBlocks(
+            label: l10n.driverLoading,
+            count: 2,
+            itemHeight: 56,
+            padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s8),
           ),
           // A load failure used to say "Couldn't remove." (audit 04, #16).
-          error: (_, _) => _LoadError(onRetry: onRetry),
+          error: (_, _) => TroskyInlineError(
+            message: l10n.favouritesLoadFailed,
+            retryLabel: l10n.walletRetry,
+            onRetry: onRetry,
+          ),
           data: (result) => switch (result) {
-            Err() => _LoadError(onRetry: onRetry),
+            Err() => TroskyInlineError(
+              message: l10n.favouritesLoadFailed,
+              retryLabel: l10n.walletRetry,
+              onRetry: onRetry,
+            ),
             Ok(:final value) => _PlacesList(
               places: value,
               onAdd: onAdd,
@@ -355,11 +363,11 @@ class _AddKindRow extends StatelessWidget {
               child: Text(
                 label,
                 style: TroskyTypography.body14SemiBold.copyWith(
-                  color: TroskyColors.navy,
+                  color: TroskyColors.iconNavy,
                 ),
               ),
             ),
-            const Icon(
+            Icon(
               Icons.add_circle_outline,
               color: TroskyColors.textSecondary,
               size: 20,
@@ -426,7 +434,7 @@ class _PlaceRow extends ConsumerWidget {
                       Text(
                         place.label,
                         style: TroskyTypography.body14SemiBold.copyWith(
-                          color: TroskyColors.ink,
+                          color: TroskyColors.textPrimary,
                         ),
                       ),
                       Padding(
@@ -458,7 +466,7 @@ class _PlaceRow extends ConsumerWidget {
 }
 
 (IconData, Color) _iconFor(FavouritePlaceKind kind) => switch (kind) {
-  FavouritePlaceKind.home => (Icons.home_outlined, TroskyColors.navy),
+  FavouritePlaceKind.home => (Icons.home_outlined, TroskyColors.iconNavy),
   FavouritePlaceKind.work => (Icons.work_outline, TroskyColors.success),
   FavouritePlaceKind.custom => (Icons.star_outline, TroskyColors.amber),
 };
@@ -481,13 +489,23 @@ class _RoutesSection extends StatelessWidget {
       children: [
         _SectionHeader(label: l10n.favouritesRoutesHeader),
         async.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.symmetric(vertical: TroskySpacing.s12),
-            child: Center(child: CircularProgressIndicator()),
+          loading: () => TroskyLoadingBlocks(
+            label: l10n.driverLoading,
+            count: 2,
+            itemHeight: 56,
+            padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s8),
           ),
-          error: (_, _) => _LoadError(onRetry: onRetry),
+          error: (_, _) => TroskyInlineError(
+            message: l10n.favouritesLoadFailed,
+            retryLabel: l10n.walletRetry,
+            onRetry: onRetry,
+          ),
           data: (result) => switch (result) {
-            Err() => _LoadError(onRetry: onRetry),
+            Err() => TroskyInlineError(
+              message: l10n.favouritesLoadFailed,
+              retryLabel: l10n.walletRetry,
+              onRetry: onRetry,
+            ),
             Ok(:final value) when value.isEmpty => _RoutesEmpty(),
             Ok(:final value) => Column(
               children: [
@@ -550,7 +568,7 @@ class _RouteRow extends StatelessWidget {
         ? l10n.favouriteRow(fav.originStopName, fav.destinationStopName)
         : null;
     return Semantics(
-      label: 'Favourite route, $title',
+      label: l10n.favouriteRouteSemantics(title),
       child: Container(
         padding: const EdgeInsets.all(TroskySpacing.s12),
         decoration: BoxDecoration(
@@ -568,7 +586,7 @@ class _RouteRow extends StatelessWidget {
                   Text(
                     title,
                     style: TroskyTypography.body14SemiBold.copyWith(
-                      color: TroskyColors.ink,
+                      color: TroskyColors.textPrimary,
                     ),
                   ),
                   if (subtitle != null)
@@ -618,6 +636,13 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
   /// What the last stop search found, so the sheet can say why Save is off.
   _StopSearch _search = _StopSearch.idle;
 
+  /// The place typed, when TroSky doesn't stop there and the list offers the
+  /// stops closest to it instead.
+  KnownPlace? _near;
+
+  /// Metres from [_near] to each of its nearest stops, by stop id.
+  Map<String, double> _distances = const {};
+
   @override
   void dispose() {
     _label.dispose();
@@ -634,6 +659,7 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
     setState(() {
       if (_stop != null && q != _stop!.name) _stop = null;
       _search = q.trim().length < 2 ? _StopSearch.idle : _StopSearch.searching;
+      _near = null;
     });
     _debounce = Timer(const Duration(milliseconds: 250), () async {
       if (q.trim().length < 2) {
@@ -644,16 +670,41 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
         return;
       }
       setState(() => _search = _StopSearch.searching);
-      final r = await ref
-          .read(routeRepositoryProvider)
-          .searchStops(q.trim(), limit: 6);
+      final r = await searchStopsByName(
+        ref.read(routeRepositoryProvider),
+        q.trim(),
+        limit: 6,
+      );
       // A slower, older search must not overwrite a newer one.
+      if (!mounted || _stopQuery.text != q) return;
+      final place = r.valueOrNull?.isEmpty ?? false ? findKnownPlace(q) : null;
+      final nearby = place == null ? null : await _stopsNear(place);
+      final near = nearby?.valueOrNull;
       if (!mounted || _stopQuery.text != q) return;
       setState(() {
         switch (r) {
+          case Ok() when nearby is Err:
+            _suggestions = const [];
+            _search = _StopSearch.failed;
           case Ok(:final value):
-            _suggestions = value;
-            _search = value.isEmpty ? _StopSearch.noMatch : _StopSearch.found;
+            _near = place;
+            _distances = {
+              for (final s in near ?? const <NearbyStopResponse>[])
+                s.id: s.distanceM,
+            };
+            _suggestions = [
+              ...value,
+              for (final s in near ?? const <NearbyStopResponse>[])
+                StopResponse(
+                  id: s.id,
+                  name: s.name,
+                  latitude: s.latitude,
+                  longitude: s.longitude,
+                ),
+            ];
+            _search = _suggestions.isEmpty
+                ? _StopSearch.noMatch
+                : _StopSearch.found;
           case Err():
             _suggestions = const [];
             _search = _StopSearch.failed;
@@ -662,10 +713,25 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
     });
   }
 
+  /// The stops closest to [place]; empty when none is near.
+  Future<Result<List<NearbyStopResponse>>> _stopsNear(KnownPlace place) => ref
+      .read(routeRepositoryProvider)
+      .nearbyStops(
+        latitude: place.latitude,
+        longitude: place.longitude,
+        radiusM: placeStopsRadiusM,
+        limit: 3,
+      );
+
   /// Why Save is still off, under the stop field: no match, a failed search,
   /// or matches nobody has tapped yet.
   String? _stopHelp(AppLocalizations l10n) {
     if (_stop != null) return null;
+    if (_near case final place?) {
+      return _suggestions.isEmpty
+          ? l10n.searchPlaceNoStopsNear(place.name)
+          : l10n.searchPlaceNearestStops(place.name);
+    }
     return switch (_search) {
       _StopSearch.noMatch => l10n.favouritePlaceStopNoMatch(
         _stopQuery.text.trim(),
@@ -767,7 +833,6 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
               maxLength: 60,
               decoration: InputDecoration(
                 labelText: l10n.favouritePlaceLabelLabel,
-                border: const OutlineInputBorder(),
                 hintText: _defaultLabel(l10n),
               ),
               onChanged: (_) => setState(() {}),
@@ -777,7 +842,6 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
               controller: _stopQuery,
               decoration: InputDecoration(
                 labelText: l10n.favouritePlaceStopLabel,
-                border: const OutlineInputBorder(),
                 prefixIcon: const Icon(Icons.place_outlined),
                 helperText: _stopHelp(l10n),
                 helperMaxLines: 3,
@@ -794,7 +858,7 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
                 child: Text(
                   s.name,
                   style: TroskyTypography.body12SemiBoldH133.copyWith(
-                    color: TroskyColors.success,
+                    color: TroskyColors.textSuccess,
                   ),
                 ),
               ),
@@ -816,12 +880,22 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
                         return ListTile(
                           dense: true,
                           title: Text(s.name),
+                          subtitle: switch ((_near, _distances[s.id])) {
+                            (final place?, final metres?) => Text(
+                              l10n.searchStopDistanceFrom(
+                                formatDistance(l10n, metres),
+                                place.name,
+                              ),
+                            ),
+                            _ => null,
+                          },
                           onTap: () {
                             setState(() {
                               _stop = s;
                               _stopQuery.text = s.name;
                               _suggestions = const [];
                               _search = _StopSearch.idle;
+                              _near = null;
                             });
                             FocusScope.of(context).unfocus();
                           },
@@ -845,27 +919,3 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
 }
 
 enum _StopSearch { idle, searching, found, noMatch, failed }
-
-/// A section that didn't load: says so, with Retry.
-class _LoadError extends StatelessWidget {
-  const _LoadError({required this.onRetry});
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            l10n.favouritesLoadFailed,
-            style: TroskyTypography.body14Regular.copyWith(
-              color: TroskyColors.textSecondary,
-            ),
-          ),
-        ),
-        TextButton(onPressed: onRetry, child: Text(l10n.walletRetry)),
-      ],
-    );
-  }
-}

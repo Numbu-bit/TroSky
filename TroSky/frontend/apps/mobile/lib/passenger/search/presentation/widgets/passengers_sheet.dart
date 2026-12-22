@@ -48,7 +48,7 @@ class _PassengersSheet extends StatelessWidget {
               child: Text(
                 l10n.passengersTitle,
                 style: TroskyTypography.heading22ExtraBold.copyWith(
-                  color: TroskyColors.ink,
+                  color: TroskyColors.textPrimary,
                 ),
               ),
             ),

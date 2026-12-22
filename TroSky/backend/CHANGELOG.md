@@ -5,6 +5,27 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Security
+
+- **A vehicle is approved only with its papers.** `POST /admin/vehicles/{id}/approve` answers 409
+  `VEHICLE_DOCUMENTS_INCOMPLETE` unless the registration, insurance and roadworthiness certificate are
+  each approved and in date (good through the day they expire). `details.documents` lists each paper
+  that holds it back with its state (`missing`, `in_review`, `rejected`, `expired`), as for drivers.
+- **Nobody handles their own money.** An admin can't approve, reject, complete or fail their own
+  withdrawal (403 `OWN_WITHDRAWAL`) or adjust their own wallet (403 `OWN_WALLET`).
+- **Wrong passwords lock an account only from where they came from.** Five wrong passwords lock the
+  account for 15 minutes from that IP address only (`LOGIN_MAX_FAILED_ATTEMPTS`, kept in Redis), so
+  nobody can lock someone else out by typing their number. The whole account still locks after 50
+  wrong passwords in a row from anywhere (`LOGIN_ACCOUNT_MAX_FAILED_ATTEMPTS`). Without Redis only the
+  account-wide lock applies.
+- **Team sessions end on the server.** A super admin's, admin's or staff member's session ends after 30
+  minutes without activity (`ADMIN_SESSION_IDLE_SECONDS`) and 12 hours after signing in
+  (`ADMIN_SESSION_MAX_SECONDS`): the next request or refresh answers 401 `SESSION_EXPIRED` with
+  `details.reason` `admin_session_idle` or `admin_session_max_age`, and the session is revoked.
+  Refreshing a token isn't activity. A client can send `X-Last-Activity` (when the person last clicked
+  or typed, epoch milliseconds or ISO 8601) so its background polling doesn't keep the session alive;
+  without it every request counts. Passengers', drivers' and fleet owners' sessions are unchanged.
+
 ### Fixed
 
 - **Replacing a vehicle's seat map no longer fails once it was booked.** `PUT
