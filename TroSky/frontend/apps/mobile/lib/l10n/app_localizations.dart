@@ -5038,12 +5038,6 @@ abstract class AppLocalizations {
   /// **'Not set'**
   String get piiNotSet;
 
-  /// P-22 note on read-only email/phone.
-  ///
-  /// In en, this message translates to:
-  /// **'Contact support to change this.'**
-  String get piiChangeViaSupport;
-
   /// P-22 primary button.
   ///
   /// In en, this message translates to:
@@ -9213,6 +9207,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You already missed a vehicle on this ticket. If you cancel, the ticket ends and nothing comes back.'**
   String get cancelNoRefundBody;
+
+  /// Title of the waiting list card under results with no seat.
+  ///
+  /// In en, this message translates to:
+  /// **'No seat? Join the waiting list'**
+  String get waitingOfferTitle;
+
+  /// What joining the waiting list does.
+  ///
+  /// In en, this message translates to:
+  /// **'{seats, plural, =1{If a seat comes free that day, we\'ll tell you in turn. We can\'t hold it, so book quickly.} other{If {seats} seats come free that day, we\'ll tell you in turn. We can\'t hold them, so book quickly.}}'**
+  String waitingOfferBody(int seats);
+
+  /// Waiting list card when the search started from the current location.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the stop you\'ll board at to join the waiting list.'**
+  String get waitingNeedsPickup;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Join the waiting list'**
+  String get waitingJoin;
+
+  /// Joining refused: seats are available (409 SEATS_AVAILABLE).
+  ///
+  /// In en, this message translates to:
+  /// **'A vehicle has free seats. Search again to see it.'**
+  String get waitingSeatsFree;
+
+  /// 409 WAITING_LIST_LIMIT.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on as many waiting lists as you can be. Leave one in Trips first.'**
+  String get waitingLimit;
+
+  /// 409 NO_ROUTE, title.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky doesn\'t run this ride yet'**
+  String get waitingNoRouteTitle;
+
+  /// 409 NO_ROUTE, body.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us you want it. We add routes where people ask for them.'**
+  String get waitingNoRouteBody;
+
+  /// Status chip of a place on the waiting list.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get waitingChip;
+
+  /// Status chip when a seat came free for them.
+  ///
+  /// In en, this message translates to:
+  /// **'Seat free'**
+  String get waitingChipOffered;
+
+  /// The day and seats waited for.
+  ///
+  /// In en, this message translates to:
+  /// **'{seats, plural, =1{{day} · 1 seat} other{{day} · {seats} seats}}'**
+  String waitingWhen(String day, int seats);
+
+  /// Place in the queue.
+  ///
+  /// In en, this message translates to:
+  /// **'{people, plural, =0{You\'re next. We\'ll tell you when a seat comes free.} =1{1 person is ahead of you.} other{{people} people are ahead of you.}}'**
+  String waitingAhead(int people);
+
+  /// A seat came free for them.
+  ///
+  /// In en, this message translates to:
+  /// **'{seats, plural, =1{A seat is free. It\'s your turn until {time}, but we can\'t hold it.} other{{seats} seats are free. It\'s your turn until {time}, but we can\'t hold them.}}'**
+  String waitingOffered(int seats, String time);
+
+  /// Button when a seat is free.
+  ///
+  /// In en, this message translates to:
+  /// **'Book now'**
+  String get waitingBook;
+
+  /// Button to stop waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the list'**
+  String get waitingLeave;
+
+  /// Cancel leaving the waiting list.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep my place'**
+  String get waitingStay;
+
+  /// Confirmation title.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the waiting list?'**
+  String get waitingLeaveTitle;
+
+  /// Confirmation body.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll lose your place. If you join again, you start at the back.'**
+  String get waitingLeaveBody;
+
+  /// Link and button that open Ask for a route.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for this route'**
+  String get routeRequestAsk;
+
+  /// App bar title.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for a route'**
+  String get routeRequestTitle;
+
+  /// Lead.
+  ///
+  /// In en, this message translates to:
+  /// **'Where would you ride if TroSky went there? We\'ll tell you when it does.'**
+  String get routeRequestIntro;
+
+  /// Label of the note field.
+  ///
+  /// In en, this message translates to:
+  /// **'When, or anything else (optional)'**
+  String get routeRequestNoteLabel;
+
+  /// Field error.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the name of the place.'**
+  String get routeRequestNameNeeded;
+
+  /// 422 SAME_PLACE.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose two different places.'**
+  String get routeRequestSamePlace;
+
+  /// Primary button.
+  ///
+  /// In en, this message translates to:
+  /// **'Send request'**
+  String get routeRequestSend;
+
+  /// Shown after sending.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you. We\'ve got your request.'**
+  String get routeRequestSent;
+
+  /// Label of the list of earlier requests.
+  ///
+  /// In en, this message translates to:
+  /// **'YOUR REQUESTS'**
+  String get routeRequestMine;
+
+  /// Load error.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your requests.'**
+  String get routeRequestLoadFailed;
+
+  /// Status chip: not decided yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked'**
+  String get routeRequestOpen;
+
+  /// Status chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned'**
+  String get routeRequestPlanned;
+
+  /// Status chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Running now'**
+  String get routeRequestAdded;
+
+  /// Status chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Not for now'**
+  String get routeRequestDeclined;
+
+  /// Title and Privacy & security row.
+  ///
+  /// In en, this message translates to:
+  /// **'Change phone number'**
+  String get changePhoneTitle;
+
+  /// Lead.
+  ///
+  /// In en, this message translates to:
+  /// **'You sign in with this number. We\'ll send a 6-digit code to confirm the new one.'**
+  String get changePhoneIntro;
+
+  /// Read-only field.
+  ///
+  /// In en, this message translates to:
+  /// **'Current number'**
+  String get changePhoneCurrentLabel;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'New phone number'**
+  String get changePhoneNewLabel;
+
+  /// 409 PHONE_UNCHANGED.
+  ///
+  /// In en, this message translates to:
+  /// **'That is already your number.'**
+  String get changePhoneSame;
+
+  /// 409 PHONE_ALREADY_REGISTERED.
+  ///
+  /// In en, this message translates to:
+  /// **'This number is already linked to another TroSky account.'**
+  String get changePhoneTaken;
+
+  /// 409 EMAIL_REQUIRED.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an email address to your account first. The code is sent there.'**
+  String get changePhoneEmailNeeded;
+
+  /// Title of the code step.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your new number'**
+  String get changePhoneVerifyTitle;
+
+  /// Primary button of the code step.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm new number'**
+  String get changePhoneConfirm;
+
+  /// Toast after the change.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number changed. Sign in with it from now on.'**
+  String get changePhoneDone;
+
+  /// Note under the phone number in Personal information.
+  ///
+  /// In en, this message translates to:
+  /// **'You sign in with this number.'**
+  String get piiPhoneNote;
+
+  /// Button beside the phone number in Personal information.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get piiPhoneChange;
 }
 
 class _AppLocalizationsDelegate

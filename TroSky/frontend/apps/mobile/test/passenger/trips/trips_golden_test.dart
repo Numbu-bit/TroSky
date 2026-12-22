@@ -75,6 +75,27 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  for (final (name, waiting) in const [
+    ('details_moved_390', false),
+    ('details_awaiting_vehicle_390', true),
+  ]) {
+    _goldenTest('Booking details: missed the vehicle, $name', name, (
+      tester,
+    ) async {
+      final world = withHistory();
+      final bookings = ScriptedBookings(world)
+        ..edit = (b) =>
+            b.copyWith(noShowCount: 1, awaitingNextVehicle: waiting);
+      await openTrips(
+        tester,
+        world: world,
+        size: frame,
+        overrides: [bookings.provider],
+      );
+      await openBooking(tester, 'Madina', 'Circle');
+    });
+  }
+
   _goldenTest('cancelled, the refund requested', 'cancelled_390', (
     tester,
   ) async {

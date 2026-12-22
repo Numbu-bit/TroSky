@@ -13,6 +13,7 @@ import 'package:trosky_api/trosky_api.dart';
 import '../../../app/routes.dart';
 import '../../account/domain/account_args.dart';
 import '../../safety/domain/safety_args.dart';
+import '../../search/search_prefill.dart';
 
 /// The route name + optional `extra` a notification's deep link
 /// resolves to, plus the pattern-with-slot-placeholders the link
@@ -156,16 +157,15 @@ abstract final class NotificationRouter {
       );
     }
 
-    // /search?origin_stop_id=...&destination_stop_id=... — the
-    // query-string prefill isn't modelled in SearchPrefill today
-    // (names are required by that class), so the deep link opens
-    // Search blank. Backend has been asked to carry stop names in
-    // the payload next release; until then the router routes but
-    // doesn't prefill.
+    // /search?origin_stop_id=…&origin_stop_name=… and the same for the
+    // destination: with both stops named (a seat came free, a booking
+    // nobody could take) it searches them at once, on `travel_date` when
+    // the link carries one. Anything less opens Search blank.
     if (segments[0] == 'search' && segments.length == 1) {
       return NotificationRoute(
         routeName: AppRoute.search.name,
         pathPattern: '/search',
+        extra: _searchPrefill(uri.queryParameters),
       );
     }
 
@@ -183,6 +183,22 @@ abstract final class NotificationRouter {
     }
 
     return null;
+  }
+
+  static SearchPrefill? _searchPrefill(Map<String, String> query) {
+    final from = query['origin_stop_id'] ?? '';
+    final to = query['destination_stop_id'] ?? '';
+    final fromName = query['origin_stop_name'] ?? '';
+    final toName = query['destination_stop_name'] ?? '';
+    if (!_uuid.hasMatch(from) || !_uuid.hasMatch(to)) return null;
+    if (fromName.isEmpty || toName.isEmpty) return null;
+    return SearchPrefill(
+      originStopId: from,
+      originStopName: fromName,
+      destinationStopId: to,
+      destinationStopName: toName,
+      travelDate: DateTime.tryParse(query['travel_date'] ?? ''),
+    );
   }
 
   /// The driver's links (backend notification_links.py): a trip (a

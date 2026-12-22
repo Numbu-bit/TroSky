@@ -209,6 +209,12 @@ Future<AppRoute?> showPrivacySecuritySheet(
               divided: true,
               onTap: () => Navigator.of(sheetCtx).pop(AppRoute.changeEmail),
             ),
+            ProfileMenuRow(
+              icon: Icons.phone_outlined,
+              title: l10n.changePhoneTitle,
+              divided: true,
+              onTap: () => Navigator.of(sheetCtx).pop(AppRoute.changePhone),
+            ),
             if (lockOn)
               DecoratedBox(
                 decoration: BoxDecoration(

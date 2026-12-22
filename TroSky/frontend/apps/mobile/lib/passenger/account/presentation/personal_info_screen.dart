@@ -1,6 +1,6 @@
 // P-22 Personal information. Name is editable here; email is now
-// changeable via P-24 (ships in this PR). Phone stays read-only
-// until the backend change-phone endpoint exists. Avatar upload is a
+// changeable via P-24 (ships in this PR). "Change" beside the phone opens
+// Change phone number. Avatar upload is a
 // follow-up PR (would need image_picker + Android 13+ permissions).
 //
 // When a device-local change-email is pending verification, a muted
@@ -11,11 +11,13 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../../app/routes.dart';
 import '../../../app/secure_window.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
@@ -188,7 +190,14 @@ class _PersonalInfoScreenState extends ConsumerState<PersonalInfoScreen> {
                           no: l10n.profileUnverified,
                         )
                       : null,
-                  trailingNote: l10n.piiChangeViaSupport,
+                  trailingNote: l10n.piiPhoneNote,
+                  trailingAction: TextButton(
+                    key: const Key('piiChangePhone'),
+                    onPressed: user == null
+                        ? null
+                        : () => context.pushNamed(AppRoute.changePhone.name),
+                    child: Text(l10n.piiPhoneChange),
+                  ),
                 ),
                 const SizedBox(height: TroskySpacing.s8),
                 _ReadOnlyRow(

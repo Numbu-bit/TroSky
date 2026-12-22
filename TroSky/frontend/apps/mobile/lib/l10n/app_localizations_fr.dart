@@ -2935,10 +2935,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get piiNotSet => 'Non renseigné';
 
   @override
-  String get piiChangeViaSupport =>
-      'Contactez l’assistance pour modifier ceci.';
-
-  @override
   String get piiSave => 'Enregistrer';
 
   @override
@@ -5550,4 +5546,185 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get cancelNoRefundBody =>
       'Vous avez déjà manqué un véhicule avec ce ticket. Si vous annulez, il prend fin sans remboursement.';
+
+  @override
+  String get waitingOfferTitle => 'Pas de place ? Rejoignez la liste d’attente';
+
+  @override
+  String waitingOfferBody(int seats) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seats,
+      locale: localeName,
+      other:
+          'Si $seats places se libèrent ce jour-là, nous vous préviendrons à votre tour. Nous ne pouvons pas les garder : réservez vite.',
+      one:
+          'Si une place se libère ce jour-là, nous vous préviendrons à votre tour. Nous ne pouvons pas la garder : réservez vite.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get waitingNeedsPickup =>
+      'Choisissez votre arrêt de départ pour rejoindre la liste d’attente.';
+
+  @override
+  String get waitingJoin => 'Rejoindre la liste d’attente';
+
+  @override
+  String get waitingSeatsFree =>
+      'Un véhicule a des places libres. Relancez la recherche pour le voir.';
+
+  @override
+  String get waitingLimit =>
+      'Vous êtes déjà sur le nombre maximal de listes d’attente. Quittez-en une dans Trajets.';
+
+  @override
+  String get waitingNoRouteTitle => 'TroSky ne propose pas encore ce trajet';
+
+  @override
+  String get waitingNoRouteBody =>
+      'Dites-nous que vous le voulez. Nous ajoutons des lignes là où on nous les demande.';
+
+  @override
+  String get waitingChip => 'En attente';
+
+  @override
+  String get waitingChipOffered => 'Place libre';
+
+  @override
+  String waitingWhen(String day, int seats) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seats,
+      locale: localeName,
+      other: '$day · $seats places',
+      one: '$day · 1 place',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String waitingAhead(int people) {
+    String _temp0 = intl.Intl.pluralLogic(
+      people,
+      locale: localeName,
+      other: '$people personnes sont avant vous.',
+      one: '1 personne est avant vous.',
+      zero:
+          'Vous êtes le prochain. Nous vous préviendrons dès qu’une place se libère.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String waitingOffered(int seats, String time) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seats,
+      locale: localeName,
+      other:
+          '$seats places sont libres. C’est votre tour jusqu’à $time, mais nous ne pouvons pas les garder.',
+      one:
+          'Une place est libre. C’est votre tour jusqu’à $time, mais nous ne pouvons pas la garder.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get waitingBook => 'Réserver';
+
+  @override
+  String get waitingLeave => 'Quitter la liste';
+
+  @override
+  String get waitingStay => 'Garder ma place';
+
+  @override
+  String get waitingLeaveTitle => 'Quitter la liste d’attente ?';
+
+  @override
+  String get waitingLeaveBody =>
+      'Vous perdrez votre place. Si vous revenez, vous repartirez de la fin.';
+
+  @override
+  String get routeRequestAsk => 'Demander ce trajet';
+
+  @override
+  String get routeRequestTitle => 'Demander un trajet';
+
+  @override
+  String get routeRequestIntro =>
+      'Où iriez-vous si TroSky y allait ? Nous vous préviendrons quand ce sera le cas.';
+
+  @override
+  String get routeRequestNoteLabel => 'Quand, ou autre chose (facultatif)';
+
+  @override
+  String get routeRequestNameNeeded => 'Saisissez le nom du lieu.';
+
+  @override
+  String get routeRequestSamePlace => 'Choisissez deux lieux différents.';
+
+  @override
+  String get routeRequestSend => 'Envoyer la demande';
+
+  @override
+  String get routeRequestSent => 'Merci. Nous avons reçu votre demande.';
+
+  @override
+  String get routeRequestMine => 'VOS DEMANDES';
+
+  @override
+  String get routeRequestLoadFailed =>
+      'Nous n’avons pas pu charger vos demandes.';
+
+  @override
+  String get routeRequestOpen => 'Demandé';
+
+  @override
+  String get routeRequestPlanned => 'Prévu';
+
+  @override
+  String get routeRequestAdded => 'En service';
+
+  @override
+  String get routeRequestDeclined => 'Pas pour l’instant';
+
+  @override
+  String get changePhoneTitle => 'Changer de numéro';
+
+  @override
+  String get changePhoneIntro =>
+      'Vous vous connectez avec ce numéro. Nous enverrons un code à 6 chiffres pour confirmer le nouveau.';
+
+  @override
+  String get changePhoneCurrentLabel => 'Numéro actuel';
+
+  @override
+  String get changePhoneNewLabel => 'Nouveau numéro';
+
+  @override
+  String get changePhoneSame => 'C’est déjà votre numéro.';
+
+  @override
+  String get changePhoneTaken =>
+      'Ce numéro est déjà lié à un autre compte TroSky.';
+
+  @override
+  String get changePhoneEmailNeeded =>
+      'Ajoutez d’abord une adresse e-mail à votre compte. Le code y est envoyé.';
+
+  @override
+  String get changePhoneVerifyTitle => 'Confirmez votre nouveau numéro';
+
+  @override
+  String get changePhoneConfirm => 'Confirmer le nouveau numéro';
+
+  @override
+  String get changePhoneDone =>
+      'Numéro modifié. Connectez-vous avec celui-ci désormais.';
+
+  @override
+  String get piiPhoneNote => 'Vous vous connectez avec ce numéro.';
+
+  @override
+  String get piiPhoneChange => 'Modifier';
 }

@@ -5,6 +5,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/passenger/notifications/application/notification_router.dart';
+import 'package:mobile/passenger/search/search_prefill.dart';
 import 'package:trosky_api/trosky_api.dart';
 
 NotificationResponse _n({
@@ -123,6 +124,27 @@ void main() {
         trackingEnabled: true,
       );
       expect(r?.routeName, 'search');
+      // Ids that aren't ids, and no names: Search opens blank.
+      expect(r?.extra, isNull);
+    });
+
+    test('/search with both stops named searches them on the day', () {
+      const from = 'fe9f1b00-abcd-4b7c-bde8-01020304abcd';
+      const to = 'fe9f1b00-abcd-4b7c-bde8-01020304abce';
+      final r = NotificationRouter.resolve(
+        _n(
+          link:
+              '/search?origin_stop_id=$from&origin_stop_name=Old+Barrier'
+              '&destination_stop_id=$to&destination_stop_name=Circle'
+              '&travel_date=2026-12-24',
+        ),
+        trackingEnabled: true,
+      );
+      final prefill = r!.extra! as SearchPrefill;
+      expect(prefill.originStopId, from);
+      expect(prefill.originStopName, 'Old Barrier');
+      expect(prefill.destinationStopName, 'Circle');
+      expect(prefill.travelDate, DateTime(2026, 12, 24));
     });
 
     test(

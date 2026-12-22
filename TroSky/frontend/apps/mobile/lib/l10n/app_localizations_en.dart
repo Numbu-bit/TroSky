@@ -2902,9 +2902,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get piiNotSet => 'Not set';
 
   @override
-  String get piiChangeViaSupport => 'Contact support to change this.';
-
-  @override
   String get piiSave => 'Save changes';
 
   @override
@@ -5472,4 +5469,183 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get cancelNoRefundBody =>
       'You already missed a vehicle on this ticket. If you cancel, the ticket ends and nothing comes back.';
+
+  @override
+  String get waitingOfferTitle => 'No seat? Join the waiting list';
+
+  @override
+  String waitingOfferBody(int seats) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seats,
+      locale: localeName,
+      other:
+          'If $seats seats come free that day, we\'ll tell you in turn. We can\'t hold them, so book quickly.',
+      one:
+          'If a seat comes free that day, we\'ll tell you in turn. We can\'t hold it, so book quickly.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get waitingNeedsPickup =>
+      'Choose the stop you\'ll board at to join the waiting list.';
+
+  @override
+  String get waitingJoin => 'Join the waiting list';
+
+  @override
+  String get waitingSeatsFree =>
+      'A vehicle has free seats. Search again to see it.';
+
+  @override
+  String get waitingLimit =>
+      'You\'re on as many waiting lists as you can be. Leave one in Trips first.';
+
+  @override
+  String get waitingNoRouteTitle => 'TroSky doesn\'t run this ride yet';
+
+  @override
+  String get waitingNoRouteBody =>
+      'Tell us you want it. We add routes where people ask for them.';
+
+  @override
+  String get waitingChip => 'Waiting';
+
+  @override
+  String get waitingChipOffered => 'Seat free';
+
+  @override
+  String waitingWhen(String day, int seats) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seats,
+      locale: localeName,
+      other: '$day · $seats seats',
+      one: '$day · 1 seat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String waitingAhead(int people) {
+    String _temp0 = intl.Intl.pluralLogic(
+      people,
+      locale: localeName,
+      other: '$people people are ahead of you.',
+      one: '1 person is ahead of you.',
+      zero: 'You\'re next. We\'ll tell you when a seat comes free.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String waitingOffered(int seats, String time) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seats,
+      locale: localeName,
+      other:
+          '$seats seats are free. It\'s your turn until $time, but we can\'t hold them.',
+      one:
+          'A seat is free. It\'s your turn until $time, but we can\'t hold it.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get waitingBook => 'Book now';
+
+  @override
+  String get waitingLeave => 'Leave the list';
+
+  @override
+  String get waitingStay => 'Keep my place';
+
+  @override
+  String get waitingLeaveTitle => 'Leave the waiting list?';
+
+  @override
+  String get waitingLeaveBody =>
+      'You\'ll lose your place. If you join again, you start at the back.';
+
+  @override
+  String get routeRequestAsk => 'Ask for this route';
+
+  @override
+  String get routeRequestTitle => 'Ask for a route';
+
+  @override
+  String get routeRequestIntro =>
+      'Where would you ride if TroSky went there? We\'ll tell you when it does.';
+
+  @override
+  String get routeRequestNoteLabel => 'When, or anything else (optional)';
+
+  @override
+  String get routeRequestNameNeeded => 'Enter the name of the place.';
+
+  @override
+  String get routeRequestSamePlace => 'Choose two different places.';
+
+  @override
+  String get routeRequestSend => 'Send request';
+
+  @override
+  String get routeRequestSent => 'Thank you. We\'ve got your request.';
+
+  @override
+  String get routeRequestMine => 'YOUR REQUESTS';
+
+  @override
+  String get routeRequestLoadFailed => 'We couldn\'t load your requests.';
+
+  @override
+  String get routeRequestOpen => 'Asked';
+
+  @override
+  String get routeRequestPlanned => 'Planned';
+
+  @override
+  String get routeRequestAdded => 'Running now';
+
+  @override
+  String get routeRequestDeclined => 'Not for now';
+
+  @override
+  String get changePhoneTitle => 'Change phone number';
+
+  @override
+  String get changePhoneIntro =>
+      'You sign in with this number. We\'ll send a 6-digit code to confirm the new one.';
+
+  @override
+  String get changePhoneCurrentLabel => 'Current number';
+
+  @override
+  String get changePhoneNewLabel => 'New phone number';
+
+  @override
+  String get changePhoneSame => 'That is already your number.';
+
+  @override
+  String get changePhoneTaken =>
+      'This number is already linked to another TroSky account.';
+
+  @override
+  String get changePhoneEmailNeeded =>
+      'Add an email address to your account first. The code is sent there.';
+
+  @override
+  String get changePhoneVerifyTitle => 'Confirm your new number';
+
+  @override
+  String get changePhoneConfirm => 'Confirm new number';
+
+  @override
+  String get changePhoneDone =>
+      'Phone number changed. Sign in with it from now on.';
+
+  @override
+  String get piiPhoneNote => 'You sign in with this number.';
+
+  @override
+  String get piiPhoneChange => 'Change';
 }

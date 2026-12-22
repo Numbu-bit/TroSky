@@ -72,3 +72,11 @@ final deviceSessionsProvider =
         Err(:final failure) => Err(failure),
       };
     }, retry: noRetry);
+
+/// Changing the number the account signs in with.
+final phoneChangeRepositoryProvider = Provider<PhoneChangeRepository>(
+  (ref) => switch (ref.watch(envProvider).apiMode) {
+    ApiMode.live => LivePhoneChangeRepository(ref.watch(apiClientProvider)),
+    ApiMode.mock => const MockPhoneChangeRepository(),
+  },
+);

@@ -83,6 +83,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       case AppRoute.changeEmail:
         _trackSection(ProfileSection.changeEmail);
         context.pushNamed(AppRoute.changeEmail.name);
+      case AppRoute.changePhone:
+        _trackSection(ProfileSection.changePhone);
+        context.pushNamed(AppRoute.changePhone.name);
       case AppRoute.devices:
         _trackSection(ProfileSection.devices);
         context.pushNamed(AppRoute.devices.name);

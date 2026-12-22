@@ -1,6 +1,8 @@
 @Tags(['golden'])
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,8 +12,10 @@ import 'package:mobile/app/trosky_mobile_app.dart';
 import 'package:mobile/driver/application/driver_providers.dart';
 import 'package:mobile/driver/application/weekly_goal.dart';
 import 'package:mobile/driver/presentation/active_trip_screen.dart';
+import 'package:mobile/driver/presentation/driver_home_screen.dart';
 import 'package:mobile/driver/presentation/incident_report_screen.dart';
 import 'package:mobile/driver/presentation/widgets/driver_sos_button.dart';
+import 'package:mobile/driver/presentation/widgets/rate_passenger_sheet.dart';
 import 'package:mobile/driver/presentation/withdraw_screen.dart';
 import 'package:mobile/passenger/account/application/photo_picker.dart';
 import 'package:trosky_api/trosky_api.dart';
@@ -137,6 +141,50 @@ void main() {
       await settle(tester);
       flaky.failure = const NetworkFailure();
       await tester.tap(find.text('Start Trip'));
+      await settle(tester);
+    },
+  );
+
+  _goldenTest(
+    'D3: "Not here" asks first (decision 92)',
+    'driver_not_here_390',
+    (tester) async {
+      await _online(tester);
+      await tester.tap(find.text('Open'));
+      await settle(tester);
+      await tester.tap(find.text('Start Trip'));
+      await settle(tester);
+      await tester.ensureVisible(find.text('Not here').first);
+      await tester.tap(find.text('Not here').first);
+      await settle(tester);
+    },
+  );
+
+  _goldenTest(
+    'D3: rating a passenger (decision 92)',
+    'driver_rate_passenger_390',
+    (tester) async {
+      await _online(tester);
+      unawaited(
+        showRatePassengerSheet(
+          tester.element(find.byType(DriverHomeScreen)),
+          tripId: 't1',
+          passenger: const ManifestEntryResponse(
+            ticketId: 'ticket-1',
+            bookingPassengerId: 'p1',
+            bookingReference: 'TS-8KQ2',
+            seatId: 'seat-3',
+            seatLabel: '3',
+            passengerFullName: 'Ama Mensah',
+            phoneNumber: '',
+            pickupStopName: 'Madina',
+            dropoffStopName: 'Circle',
+            boarded: true,
+          ),
+        ),
+      );
+      await settle(tester);
+      await tester.tap(find.byTooltip('4 stars'));
       await settle(tester);
     },
   );

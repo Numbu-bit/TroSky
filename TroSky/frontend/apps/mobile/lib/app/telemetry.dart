@@ -299,6 +299,22 @@ const Map<String, Set<String>> _telemetrySchema = {
   'email_change_confirmed': {},
   'email_change_failed': {'reason'},
 
+  // Change phone number: the same rule, `reason` only.
+  'phone_change_opened': {},
+  'phone_change_submitted': {},
+  'phone_change_code_resent': {},
+  'phone_change_confirmed': {},
+  'phone_change_failed': {'reason'},
+
+  // The waiting list and asking for a route: never which stops or places.
+  'waiting_list_joined': {'seats'},
+  'waiting_list_join_failed': {'reason'},
+  'waiting_list_book': {},
+  'waiting_list_left': {},
+  'route_request_opened': {},
+  'route_request_sent': {},
+  'route_request_failed': {'reason'},
+
   // Favourites
   'favourites_opened': {'from'},
   'favourite_deleted': {'kind'},

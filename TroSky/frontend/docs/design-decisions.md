@@ -1685,3 +1685,21 @@ Finishes what decision 61 left to the backend (G60 to G62).
 6. **Past trips can be filtered** by Done or Cancelled and by days (the phone's own date range picker),
    with the choice chips of the wallet. The server sorts and filters (G67), so Past no longer reads the
    list from its end.
+
+## 93. Waiting for a seat, asking for a route, and a new phone number (22 Dec 2026)
+**Status:** derived, waiting for the owner's approval. The waiting list is the owner's own wish.
+
+1. **"No seat? Join the waiting list"** is a card in the results when no vehicle has room for the party:
+   none at all, or only ones with fewer seats. It waits for that stretch and day, from the time searched.
+   It says plainly that a seat can't be held. Searched from the current position, it asks for the pickup
+   stop first. Once waiting, the same card says how many people are ahead.
+2. **Places on the list are at the top of Trips, Upcoming**, in the details card with the booking's chip:
+   "Waiting", or "Seat free" with until when it is their turn and Book now. Leaving asks first, as the
+   place in the queue is lost.
+3. **The notification opens the results** for that stretch and day (`/search` with both stops named).
+4. **Ask for a route** has two places, a note, and what became of earlier requests. It opens from a place
+   Search has no stop for (its name filled in) and from the waiting-list card when no route joins the
+   stops.
+5. **Change phone number copies Change email** (P-24): new number and current password, then the code,
+   under Privacy & security and beside the number in Personal information. The code step says where the
+   code went, as it goes to the account's email until TroSky can text.

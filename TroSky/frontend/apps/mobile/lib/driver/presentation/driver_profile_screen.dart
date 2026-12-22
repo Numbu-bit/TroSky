@@ -67,6 +67,7 @@ class _DriverProfileScreenState extends ConsumerState<DriverProfileScreen> {
     final section = switch (route) {
       AppRoute.changePassword => ProfileSection.changePassword,
       AppRoute.changeEmail => ProfileSection.changeEmail,
+      AppRoute.changePhone => ProfileSection.changePhone,
       AppRoute.devices => ProfileSection.devices,
       _ => null,
     };

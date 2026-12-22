@@ -12,6 +12,7 @@ import '../../../app/app_providers.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../demand/presentation/route_request_screen.dart';
 import '../../favourites/application/favourites_providers.dart';
 import '../../home/application/home_providers.dart';
 import '../application/search_providers.dart';
@@ -79,6 +80,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         id: prefill.destinationStopId,
         name: prefill.destinationStopName,
       );
+      _passengers = prefill.passengers.clamp(1, maxPassengers);
+      if (prefill.travelDate case final day?
+          when day.isAfter(ref.read(clockProvider)())) {
+        _when = SearchWhen.at(DateTime(day.year, day.month, day.day));
+      }
       // With no usable origin (location off), ask for one instead.
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => _ready ? _search() : _fromFocus.requestFocus(),
@@ -387,7 +393,22 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     if (_query.length >= stopSearchMinLength) {
       return [
         _Heading(l10n.searchStopsHeading),
-        _StopResults(query: _query, onChosen: _chooseStop),
+        _StopResults(
+          query: _query,
+          onChosen: _chooseStop,
+          onAskForRoute: () => context.pushNamed(
+            AppRoute.routeRequest.name,
+            extra: RouteRequestArgs(
+              origin: _active == _Field.from
+                  ? _query
+                  : switch (_origin) {
+                      StopOrigin(:final stop) => stop.name,
+                      _ => null,
+                    },
+              destination: _active == _Field.to ? _query : _destination?.name,
+            ),
+          ),
+        ),
       ];
     }
     if (_query.isNotEmpty) return [_Note(l10n.searchTypeMore)];
@@ -766,10 +787,17 @@ class _NearbyStops extends ConsumerWidget {
 }
 
 class _StopResults extends ConsumerWidget {
-  const _StopResults({required this.query, required this.onChosen});
+  const _StopResults({
+    required this.query,
+    required this.onChosen,
+    required this.onAskForRoute,
+  });
 
   final String query;
   final ValueChanged<SearchStop> onChosen;
+
+  /// TroSky doesn't stop there: ask it to.
+  final VoidCallback onAskForRoute;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -789,13 +817,26 @@ class _StopResults extends ConsumerWidget {
             ],
           ),
           data: (stops) => stops.isEmpty
-              ? switch (findKnownPlace(query)) {
-                  final place? => _StopsNearPlace(
-                    place: place,
-                    onChosen: onChosen,
-                  ),
-                  null => _Note(l10n.searchNoStops(query)),
-                }
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    switch (findKnownPlace(query)) {
+                      final place? => _StopsNearPlace(
+                        place: place,
+                        onChosen: onChosen,
+                      ),
+                      null => _Note(l10n.searchNoStops(query)),
+                    },
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TroskyTextLink(
+                        prompt: '',
+                        action: l10n.routeRequestAsk,
+                        onPressed: onAskForRoute,
+                      ),
+                    ),
+                  ],
+                )
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
