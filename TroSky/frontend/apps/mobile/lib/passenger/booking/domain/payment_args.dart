@@ -22,6 +22,7 @@ class PaymentArgs {
     required this.booking,
     this.seatNumbers,
     this.restored = false,
+    this.quotedFare,
   });
 
   final BookingResponse booking;
@@ -33,4 +34,8 @@ class PaymentArgs {
 
   /// Reopened by Home after a restart, not reached from Seat Selection.
   final bool restored;
+
+  /// What Seat Selection said the seats cost ("13.00", without the fee), to
+  /// say when the booking's fare came out different; null when unknown.
+  final String? quotedFare;
 }

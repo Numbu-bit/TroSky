@@ -8555,6 +8555,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not now'**
   String get pushPrimerLater;
+
+  /// Pill on Search and Search Results: how many are travelling.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 passenger} other{{count} passengers}}'**
+  String searchPassengers(int count);
+
+  /// SnackBar after a departure time earlier today was picked.
+  ///
+  /// In en, this message translates to:
+  /// **'That time has passed. Choose a later one.'**
+  String get searchTimePassed;
+
+  /// Title of the passenger count sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'How many passengers?'**
+  String get passengersTitle;
+
+  /// Under the passenger count sheet's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Fares are shown for your group. Up to {max} seats in one booking.'**
+  String passengersBody(int max);
+
+  /// Link under the seat map: chooses seats, together if possible.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Pick a seat for me} other{Pick {count} seats for us}}'**
+  String seatsPickForMe(int count);
+
+  /// Under the seat map, and when a seat kept for long rides is tapped.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a short ride, so your seats are at the front, near the door.'**
+  String get seatsZoneFront;
+
+  /// Under the seat map, and when a seat kept for short rides is tapped.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a long ride, so your seats are at the back. The front is for people getting off sooner.'**
+  String get seatsZoneBack;
+
+  /// When a seat outside the ride's part of the vehicle is tapped.
+  ///
+  /// In en, this message translates to:
+  /// **'This seat is kept for another length of ride. Choose one of the bright seats.'**
+  String get seatsOtherRides;
+
+  /// Screen reader label of a faded seat.
+  ///
+  /// In en, this message translates to:
+  /// **'Seat {number}, kept for other rides'**
+  String seatLabelOtherRides(String number);
+
+  /// Under the price on Seat Selection.
+  ///
+  /// In en, this message translates to:
+  /// **'+ {fee} service fee'**
+  String seatsPlusFee(String fee);
+
+  /// Action beside Clear: say who rides on each seat.
+  ///
+  /// In en, this message translates to:
+  /// **'Riders'**
+  String get seatsRiders;
+
+  /// Screen reader label of the Riders action.
+  ///
+  /// In en, this message translates to:
+  /// **'Riders: say who is travelling'**
+  String get seatsRidersLabel;
+
+  /// Title of the riders sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is travelling?'**
+  String get ridersTitle;
+
+  /// Under the riders sheet's title.
+  ///
+  /// In en, this message translates to:
+  /// **'The driver sees these names. Leave a name empty to keep the one shown.'**
+  String get ridersBody;
+
+  /// Label above one seat's fields.
+  ///
+  /// In en, this message translates to:
+  /// **'SEAT {number}'**
+  String ridersSeat(String number);
+
+  /// Screen reader label of a name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, seat {number}'**
+  String ridersNameLabel(String number);
+
+  /// Hint in an emptied name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name'**
+  String get ridersNameHint;
+
+  /// Error under a rider's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name with at least 2 letters.'**
+  String get ridersNameError;
+
+  /// Screen reader label of a phone field.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone, seat {number}, optional'**
+  String ridersPhoneLabel(String number);
+
+  /// Hint in a rider's phone field.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number (optional)'**
+  String get ridersPhoneHint;
+
+  /// Saves the riders sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get ridersSave;
+
+  /// Banner on Payment when the booking costs something else than Seat Selection said.
+  ///
+  /// In en, this message translates to:
+  /// **'The fare changed from {before} to {after} while you were booking.'**
+  String paymentFareChanged(String before, String after);
 }
 
 class _AppLocalizationsDelegate

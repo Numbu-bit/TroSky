@@ -310,7 +310,7 @@ final class TripResultsControllerProvider
 }
 
 String _$tripResultsControllerHash() =>
-    r'a0cf78cafbdfcbe1ec5a0bcf4f6f8b395fce3c61';
+    r'e4337f4fd1dca00fb98f5b24214caf5806fea517';
 
 /// The results of a [ResultsRequest] (`GET /trips/search`), a page at a
 /// time.

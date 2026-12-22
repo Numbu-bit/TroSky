@@ -13,6 +13,7 @@ import 'package:trosky_ui/trosky_ui.dart';
 import '../../../app/app_providers.dart';
 import '../../../app/offline_banner.dart';
 import '../../../app/routes.dart';
+import '../../../app/telemetry.dart';
 import '../../../entry/auth/presentation/failure_messages.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../home/application/home_providers.dart';
@@ -21,6 +22,7 @@ import '../../seats/domain/seat_selection_args.dart';
 import '../domain/journey.dart';
 import 'search_screen.dart';
 import 'trip_view.dart';
+import 'widgets/passengers_sheet.dart';
 import 'widgets/search_header.dart';
 
 /// What Search Results asks of Search when it closes.
@@ -50,10 +52,6 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
   late JourneySearch _search = widget.search;
   SearchSort _sort = SearchSort.departure;
 
-  /// "Soonest": the vehicle reaching the passenger's stop first on top.
-  /// Ordered here, over what has loaded, from the backend's departure
-  /// order (the backend has no such sort yet).
-  bool _soonest = false;
   bool _minibusOnly = false;
   bool _showPassed = false;
   bool _saving = false;
@@ -97,6 +95,15 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
       now: ref.read(clockProvider)(),
     );
     if (at != null && mounted) _setWhen(SearchWhen.at(at));
+  }
+
+  Future<void> _choosePassengers() async {
+    final count = await pickPassengers(context, _search.passengers);
+    if (count == null || !mounted) return;
+    ref
+        .read(telemetryProvider)
+        .emit(TelemetryEvent('search_passengers_set', {'count': count}));
+    setState(() => _search = _search.copyWith(passengers: count));
   }
 
   /// Where this search boards, for saving it as a favourite: the chosen
@@ -167,6 +174,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
         alightingStop: _search.destination,
         pickupLatitude: position?.latitude,
         pickupLongitude: position?.longitude,
+        passengers: _search.passengers,
       ),
     );
   }
@@ -176,12 +184,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
     final l10n = AppLocalizations.of(context);
     final results = ref.watch(_results);
     final trips = results.value?.trips ?? const <TripSearchResultResponse>[];
-    final now = ref.watch(clockProvider)();
-    final view = ResultsView.arrange(
-      trips,
-      soonestAt: _soonest ? now : null,
-      alightingStopId: _search.destination.id,
-    );
+    final view = ResultsView.arrange(trips, passengers: _search.passengers);
     final offline = ref.watch(
       sessionControllerProvider.select(
         (s) => switch (s.value) {
@@ -268,30 +271,27 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                   selected: !_search.when.isNow,
                   onPressed: _schedule,
                 ),
-                TroskyFilterPill(
-                  label: l10n.filterSoonest,
-                  selected: _soonest,
-                  onPressed: () => setState(() {
-                    _soonest = !_soonest;
-                    if (_soonest) _sort = SearchSort.departure;
-                  }),
-                ),
                 for (final (sort, label) in [
+                  (SearchSort.soonest, l10n.filterSoonest),
                   (SearchSort.cheapest, l10n.filterCheapest),
                   (SearchSort.fastest, l10n.filterFastest),
                 ])
                   TroskyFilterPill(
                     label: label,
                     selected: _sort == sort,
-                    onPressed: () => setState(() {
-                      _sort = _sort == sort ? SearchSort.departure : sort;
-                      if (_sort != SearchSort.departure) _soonest = false;
-                    }),
+                    onPressed: () => setState(
+                      () => _sort = _sort == sort ? SearchSort.departure : sort,
+                    ),
                   ),
                 TroskyFilterPill(
                   label: l10n.filterMinibus,
                   selected: _minibusOnly,
                   onPressed: () => setState(() => _minibusOnly = !_minibusOnly),
+                ),
+                TroskyFilterPill(
+                  label: l10n.searchPassengers(_search.passengers),
+                  selected: _search.passengers > 1,
+                  onPressed: _choosePassengers,
                 ),
               ],
             ),
@@ -417,14 +417,11 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
         ),
       ]);
     }
-    final now = ref.read(clockProvider)();
     Widget card(TripSearchResultResponse trip) => tripCard(
       l10n,
       trip,
       bestMatch: identical(trip, view.bestMatch),
       onPressed: () => _open(trip),
-      now: now,
-      alightingStopId: _search.destination.id,
     );
     // The backend sends vehicles that passed the stop last, so their block
     // closes the list.
@@ -582,8 +579,6 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
               trip,
               bestMatch: false,
               onPressed: () => _open(trip),
-              now: now,
-              alightingStopId: _search.destination.id,
             ),
           ],
       ],

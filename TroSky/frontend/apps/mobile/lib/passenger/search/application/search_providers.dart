@@ -213,6 +213,7 @@ class TripResultsController extends _$TripResultsController {
       pickupLongitude: longitude,
       sort: request.sort,
       vehicleType: request.minibusOnly ? VehicleType.minibus : null,
+      seats: search.passengers,
       limit: tripsPageSize,
     );
   }

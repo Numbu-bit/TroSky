@@ -4997,4 +4997,104 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pushPrimerLater => 'Not now';
+
+  @override
+  String searchPassengers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count passengers',
+      one: '1 passenger',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get searchTimePassed => 'That time has passed. Choose a later one.';
+
+  @override
+  String get passengersTitle => 'How many passengers?';
+
+  @override
+  String passengersBody(int max) {
+    return 'Fares are shown for your group. Up to $max seats in one booking.';
+  }
+
+  @override
+  String seatsPickForMe(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Pick $count seats for us',
+      one: 'Pick a seat for me',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get seatsZoneFront =>
+      'This is a short ride, so your seats are at the front, near the door.';
+
+  @override
+  String get seatsZoneBack =>
+      'This is a long ride, so your seats are at the back. The front is for people getting off sooner.';
+
+  @override
+  String get seatsOtherRides =>
+      'This seat is kept for another length of ride. Choose one of the bright seats.';
+
+  @override
+  String seatLabelOtherRides(String number) {
+    return 'Seat $number, kept for other rides';
+  }
+
+  @override
+  String seatsPlusFee(String fee) {
+    return '+ $fee service fee';
+  }
+
+  @override
+  String get seatsRiders => 'Riders';
+
+  @override
+  String get seatsRidersLabel => 'Riders: say who is travelling';
+
+  @override
+  String get ridersTitle => 'Who is travelling?';
+
+  @override
+  String get ridersBody =>
+      'The driver sees these names. Leave a name empty to keep the one shown.';
+
+  @override
+  String ridersSeat(String number) {
+    return 'SEAT $number';
+  }
+
+  @override
+  String ridersNameLabel(String number) {
+    return 'Name, seat $number';
+  }
+
+  @override
+  String get ridersNameHint => 'Full name';
+
+  @override
+  String get ridersNameError => 'Enter a name with at least 2 letters.';
+
+  @override
+  String ridersPhoneLabel(String number) {
+    return 'Phone, seat $number, optional';
+  }
+
+  @override
+  String get ridersPhoneHint => 'Phone number (optional)';
+
+  @override
+  String get ridersSave => 'Save';
+
+  @override
+  String paymentFareChanged(String before, String after) {
+    return 'The fare changed from $before to $after while you were booking.';
+  }
 }
