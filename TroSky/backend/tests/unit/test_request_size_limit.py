@@ -128,6 +128,36 @@ class TestGhanaCardPhotos:
             assert _status(await _declared(path, LIMIT + 1)) == 413
 
 
+class TestUploads:
+    """Documents and incident photos may be as large as the file they carry."""
+
+    VEHICLE = "/api/v1/vehicles/6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b/documents"
+    INCIDENT = "/api/v1/incidents/6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b/photo"
+
+    @pytest.mark.parametrize("path", ["/api/v1/drivers/me/documents", VEHICLE])
+    async def test_a_full_size_document_fits(self, path: str) -> None:
+        document = _settings().MAX_UPLOAD_SIZE_BYTES
+        assert _status(await _declared(path, document + 1024)) == 200
+        assert _status(await _declared(path, document + 1024 * 1024)) == 413
+
+    async def test_a_full_size_incident_photo_fits(self) -> None:
+        photo = _settings().INCIDENT_PHOTO_MAX_SIZE_BYTES
+        assert _status(await _declared(self.INCIDENT, photo + 1024)) == 200
+        assert _status(await _declared(self.INCIDENT, photo + 1024 * 1024)) == 413
+
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "/api/v1/vehicles/not-an-id/documents",
+            "/api/v1/vehicles/6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b/documents/extra",
+            "/api/v1/drivers/me/documents/6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b",
+            "/api/v1/users/me/avatar",
+        ],
+    )
+    async def test_other_paths_keep_the_usual_limit(self, path: str) -> None:
+        assert _status(await _declared(path, LIMIT + 1)) == 413
+
+
 class TestStreamedBody:
     """The bypass: no Content-Length header at all."""
 

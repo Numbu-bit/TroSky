@@ -12,7 +12,7 @@ import uuid
 from datetime import date, datetime
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, UniqueConstraint
+from sqlalchemy import CheckConstraint, ForeignKey, Index, UniqueConstraint, text
 from sqlalchemy import Enum as PgEnum
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import TIMESTAMP, Boolean, Date, Integer, String
@@ -105,6 +105,10 @@ class Vehicle(UUIDAuditBase):
     model: Mapped[str | None] = mapped_column(String(100), nullable=True)
     year: Mapped[int | None] = mapped_column(Integer, nullable=True)
     capacity: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Switched off by its owner: no new trips or bookings (as for its fleet).
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("true")
+    )
     status: Mapped[ApprovalStatus] = mapped_column(
         PgEnum(
             ApprovalStatus,
@@ -236,8 +240,9 @@ class VehicleStatusHistory(UUIDAuditBase):
 
 
 class VehicleSeatLayout(UUIDAuditBase):
-    """The active seat map for a vehicle. One per vehicle for MVP —
-    reconfiguring seats updates this row's children rather than versioning."""
+    """A vehicle's seat map. One current layout per vehicle; replacing one
+    that bookings used retires it (``retired_at``) instead of deleting it, so
+    past bookings keep their seats."""
 
     __tablename__ = "vehicle_seat_layouts"
 
@@ -248,9 +253,15 @@ class VehicleSeatLayout(UUIDAuditBase):
     rows: Mapped[int] = mapped_column(Integer, nullable=False)
     columns: Mapped[int] = mapped_column(Integer, nullable=False)
     total_seats: Mapped[int] = mapped_column(Integer, nullable=False)
+    retired_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
 
     __table_args__ = (
-        UniqueConstraint("vehicle_id", name="uq_vehicle_seat_layouts_vehicle_id"),
+        Index(
+            "uq_vehicle_seat_layouts_vehicle_current",
+            "vehicle_id",
+            unique=True,
+            postgresql_where=text("retired_at IS NULL"),
+        ),
         CheckConstraint("rows > 0", name="rows_positive"),
         CheckConstraint("columns > 0", name="columns_positive"),
         CheckConstraint("total_seats > 0", name="total_seats_positive"),

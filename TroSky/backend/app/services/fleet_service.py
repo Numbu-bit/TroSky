@@ -209,11 +209,54 @@ class FleetService:
     ) -> Vehicle:
         vehicle = await self.get_own_vehicle(user_id, vehicle_id)
         fields = request.model_dump(exclude_unset=True)
-        for key, value in fields.items():
-            if value is not None:
-                setattr(vehicle, key, value)
+        for key in ("make", "model", "year"):
+            if key in fields:
+                value = fields[key]
+                setattr(vehicle, key, value.strip() or None if isinstance(value, str) else value)
+        if fields.get("is_active") is not None:
+            vehicle.is_active = fields["is_active"]
+        capacity = fields.get("capacity")
+        if capacity is not None and capacity != vehicle.capacity:
+            await self._change_capacity(vehicle, capacity, by=user_id)
         await self._session.flush()
         return vehicle
+
+    async def _change_capacity(self, vehicle: Vehicle, capacity: int, *, by: uuid.UUID) -> None:
+        """A new seat count: refused while passengers hold seats on trips not
+        over yet, or below the seat map; an approved vehicle goes back for
+        review."""
+        layout = await self._vehicles.get_seat_layout(vehicle.id)
+        if layout is not None:
+            trip_ids = await self._vehicles.trips_holding_seats(layout.id)
+            if trip_ids:
+                raise ConflictError(
+                    "Passengers hold seats on this vehicle for trips that haven't ended. "
+                    "Change the seat count once those trips are over.",
+                    code="VEHICLE_SEATS_IN_USE",
+                    details={"trip_ids": [str(t) for t in trip_ids]},
+                )
+            if layout.total_seats > capacity:
+                raise ConflictError(
+                    f"The seat map has {layout.total_seats} seats. Change it first, or keep "
+                    f"at least {layout.total_seats} seats.",
+                    code="SEAT_LAYOUT_EXCEEDS_CAPACITY",
+                )
+        previous, vehicle.capacity = vehicle.capacity, capacity
+        if vehicle.status == ApprovalStatus.APPROVED:
+            await self._vehicles.set_status(
+                vehicle,
+                new_status=ApprovalStatus.PENDING,
+                changed_by=by,
+                reason=f"Seat count changed from {previous} to {capacity}",
+            )
+            announce(
+                self._session,
+                "approval.requested",
+                kind="vehicle",
+                vehicle_id=vehicle.id,
+                fleet_id=vehicle.fleet_id,
+                registration_number=vehicle.registration_number,
+            )
 
     async def upload_vehicle_document(
         self,
@@ -289,6 +332,17 @@ class FleetService:
         self, user_id: uuid.UUID, vehicle_id: uuid.UUID, request: SeatLayoutRequest
     ) -> tuple[VehicleSeatLayout, list[VehicleSeat]]:
         vehicle = await self.get_own_vehicle(user_id, vehicle_id)
+        current = await self._vehicles.get_seat_layout(vehicle.id)
+        if current is not None:
+            trip_ids = await self._vehicles.trips_holding_seats(current.id)
+            if trip_ids:
+                raise ConflictError(
+                    "Passengers hold seats on this vehicle for trips that haven't ended. "
+                    "Change the seats once those trips are over, or move them to another "
+                    "vehicle.",
+                    code="SEAT_LAYOUT_IN_USE",
+                    details={"trip_ids": [str(t) for t in trip_ids]},
+                )
         if len(request.seats) > vehicle.capacity:
             raise ConflictError(
                 f"Seat layout has {len(request.seats)} seats, exceeding the vehicle's "
