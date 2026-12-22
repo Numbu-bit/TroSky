@@ -120,7 +120,7 @@ async def sync_payment(
     "/wallet/topups",
     response_model=PaymentResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(rate_limit("payments:initiate"))],
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("payments:initiate"))],
 )
 async def create_wallet_topup(
     body: WalletTopupRequest,

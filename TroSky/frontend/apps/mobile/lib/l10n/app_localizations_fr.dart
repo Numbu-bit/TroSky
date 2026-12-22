@@ -481,6 +481,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get homeMyLocation => 'Ma position';
 
   @override
+  String get mapFaceNorth => 'Orienter la carte vers le nord';
+
+  @override
   String get homeSos => 'SOS';
 
   @override

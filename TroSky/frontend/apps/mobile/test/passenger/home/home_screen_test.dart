@@ -21,6 +21,7 @@ import 'package:trosky_ui/trosky_ui.dart';
 
 import '../../entry/auth/auth_helpers.dart' show link, tapVisible;
 import '../../helpers/fakes.dart';
+import '../../helpers/map_gestures.dart';
 import 'home_helpers.dart';
 
 /// Refresh fails offline; everything else is the mock.
@@ -310,6 +311,28 @@ void main() {
         map.mapController!.camera.center.latitude,
         closeTo(nearMadina.latitude, 1e-3),
       );
+    });
+
+    testWidgets('two fingers turn the map; the pins stay upright and the '
+        'compass turns it back', (tester) async {
+      await openHome(tester, world: TestWorld());
+      final pin = _pins(tester).firstWhere((p) => p.heading != null);
+      await twistMap(tester, 90);
+      expect(mapCamera(tester).rotation, closeTo(90, 3));
+      expect(
+        tester.widget<MarkerLayer>(find.byType(MarkerLayer)).rotate,
+        isTrue,
+      );
+      // The arrow still points down the same road.
+      expect(
+        _pins(tester).map((p) => p.heading),
+        contains(closeTo(pin.heading! + mapCamera(tester).rotation, 0.01)),
+      );
+
+      await tester.tap(find.byType(TroskyCompassButton));
+      await tester.pumpAndSettle();
+      expect(mapCamera(tester).rotation, 0);
+      expect(find.byType(TroskyCompassButton), findsNothing);
     });
 
     testWidgets('the GPS stream closes: my-location starts following again', (

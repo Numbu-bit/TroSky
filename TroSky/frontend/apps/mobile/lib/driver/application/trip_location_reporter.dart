@@ -4,11 +4,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 
 import '../../app/app_providers.dart';
+import '../../app/signed_in_user.dart';
 import '../../app/telemetry.dart';
 import '../../passenger/home/application/home_providers.dart';
 import '../../passenger/home/data/location_service.dart';
@@ -359,6 +361,13 @@ class TripLocationReporter extends Notifier<TripLocationState> {
             }
             _pending = fix;
             _latest = fix;
+            // As for the server: a very rough fix would only make the map jump.
+            final accuracy = fix.accuracyMeters;
+            if (accuracy == null || accuracy <= worstAccuracyMeters) {
+              ref
+                  .read(driverMapFixProvider.notifier)
+                  .show(LatLng(fix.latitude, fix.longitude), at: _now());
+            }
             unawaited(_send());
           },
           onError: (Object error) {
@@ -463,6 +472,33 @@ class TripLocationReporter extends Notifier<TripLocationState> {
     _lastFixAt = null;
   }
 }
+
+/// Where the trip's GPS last saw the vehicle, for the driver's own map.
+///
+/// The map reads the fixes the trip already gets and never opens a stream
+/// of its own: the geolocator plugin has one stream per app, so the map's
+/// would take the place of the one above, without its foreground service,
+/// and passengers would lose the bus once the driver opens another app.
+///
+/// It stays after the trip, with its time, so the map can tell when the
+/// phone has answered since.
+class DriverMapFix extends Notifier<MapFix?> {
+  @override
+  MapFix? build() {
+    // The next driver on this phone never sees the last one's trip.
+    ref.watch(signedInUserIdProvider);
+    return null;
+  }
+
+  void show(LatLng position, {required DateTime at}) =>
+      state = (position: position, at: at);
+}
+
+typedef MapFix = ({LatLng position, DateTime at});
+
+final driverMapFixProvider = NotifierProvider<DriverMapFix, MapFix?>(
+  DriverMapFix.new,
+);
 
 /// Kept alive by the driver interface (decision 47): the position keeps
 /// going while the driver is on another tab or in another app.

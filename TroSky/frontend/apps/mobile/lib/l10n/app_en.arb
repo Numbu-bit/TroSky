@@ -604,6 +604,10 @@
   "@homeMyLocation": {
     "description": "Screen reader label for the my-location map button."
   },
+  "mapFaceNorth": "Turn the map to face north",
+  "@mapFaceNorth": {
+    "description": "Screen reader label for the compass shown on a turned map."
+  },
   "homeSos": "SOS",
   "@homeSos": {
     "description": "Text on the red SOS map button."

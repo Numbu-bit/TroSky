@@ -6,13 +6,17 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
+import 'package:mobile/app/app_language.dart';
 import 'package:mobile/app/feature_flag_providers.dart';
 import 'package:mobile/app/trosky_mobile_app.dart';
+import 'package:mobile/driver/application/driver_providers.dart';
 import 'package:mobile/driver/application/safety_retry.dart';
 import 'package:mobile/driver/presentation/active_trip_screen.dart';
 import 'package:mobile/driver/presentation/incident_report_screen.dart';
 import 'package:mobile/driver/presentation/widgets/driver_sos_button.dart';
 import 'package:mobile/l10n/app_localizations.dart';
+import 'package:mobile/passenger/home/presentation/widgets/home_header.dart';
 import 'package:mobile/passenger/account/application/photo_picker.dart';
 import 'package:mobile/passenger/safety/application/safety_providers.dart';
 import 'package:mobile/passenger/safety/data/safety_outbox.dart';
@@ -20,6 +24,7 @@ import 'package:mobile/passenger/safety/presentation/sos_screen.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
+import 'package:trosky_ui/trosky_ui.dart';
 
 import '../helpers/fakes.dart';
 import 'driver_money_requests_test.dart' show push, reveal;
@@ -108,6 +113,8 @@ class FakeDriverSafety implements SafetyRepository {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
+
+const String _longName = 'Nana Kwabena Osei-Tutu Agyeman-Prempeh';
 
 MemorySafetyOutbox outboxOf(WidgetTester tester) =>
     ProviderScope.containerOf(
@@ -277,6 +284,52 @@ void main() {
         home.tripId,
       );
     });
+
+    testWidgets('on Home the panel never covers it, even dragged fully up', (
+      tester,
+    ) async {
+      await openDriverHome(tester, overrides: [sosOn]);
+      await tester.drag(find.byType(TroskySheetHandle), const Offset(0, -700));
+      await tester.pumpAndSettle();
+      // The map's own buttons are behind the panel now.
+      expect(find.text('Go Online').hitTestable(), findsNothing);
+      await tester.tap(find.byType(DriverSosButton));
+      await settle(tester);
+      expect(find.byType(SosScreen), findsOneWidget);
+    });
+
+    for (final locale in ['en', 'fr']) {
+      testWidgets("Home's header fits it with the bell and a long name at "
+          '360 px and 1.3x text, $locale', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        addTearDown(() => Intl.defaultLocale = null);
+        await openDriverHome(
+          tester,
+          overrides: [
+            sosOn,
+            notificationsEnabledProvider.overrideWithValue(true),
+            driverProfileProvider.overrideWith(
+              (ref) async => (await ref.read(driverRepositoryProvider).getMe())
+                  .map((p) => p.copyWith(fullName: _longName)),
+            ),
+          ],
+        );
+        await ProviderScope.containerOf(
+          tester.element(find.byType(TroskyMobileApp)),
+        ).read(languageProvider.notifier).choose(Locale(locale));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        final sos = tester.getRect(find.byType(DriverSosButton));
+        final bell = tester.getRect(find.byType(NotificationBell));
+        final name = tester.getRect(find.text(_longName));
+        expect(sos.shortestSide, greaterThanOrEqualTo(48));
+        expect(name.width, greaterThan(48));
+        expect(name.right, lessThanOrEqualTo(sos.left));
+        expect(sos.right, lessThan(bell.left));
+        expect(bell.right, lessThanOrEqualTo(360));
+      });
+    }
 
     testWidgets('fits a 360 px phone with large text', (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = 1.3;
