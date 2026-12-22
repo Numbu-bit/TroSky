@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
@@ -359,6 +360,9 @@ class TripLocationReporter extends Notifier<TripLocationState> {
             }
             _pending = fix;
             _latest = fix;
+            ref
+                .read(driverMapFixProvider.notifier)
+                .show(LatLng(fix.latitude, fix.longitude));
             unawaited(_send());
           },
           onError: (Object error) {
@@ -463,6 +467,26 @@ class TripLocationReporter extends Notifier<TripLocationState> {
     _lastFixAt = null;
   }
 }
+
+/// Where the trip's GPS last saw the vehicle, for the driver's own map.
+///
+/// The map reads the fixes the trip already gets and never opens a stream
+/// of its own: the geolocator plugin has one stream per app, so the map's
+/// would take the place of the one above, without its foreground service,
+/// and passengers would lose the bus once the driver opens another app.
+class DriverMapFix extends Notifier<LatLng?> {
+  @override
+  LatLng? build() => null;
+
+  void show(LatLng position) => state = position;
+
+  /// A newer position came from elsewhere (my-location).
+  void clear() => state = null;
+}
+
+final driverMapFixProvider = NotifierProvider<DriverMapFix, LatLng?>(
+  DriverMapFix.new,
+);
 
 /// Kept alive by the driver interface (decision 47): the position keeps
 /// going while the driver is on another tab or in another app.

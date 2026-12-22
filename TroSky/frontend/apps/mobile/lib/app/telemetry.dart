@@ -177,8 +177,11 @@ const Map<String, Set<String>> _telemetrySchema = {
   'account_delete_opened': {},
   'account_delete_confirmed': {},
   'account_delete_failed': {'reason'},
+  // The compass on a turned map. `map` is home, tracking or driver.
+  'map_north_tapped': {'map'},
   // Driver
   'driver_home_opened': {},
+  'driver_map_locate_tapped': {},
   // Decision 55: how many stops were ahead, and whether the phone's last
   // position picked them. Never the position itself.
   'driver_navigate_tapped': {'stops', 'from_position'},

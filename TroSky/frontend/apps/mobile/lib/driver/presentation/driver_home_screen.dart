@@ -16,7 +16,7 @@ import '../application/booking_requests.dart';
 import '../application/driver_providers.dart';
 import '../application/trip_actions.dart';
 import 'widgets/decline_sheet.dart';
-import 'widgets/driver_map.dart';
+import 'widgets/driver_map_panel.dart';
 import 'widgets/driver_paper_notice.dart';
 import 'widgets/driver_sos_button.dart';
 import 'widgets/driver_widgets.dart';
@@ -112,59 +112,54 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
             _Header(name: profile?.fullName, online: online),
             const TripActionsNotice(),
             Expanded(
-              child: RefreshIndicator(
-                color: TroskyColors.green,
+              child: DriverMapPanel(
                 onRefresh: _refresh,
-                child: ListView(
-                  padding: EdgeInsets.zero,
-                  children: [
-                    DriverMap(
-                      corner: DriverSosButton(
-                        from: 'home',
-                        tripId: tripUnderWay(todays)?.tripId,
-                      ),
-                      overlay: _OnlineButton(
-                        online: online,
-                        // While a trip runs or anyone is aboard.
-                        locked: online && busy,
-                        busy: _switching,
-                        onPressed: () => _setOnline(!online),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        TroskySpacing.s14,
-                        TroskySpacing.s14,
-                        TroskySpacing.s14,
-                        TroskySpacing.s8,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (ref.watch(driverProfileProvider).value
-                              case Result(:final failureOrNull?)) ...[
-                            DriverCard(
-                              child: DriverCardError(
-                                failure: failureOrNull,
-                                onRetry: () =>
-                                    ref.invalidate(driverProfileProvider),
-                              ),
-                            ),
-                            const SizedBox(height: TroskySpacing.s14),
-                          ],
-                          const DriverPaperNoticeCard(),
-                          if (online) const _RequestsBanner(),
-                          _Stats(trips: trips),
-                          const SizedBox(height: TroskySpacing.s14),
-                          _TripInHand(trips: trips, online: online),
-                          if (tripAwaitingAnswer(todays) case final offer?) ...[
-                            const SizedBox(height: TroskySpacing.s14),
-                            _TripOffer(trip: offer),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
+                corner: DriverSosButton(
+                  from: 'home',
+                  tripId: tripUnderWay(todays)?.tripId,
+                ),
+                overlay: _OnlineButton(
+                  online: online,
+                  // While a trip runs or anyone is aboard.
+                  locked: online && busy,
+                  busy: _switching,
+                  onPressed: () => _setOnline(!online),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    TroskySpacing.s14,
+                    TroskySpacing.s14,
+                    TroskySpacing.s14,
+                    TroskySpacing.s8,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (ref.watch(driverProfileProvider).value case Result(
+                        :final failureOrNull?,
+                      )) ...[
+                        DriverCard(
+                          child: DriverCardError(
+                            failure: failureOrNull,
+                            onRetry: () =>
+                                ref.invalidate(driverProfileProvider),
+                          ),
+                        ),
+                        const SizedBox(height: TroskySpacing.s14),
+                      ],
+                      const DriverPaperNoticeCard(),
+                      if (online) const _RequestsBanner(),
+                      // The work comes before the numbers, so it shows
+                      // under the bigger map.
+                      _TripInHand(trips: trips, online: online),
+                      const SizedBox(height: TroskySpacing.s14),
+                      if (tripAwaitingAnswer(todays) case final offer?) ...[
+                        _TripOffer(trip: offer),
+                        const SizedBox(height: TroskySpacing.s14),
+                      ],
+                      _Stats(trips: trips),
+                    ],
+                  ),
                 ),
               ),
             ),
