@@ -17,6 +17,14 @@ void _golden(String name, Future<void> Function(WidgetTester tester) body) {
     debugDisableShadows = false;
     try {
       await body(tester);
+      // Images decode outside the test's clock: without this the first test
+      // to show the logo draws an empty box.
+      final images = find.byType(Image);
+      await tester.runAsync(() async {
+        for (final element in images.evaluate().toList()) {
+          await precacheImage((element.widget as Image).image, element);
+        }
+      });
       await tester.pump(const Duration(milliseconds: 100));
       await expectLater(
         find.byType(FleetApp),
