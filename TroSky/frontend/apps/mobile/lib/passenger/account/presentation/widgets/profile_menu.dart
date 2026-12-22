@@ -47,7 +47,7 @@ class ProfileMenuSection extends StatelessWidget {
               header: true,
               child: Text(
                 title,
-                style: TroskyTypography.body10Bold.copyWith(
+                style: TroskyTypography.body11Bold.copyWith(
                   color: TroskyColors.textSecondary,
                   letterSpacing: 0.5,
                 ),

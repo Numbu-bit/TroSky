@@ -555,7 +555,7 @@ class _CardPill extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TroskyTypography.body10Bold.copyWith(color: color),
+              style: TroskyTypography.body11Bold.copyWith(color: color),
             ),
           ),
         ],
@@ -627,7 +627,7 @@ class _VerifyCard extends StatelessWidget {
                       ),
                       Text(
                         subtitle,
-                        style: TroskyTypography.body11Regular.copyWith(
+                        style: TroskyTypography.body12Regular.copyWith(
                           color: TroskyColors.textSecondary,
                         ),
                       ),

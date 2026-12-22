@@ -79,7 +79,7 @@ class TroskySpendingSummaryCard extends StatelessWidget {
                     ),
                     Text(
                       label,
-                      style: TroskyTypography.body10Regular.copyWith(
+                      style: TroskyTypography.body11Regular.copyWith(
                         color: TroskyColors.whiteA70,
                       ),
                     ),
@@ -93,9 +93,9 @@ class TroskySpendingSummaryCard extends StatelessWidget {
   }
 }
 
-/// The filter tabs under the summary card (P13): a white strip, 40 px as
-/// drawn, with one green tab selected. 4 px above and below it also take
-/// taps, so each tab is a 48 px touch target.
+/// The filter tabs under the summary card (P13): a white strip with one
+/// green tab selected. 48 px tall, so each tab is a full touch target (drawn
+/// as 40 px; decision 81).
 class TroskySegmentedTabs extends StatelessWidget {
   const TroskySegmentedTabs({
     super.key,
@@ -113,32 +113,36 @@ class TroskySegmentedTabs extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) => GestureDetector(
         behavior: HitTestBehavior.opaque,
+        // Each tab below is its own button for screen readers.
+        excludeFromSemantics: true,
         onTapUp: (details) => onSelected(
           (details.localPosition.dx / constraints.maxWidth * labels.length)
               .floor()
               .clamp(0, labels.length - 1),
         ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s4),
-          child: Container(
-            padding: const EdgeInsets.all(TroskySpacing.s4),
-            decoration: BoxDecoration(
-              color: TroskyColors.surface,
-              borderRadius: BorderRadius.circular(TroskyRadii.r14),
-            ),
-            child: Row(
-              children: [
-                for (final (i, label) in labels.indexed) ...[
-                  if (i > 0) const SizedBox(width: TroskySpacing.s8),
-                  Expanded(
-                    child: Semantics(
-                      button: true,
-                      selected: i == selected,
-                      onTap: () => onSelected(i),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: TroskySpacing.s4),
+          decoration: BoxDecoration(
+            color: TroskyColors.surface,
+            borderRadius: BorderRadius.circular(TroskyRadii.r14),
+          ),
+          child: Row(
+            children: [
+              for (final (i, label) in labels.indexed) ...[
+                if (i > 0) const SizedBox(width: TroskySpacing.s8),
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    selected: i == selected,
+                    onTap: () => onSelected(i),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: TroskySpacing.s4,
+                      ),
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 150),
                         padding: const EdgeInsets.symmetric(
-                          vertical: TroskySpacing.s8,
+                          vertical: TroskySpacing.s11,
                         ),
                         decoration: BoxDecoration(
                           color: i == selected ? TroskyColors.green : null,
@@ -157,9 +161,9 @@ class TroskySegmentedTabs extends StatelessWidget {
                       ),
                     ),
                   ),
-                ],
+                ),
               ],
-            ),
+            ],
           ),
         ),
       ),
@@ -289,6 +293,28 @@ class TroskyBookingRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // With very large text the price and status go under the route, which
+    // would otherwise break inside words (decision 81).
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.5;
+    final end = Column(
+      crossAxisAlignment: large
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.end,
+      children: [
+        Text(
+          price,
+          style: TroskyTypography.heading14Bold.copyWith(
+            color: struck
+                ? TroskyColors.textSecondary
+                : TroskyColors.textPrimary,
+            decoration: struck ? TextDecoration.lineThrough : null,
+            decorationColor: TroskyColors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: TroskySpacing.s2),
+        TroskyStatusTag(label: status, tone: tone),
+      ],
+    );
     final iconColor = struck ? TroskyColors.red : TroskyColors.green;
     return Semantics(
       button: onPressed != null,
@@ -331,31 +357,18 @@ class TroskyBookingRow extends StatelessWidget {
                       const SizedBox(height: TroskySpacing.s2),
                       Text(
                         when,
-                        style: TroskyTypography.body11Regular.copyWith(
+                        style: TroskyTypography.body12Regular.copyWith(
                           color: TroskyColors.textSecondary,
                         ),
                       ),
+                      if (large) ...[
+                        const SizedBox(height: TroskySpacing.s6),
+                        end,
+                      ],
                     ],
                   ),
                 ),
-                const SizedBox(width: TroskySpacing.s12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      price,
-                      style: TroskyTypography.heading14Bold.copyWith(
-                        color: struck
-                            ? TroskyColors.textSecondary
-                            : TroskyColors.textPrimary,
-                        decoration: struck ? TextDecoration.lineThrough : null,
-                        decorationColor: TroskyColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: TroskySpacing.s2),
-                    TroskyStatusTag(label: status, tone: tone),
-                  ],
-                ),
+                if (!large) ...[const SizedBox(width: TroskySpacing.s12), end],
               ],
             ),
           ),
@@ -395,7 +408,7 @@ class TroskyStatusTag extends StatelessWidget {
             Flexible(
               child: Text(
                 label,
-                style: TroskyTypography.body10Bold.copyWith(color: tone.text),
+                style: TroskyTypography.body11Bold.copyWith(color: tone.text),
               ),
             ),
           ],
@@ -477,7 +490,7 @@ class TroskyHeldBookingCard extends StatelessWidget {
                       const SizedBox(height: TroskySpacing.s2),
                       Text(
                         when,
-                        style: TroskyTypography.body11Regular.copyWith(
+                        style: TroskyTypography.body12Regular.copyWith(
                           color: TroskyColors.textSecondary,
                         ),
                       ),
@@ -591,7 +604,7 @@ class TroskyDetailsLabel extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     text.toUpperCase(),
     style:
-        (bold ? TroskyTypography.body11BoldLs5 : TroskyTypography.body11Regular)
+        (bold ? TroskyTypography.body11BoldLs5 : TroskyTypography.body12Regular)
             .copyWith(color: TroskyColors.textSecondary),
   );
 }

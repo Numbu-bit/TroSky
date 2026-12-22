@@ -235,7 +235,7 @@ class _Stat extends StatelessWidget {
         ),
         Text(
           label,
-          style: TroskyTypography.body10Regular.copyWith(
+          style: TroskyTypography.body11Regular.copyWith(
             color: TroskyColors.textSecondary,
           ),
         ),
@@ -399,7 +399,7 @@ class _ReceiptRow extends StatelessWidget {
                 ),
                 Text(
                   line,
-                  style: TroskyTypography.body11Regular.copyWith(
+                  style: TroskyTypography.body12Regular.copyWith(
                     color: TroskyColors.textSecondary,
                   ),
                 ),

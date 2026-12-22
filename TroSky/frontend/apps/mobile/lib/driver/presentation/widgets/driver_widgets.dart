@@ -108,7 +108,7 @@ class DriverStatTile extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TroskyTypography.body10Regular.copyWith(
+            style: TroskyTypography.body11Regular.copyWith(
               color: TroskyColors.textSecondary,
             ),
           ),

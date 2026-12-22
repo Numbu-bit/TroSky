@@ -108,8 +108,13 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
       MediaQuery.viewPaddingOf(context).top,
     );
     // Status bar, the title row (P13: 20/800 beside the Export button's
-    // height) and 20 px under it.
-    final headerHeight = top + TroskySpacing.s8 + 36 + TroskySpacing.s20;
+    // height; taller with large text) and 20 px under it.
+    final titleHeight = math.max(
+      36.0,
+      MediaQuery.textScalerOf(context).scale(30),
+    );
+    final headerHeight =
+        top + TroskySpacing.s8 + titleHeight + TroskySpacing.s20;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: TroskySystemUi.lightIcons,
       child: Scaffold(
@@ -134,7 +139,7 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
                 ),
                 alignment: Alignment.topLeft,
                 child: SizedBox(
-                  height: 36,
+                  height: titleHeight,
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: Semantics(

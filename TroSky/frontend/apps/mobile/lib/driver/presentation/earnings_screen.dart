@@ -388,13 +388,15 @@ class _Chart extends ConsumerWidget {
           if (summary.isLoading && !summary.hasValue)
             const DriverCardLoading()
           else
-            SizedBox(
+            ConstrainedBox(
               // The bars, the gap and a day's name, which grows with the
               // phone's text size.
-              height:
-                  barArea +
-                  TroskySpacing.s6 +
-                  MediaQuery.textScalerOf(context).scale(16),
+              constraints: BoxConstraints(
+                minHeight:
+                    barArea +
+                    TroskySpacing.s6 +
+                    MediaQuery.textScalerOf(context).scale(16),
+              ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -407,7 +409,7 @@ class _Chart extends ConsumerWidget {
                             '${cedis(fromPesewas(bar.pesewas))}',
                         excludeSemantics: true,
                         child: Column(
-                          mainAxisAlignment: MainAxisAlignment.end,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             Container(
                               height: top == 0
@@ -428,13 +430,16 @@ class _Chart extends ConsumerWidget {
                               ),
                             ),
                             const SizedBox(height: TroskySpacing.s6),
-                            Text(
-                              byDay
-                                  ? DateFormat.E().format(bar.first)
-                                  : '${bar.first.day}–${bar.last.day}',
-                              maxLines: 1,
-                              style: TroskyTypography.body10Medium.copyWith(
-                                color: TroskyColors.textSecondary,
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                byDay
+                                    ? DateFormat.E().format(bar.first)
+                                    : '${bar.first.day}–${bar.last.day}',
+                                maxLines: 1,
+                                style: TroskyTypography.body11Medium.copyWith(
+                                  color: TroskyColors.textSecondary,
+                                ),
                               ),
                             ),
                           ],
@@ -562,7 +567,7 @@ class _RangeTrips extends StatelessWidget {
                                 dayAndTime(context, trip.departureAt),
                                 trip.passengers,
                               ),
-                              style: TroskyTypography.body11Regular.copyWith(
+                              style: TroskyTypography.body12Regular.copyWith(
                                 color: TroskyColors.textSecondary,
                               ),
                             ),

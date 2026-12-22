@@ -280,8 +280,7 @@ class _BackButton extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => Navigator.of(context).maybePop(),
-        child: const Padding(
-          padding: EdgeInsets.all(TroskySpacing.s8),
+        child: const TroskyTapArea(
           child: Icon(Icons.chevron_left, color: TroskyColors.white, size: 28),
         ),
       ),

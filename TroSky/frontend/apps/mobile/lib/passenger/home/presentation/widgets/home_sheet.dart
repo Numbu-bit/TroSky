@@ -165,7 +165,7 @@ class _FavouriteRoutes extends ConsumerWidget {
           ? Text(l10n.homeFavouritesEmpty, style: lineStyle)
           : Wrap(
               spacing: TroskySpacing.s8,
-              runSpacing: TroskySpacing.s8,
+              // The chips carry 6 px of touch area above and below.
               children: [
                 for (final route in routes)
                   TroskyRouteChip(

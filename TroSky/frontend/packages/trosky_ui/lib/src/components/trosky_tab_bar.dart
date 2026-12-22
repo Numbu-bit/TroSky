@@ -114,7 +114,7 @@ class _Tab extends StatelessWidget {
                 item.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TroskyTypography.body10Medium.copyWith(
+                style: TroskyTypography.body11Medium.copyWith(
                   color: selected
                       ? TroskyColors.green
                       : TroskyColors.textSecondary,

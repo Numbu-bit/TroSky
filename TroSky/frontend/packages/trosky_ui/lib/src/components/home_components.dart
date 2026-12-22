@@ -8,6 +8,7 @@ import '../tokens/trosky_radii.dart';
 import '../tokens/trosky_shadows.dart';
 import '../tokens/trosky_spacing.dart';
 import '../tokens/trosky_typography.dart';
+import 'tap_area.dart';
 
 /// The search bar on the Home header (P5): white, 48 px tall, radius 14,
 /// the magnifier, a grey prompt, a 1 × 20 divider and a green [trailing]
@@ -94,23 +95,25 @@ class TroskyRouteChip extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onPressed,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: TroskySpacing.s14,
-            vertical: TroskySpacing.s8,
-          ),
-          decoration: BoxDecoration(
-            color: TroskyColors.background,
-            borderRadius: BorderRadius.circular(TroskyRadii.r20),
-            border: Border.all(
-              color: TroskyColors.border,
-              width: TroskyBorders.w1,
+        child: TroskyTapArea(
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: TroskySpacing.s14,
+              vertical: TroskySpacing.s8,
             ),
-          ),
-          child: Text(
-            label,
-            style: TroskyTypography.body12Medium.copyWith(
-              color: TroskyColors.textPrimary,
+            decoration: BoxDecoration(
+              color: TroskyColors.background,
+              borderRadius: BorderRadius.circular(TroskyRadii.r20),
+              border: Border.all(
+                color: TroskyColors.border,
+                width: TroskyBorders.w1,
+              ),
+            ),
+            child: Text(
+              label,
+              style: TroskyTypography.body12Medium.copyWith(
+                color: TroskyColors.textPrimary,
+              ),
             ),
           ),
         ),
@@ -168,7 +171,7 @@ class TroskyPromoBanner extends StatelessWidget {
                   children: [
                     Text(
                       eyebrow,
-                      style: TroskyTypography.body10BoldLs6.copyWith(
+                      style: TroskyTypography.body11BoldLs6.copyWith(
                         color: TroskyColors.amber,
                       ),
                     ),
@@ -182,7 +185,7 @@ class TroskyPromoBanner extends StatelessWidget {
                     const SizedBox(height: TroskySpacing.s2),
                     Text(
                       body,
-                      style: TroskyTypography.body11Regular.copyWith(
+                      style: TroskyTypography.body12Regular.copyWith(
                         color: TroskyColors.whiteA60,
                       ),
                     ),

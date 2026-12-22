@@ -663,4 +663,24 @@ void main() {
       semantics.dispose();
     });
   });
+
+  testWidgets('text at twice the size: no overflow, Reserve is a scroll away', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await openSeats(tester, world: morning());
+    await tapSeat(tester, '4');
+    await tester.scrollUntilVisible(
+      find.byType(TroskyButton),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(SeatSelectionScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(tester.takeException(), isNull);
+  });
 }

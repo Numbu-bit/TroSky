@@ -460,7 +460,7 @@ class _Label extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: TroskySpacing.s2),
     child: Text(
       text,
-      style: TroskyTypography.body11Regular.copyWith(
+      style: TroskyTypography.body12Regular.copyWith(
         color: TroskyColors.textSecondary,
       ),
     ),

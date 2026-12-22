@@ -270,7 +270,7 @@ class _BoardScanScreenState extends ConsumerState<BoardScanScreen> {
                               '${trip.destinationStopName}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TroskyTypography.body11Regular.copyWith(
+                              style: TroskyTypography.body12Regular.copyWith(
                                 color: TroskyColors.whiteA50,
                               ),
                             ),
