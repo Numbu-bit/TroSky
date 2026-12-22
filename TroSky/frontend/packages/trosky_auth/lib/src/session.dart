@@ -235,7 +235,8 @@ class SessionController extends _$SessionController {
   /// is best-effort and bounded by [logoutTimeout]: offline, or with the
   /// server still waking, the session simply expires on the server and
   /// the phone signs out anyway. So it does when the phone's storage
-  /// fails: the server's logout has ended the session then.
+  /// fails: the server's logout normally ends the session then. Offline as
+  /// well, a token that couldn't be deleted may sign in again next time.
   Future<void> signOut() async {
     for (final hook in ref.read(signOutHooksProvider)) {
       try {

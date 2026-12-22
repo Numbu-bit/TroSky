@@ -2913,6 +2913,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteAccountCta => 'Delete my account';
 
   @override
+  String get deleteAccountDriverBalance =>
+      'You still have driver earnings, or a withdrawal on its way. Withdraw them first, or ask the TroSky team.';
+
+  @override
+  String get deleteAccountDriverTrip =>
+      'You\'re on a trip, or have accepted one. Finish it, or decline it, first.';
+
+  @override
   String get deleteAccountFailure => 'Couldn\'t delete. Please try again.';
 
   @override

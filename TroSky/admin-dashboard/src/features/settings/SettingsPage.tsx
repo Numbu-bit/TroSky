@@ -271,7 +271,7 @@ function SettingEditor({ setting }: { setting: Setting }) {
     const now = latest.find((item) => item.key === setting.key)
     if (now && !sameValue(now.value, setting.value)) {
       throw new Error(
-        `It was just changed to ${valueText(setting.key, now.value)}. Check it, then try again.`,
+        `It was just changed to ${valueText(setting.key, now.value)}. Close the history to see it.`,
       )
     }
     await persist(value, reason)

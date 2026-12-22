@@ -24,8 +24,8 @@ export function markActive(now = Date.now()): void {
 export function idleTimeLeft(now = Date.now()): number | null {
   if (IDLE_LIMIT_MS === 0) return null
   const stored = Number(localStore.get(KEY) ?? Number.NaN)
-  const last = Number.isFinite(stored) ? stored : lastHere
-  if (last === null) return null
+  const last = Math.max(Number.isFinite(stored) ? stored : 0, lastHere ?? 0)
+  if (last === 0) return null
   // A time ahead of the clock (it was set back) counts as just now.
   return Math.min(last, now) + IDLE_LIMIT_MS - now
 }

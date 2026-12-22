@@ -105,7 +105,11 @@ void main() {
       'is answered', (tester) async {
     final world = morning();
     final bookings = RecordingBookings(
-      failures: const [NetworkFailure(), NetworkFailure()],
+      failures: const [
+        NetworkFailure(),
+        // The retry was refused before anyone looked at the first try.
+        ServerFailure(code: 'UNAVAILABLE', message: '', statusCode: 503),
+      ],
     );
     final routes = await openLiveSeats(
       tester,
@@ -132,6 +136,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(bookings.created, hasLength(2));
     expect(bookings.created[1].$2, bookings.created[0].$2);
+
+    // Still not known: the seat and its key stay for the next try.
+    await nextRefresh(tester, world);
+    expect(reserveButton(tester).label, 'Reserve Seat 4');
   });
 
   testWidgets('the service fee is said beside the price', (tester) async {

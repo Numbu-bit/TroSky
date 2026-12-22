@@ -107,7 +107,8 @@ class PushService {
   }
 
   Future<void> signingOut() async {
-    if (!_registered) return;
+    // An earlier run may have registered it: Firebase then refuses it.
+    if (!_registered) return sessionEnded();
     _registered = false;
     await _send(null);
     await _messaging.deleteToken();

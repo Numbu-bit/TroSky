@@ -248,7 +248,7 @@ Ranked by how badly each blocks the frontend. Most are small additions to router
 | G82 | A document can't be over 5 MB: the 5 MB cap on every request comes before the 10 MB allowed for a file | F-06 (decision 71) | A higher body cap for the document upload routes only |
 | G83 | The owner's own money isn't kept: no owner share, balance, payouts or statements | F-10 (decision 71) | The split between owner and driver per vehicle, an owner wallet, withdrawals and a monthly statement |
 | G84 | A vehicle's capacity can be set below the seats of its layout: `PATCH /vehicles/{id}` doesn't compare them, only the console does | F-05 (decision 71) | Refuse it, as the seat layout's own save does |
-| G85 | Deleting an account leaves its device registrations, so a later push for it could still reach the phone; the app throws its token away instead | P-25 (decision 64) | Clear `push_token` in `delete_account` |
+| ~~G85~~ | Done in backend 22 Dec 2026 (PR 210): deleting an account clears its push tokens; the app also throws its own away | P-25 (decision 64) | None |
 | G86 | An admin's cancel is taken for a trip already on the road, and a setting can be saved over a newer change; the dashboard looks again just before each | Admin trips, settings | An "only if not departed" option, and an expected `updated_at` |
 | **G18** | **Sign up is phone → Send OTP only** (passwordless) with a "Continue with Email" option | Register requires phone + **Gmail** email + name + password, *then* the OTP | Decided 1 Oct 2026: keep the backend; see design-decisions.md, decision 6 |
 

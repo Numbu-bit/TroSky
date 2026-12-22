@@ -1581,3 +1581,5 @@ Derived from Home's map (decisions 13 and 56) inside F-04's "On the road now" ca
 9. **Fleet, "On the road now":** when a refresh fails the list stays, the pins turn grey and a line
    says it may be out of date. A vehicle's Edit waits for its seats. A big photo shows "Getting your
    photo ready…" and can't be mistaken for the file before it.
+10. **A driver whose account can't be deleted** is told why: earnings or a withdrawal still there,
+    or a trip in hand (the backend's `DRIVER_HAS_BALANCE` and `DRIVER_ON_TRIP`).

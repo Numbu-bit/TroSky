@@ -146,7 +146,7 @@ class _FleetMapState extends ConsumerState<FleetMap> {
                             stale: widget.outOfDate || (trip.isStale ?? false),
                             label: l10n.mapPin(
                               trip.vehicleRegistrationNumber ?? l10n.dash,
-                              (trip.isStale ?? false)
+                              widget.outOfDate || (trip.isStale ?? false)
                                   ? l10n.tripNoSignal
                                   : tripStatusLabel(l10n, trip.status),
                               trip.updatedAt == null

@@ -17,6 +17,7 @@ import '../../../entry/auth/domain/auth_inputs.dart';
 import '../../../entry/auth/presentation/failure_messages.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../booking/presentation/payment_screen.dart';
+import '../../safety/data/safety_outbox.dart';
 import '../../search/domain/journey.dart';
 import '../../search/presentation/trip_view.dart';
 import '../application/seat_providers.dart';
@@ -83,6 +84,7 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
   bool _unanswered = false;
 
   bool _waitsForAnswer() {
+    if (_reserving) return true;
     if (_unanswered) {
       // Beside the button, which a snack bar would cover.
       setState(() => _error = AppLocalizations.of(context).seatsUnanswered);
@@ -277,6 +279,11 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
       _reserving = false;
       _unanswered = switch (result) {
         Err(failure: NetworkFailure() || TimeoutFailure()) => true,
+        // A gateway that gave up says nothing about the booking.
+        Err(failure: ServerFailure(statusCode: 502 || 504)) => true,
+        // Nor does being told to wait about the try before it.
+        Err(:final failure) =>
+          _unanswered && SafetyOutbox.worthRetrying(failure),
         _ => false,
       };
     });

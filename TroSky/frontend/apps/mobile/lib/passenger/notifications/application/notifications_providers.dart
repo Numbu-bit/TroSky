@@ -7,6 +7,7 @@ import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 
+import '../../../app/signed_in_user.dart';
 import '../../shared/paged_list.dart';
 
 /// `/notifications/*`. Only wired for live mode today; mock mode shows
@@ -44,12 +45,14 @@ final notificationsInboxProvider =
 /// `GET /notifications/unread-count` for the Home bell badge. Refresh
 /// after mark-read or mark-all-read.
 final unreadCountProvider = FutureProvider<Result<UnreadCountResponse>>((ref) {
+  ref.watch(signedInUserIdProvider);
   return ref.read(notificationRepositoryProvider).unreadCount();
 });
 
 /// `GET /users/me/notification-preferences` — channel-level toggles.
 final notificationPreferencesProvider =
     FutureProvider<Result<NotificationPreferencesResponse>>((ref) {
+      ref.watch(signedInUserIdProvider);
       return ref.read(userRepositoryProvider).notificationPreferences();
     });
 

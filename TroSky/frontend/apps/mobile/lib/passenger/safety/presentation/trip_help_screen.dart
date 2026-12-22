@@ -88,7 +88,7 @@ class _TripHelpScreenState extends ConsumerState<TripHelpScreen> {
       return;
     }
     final result = await safety.fileComplaint(request);
-    if (!mounted && gotNoAnswer(result)) {
+    if (!mounted && mayWorkLater(result)) {
       outbox.release(key); // Nobody saw it fail: the replay sends it.
     } else {
       await outbox.ack(key);

@@ -556,8 +556,8 @@ FileComplaintRequest complaintFromIncident(ReportIncidentRequest report) =>
       description: report.description,
     );
 
-/// Whether [result] never got an answer, so sending it again may work.
-bool gotNoAnswer(Result<Object> result) => switch (result) {
-  Err(failure: NetworkFailure() || TimeoutFailure()) => true,
+/// Whether [result] failed in a way that may work later, unchanged.
+bool mayWorkLater(Result<Object> result) => switch (result) {
+  Err(:final failure) => SafetyOutbox.worthRetrying(failure),
   _ => false,
 };

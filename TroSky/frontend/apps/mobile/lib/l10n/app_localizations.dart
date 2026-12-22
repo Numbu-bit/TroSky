@@ -5046,6 +5046,18 @@ abstract class AppLocalizations {
   /// **'Delete my account'**
   String get deleteAccountCta;
 
+  /// P-25: the server refused because the driver's wallet isn't empty.
+  ///
+  /// In en, this message translates to:
+  /// **'You still have driver earnings, or a withdrawal on its way. Withdraw them first, or ask the TroSky team.'**
+  String get deleteAccountDriverBalance;
+
+  /// P-25: the server refused because the driver has a trip in hand.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on a trip, or have accepted one. Finish it, or decline it, first.'**
+  String get deleteAccountDriverTrip;
+
   /// P-25 inline failure.
   ///
   /// In en, this message translates to:

@@ -151,7 +151,8 @@ class _BalanceCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final async = ref.watch(walletBalanceProvider);
-    final balance = async.value?.valueOrNull;
+    // Reloading is another person signing in: not the last one's money.
+    final balance = async.isReloading ? null : async.value?.valueOrNull;
     final failed =
         async.hasError ||
         (async.value?.failureOrNull != null && !async.isLoading);

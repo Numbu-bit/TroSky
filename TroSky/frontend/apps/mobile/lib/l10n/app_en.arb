@@ -3200,6 +3200,10 @@
   "@deleteAccountPasswordLabel": { "description": "P-25 password label." },
   "deleteAccountCta": "Delete my account",
   "@deleteAccountCta": { "description": "P-25 destructive CTA." },
+  "deleteAccountDriverBalance": "You still have driver earnings, or a withdrawal on its way. Withdraw them first, or ask the TroSky team.",
+  "@deleteAccountDriverBalance": { "description": "P-25: the server refused because the driver's wallet isn't empty." },
+  "deleteAccountDriverTrip": "You're on a trip, or have accepted one. Finish it, or decline it, first.",
+  "@deleteAccountDriverTrip": { "description": "P-25: the server refused because the driver has a trip in hand." },
   "deleteAccountFailure": "Couldn't delete. Please try again.",
   "@deleteAccountFailure": { "description": "P-25 inline failure." },
 

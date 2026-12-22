@@ -72,9 +72,8 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
     switch (result) {
       case Ok():
         telemetry.emit(TelemetryEvent('account_delete_confirmed'));
-        // The backend ended this session with the account, so the push token
-        // can't be removed there any more: throw it away on the phone, and
-        // Firebase refuses whatever is still sent to it.
+        // The backend forgot this phone's push token with the account; an
+        // older one didn't, and Firebase then refuses what is sent to it.
         try {
           await push?.sessionEnded();
         } on Object {
@@ -196,6 +195,8 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                   child: Text(
                     switch (failure.code) {
                       'INVALID_CREDENTIALS' => l10n.changePasswordWrongCurrent,
+                      'DRIVER_HAS_BALANCE' => l10n.deleteAccountDriverBalance,
+                      'DRIVER_ON_TRIP' => l10n.deleteAccountDriverTrip,
                       _ when failure is ServerFailure =>
                         l10n.deleteAccountFailure,
                       _ => failureMessage(context, failure),
@@ -220,9 +221,9 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
   }
 }
 
-/// Money or trips the person would lose sight of. The backend doesn't check
-/// for either (audit 01 #12), so the app says so before they confirm. When
-/// they can't be read, nothing is claimed.
+/// Money or trips the person would lose sight of. The backend refuses only
+/// drivers with earnings or a trip (audit 01 #12), so the app says so before
+/// they confirm. When they can't be read, nothing is claimed.
 class _BeforeYouGo extends ConsumerStatefulWidget {
   const _BeforeYouGo();
 

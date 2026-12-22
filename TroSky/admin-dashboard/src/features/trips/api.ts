@@ -84,7 +84,8 @@ function useTripMutation<V, R>(run: (variables: V) => Promise<R>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: run,
-    onSuccess: () => {
+    // Also after a refusal: the trip isn't what the list says it is.
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: tripKeys.all })
       void queryClient.invalidateQueries({ queryKey: ['trip'] })
       void queryClient.invalidateQueries({ queryKey: ['live-trips'] })

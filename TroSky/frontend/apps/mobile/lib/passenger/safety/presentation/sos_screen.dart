@@ -309,7 +309,8 @@ class _SosScreenState extends ConsumerState<SosScreen>
   }
 
   void _showSafe(_Safe safe) {
-    if (mounted) setState(() => _safe = safe);
+    // Once staff have it, nothing takes that back.
+    if (mounted && _safe != _Safe.told) setState(() => _safe = safe);
   }
 
   /// Tells staff the alert is over. Queued first, like the SOS: with no

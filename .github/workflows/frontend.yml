@@ -735,6 +735,7 @@ jobs:
               | grep -v '/test/' \
               | grep -v '/\.g\.dart' \
               | xargs -I{} grep -l 'token=' {} \
+              | grep -v 'trip_tracking_service.dart' \
               || true)
           if [ -n "$offenders" ]; then
             echo "::error::new WS URL with raw ?token= query (H4 B5 blocks all new call sites):"

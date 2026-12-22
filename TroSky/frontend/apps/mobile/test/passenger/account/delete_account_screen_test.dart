@@ -191,5 +191,14 @@ void main() {
     await tester.tap(find.text('Delete my account'));
     await tester.pumpAndSettle();
     expect(find.text(l10n.changePasswordWrongCurrent), findsOneWidget);
+    for (final (code, text) in [
+      ('DRIVER_HAS_BALANCE', l10n.deleteAccountDriverBalance),
+      ('DRIVER_ON_TRIP', l10n.deleteAccountDriverTrip),
+    ]) {
+      repo.result = Err(ConflictFailure(code: code, message: ''));
+      await tester.tap(find.text('Delete my account'));
+      await tester.pumpAndSettle();
+      expect(find.text(text), findsOneWidget);
+    }
   });
 }
