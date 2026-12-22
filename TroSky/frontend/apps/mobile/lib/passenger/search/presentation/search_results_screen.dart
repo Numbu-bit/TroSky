@@ -368,7 +368,9 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
             LocationUnavailable() => l10n.resultsNoLocation,
             AppFailure(code: 'NO_PICKUP_NEARBY') => l10n.resultsNoPickup,
             final AppFailure failure => failureMessage(context, failure),
-            _ => l10n.resultsEmpty,
+            // Not a failure the server described: still an error, never
+            // "no vehicles" (audit 02).
+            _ => l10n.errorGeneric,
           },
           action: needsPickup ? l10n.resultsChoosePickup : l10n.offlineRetry,
           onAction: needsPickup
@@ -547,7 +549,19 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
           _SkeletonCard(),
           SizedBox(height: TroskySpacing.s10),
           _SkeletonCard(),
-        ] else if (tomorrowTrips.isEmpty)
+        ] else if (tomorrowResults.hasError && !tomorrowResults.hasValue)
+          // Tomorrow's search failed: say so, with Retry, rather than
+          // "no vehicles" (audit 02).
+          _Message(
+            text: switch (tomorrowResults.error) {
+              final AppFailure failure => failureMessage(context, failure),
+              _ => l10n.errorGeneric,
+            },
+            action: l10n.offlineRetry,
+            onAction: () =>
+                ref.invalidate(tripResultsControllerProvider(tomorrowRequest)),
+          )
+        else if (tomorrowTrips.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: TroskySpacing.s10,

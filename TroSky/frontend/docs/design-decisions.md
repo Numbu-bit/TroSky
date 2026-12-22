@@ -1175,3 +1175,43 @@ report a problem, About or delete account (Play requires in-app account deletion
 13. **Screen readers** hear the Notifications row as "Notifications, 3 unread" (the bell's label).
 14. **Design: derived.** Goldens for the owner to approve: `design/D-10/derived/
    driver_profile_settings_390.png` and `design/D-04/derived/driver_home_bell_390.png`.
+
+## 55. Audit round 2: driver navigation, screens kept awake, search errors, notification primer (21 Dec 2026)
+App-side items from the 20 Dec audit that need nothing from the backend.
+
+1. **Navigate in Google Maps (D3, audit 05).** The active trip shows an outline "Navigate in Google
+   Maps" button (lucide map icon, as on Search) while the trip is scheduled, boarding, in progress
+   or paused. It opens Google Maps directions to the trip's last stop with the stops still ahead as
+   waypoints (at most 9, Google's limit), from `GET /trips/{id}` (its stops). Before the trip starts
+   every stop is ahead; once started, the phone's last known position (read on the phone, never
+   sent anywhere) picks the next stop, skipping one within 150 m unless it is the last. Without
+   stops it searches the destination name in Ghana. If nothing opens the link: "Couldn't open
+   Google Maps. Install it or try again." (Map display stays on flutter_map; turn-by-turn is
+   Google's, as chosen on 17 Dec.)
+2. **Screens kept awake.** The boarding QR (driver) and the ticket QR (passenger) keep the screen on
+   while open (`TroskyKeepAwake`, wakelock_plus 1.8.0, pinned: 1.8.1+ needs dbus 0.8, which
+   geolocator_linux refuses). Counted, so the screen sleeps again only when the last one closes.
+3. **Search errors (audit 02).** An error the server didn't describe says "Something went wrong.
+   Try again." with Retry, not "No vehicles on this route". Tomorrow's trips under "No more trips
+   today" say so too when that search fails, with Retry.
+4. **Search fields and the password manager.** The From and To fields take no autofill hints, so
+   the phone's password manager doesn't offer logins on a stop name.
+5. **Notification primer (audit 01 #11).** Signing in no longer shows Android's notification
+   prompt. A passenger sees a short sheet the first time they ask for a seat (P-07 opens): "Know
+   when your driver answers", "Turn on notifications" (shows the system prompt) or "Not now".
+   Once per install; not shown when notifications are already on or the build has no push.
+   Drivers are asked when the driver app opens, as before for the request alert, and push
+   registers then. The sheet copies the P-16 cancel sheet (handle, heading22ExtraBold title,
+   body13Regular, primary and outlinePill buttons): **Design: derived**, golden
+   `design/P-07/derived/notification_primer_390.png`.
+6. **More state goldens** for the derived screens of decisions 50 and 52, for the owner to approve:
+   P-17 balance failed, P-18 start and refused, P-21d error and only this phone.
+7. **Analytics:** `driver_navigate_tapped {stops, from_position}`, `push_primer_shown`,
+   `push_primer_answered {choice, granted}`. No positions or names in any of them.
+8. **Kill switches:** push is off in builds without the FIREBASE_* defines (no primer then);
+   Navigate needs no flag (it only opens a link).
+9. **From the 21 Dec phone test of main:** the whole App lock row toggles (it was only the
+   switch); a test now checks that screen readers hear only the lock screen, not the app behind it.
+   Sessions named "Unknown device" are sign-ins from before PR 206 (which sends the device name);
+   "Sign out of all other devices" clears them.
+

@@ -4473,4 +4473,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get notifPrefsBookingUpdatesDescDriver =>
       'Booking requests and trip changes. Turn this off and you won\'t be told about new requests.';
+
+  @override
+  String get driverNavigate => 'Navigate in Google Maps';
+
+  @override
+  String get driverNavigateFailed =>
+      'Couldn\'t open Google Maps. Install it or try again.';
+
+  @override
+  String get pushPrimerTitle => 'Know when your driver answers';
+
+  @override
+  String get pushPrimerBody =>
+      'Turn on notifications and we\'ll tell you when your driver accepts, and if your trip changes.';
+
+  @override
+  String get pushPrimerAllow => 'Turn on notifications';
+
+  @override
+  String get pushPrimerLater => 'Not now';
 }
