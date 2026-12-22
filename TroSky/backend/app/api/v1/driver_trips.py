@@ -14,6 +14,7 @@ from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, Query
 
+from app.api.auth_dependencies import get_current_principal
 from app.api.dependencies import (
     BookingServiceDep,
     CurrentPrincipal,
@@ -255,7 +256,7 @@ async def end_trip(
 @router.post(
     "/{trip_id}/location",
     response_model=LiveLocationResponse,
-    dependencies=[Depends(rate_limit("tracking:location_publish"))],
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("tracking:location_publish"))],
 )
 async def report_location(
     trip_id: uuid.UUID,
@@ -311,7 +312,7 @@ async def report_location(
 @router.post(
     "/{trip_id}/tickets/validate",
     response_model=TicketResponse,
-    dependencies=[Depends(rate_limit("tickets:validate"))],
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("tickets:validate"))],
 )
 async def validate_ticket(
     trip_id: uuid.UUID,
@@ -360,7 +361,7 @@ async def validate_ticket(
 @router.get(
     "/{trip_id}/boarding-code",
     response_model=BoardingCodeResponse,
-    dependencies=[Depends(rate_limit("tickets:boarding_code"))],
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("tickets:boarding_code"))],
 )
 async def get_boarding_code(
     trip_id: uuid.UUID, principal: CurrentPrincipal, boarding: BoardingServiceDep

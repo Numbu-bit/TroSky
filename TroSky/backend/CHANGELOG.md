@@ -7,6 +7,15 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Security
 
+- **Request limits on signed-in routes count per person.** Most counted per IP address, as the limiter
+  ran before the caller was known. Phones on one mobile network share addresses, so a busy hour could
+  stop a driver's GPS pings, ticket scans or a passenger's SOS because of strangers. A test now fails if a
+  new route gets this wrong.
+- **Sign-in codes are harder to guess.** Wrong tries sent at once each count, so five tries is five; a
+  code works once even when sent twice together; and codes are compared in constant time.
+- **At most 10 codes in 24 hours** per phone number or email and purpose (`OTP_MAX_PER_DAY`), then 429
+  with the wait in `details.cooldown_seconds`. A code that couldn't be sent doesn't count. This caps both
+  guessing and what texts can cost.
 - **Large money actions need a second admin.** A wallet adjustment or a payout of GH₵1,000 or more
   (`SECOND_APPROVAL_FROM_AMOUNT`), and any change to `platform_fee_flat_per_seat`,
   `platform_fee_percent` or `driver_earnings_share_percent`, isn't done when an admin asks for it:

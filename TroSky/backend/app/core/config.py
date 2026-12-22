@@ -297,6 +297,9 @@ class Settings(BaseSettings):
     OTP_EXPIRATION_SECONDS: int = Field(default=300, gt=0)
     OTP_RESEND_COOLDOWN_SECONDS: int = Field(default=60, gt=0)
     OTP_MAX_ATTEMPTS: int = Field(default=5, gt=0)
+    # Codes one phone number or email may ask for in 24 hours, per purpose:
+    # caps what TroSky pays for texts, and how many codes can be guessed at.
+    OTP_MAX_PER_DAY: int = Field(default=10, gt=0)
     # How verification codes (registration, login, password reset) reach
     # the user. "email" sends them to the account's email address instead
     # of by SMS -- for running without a paid SMS provider. Registration

@@ -151,7 +151,7 @@ async def get_booking_summary(
     "/{booking_id}/share",
     response_model=TripShareLinkResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(rate_limit("bookings:share"))],
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("bookings:share"))],
 )
 async def share_booking(
     booking_id: uuid.UUID,
@@ -255,7 +255,7 @@ async def cancel_booking(
     "/{booking_id}/pay",
     response_model=PaymentResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(rate_limit("payments:initiate"))],
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("payments:initiate"))],
 )
 async def pay_for_booking(
     booking_id: uuid.UUID,
