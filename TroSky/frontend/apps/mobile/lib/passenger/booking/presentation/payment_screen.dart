@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../../app/push/notification_primer.dart';
 import '../../../app/app_providers.dart';
 import '../../../app/routes.dart';
 import '../../../entry/auth/presentation/failure_messages.dart';
@@ -80,6 +81,13 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
         ref.read(_pay.notifier).resume();
       },
     );
+    // A new seat request: the moment notifications matter, so explain them
+    // before Android asks (once per install; decision 55).
+    if (!widget.args.restored) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(maybeShowNotificationPrimer(context, ref));
+      });
+    }
   }
 
   @override
@@ -128,6 +136,12 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     _closed = true;
     _ticker?.cancel();
     ref.invalidate(heldBookingProvider);
+    // A sheet may still be open on top (the notification primer opens by
+    // itself): close it first, or the pop below would close it instead.
+    final route = ModalRoute.of(context);
+    if (route != null && route.isActive) {
+      Navigator.of(context).popUntil((r) => r == route);
+    }
     context.pop(outcome);
   }
 

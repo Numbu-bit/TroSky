@@ -27,6 +27,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../search/search_prefill.dart';
 import '../application/favourites_providers.dart';
 
 class FavouritesScreen extends ConsumerStatefulWidget {
@@ -163,9 +164,14 @@ class _FavouritesScreenState extends ConsumerState<FavouritesScreen> {
                   async: placesAsync,
                   onAdd: _addPlace,
                   onDelete: _deletePlace,
+                  onRetry: () => ref.invalidate(favouritePlacesProvider),
                 ),
                 const SizedBox(height: TroskySpacing.s24),
-                _RoutesSection(async: routesAsync, onDelete: _deleteRoute),
+                _RoutesSection(
+                  async: routesAsync,
+                  onDelete: _deleteRoute,
+                  onRetry: () => ref.invalidate(favouritesListProvider),
+                ),
               ],
             ),
           ),
@@ -234,7 +240,10 @@ class _PlacesSection extends StatelessWidget {
     required this.async,
     required this.onAdd,
     required this.onDelete,
+    required this.onRetry,
   });
+
+  final VoidCallback onRetry;
 
   final AsyncValue<Result<List<FavouritePlaceResponse>>> async;
   final void Function({FavouritePlaceKind? kind}) onAdd;
@@ -252,9 +261,10 @@ class _PlacesSection extends StatelessWidget {
             padding: EdgeInsets.symmetric(vertical: TroskySpacing.s16),
             child: Center(child: CircularProgressIndicator()),
           ),
-          error: (_, _) => Text(l10n.favouriteDeleteFailed),
+          // A load failure used to say "Couldn't remove." (audit 04, #16).
+          error: (_, _) => _LoadError(onRetry: onRetry),
           data: (result) => switch (result) {
-            Err() => Text(l10n.favouriteDeleteFailed),
+            Err() => _LoadError(onRetry: onRetry),
             Ok(:final value) => _PlacesList(
               places: value,
               onAdd: onAdd,
@@ -361,55 +371,86 @@ class _AddKindRow extends StatelessWidget {
   }
 }
 
-class _PlaceRow extends StatelessWidget {
+class _PlaceRow extends ConsumerWidget {
   const _PlaceRow({required this.place, required this.onDelete});
   final FavouritePlaceResponse place;
   final Future<void> Function(FavouritePlaceResponse) onDelete;
 
+  /// A place on a stop is a one-tap destination from where the passenger
+  /// is now (audit 04, P1 #16).
+  void _search(BuildContext context, WidgetRef ref) {
+    ref
+        .read(telemetryProvider)
+        .emit(
+          TelemetryEvent('favourite_place_search', {'kind': place.kind.name}),
+        );
+    context.pushNamed(
+      AppRoute.search.name,
+      extra: SearchPrefill.to(
+        destinationStopId: place.stopId!,
+        destinationStopName: place.stopName!,
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final (icon, color) = _iconFor(place.kind);
     final subtitle = place.stopName ?? '—';
+    final searchable = place.stopId != null && place.stopName != null;
     return Semantics(
-      label: 'Place, ${place.label}, $subtitle',
-      child: Container(
-        padding: const EdgeInsets.all(TroskySpacing.s12),
-        decoration: BoxDecoration(
-          color: TroskyColors.surface,
+      label: l10n.favouritePlaceSemantics(place.label, subtitle),
+      hint: searchable ? l10n.favouritePlaceSearchHint : null,
+      button: searchable,
+      child: Material(
+        color: TroskyColors.transparent,
+        child: InkWell(
+          key: ValueKey('favourite-place-${place.id}'),
           borderRadius: BorderRadius.circular(TroskyRadii.r12),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 22, color: color),
-            const SizedBox(width: TroskySpacing.s12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    place.label,
-                    style: TroskyTypography.body14SemiBold.copyWith(
-                      color: TroskyColors.ink,
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      subtitle,
-                      style: TroskyTypography.body12Regular.copyWith(
-                        color: TroskyColors.textSecondary,
+          onTap: searchable ? () => _search(context, ref) : null,
+          child: Ink(
+            padding: const EdgeInsets.all(TroskySpacing.s12),
+            decoration: BoxDecoration(
+              color: TroskyColors.surface,
+              borderRadius: BorderRadius.circular(TroskyRadii.r12),
+            ),
+            child: Row(
+              children: [
+                Icon(icon, size: 22, color: color),
+                const SizedBox(width: TroskySpacing.s12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        place.label,
+                        style: TroskyTypography.body14SemiBold.copyWith(
+                          color: TroskyColors.ink,
+                        ),
                       ),
-                    ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          subtitle,
+                          style: TroskyTypography.body12Regular.copyWith(
+                            color: TroskyColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () => unawaited(onDelete(place)),
+                  tooltip: AppLocalizations.of(
+                    context,
+                  ).favouritePlaceDeleteAction,
+                ),
+              ],
             ),
-            IconButton(
-              icon: const Icon(Icons.delete_outline),
-              onPressed: () => unawaited(onDelete(place)),
-              tooltip: AppLocalizations.of(context).favouritePlaceDeleteAction,
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -423,9 +464,14 @@ class _PlaceRow extends StatelessWidget {
 };
 
 class _RoutesSection extends StatelessWidget {
-  const _RoutesSection({required this.async, required this.onDelete});
+  const _RoutesSection({
+    required this.async,
+    required this.onDelete,
+    required this.onRetry,
+  });
   final AsyncValue<Result<List<FavouriteRouteResponse>>> async;
   final Future<void> Function(FavouriteRouteResponse) onDelete;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -439,9 +485,9 @@ class _RoutesSection extends StatelessWidget {
             padding: EdgeInsets.symmetric(vertical: TroskySpacing.s12),
             child: Center(child: CircularProgressIndicator()),
           ),
-          error: (_, _) => Text(l10n.favouriteDeleteFailed),
+          error: (_, _) => _LoadError(onRetry: onRetry),
           data: (result) => switch (result) {
-            Err() => Text(l10n.favouriteDeleteFailed),
+            Err() => _LoadError(onRetry: onRetry),
             Ok(:final value) when value.isEmpty => _RoutesEmpty(),
             Ok(:final value) => Column(
               children: [
@@ -799,3 +845,27 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
 }
 
 enum _StopSearch { idle, searching, found, noMatch, failed }
+
+/// A section that didn't load: says so, with Retry.
+class _LoadError extends StatelessWidget {
+  const _LoadError({required this.onRetry});
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            l10n.favouritesLoadFailed,
+            style: TroskyTypography.body14Regular.copyWith(
+              color: TroskyColors.textSecondary,
+            ),
+          ),
+        ),
+        TextButton(onPressed: onRetry, child: Text(l10n.walletRetry)),
+      ],
+    );
+  }
+}

@@ -12,9 +12,11 @@ import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 import '../../../app/app_providers.dart';
+import '../../../app/keep_awake.dart';
 import '../../../app/secure_window.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../seats/application/seat_providers.dart';
 import '../application/ticket_providers.dart';
 import '../domain/ticket_args.dart';
 import 'ticket_pill.dart';
@@ -71,54 +73,59 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
     final l10n = AppLocalizations.of(context);
     final booking = widget.args.booking;
     final viewAsync = ref.watch(bookingTicketsProvider(booking.id));
-    return TroskySecureScreen(
-      child: Scaffold(
-        backgroundColor: TroskyColors.background,
-        body: viewAsync.when(
-          loading: () => _Scaffold(
-            booking: booking,
-            child: const Center(child: CircularProgressIndicator()),
-          ),
-          error: (_, _) => _Scaffold(
-            booking: booking,
-            child: _OfflineState(
-              title: l10n.ticketOfflineTitle,
-              subline: l10n.ticketOfflineSubline,
-              retryLabel: l10n.ticketRetry,
-              onRetry: () => ref.invalidate(bookingTicketsProvider(booking.id)),
+    return TroskyKeepAwake(
+      child: TroskySecureScreen(
+        child: Scaffold(
+          backgroundColor: TroskyColors.background,
+          body: viewAsync.when(
+            loading: () => _Scaffold(
+              booking: booking,
+              child: const Center(child: CircularProgressIndicator()),
             ),
-          ),
-          data: (view) {
-            final tickets = view.tickets;
-            if (tickets.isEmpty) {
+            error: (_, _) => _Scaffold(
+              booking: booking,
+              child: _OfflineState(
+                title: l10n.ticketOfflineTitle,
+                subline: l10n.ticketOfflineSubline,
+                retryLabel: l10n.ticketRetry,
+                onRetry: () =>
+                    ref.invalidate(bookingTicketsProvider(booking.id)),
+              ),
+            ),
+            data: (view) {
+              final tickets = view.tickets;
+              if (tickets.isEmpty) {
+                return _Scaffold(
+                  booking: booking,
+                  child: _ErrorState(message: l10n.ticketEmpty, onRetry: null),
+                );
+              }
               return _Scaffold(
                 booking: booking,
-                child: _ErrorState(message: l10n.ticketEmpty, onRetry: null),
-              );
-            }
-            return _Scaffold(
-              booking: booking,
-              banner: view.staleBannerVisible ? l10n.ticketOfflineBanner : null,
-              child: Column(
-                children: [
-                  if (tickets.length > 1)
-                    _PageIndicator(current: _page, total: tickets.length),
-                  Expanded(
-                    child: PageView.builder(
-                      controller: _controller,
-                      itemCount: tickets.length,
-                      onPageChanged: _onPageChanged,
-                      itemBuilder: (context, i) => _TicketPage(
-                        booking: booking,
-                        ticket: tickets[i],
-                        seatIndex: i,
+                banner: view.staleBannerVisible
+                    ? l10n.ticketOfflineBanner
+                    : null,
+                child: Column(
+                  children: [
+                    if (tickets.length > 1)
+                      _PageIndicator(current: _page, total: tickets.length),
+                    Expanded(
+                      child: PageView.builder(
+                        controller: _controller,
+                        itemCount: tickets.length,
+                        onPageChanged: _onPageChanged,
+                        itemBuilder: (context, i) => _TicketPage(
+                          booking: booking,
+                          ticket: tickets[i],
+                          seatIndex: i,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            );
-          },
+                  ],
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -410,14 +417,20 @@ class _TicketPageState extends ConsumerState<_TicketPage> {
       tripEnd: widget.ticket.expiresAt,
       now: now,
     );
-    final passenger = widget.booking.passengers.length > widget.seatIndex
-        ? widget.booking.passengers[widget.seatIndex]
-        : null;
+    // The ticket names its passenger: match by id, not list order, which
+    // the server doesn't promise (a QR must never show someone else's seat).
+    final passenger = passengerFor(widget.ticket, widget.booking.passengers);
     final user = switch (ref.watch(sessionControllerProvider).value) {
       SessionAuthenticated(:final user) => user,
       _ => null,
     };
-    final seatNumber = passenger?.seatId ?? '';
+    // The booking holds the seat's id; its number ("A1") comes from the
+    // trip's seat map, as on Booking details. Until that loads (or
+    // offline), a dash rather than the id (found in the 22 Dec phone test).
+    final seatNumber = seatNumberFor(
+      passenger?.seatId,
+      ref.watch(tripSeatsProvider(widget.booking.tripId)).value,
+    );
     final fromName =
         widget.booking.boardingStopName ?? trip?.originStopName ?? '';
     final toName =
@@ -856,4 +869,26 @@ class _ErrorState extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The seat's number ("A1") for [seatId] from [seats], or a dash while
+/// the seat map isn't loaded or doesn't have it. Never the id itself.
+String seatNumberFor(String? seatId, TripSeatsResponse? seats) {
+  if (seatId == null || seats == null) return '—';
+  for (final seat in seats.seats) {
+    if (seat.id == seatId) return seat.seatNumber;
+  }
+  return '—';
+}
+
+/// The booked passenger [ticket] is for, or null if the booking doesn't
+/// list them.
+BookingPassengerResponse? passengerFor(
+  TicketResponse ticket,
+  List<BookingPassengerResponse> passengers,
+) {
+  for (final p in passengers) {
+    if (p.id == ticket.bookingPassengerId) return p;
+  }
+  return null;
 }

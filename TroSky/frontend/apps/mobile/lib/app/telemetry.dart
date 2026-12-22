@@ -163,12 +163,27 @@ const Map<String, Set<String>> _telemetrySchema = {
   // failed to start); never the error itself.
   'crash_screen_shown': {'cause'},
   'crash_screen_retry_tapped': {},
+  // App lock (decision 53). `cause` is `start` or `resume`; `from` is
+  // `profile` or `driver_profile`.
+  'app_lock_shown': {'cause'},
+  'app_lock_unlocked': {'auto'},
+  'app_lock_unlock_failed': {'auto'},
+  'app_lock_sos_tapped': {},
+  'app_lock_sign_out_tapped': {},
+  'app_lock_toggled': {'enabled', 'from'},
+  'app_lock_toggle_cancelled': {'enabled', 'from'},
+  'app_lock_toggle_unavailable': {'enabled', 'from'},
   // Account
   'account_delete_opened': {},
   'account_delete_confirmed': {},
   'account_delete_failed': {'reason'},
   // Driver
   'driver_home_opened': {},
+  // Decision 55: how many stops were ahead, and whether the phone's last
+  // position picked them. Never the position itself.
+  'driver_navigate_tapped': {'stops', 'from_position'},
+  'push_primer_shown': {},
+  'push_primer_answered': {'choice', 'granted'},
   'driver_went_online': {},
   'driver_went_offline': {},
   'driver_availability_refused': {'reason'},
@@ -206,6 +221,12 @@ const Map<String, Set<String>> _telemetrySchema = {
   'driver_document_submitted': {'kind'},
   'driver_document_failed': {'kind', 'reason'},
   'driver_document_succeeded': {'kind'},
+  // Driver Profile's P11 cards (personal info, notifications, privacy &
+  // security, language, support). `section` as on the passenger Profile.
+  'driver_profile_opened': {},
+  'driver_profile_section_tapped': {'section'},
+  'driver_profile_signout_tapped': {},
+  'driver_bell_tapped': {},
   'pii_edit_opened': {'field'},
   'pii_edit_submitted': {'field'},
   'pii_edit_failed': {'field', 'reason'},
@@ -275,6 +296,7 @@ const Map<String, Set<String>> _telemetrySchema = {
   'notification_mark_all_read': {},
   'notification_tapped': {'type', 'has_deep_link', 'routed'},
   'notification_unroutable': {'type', 'path_pattern'},
+  'notification_held': {'path_pattern', 'from'},
   'notification_pref_toggled': {'category', 'enabled'},
   'safety_pref_warning_shown': {},
   'safety_pref_warning_confirmed': {},
@@ -353,10 +375,19 @@ const Map<String, Set<String>> _telemetrySchema = {
   'wallet_add_method_refused': {'type', 'reason'},
   'wallet_payment_method_action_failed': {'action', 'type'},
   'wallet_topup_opened': {},
-  'wallet_topup_submitted': {'amount'},
+  'wallet_topup_submitted': {'amount', 'new_attempt'},
   'wallet_topup_preset_picked': {'amount'},
   'wallet_topup_success': {},
   'wallet_topup_failed': {'reason'},
+  'wallet_topup_tapped': {'from'},
+  'wallet_topup_pending': {},
+  'wallet_topup_done': {},
+  'wallet_view_trip_tapped': {},
+  'search_saved_place_tapped': {'kind', 'field'},
+  'search_swapped': {},
+  'favourite_place_search': {'kind'},
+  'devices_opened': {},
+  'devices_signed_out': {'count', 'all', 'failed'},
 };
 
 /// Events deliberately dropped from the sink. Listed here so a future

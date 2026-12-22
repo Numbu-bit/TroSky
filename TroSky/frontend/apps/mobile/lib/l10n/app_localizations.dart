@@ -985,7 +985,7 @@ abstract class AppLocalizations {
   /// Small label on the Home subscribe banner.
   ///
   /// In en, this message translates to:
-  /// **'NEW FEATURE'**
+  /// **'TROSKY COMMUTE'**
   String get homePromoEyebrow;
 
   /// Home subscribe banner title (decision 16).
@@ -1003,7 +1003,7 @@ abstract class AppLocalizations {
   /// Home subscribe banner button.
   ///
   /// In en, this message translates to:
-  /// **'Try it'**
+  /// **'See plans'**
   String get homePromoAction;
 
   /// Title of the sheet asking for location, shown once on Home.
@@ -3462,6 +3462,12 @@ abstract class AppLocalizations {
   /// **'Enter an amount between ₵1 and ₵1,000.'**
   String get walletTopUpAmountError;
 
+  /// Helper under the top-up amount after a failure the server may have received: the amount and presets are locked until the user leaves the screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry sends the same amount, so you can\'t be charged twice.'**
+  String get walletTopUpAmountLocked;
+
   /// Fallback amount text on the CTA label while the input is empty.
   ///
   /// In en, this message translates to:
@@ -3497,6 +3503,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry'**
   String get walletTopUpRetry;
+
+  /// P-18: the MoMo prompt wasn't approved before the app stopped checking. Not a failure: the payment may still succeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Still waiting for MoMo approval. Approve the prompt on your phone; your balance updates once it goes through. No need to pay again.'**
+  String get walletTopUpStillWaiting;
+
+  /// P-18 button after 'still waiting': back to the wallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get walletTopUpDone;
+
+  /// P-17 balance card label.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet balance'**
+  String get walletBalanceLabel;
+
+  /// P-17 balance card when GET /wallet failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your balance.'**
+  String get walletBalanceError;
+
+  /// Screen reader label while the balance loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your balance'**
+  String get walletBalanceLoading;
+
+  /// Screen reader label for the balance.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet balance, {amount}'**
+  String walletBalanceSemantics(String amount);
+
+  /// P-17 confirm sheet before removing a payment method.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this number?'**
+  String get walletRemoveConfirmTitle;
+
+  /// P-17 confirm sheet body.
+  ///
+  /// In en, this message translates to:
+  /// **'{number} will be removed from your wallet. You can add it again later.'**
+  String walletRemoveConfirmBody(String number);
+
+  /// P-17 confirm sheet: cancel the removal.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get walletRemoveKeep;
+
+  /// P-17 transaction sheet: the payment has no booking.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t find the trip for this payment.'**
+  String get walletViewTripMissing;
+
+  /// P-02 header button that swaps the two stops (screen reader label).
+  ///
+  /// In en, this message translates to:
+  /// **'Swap From and To'**
+  String get searchSwap;
+
+  /// P-02 heading over Home, Work and other saved places.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved places'**
+  String get searchSavedPlacesHeading;
+
+  /// P-26 section that failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load these. Check your connection.'**
+  String get favouritesLoadFailed;
+
+  /// P-26 screen reader label for a saved place.
+  ///
+  /// In en, this message translates to:
+  /// **'Place, {label}, {stop}'**
+  String favouritePlaceSemantics(String label, String stop);
+
+  /// P-26 screen reader hint: tapping a saved place searches for trips to it.
+  ///
+  /// In en, this message translates to:
+  /// **'Find trips there'**
+  String get favouritePlaceSearchHint;
 
   /// P-12 header.
   ///
@@ -4632,12 +4728,6 @@ abstract class AppLocalizations {
   /// **'Messages to your email address.'**
   String get notifPrefsEmailEnabledDesc;
 
-  /// Prefs channel description for the deprecated promotional_opt_in — kept so older servers still render nicely.
-  ///
-  /// In en, this message translates to:
-  /// **'Marketing and newsletters.'**
-  String get notifPrefsPromotionalOptInDesc;
-
   /// Category toggle label.
   ///
   /// In en, this message translates to:
@@ -4715,12 +4805,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Email notifications'**
   String get notifPrefsEmailEnabled;
-
-  /// Preference toggle.
-  ///
-  /// In en, this message translates to:
-  /// **'Promotional messages'**
-  String get notifPrefsPromotionalOptIn;
 
   /// Toast when the toggle revert fires.
   ///
@@ -7397,6 +7481,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn’t load your trusted contacts.'**
   String get trustedContactsLoadFailed;
+
+  /// P-21d title and its row in Privacy & security.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices & sessions'**
+  String get devicesTitle;
+
+  /// P-21d text above the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Phones and browsers signed in to your account. If you don\'t recognise one, or lost a phone, sign it out.'**
+  String get devicesIntro;
+
+  /// P-21d chip on the session this app is using.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone'**
+  String get devicesThisPhone;
+
+  /// P-21d detail line for this phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Active now'**
+  String get devicesActiveNow;
+
+  /// P-21d detail line for another device.
+  ///
+  /// In en, this message translates to:
+  /// **'Last active {when}'**
+  String devicesLastActive(String when);
+
+  /// P-21d button on another device's row, and the confirm button.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get devicesSignOut;
+
+  /// Screen reader label for a row's Sign out.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out {device}'**
+  String devicesSignOutSemantics(String device);
+
+  /// P-21d button under the list (two or more other devices).
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of all other devices'**
+  String get devicesSignOutOthers;
+
+  /// P-21d confirm sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out {device}?'**
+  String devicesSignOutOneTitle(String device);
+
+  /// P-21d confirm sheet body.
+  ///
+  /// In en, this message translates to:
+  /// **'It will need your password or a code to sign in again.'**
+  String get devicesSignOutOneBody;
+
+  /// P-21d confirm sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of all other devices?'**
+  String get devicesSignOutOthersTitle;
+
+  /// P-21d confirm sheet body.
+  ///
+  /// In en, this message translates to:
+  /// **'Every device except this phone will need your password or a code to sign in again.'**
+  String get devicesSignOutOthersBody;
+
+  /// P-21d snackbar after signing devices out.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Signed out of 1 device.} other{Signed out of {count} devices.}}'**
+  String devicesSignedOut(int count);
+
+  /// P-21d load error.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your devices. Check your connection.'**
+  String get devicesLoadFailed;
+
+  /// P-21d label for a device with no name, by its browser/app string.
+  ///
+  /// In en, this message translates to:
+  /// **'Android phone'**
+  String get devicesAndroid;
+
+  /// P-21d device label.
+  ///
+  /// In en, this message translates to:
+  /// **'iPhone'**
+  String get devicesIphone;
+
+  /// P-21d device label.
+  ///
+  /// In en, this message translates to:
+  /// **'Web browser'**
+  String get devicesBrowser;
+
+  /// P-21d device label when nothing identifies it.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown device'**
+  String get devicesUnknown;
+
+  /// Decision 53 lock screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky is locked'**
+  String get appLockTitle;
+
+  /// Lock screen subline.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your fingerprint, face or phone PIN to open TroSky.'**
+  String get appLockSubline;
+
+  /// Lock screen primary button; asks for the fingerprint, face or PIN.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get appLockUnlock;
+
+  /// Lock screen escape: signs out (password needed to come back).
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get appLockSignOut;
+
+  /// Lock screen danger button; opens the SOS screen without unlocking.
+  ///
+  /// In en, this message translates to:
+  /// **'SOS: get help now'**
+  String get appLockSos;
+
+  /// Reason shown in the phone's fingerprint/PIN prompt when unlocking.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock TroSky'**
+  String get appLockPromptUnlock;
+
+  /// Reason in the phone's prompt when turning the lock on.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it\'s you to turn on app lock'**
+  String get appLockPromptEnable;
+
+  /// Reason in the phone's prompt when turning the lock off.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it\'s you to turn off app lock'**
+  String get appLockPromptDisable;
+
+  /// Setting row title (Profile privacy sheet, driver Profile).
+  ///
+  /// In en, this message translates to:
+  /// **'App lock'**
+  String get appLockSetting;
+
+  /// Setting row description.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for your fingerprint, face or phone PIN when TroSky opens'**
+  String get appLockDescription;
+
+  /// Setting row description when the phone has no screen lock; the switch is greyed out.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a screen lock on your phone first'**
+  String get appLockUnsupported;
+
+  /// Snackbar after turning the lock on.
+  ///
+  /// In en, this message translates to:
+  /// **'App lock is on'**
+  String get appLockTurnedOn;
+
+  /// Snackbar after turning the lock off.
+  ///
+  /// In en, this message translates to:
+  /// **'App lock is off'**
+  String get appLockTurnedOff;
+
+  /// Snackbar when the phone couldn't show the app lock check (not a cancel).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t ask for your fingerprint, face or PIN. Try again.'**
+  String get appLockUnavailable;
+
+  /// Driver Profile: the line in the Sign out confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'You won\'t get booking requests until you sign back in with your phone or email.'**
+  String get driverProfileSignOutBody;
+
+  /// P-25 for a driver: bullet list of deleted data.
+  ///
+  /// In en, this message translates to:
+  /// **'• Your profile, name and contact details.\n• Your driver profile, so this account can\'t take trips any more.\n• Preferences and cached data on this phone.'**
+  String get deleteAccountScopeBulletsDriver;
+
+  /// P-25 for a driver: amber note above the scope list.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw your earnings before you delete your account.'**
+  String get deleteAccountDriverEarningsNote;
+
+  /// P-20 Preferences in the driver app: what the Bookings & trips switch does for a driver.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking requests and trip changes. Turn this off and you won\'t be told about new requests.'**
+  String get notifPrefsBookingUpdatesDescDriver;
+
+  /// D3 active trip: opens Google Maps with the stops still ahead (decision 55).
+  ///
+  /// In en, this message translates to:
+  /// **'Navigate in Google Maps'**
+  String get driverNavigate;
+
+  /// Snackbar when no app or browser could open the navigation link.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open Google Maps. Install it or try again.'**
+  String get driverNavigateFailed;
+
+  /// Notification primer sheet title, shown once after the first seat request, before Android's notification prompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Know when your driver answers'**
+  String get pushPrimerTitle;
+
+  /// Notification primer sheet body: what notifications are for.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on notifications and we\'ll tell you when your driver accepts, and if your trip changes.'**
+  String get pushPrimerBody;
+
+  /// Notification primer: primary button, shows the system prompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on notifications'**
+  String get pushPrimerAllow;
+
+  /// Notification primer: closes the sheet without asking.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get pushPrimerLater;
 }
 
 class _AppLocalizationsDelegate

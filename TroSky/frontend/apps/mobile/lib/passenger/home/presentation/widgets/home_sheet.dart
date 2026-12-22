@@ -99,7 +99,8 @@ class HomeSheet extends ConsumerWidget {
                     ),
                     const SizedBox(height: TroskySpacing.s10),
                     const _FavouriteRoutes(),
-                    // Subscribe your commute (P5 promo, decision 38).
+                    // Subscribe your commute (P5 promo, decision 38): always on
+                    // Home, labelled as a TroSky feature (decision 51).
                     const SizedBox(height: TroskySpacing.s14),
                     TroskyPromoBanner(
                       eyebrow: l10n.homePromoEyebrow,

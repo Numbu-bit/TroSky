@@ -36,6 +36,16 @@ class HomeMap extends ConsumerStatefulWidget {
   /// is on screen.
   static const Duration refreshEvery = Duration(seconds: 30);
 
+  /// How long the passenger's dot takes to glide to a new fix.
+  static const Duration glide = Duration(milliseconds: 900);
+
+  /// A fix further than this from the dot is a jump, not a move: no glide.
+  static const double snapBeyondM = 500;
+
+  /// Nearby vehicles are asked for again once the passenger is this far
+  /// from where they were last asked for (the 30 s refresh covers the rest).
+  static const double vehiclesRequeryM = 1000;
+
   static final Uri osmCopyright = Uri.parse(
     'https://www.openstreetmap.org/copyright',
   );
@@ -44,51 +54,159 @@ class HomeMap extends ConsumerStatefulWidget {
   ConsumerState<HomeMap> createState() => _HomeMapState();
 }
 
-class _HomeMapState extends ConsumerState<HomeMap> {
+class _HomeMapState extends ConsumerState<HomeMap>
+    with SingleTickerProviderStateMixin {
   final MapController _map = MapController();
   late final TileProvider _tiles = ref.read(mapTileProviderFactoryProvider)();
   bool _ready = false;
   Timer? _refresh;
   ValueListenable<TickerModeData>? _onScreen;
+  AppLifecycleListener? _lifecycle;
+
+  /// Kept for dispose, where `ref` can no longer be used.
+  late final LocationController _location = ref.read(
+    locationControllerProvider.notifier,
+  );
+
+  /// Whether the camera keeps the passenger in the middle as they move,
+  /// as in Bolt, Uber and Yango. On by default; dragging the map turns it
+  /// off, my-location turns it back on.
+  bool _following = true;
+
+  /// Where the dot is drawn: it glides from fix to fix instead of jumping.
+  LatLng? _shown;
+  LatLng? _from;
+  LatLng? _to;
+  late final AnimationController _glide;
+
+  /// Where nearby vehicles were last asked for. It moves only once the
+  /// passenger is [HomeMap.vehiclesRequeryM] away, so live fixes don't each
+  /// cause a request.
+  LatLng? _vehiclesCentre;
+
+  /// The last vehicles, shown while the ones around a new centre load.
+  List<NearbyVehicleResponse> _vehicles = const [];
 
   @override
   void initState() {
     super.initState();
     _refresh = Timer.periodic(HomeMap.refreshEvery, (_) => _refreshVehicles());
+    _lifecycle = AppLifecycleListener(
+      onResume: _syncFollowing,
+      onPause: _syncFollowing,
+      onHide: _syncFollowing,
+      onShow: _syncFollowing,
+    );
+    _shown = ref.read(locationControllerProvider).position;
+    _location; // Read now: dispose can't.
+    _glide = AnimationController(vsync: this, duration: HomeMap.glide)
+      ..addListener(_onGlide);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncFollowing());
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     // False while another tab is showing.
-    _onScreen = TickerMode.getValuesNotifier(context);
+    _onScreen?.removeListener(_syncFollowing);
+    _onScreen = TickerMode.getValuesNotifier(context)
+      ..addListener(_syncFollowing);
   }
 
   @override
   void dispose() {
     _refresh?.cancel();
+    _lifecycle?.dispose();
+    _onScreen?.removeListener(_syncFollowing);
+    _location.stopFollowing();
+    _glide.dispose();
     _map.dispose();
     super.dispose();
   }
 
-  void _refreshVehicles() {
-    if (!mounted || !(_onScreen?.value.enabled ?? true)) return;
+  bool get _visible {
+    if (!(_onScreen?.value.enabled ?? true)) return false;
     final lifecycle = WidgetsBinding.instance.lifecycleState;
-    if (lifecycle != null && lifecycle != AppLifecycleState.resumed) return;
+    return lifecycle == null || lifecycle == AppLifecycleState.resumed;
+  }
+
+  /// Live GPS only while this map is on screen and the app is in front.
+  void _syncFollowing() {
+    if (!mounted) return;
+    if (_visible) {
+      _location.startFollowing();
+    } else {
+      _location.stopFollowing();
+    }
+  }
+
+  void _refreshVehicles() {
+    if (!mounted || !_visible) return;
+    // Follows again once the phone's location is back on; does nothing while
+    // a stream is open.
+    _syncFollowing();
     final location = ref.read(locationControllerProvider);
     if (!location.settled) return;
-    ref.invalidate(nearbyVehiclesProvider(location.position ?? accra));
+    ref.invalidate(nearbyVehiclesProvider(_vehiclesCentre ?? accra));
+  }
+
+  /// A new fix: glide the dot there, and the camera with it while
+  /// following. Big jumps (a first fix, GPS catching up) snap instead.
+  void _onPosition(LatLng? next) {
+    if (next == null) return;
+    final from = _shown;
+    if (from == null ||
+        MediaQuery.disableAnimationsOf(context) ||
+        const Distance()(from, next) > HomeMap.snapBeyondM) {
+      _glide.stop();
+      setState(() => _shown = next);
+      if (_following) _moveTo(next);
+      return;
+    }
+    _from = from;
+    _to = next;
+    _glide.forward(from: 0);
+  }
+
+  void _onGlide() {
+    final from = _from;
+    final to = _to;
+    if (from == null || to == null) return;
+    final t = Curves.easeInOut.transform(_glide.value);
+    final point = LatLng(
+      from.latitude + (to.latitude - from.latitude) * t,
+      from.longitude + (to.longitude - from.longitude) * t,
+    );
+    setState(() => _shown = point);
+    if (_following) _moveTo(point);
   }
 
   void _moveTo(LatLng? position) {
     if (position != null && _ready) _map.move(position, _map.camera.zoom);
   }
 
+  /// The passenger moved the map by hand: stop pulling it back.
+  void _onMapEvent(MapEvent event) {
+    final byHand = switch (event.source) {
+      MapEventSource.dragStart ||
+      MapEventSource.onDrag ||
+      MapEventSource.multiFingerGestureStart ||
+      MapEventSource.onMultiFinger ||
+      MapEventSource.doubleTap ||
+      MapEventSource.doubleTapZoomAnimationController => true,
+      _ => false,
+    };
+    if (byHand && _following) setState(() => _following = false);
+  }
+
   Future<void> _locate() async {
+    setState(() => _following = true);
+    _moveTo(_shown);
     final l10n = AppLocalizations.of(context);
     final controller = ref.read(locationControllerProvider.notifier);
     final outcome = await controller.locate();
     if (!mounted) return;
+    _syncFollowing();
     final service = ref.read(locationServiceProvider);
     final (message, action) = switch (outcome) {
       LocateOutcome.located => (null, null),
@@ -105,6 +223,12 @@ class _HomeMapState extends ConsumerState<HomeMap> {
       ),
     };
     if (outcome == LocateOutcome.located) {
+      // The header still has no stop, maybe after a failed request: this tap
+      // is the passenger asking again.
+      final stop = ref.read(nearestStopProvider);
+      if (!stop.isLoading && stop.value == null) {
+        ref.invalidate(nearestStopProvider);
+      }
       _moveTo(ref.read(locationControllerProvider).position);
     }
     if (message == null) return;
@@ -135,17 +259,22 @@ class _HomeMapState extends ConsumerState<HomeMap> {
             (s.value! as SessionAuthenticated).offline,
       ),
     );
-    ref.listen(locationControllerProvider.select((s) => s.position), (
-      previous,
-      next,
-    ) {
-      if (previous == null) _moveTo(next);
-    });
+    ref.listen(
+      locationControllerProvider.select((s) => s.position),
+      (_, next) => _onPosition(next),
+    );
     final centre = location.position ?? accra;
+    final asked = _vehiclesCentre;
+    if (asked == null ||
+        const Distance()(asked, centre) > HomeMap.vehiclesRequeryM) {
+      _vehiclesCentre = centre;
+    }
+    final vehiclesCentre = _vehiclesCentre!;
     // Wait for the position before asking, so one request does.
     final vehicles = location.settled
-        ? ref.watch(nearbyVehiclesProvider(centre))
+        ? ref.watch(nearbyVehiclesProvider(vehiclesCentre))
         : null;
+    _vehicles = vehicles?.value ?? _vehicles;
 
     // The parent sizes us (fixed 220 px by default; grows up to full
     // stack when the Home sheet drags down past its rest point).
@@ -166,6 +295,7 @@ class _HomeMapState extends ConsumerState<HomeMap> {
                     InteractiveFlag.pinchZoom |
                     InteractiveFlag.doubleTapZoom,
               ),
+              onMapEvent: _onMapEvent,
               onMapReady: () {
                 _ready = true;
                 final position = ref.read(locationControllerProvider).position;
@@ -175,17 +305,18 @@ class _HomeMapState extends ConsumerState<HomeMap> {
               },
             ),
             children: [
-              TileLayer(
-                urlTemplate: env.mapTileUrl,
-                userAgentPackageName: 'com.trosky.app',
-                tileProvider: _tiles,
+              TroskyMapStyle.muted(
+                TileLayer(
+                  urlTemplate: env.mapTileUrl,
+                  userAgentPackageName: 'com.trosky.app',
+                  tileProvider: _tiles,
+                ),
               ),
               MarkerLayer(
                 markers: [
-                  for (final vehicle
-                      in vehicles?.value ?? const <NearbyVehicleResponse>[])
+                  for (final vehicle in _vehicles)
                     _vehicleMarker(l10n, vehicle),
-                  if (location.position case final position?)
+                  if (_shown ?? location.position case final position?)
                     Marker(
                       point: position,
                       width: TroskyLocationDot.size.width,
@@ -206,6 +337,7 @@ class _HomeMapState extends ConsumerState<HomeMap> {
           bottom: 58,
           child: TroskyMyLocationButton(
             semanticsLabel: l10n.homeMyLocation,
+            following: _following,
             onPressed: _locate,
           ),
         ),
@@ -236,7 +368,8 @@ class _HomeMapState extends ConsumerState<HomeMap> {
                 _VehiclesError(
                   message: l10n.homeVehiclesError,
                   retry: l10n.offlineRetry,
-                  onRetry: () => ref.invalidate(nearbyVehiclesProvider(centre)),
+                  onRetry: () =>
+                      ref.invalidate(nearbyVehiclesProvider(vehiclesCentre)),
                 ),
             ],
           ),
@@ -255,6 +388,7 @@ class _HomeMapState extends ConsumerState<HomeMap> {
       child: TroskyBusPin(
         seats: seats,
         amber: seats <= fewSeats,
+        heading: vehicle.heading,
         semanticsLabel: l10n.homeVehicle(vehicle.routeName, seats),
       ),
     );

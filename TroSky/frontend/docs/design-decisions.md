@@ -1009,3 +1009,240 @@ the trip autopilot and the boarding position check had no data from a real drive
 5. Old entries queued with an empty trip id (the earlier bug) are sent as complaints.
 6. Backend follow-ups already in the audit's backend message (item 11): honour `Idempotency-Key` on SOS
    and incidents. `/complaints` takes no key either.
+
+## 50. Wallet shows its balance; top-ups can be retried and never look failed while MoMo is still pending (audit 04, 21 Dec 2026)
+
+The Dec 20 audit (`audit-dec20/details/04`) found the wallet hid its balance, a failed top-up could
+never be retried, and a slow MoMo approval was shown as "failed", inviting a second charge.
+
+1. **Balance card (P-17, Design: derived).** Under the navy header, a card styled exactly as the
+   driver's D4 earnings card (`TroskyGradients.walletCard`, `TroskyShadows.walletCard`, r24, amber
+   `heading38ExtraBoldH100` amount, green 48 dp "Top up" pill). "Top up" uses the default MoMo number,
+   or opens Add payment method first when none is saved. Failed load: "Couldn't load your balance." +
+   Retry. Pull down refreshes balance, methods and transactions. Screen readers hear "Wallet
+   balance, ₵42.50" once. Golden: `design/P-17/derived/wallet_balance_390.png`.
+2. **Idempotency key per attempt (P-18).** The key is kept only to resend a request whose answer
+   never arrived (network, timeout, 5xx, 429, unknown), so the server can't charge twice. After a
+   refused request (4xx), a failed or cancelled payment, or a change of amount, the next tap is a new
+   attempt with a new key. Amounts are parsed as integer pesewas (`toPesewas`), never `double`.
+3. **Still waiting (P-18, Design: derived).** When MoMo hasn't answered after ~90 s of polling, the
+   screen says "Still waiting for MoMo approval… No need to pay again." with a single "Done" (no
+   Retry, which could charge twice); Done refreshes the wallet. Golden:
+   `design/P-18/derived/top_up_still_waiting_390.png`.
+4. **Right network.** P-18's method card shows the saved method's own logo and name
+   (`PaymentMethodLogo`, shared with P-17), not always MTN. Preset chips use brand green
+   (`greenLight` / `greenDark`) instead of Material purple, and the screen's text uses TroSky type.
+5. **View trip.** A trip payment's `reference_id` is the payment, so "View trip" calls
+   `GET /payments/{id}` (owner-scoped on the server) and opens Booking details with its `booking_id`;
+   without one it says "We couldn't find the trip for this payment."
+6. **Remove asks first.** Removing a saved number opens a confirm sheet ("Remove this number?",
+   Remove / Keep it), as Favourites does.
+7. **Analytics:** `wallet_topup_tapped {from}`, `wallet_topup_submitted {amount, new_attempt}`,
+   `wallet_topup_pending`, `wallet_topup_done`, `wallet_view_trip_tapped`. No phone numbers.
+
+## 51. Saved places are one-tap destinations; Search can swap; Subscribe banner reads as a TroSky feature (audit 02/04, 21 Dec 2026)
+
+1. **Favourites (P-26).** Tapping a saved place on a stop opens Search (P-02) to that stop from the
+   current location (`SearchPrefill.to`), and searches at once when location is on; with location
+   off, From is focused to choose. A section that fails to load says "Couldn't load these. Check
+   your connection." with Retry (it used to say "Couldn't remove."). Screen-reader labels are
+   localised.
+2. **Saved places in Search (P-02).** Under the fields, "Saved places" lists Home, Work, then other
+   places on a stop (same icons as P-26); a tap fills the field being edited. Places without a stop
+   are left out until addresses/pins can be searched (backend gap: search by coordinates).
+3. **Swap (P-02).** A round header button (the back button's style) swaps From and To. "Current
+   location" can't be a destination, so swapping it leaves From empty and focused. The icon is
+   lucide `arrow-down-up` (`TroskyIcons.swapVertical`): **new, not in Figma**, flagged for approval.
+4. **Subscribe banner.** The audit flagged Home's "Subscribe your commute" banner because it opens
+   a screen whose live button still says subscriptions are coming (E3/G14). The owner wants it on
+   Home anyway (21 Dec 2026), so it stays in every build, under the favourite routes. Its label
+   reads "TROSKY COMMUTE" instead of "NEW FEATURE", and its button "See plans" instead of "Try it",
+   so it reads as a TroSky feature rather than something new.
+5. **Notification settings (P-23).** The deprecated "Promotional messages" channel toggle is gone:
+   the backend treats it as the same switch as "Promotions" (`schemas/user.py`), so two toggles
+   controlled one value.
+6. **Analytics:** `search_swapped`, `search_saved_place_tapped {kind, field}`,
+   `favourite_place_search {kind}`.
+
+## 52. Devices & sessions: see signed-in phones and sign them out (audit 04, 21 Dec 2026)
+
+The backend already had `GET /auth/sessions` and `DELETE /auth/sessions/{id}` but the app never used
+them, so a lost or shared phone could not be signed out (audit 04, P1 #18).
+
+1. **Screen (P-21d, Design: derived from P-21c Trusted contacts).** Privacy & security → "Devices &
+   sessions". One card lists this phone first ("This phone" green chip, "Active now"), then other
+   devices by last activity ("Last active 19 Dec 2026, 18:30"), each with a red 48 dp "Sign out".
+   With two or more other devices, an outline button "Sign out of all other devices". Both ask
+   first in a bottom sheet (as P-21c's remove). This phone never shows Sign out here: Profile's own
+   Sign out does that. Loading, error + Retry, offline banner and pull to refresh as on P-21c.
+   Golden: `design/P-21d/derived/devices_390.png`.
+2. **Signing out others** calls `DELETE /auth/sessions/{id}` for each other session (never
+   `/auth/logout-all`, which would also sign out this phone). A 404 (already gone) counts as signed
+   out. The server only revokes this account's own sessions.
+3. **Device names.** Sign-in now sends `device: {device_name}` with only the kind of device
+   ("Android phone", "iPhone", "Web browser"), from `thisDevice()` in `trosky_auth`. No model,
+   device ID or push token, so the backend doesn't register push from it. Sessions from before this
+   build have no name; the app falls back to the user agent, then "Unknown device". The IP address
+   the API returns is neither shown nor kept.
+4. **Analytics:** `devices_opened`, `devices_signed_out {count, all, failed}`. No device names.
+
+## 53. App lock: fingerprint, face or phone PIN to open TroSky (audit H3, 21 Dec 2026)
+
+The lock's controller shipped in Nov (H3) but nothing used it: no setting, no lock screen, and its
+timer locked the app 30 s after unlocking even while it was in use.
+
+1. **Setting.** Off by default. Passenger and driver: Profile → Privacy & security → "App lock"
+   switch (the driver's moved there from its own card in decision 54). Turning it on or off
+   asks for the fingerprint, face or phone PIN first, so someone holding an unlocked phone can't
+   switch it off. The phone's PIN/pattern counts (not biometrics only), so phones without a
+   fingerprint reader can use it. A phone with no screen lock greys the switch out with "Set a
+   screen lock on your phone first". Saved per user on the phone; never an "unlocked" flag.
+2. **When it locks.** Opening the app with a saved session, and coming back after 30 s or more in
+   the background. Not after a sign-in the person just did, and not when the phone's own prompt
+   (the PIN screen is another activity) sends the app to the background.
+3. **Lock screen (S-13, Design: derived from S-11 crash screen).** White, centred lucide lock
+   (existing `TroskyIcons.lock`, 48 px, green), "TroSky is locked" (heading20Bold), subline
+   (body14Regular textSecondary), primary "Unlock", text "Sign out" (the way out if the phone's
+   screen lock was removed). It asks once on its own; after a cancel it waits for Unlock. The app
+   underneath keeps its state but is not painted, tappable or read out. Goldens:
+   `design/S-13/derived/app_lock_390.png`, `app_lock_no_sos_390.png`.
+4. **SOS never waits for the lock.** A red "SOS: get help now" (danger button) opens the SOS
+   screen (off-trip SOS, with location) in the lock's own Navigator, over the lock screen: the app
+   underneath is never painted, not during the transition and not during a back swipe. Closing it
+   shows the lock screen again. The lock has its own ScaffoldMessenger, so the app's snackbars don't
+   land on it. Android back while locked closes SOS if it's open and otherwise does nothing; it
+   never pops the hidden app's screens. Hidden in builds without `SOS_ENABLED`.
+5. **New visuals flagged:** the setting row uses Material `Icons.fingerprint` (the other rows in
+   that sheet are Material icons too). Nothing else new.
+6. **Kill switch:** `APP_LOCK_ENABLED` hides the setting and never locks when false. It defaults to
+   true: PR 203 (on main since 21 Dec 2026) added the FlutterFragmentActivity Android needs for the
+   prompt and the NSFaceIDUsageDescription iOS needs for Face ID.
+   If the setting can't be read, the app opens (the server still guards every action) rather than
+   locking people out of their tickets.
+7. **What it is not:** a server-side control (the setting is a per-user boolean on the phone, so
+   root or a backup restore can turn it off), and it doesn't hide the app-switcher preview (only
+   screens with FLAG_SECURE do). A switch prompt left up for 30 s or more and then cancelled locks,
+   so leaving the phone on that prompt doesn't skip the 30 s rule. If the phone can't show the
+   check at all, the switch says so.
+8. **Analytics:** `app_lock_shown {cause: start|resume}`, `app_lock_unlocked {auto}`,
+   `app_lock_unlock_failed {auto}`, `app_lock_sos_tapped`, `app_lock_sign_out_tapped`,
+   `app_lock_toggled {enabled, from}`, `app_lock_toggle_cancelled {enabled, from}`,
+   `app_lock_toggle_unavailable {enabled, from}`.
+
+## 54. The driver Profile gets the passenger Profile's settings (21 Dec 2026)
+The owner: notifications "and all those stuffs in the passenger app" were missing from the driver
+app. The driver Profile (D5) had ratings, licence, documents, vehicle and a grey Sign out link only;
+there was no way to reach notifications, password, email, devices, app lock, language, help,
+report a problem, About or delete account (Play requires in-app account deletion for every user).
+
+1. **Layout.** D5's four cards stay first. Under them, the P11 cards from the passenger Profile,
+   same components (moved to `passenger/account/presentation/widgets/profile_menu.dart` and shared):
+   ACCOUNT (Personal information, Trusted contacts), PREFERENCES (Notifications with the unread
+   count, Privacy & security, Language), SUPPORT (Help centre, Report a problem, About TroSky),
+   then P11's red Sign out button. Not carried over: Saved addresses, Ghana Card (drivers upload it
+   under Documents) and Payments (drivers have the Earnings tab).
+2. **Privacy & security sheet** is one function for both Profiles: change password, change email,
+   app lock, Devices & sessions, delete account.
+3. **Sign out asks first** on the driver Profile too, with a driver line: "You won't get booking
+   requests until you sign back in with your phone or email."
+4. **Bell on driver Home (D1).** The passenger Home's bell with the unread badge, right of the
+   Online pill. Hidden without `NOTIFICATIONS_ENABLED`.
+5. **Notification taps in the driver app** open driver screens only: a trip link
+   (`/driver/trips/{id}`) opens Home, a booking request opens Requests, `/driver/documents` and
+   `/driver/insurance` open Documents, `/profile` opens the driver Profile. Passenger links stay
+   in the inbox. A tapped push in driver mode now does the same (it used to do nothing).
+   A tapped push never pulls a driver out of a trip, its boarding QR, receipts or incident report,
+   Requests, a document upload or a withdrawal, wherever it sits in the stack: links that would
+   switch tab (`go`) wait, and screens that open on top (Documents, the inbox) still open over
+   them (`pushDestination`, `app/open_routes.dart`). Tapping such a link in an inbox opened over
+   one of those screens goes back to it.
+6. **Delete account for a driver** says "Withdraw your earnings before you delete your account."
+   (amberTextDeep, body14SemiBold) and lists what goes for a driver.
+7. **Header photo.** The avatar shows the photo set in Personal information, else the initial.
+8. **No new visuals:** P11 components, Material icons as on P11, existing bell. The red count on
+   the Notifications row is the Home bell's badge.
+9. **Notification preferences for a driver:** "Bookings & trips" says turning it off stops new
+   request alerts (the backend still lets it switch them off; asked to make them always on).
+10. **Analytics:** `driver_profile_opened`, `driver_profile_section_tapped {section}` (passenger
+   section names), `driver_profile_signout_tapped`, `driver_bell_tapped`, `notification_held
+   {path_pattern, from}` (a push or inbox tap held so a trip or the requests stay open).
+11. **Flags in tests.** `ACCOUNT_ENABLED`, `NOTIFICATIONS_ENABLED` and `REPORT_ENABLED` are read
+   through `accountEnabledProvider`, `notificationsEnabledProvider` and `reportEnabledProvider`
+   (`app/feature_flag_providers.dart`) by the router and the driver screens, so widget tests turn
+   them on. Kill switch unchanged: build without the define.
+12. **After an email change** a driver goes back to the driver Profile (Personal information on
+   its own had no way back to the driver tabs); a passenger still lands on Personal information.
+13. **Screen readers** hear the Notifications row as "Notifications, 3 unread" (the bell's label).
+14. **Design: derived.** Goldens for the owner to approve: `design/D-10/derived/
+   driver_profile_settings_390.png` and `design/D-04/derived/driver_home_bell_390.png`.
+
+## 55. Audit round 2: driver navigation, screens kept awake, search errors, notification primer (21 Dec 2026)
+App-side items from the 20 Dec audit that need nothing from the backend.
+
+1. **Navigate in Google Maps (D3, audit 05).** The active trip shows an outline "Navigate in Google
+   Maps" button (lucide map icon, as on Search) while the trip is scheduled, boarding, in progress
+   or paused. It opens Google Maps directions to the trip's last stop with the stops still ahead as
+   waypoints (at most 9, Google's limit), from `GET /trips/{id}` (its stops). Before the trip starts
+   every stop is ahead; once started, the phone's last known position (read on the phone, never
+   sent anywhere) picks the next stop, skipping one within 150 m unless it is the last. A tap
+   waits up to 4 s for the stops, asking again if they failed; without them it searches the origin's
+   name in Ghana before the start, else the destination's. If nothing opens the link: "Couldn't open
+   Google Maps. Install it or try again." (Map display stays on flutter_map; turn-by-turn is
+   Google's, as chosen on 17 Dec.)
+2. **Screens kept awake.** The boarding QR (driver) and the ticket QR (passenger) keep the screen on
+   while open (`TroskyKeepAwake`, wakelock_plus 1.8.0, pinned: 1.8.1+ needs dbus 0.8, which
+   geolocator_linux refuses). Counted, so the screen sleeps again only when the last one closes.
+3. **Search errors (audit 02).** An error the server didn't describe says "Something went wrong.
+   Try again." with Retry, not "No vehicles on this route". Tomorrow's trips under "No more trips
+   today" say so too when that search fails, with Retry.
+4. **Search fields and the password manager.** The From and To fields take no autofill hints, so
+   the phone's password manager doesn't offer logins on a stop name.
+5. **Notification primer (audit 01 #11).** Signing in no longer shows Android's notification
+   prompt. A passenger sees a short sheet the first time they ask for a seat (P-07 opens): "Know
+   when your driver answers", "Turn on notifications" (shows the system prompt) or "Not now".
+   Once per install; not shown when notifications are already on or the build has no push.
+   Drivers are asked when the driver app opens, as before for the request alert, and push
+   registers then. The sheet copies the P-16 cancel sheet (handle, heading22ExtraBold title,
+   body13Regular, primary and outlinePill buttons): **Design: derived**, golden
+   `design/P-07/derived/notification_primer_390.png`.
+6. **More state goldens** for the derived screens of decisions 50 and 52, for the owner to approve:
+   P-17 balance failed, P-18 start and refused, P-21d error and only this phone.
+7. **Analytics:** `driver_navigate_tapped {stops, from_position}`, `push_primer_shown`,
+   `push_primer_answered {choice, granted}`. No positions or names in any of them.
+8. **Kill switches:** push is off in builds without the FIREBASE_* defines (no primer then);
+   Navigate needs no flag (it only opens a link).
+9. **From the 21 Dec phone test of main:** the whole App lock row toggles (it was only the
+   switch); a test now checks that screen readers hear only the lock screen, not the app behind it.
+   Sessions named "Unknown device" are sign-ins from before PR 206 (which sends the device name);
+   "Sign out of all other devices" clears them.
+
+## 56. The map follows you live; calmer tiles and new bus pins (from PR 172, Dec 2026)
+
+**Status: derived, waiting for the owner's approval.** First drafted on 17 Dec (PR 172) as
+decision 39; renumbered when it was brought up to date with main. Its own "Navigate in Google
+Maps" was dropped: decision 55's version is the one in the app.
+
+- **Live follow:** while Home is on screen, the passenger's dot and the camera glide to each GPS fix
+  (5 m filter), as in Bolt, Uber and Yango. The GPS stops on another tab and in the background.
+  Dragging the map pauses following and greys the my-location button; tapping it resumes. A jump
+  over 500 m snaps instead of gliding. A closed GPS stream is reopened. With the phone's
+  location off, the stream isn't opened, so Android doesn't ask on every return to Home. If the
+  stream fails with location on (Android's location-accuracy dialog refused), only a tap on
+  my-location tries again.
+- **API load and privacy:** live fixes stay on the phone. While Home is open, the passenger's
+  position goes to the server only after a move: more than 1 km for nearby vehicles (plus the
+  existing 30 s refresh) and more than 500 m for the nearest stop in the header, whether or not the
+  last request worked. The stop in the header can therefore lag by up to 500 m.
+- **Deviation: muted tiles.** The home, driver and tracking maps draw OpenStreetMap tiles through a
+  colour matrix (`TroskyMapStyle.muted`, one filter for the whole tile layer) that lowers saturation so the green and amber pins
+  stand out. This is a new colour treatment, not a token.
+- **Deviation: bus pin.** `TroskyBusPin` is redrawn: a white rim, the lucide bus glyph, an arrow
+  for the bus's heading (when the backend sends one) and a bordered seat badge. Its sizes (60 x 52
+  box, 34 px disc, 3 px rim) are new; it uses the `mapFab` shadow, so `busPinGreen`/`busPinAmber`
+  are now unused.
+- **Mock data:** the mock backend now serves the driver's trips through `GET /trips/{id}` with
+  their stops, so the demo app can show Navigate with real waypoints.
+- **Goldens:** `packages/trosky_ui/test/goldens/map_markers.png` and the Home and driver goldens.
+- **Tiles in production:** public OSM tiles are for testing only; at launch `MAP_TILE_URL` switches
+  to Stadia Maps (owner's choice, 17 Dec 2026), an env change only.
+

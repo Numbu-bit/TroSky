@@ -82,6 +82,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final driver = ref.watch(appModeControllerProvider).value == AppMode.driver;
     return AnnotatedRegion(
       value: TroskySystemUi.darkIcons,
       child: Scaffold(
@@ -109,6 +110,15 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                   color: TroskyColors.ink,
                 ),
               ),
+              if (driver) ...[
+                const SizedBox(height: TroskySpacing.s12),
+                Text(
+                  l10n.deleteAccountDriverEarningsNote,
+                  style: TroskyTypography.body14SemiBold.copyWith(
+                    color: TroskyColors.amberTextDeep,
+                  ),
+                ),
+              ],
               const SizedBox(height: TroskySpacing.s16),
               // What's deleted — the backend's actual scope is not
               // surfaced on the API today; this list mirrors the client
@@ -121,7 +131,9 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
               ),
               const SizedBox(height: TroskySpacing.s4),
               Text(
-                l10n.deleteAccountScopeBullets,
+                driver
+                    ? l10n.deleteAccountScopeBulletsDriver
+                    : l10n.deleteAccountScopeBullets,
                 style: TroskyTypography.body14Regular.copyWith(
                   color: TroskyColors.textSecondary,
                 ),

@@ -95,9 +95,12 @@ void main() {
       // Section headers.
       expect(find.text('CHANNELS'), findsOneWidget);
       expect(find.text('CATEGORIES'), findsOneWidget);
-      // Channel toggles (4) + category toggles (3) + always-on (2).
-      // Safety + Account are indicators, not toggles-with-handlers.
-      expect(find.byType(Switch), findsNWidgets(9));
+      // Channel toggles (3) + category toggles (3) + always-on (2).
+      // Safety + Account are indicators, not toggles-with-handlers. The
+      // deprecated "Promotional messages" duplicate of Promotions is gone
+      // (audit 04, P1 #19).
+      expect(find.byType(Switch), findsNWidgets(8));
+      expect(find.text('Promotional messages'), findsNothing);
       // The old stub banner is gone.
       expect(
         find.textContaining('Per-category toggles are coming'),

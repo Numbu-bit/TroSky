@@ -6,11 +6,13 @@ import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 
-import '../../passenger/account/domain/account_args.dart';
 import '../../passenger/notifications/application/notification_router.dart';
 import '../../passenger/notifications/application/notifications_providers.dart';
 import '../../passenger/tracking/domain/track_trip_args.dart';
+import '../feature_flag_providers.dart';
+import '../open_routes.dart';
 import '../routes.dart';
+import '../telemetry.dart';
 import 'push_messaging.dart';
 
 /// A random id for this install, kept between app starts, so the backend
@@ -40,9 +42,13 @@ class SharedPreferencesPushDeviceIdStore implements PushDeviceIdStore {
 /// through Firebase, and this registers the phone for them while someone is
 /// signed in.
 ///
-/// - [signedIn]: starts Firebase, asks to show notifications (once; Android
-///   13+ shows its prompt), and sends the token to `POST /users/me/devices`,
-///   again whenever Firebase rotates it.
+/// - [signedIn]: starts Firebase and, if notifications are already allowed,
+///   sends the token to `POST /users/me/devices`, again whenever Firebase
+///   rotates it. It never shows the system prompt: a passenger is asked
+///   with [askPermission] after a short explanation at their first booking,
+///   a driver when the driver app opens (audit 01 #11).
+/// - [askPermission]: shows the system prompt (Android 13+), then
+///   registers if allowed.
 /// - [signingOut]: before the session ends, removes the token from the
 ///   backend and throws it away, so a shared phone doesn't get the last
 ///   person's alerts.
@@ -75,7 +81,26 @@ class PushService {
     if (_registered) return;
     await _messaging.start();
     _listen();
-    if (!await _messaging.requestPermission()) return;
+    if (!await _messaging.permitted()) return;
+    await _registerToken();
+  }
+
+  /// Whether notifications are allowed now, without asking.
+  Future<bool> permitted() async {
+    await _messaging.start();
+    return _messaging.permitted();
+  }
+
+  /// Shows the system prompt, then registers if allowed. True if allowed.
+  Future<bool> askPermission() async {
+    await _messaging.start();
+    _listen();
+    if (!await _messaging.requestPermission()) return false;
+    if (!_registered) await _registerToken();
+    return true;
+  }
+
+  Future<void> _registerToken() async {
     final token = await _messaging.token();
     if (token == null) return;
     _registered = await _register(token);
@@ -150,23 +175,71 @@ final pushServiceProvider = Provider<PushService?>((ref) {
   return service;
 });
 
-/// Opens what a tapped push points at. A passenger goes where the inbox
-/// would take them (or to the inbox); a driver lands on their own home,
-/// which shows the request or trip.
+/// Where a tapped push goes, or null to stay put: where the inbox would
+/// take them, else the inbox (when this build has it). A driver only ever
+/// lands on their own screens, and a tab switch never closes a
+/// [driverBusyRoutes] screen anywhere in [openRoutes].
+NotificationRoute? pushDestination(
+  String? link, {
+  required bool driver,
+  required bool notificationsOn,
+  Set<String> openRoutes = const {},
+}) {
+  final route =
+      NotificationRouter.resolveLink(
+        link,
+        category: null,
+        trackingEnabled: tripTrackingEnabled,
+        driver: driver,
+      ) ??
+      (notificationsOn
+          ? NotificationRoute(
+              routeName: AppRoute.notifications.name,
+              pathPattern: 'inbox',
+            )
+          : driver
+          ? NotificationRoute(
+              routeName: AppRoute.driverHome.name,
+              pathPattern: 'home',
+              useGo: true,
+            )
+          : null);
+  if (route == null || !driver) return route;
+  // `go` would close the trip or the requests under the driver, even with
+  // Documents or the inbox open over them; a pushed screen still opens,
+  // and back returns.
+  if (route.useGo && driverBusy(openRoutes)) return null;
+  return route;
+}
+
+/// Opens what a tapped push points at (see [pushDestination]).
 void openPushLink(Ref ref, String? link) {
   final mode = ref.read(appModeControllerProvider).value;
-  if (mode != AppMode.passenger) return;
+  if (mode == null) return;
   if (ref.read(sessionControllerProvider).value is! SessionAuthenticated) {
     return;
   }
   final router = ref.read(routerProvider);
-  final route = NotificationRouter.resolveLink(
+  final driver = mode == AppMode.driver;
+  final open = openRouteNames(router.routerDelegate.currentConfiguration);
+  final route = pushDestination(
     link,
-    category: null,
-    trackingEnabled: tripTrackingEnabled,
+    driver: driver,
+    notificationsOn: ref.read(notificationsEnabledProvider),
+    openRoutes: open,
   );
   if (route == null) {
-    if (notificationsEnabled) router.pushNamed(AppRoute.notifications.name);
+    // Held so the trip or the requests stay open (decision 54).
+    if (driver && driverBusy(open)) {
+      ref
+          .read(telemetryProvider)
+          .emit(
+            TelemetryEvent('notification_held', {
+              'path_pattern': NotificationRouter.patternOf(link),
+              'from': 'push',
+            }),
+          );
+    }
     return;
   }
   if (route.useGo) {

@@ -54,6 +54,9 @@ abstract interface class PushMessaging {
   /// Asks to show notifications (the Android 13+ prompt). True if allowed.
   Future<bool> requestPermission();
 
+  /// Whether notifications are allowed now, without asking.
+  Future<bool> permitted();
+
   /// This install's push token, or null when there is none yet.
   Future<String?> token();
 
@@ -103,6 +106,13 @@ class FirebasePushMessaging implements PushMessaging {
   @override
   Future<bool> requestPermission() async {
     final settings = await _fcm.requestPermission();
+    return settings.authorizationStatus == AuthorizationStatus.authorized ||
+        settings.authorizationStatus == AuthorizationStatus.provisional;
+  }
+
+  @override
+  Future<bool> permitted() async {
+    final settings = await _fcm.getNotificationSettings();
     return settings.authorizationStatus == AuthorizationStatus.authorized ||
         settings.authorizationStatus == AuthorizationStatus.provisional;
   }

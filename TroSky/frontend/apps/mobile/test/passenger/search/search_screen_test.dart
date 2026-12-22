@@ -8,8 +8,43 @@ import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import 'package:mobile/app/telemetry.dart';
+import 'package:mobile/passenger/favourites/application/favourites_providers.dart';
+import 'package:trosky_core/trosky_core.dart';
+
 import '../home/home_helpers.dart';
 import 'search_helpers.dart';
+
+FavouritePlaceResponse _place(
+  String id,
+  FavouritePlaceKind kind,
+  String label,
+  String? stop,
+) => FavouritePlaceResponse(
+  id: id,
+  kind: kind,
+  label: label,
+  latitude: 5.6,
+  longitude: -0.2,
+  stopId: stop == null ? null : MockStop(stop, 0, 0).id,
+  stopName: stop,
+  createdAt: DateTime.utc(2026, 12, 1),
+  updatedAt: DateTime.utc(2026, 12, 1),
+);
+
+class _Telemetry implements TelemetryService {
+  final names = <String>[];
+  @override
+  void emit(TelemetryEvent event) => names.add(event.name);
+}
+
+final _places = favouritePlacesProvider.overrideWith(
+  (ref) async => Ok([
+    _place('w', FavouritePlaceKind.work, 'Work', 'Circle'),
+    _place('h', FavouritePlaceKind.home, 'Home', 'Madina'),
+    _place('x', FavouritePlaceKind.custom, 'Gym', null),
+  ]),
+);
 
 String _text(WidgetTester tester, String field) =>
     tester.widget<TextField>(searchField(field)).controller!.text;
@@ -45,6 +80,17 @@ void main() {
 
       await chooseStop(tester, 'Tema');
       expect(_text(tester, 'to'), 'Tema');
+    });
+
+    testWidgets("the fields don't take part in autofill (no password "
+        'manager on a stop name)', (tester) async {
+      await openSearch(tester, world: morning());
+      for (final field in ['from', 'to']) {
+        expect(
+          tester.widget<TextField>(searchField(field)).autofillHints,
+          isNull,
+        );
+      }
     });
 
     testWidgets('no match says so', (tester) async {
@@ -206,6 +252,60 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Schedule'), findsNothing);
       expect(find.textContaining('·'), findsWidgets);
+    });
+  });
+
+  group('saved places (audit 04, P1 #16)', () {
+    testWidgets('Home and Work on a stop are offered; a tap fills To', (
+      tester,
+    ) async {
+      final telemetry = _Telemetry();
+      await openSearch(
+        tester,
+        world: morning(),
+        overrides: [_places, telemetryProvider.overrideWithValue(telemetry)],
+      );
+      // The field being edited gets the place.
+      await tester.tap(searchField('to'));
+      await tester.pumpAndSettle();
+      expect(find.text('Saved places'), findsOneWidget);
+      // Home before Work; a place with no stop isn't offered.
+      expect(
+        tester.getTopLeft(find.byKey(const ValueKey('search-place-h'))).dy,
+        lessThan(
+          tester.getTopLeft(find.byKey(const ValueKey('search-place-w'))).dy,
+        ),
+      );
+      expect(find.byKey(const ValueKey('search-place-x')), findsNothing);
+      await tester.ensureVisible(find.byKey(const ValueKey('search-place-w')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('search-place-w')));
+      await tester.pumpAndSettle();
+      expect(_text(tester, 'to'), 'Circle');
+      expect(telemetry.names, contains('search_saved_place_tapped'));
+    });
+  });
+
+  group('swap (audit 02)', () {
+    testWidgets('swaps two chosen stops', (tester) async {
+      await openSearch(tester, world: morning());
+      await tester.tap(find.text('Kaneshie → Lapaz'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('searchSwap')));
+      await tester.pumpAndSettle();
+      expect(_text(tester, 'from'), 'Lapaz');
+      expect(_text(tester, 'to'), 'Kaneshie');
+    });
+
+    testWidgets('current location becomes the destination\'s origin, '
+        'From is left to choose', (tester) async {
+      await openSearch(tester, world: morning());
+      await typeStop(tester, 'to', 'Circle');
+      await chooseStop(tester, 'Circle');
+      await tester.tap(find.byKey(const Key('searchSwap')));
+      await tester.pumpAndSettle();
+      expect(_text(tester, 'from'), 'Circle');
+      expect(_text(tester, 'to'), '');
     });
   });
 

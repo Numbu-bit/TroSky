@@ -44,6 +44,7 @@ import '../passenger/trips/presentation/ticket_screen.dart';
 import '../passenger/trips/presentation/trip_details_screen.dart';
 import '../passenger/trips/presentation/trips_screen.dart';
 import '../passenger/account/domain/account_args.dart';
+import '../passenger/account/presentation/devices_screen.dart';
 import '../passenger/account/presentation/about_screen.dart';
 import '../passenger/account/presentation/change_email_screen.dart';
 import '../passenger/account/presentation/change_password_screen.dart';
@@ -68,6 +69,7 @@ import '../driver/presentation/incident_report_screen.dart';
 import '../driver/presentation/ride_request_screen.dart';
 import '../driver/presentation/trip_receipts_screen.dart';
 import '../driver/presentation/withdraw_screen.dart';
+import 'feature_flag_providers.dart';
 import 'placeholder_screen.dart';
 
 part 'routes.g.dart';
@@ -167,6 +169,10 @@ enum AppRoute {
   /// `ACCOUNT_ENABLED`.
   deleteAccount('/profile/delete'),
 
+  /// Devices & sessions (P-21d): signed-in phones, sign out others.
+  /// Gated by `ACCOUNT_ENABLED`.
+  devices('/profile/devices'),
+
   /// Ghana Card verification (P-21b, derived): optional. Gated by
   /// `ACCOUNT_ENABLED` and `GHANA_CARD_ENABLED`.
   ghanaCard('/profile/ghana-card'),
@@ -251,6 +257,9 @@ final RegExp _uuid = RegExp(
 
 @Riverpod(keepAlive: true)
 GoRouter router(Ref ref) {
+  final accountOn = ref.read(accountEnabledProvider);
+  final notificationsOn = ref.read(notificationsEnabledProvider);
+  final reportOn = ref.read(reportEnabledProvider);
   GoRoute route(AppRoute route, GoRouterWidgetBuilder builder) =>
       GoRoute(path: route.path, name: route.name, builder: builder);
 
@@ -317,7 +326,7 @@ GoRouter router(Ref ref) {
             routes: [
               route(
                 AppRoute.profile,
-                (context, state) => accountEnabled
+                (context, state) => accountOn
                     ? const ProfileScreen()
                     : SignedInPlaceholder(routeName: AppRoute.profile.name),
               ),
@@ -427,7 +436,7 @@ GoRouter router(Ref ref) {
         path: AppRoute.report.path,
         name: AppRoute.report.name,
         redirect: (context, state) => state.extra is ReportArgs
-            ? (reportEnabled ? null : AppRoute.trips.path)
+            ? (reportOn ? null : AppRoute.trips.path)
             : AppRoute.trips.path,
         builder: (context, state) =>
             ReportScreen(args: state.extra! as ReportArgs),
@@ -443,29 +452,32 @@ GoRouter router(Ref ref) {
       GoRoute(
         path: AppRoute.personalInfo.path,
         name: AppRoute.personalInfo.name,
-        redirect: (context, state) =>
-            accountEnabled ? null : AppRoute.profile.path,
+        redirect: (context, state) => accountOn ? null : AppRoute.profile.path,
         builder: (context, state) => const PersonalInfoScreen(),
+      ),
+      GoRoute(
+        path: AppRoute.devices.path,
+        name: AppRoute.devices.name,
+        redirect: (context, state) => accountOn ? null : AppRoute.profile.path,
+        builder: (context, state) => const DevicesScreen(),
       ),
       GoRoute(
         path: AppRoute.changePassword.path,
         name: AppRoute.changePassword.name,
-        redirect: (context, state) =>
-            accountEnabled ? null : AppRoute.profile.path,
+        redirect: (context, state) => accountOn ? null : AppRoute.profile.path,
         builder: (context, state) => const ChangePasswordScreen(),
       ),
       GoRoute(
         path: AppRoute.changeEmail.path,
         name: AppRoute.changeEmail.name,
-        redirect: (context, state) =>
-            accountEnabled ? null : AppRoute.profile.path,
+        redirect: (context, state) => accountOn ? null : AppRoute.profile.path,
         builder: (context, state) => const ChangeEmailRequestScreen(),
       ),
       GoRoute(
         path: AppRoute.changeEmailVerify.path,
         name: AppRoute.changeEmailVerify.name,
         redirect: (context, state) {
-          if (!accountEnabled) return AppRoute.profile.path;
+          if (!accountOn) return AppRoute.profile.path;
           return state.extra is ChangeEmailVerifyArgs
               ? null
               : AppRoute.changeEmail.path;
@@ -477,22 +489,20 @@ GoRouter router(Ref ref) {
       GoRoute(
         path: AppRoute.deleteAccount.path,
         name: AppRoute.deleteAccount.name,
-        redirect: (context, state) =>
-            accountEnabled ? null : AppRoute.profile.path,
+        redirect: (context, state) => accountOn ? null : AppRoute.profile.path,
         builder: (context, state) => const DeleteAccountScreen(),
       ),
       GoRoute(
         path: AppRoute.ghanaCard.path,
         name: AppRoute.ghanaCard.name,
         redirect: (context, state) =>
-            accountEnabled && ghanaCardEnabled ? null : AppRoute.profile.path,
+            accountOn && ghanaCardEnabled ? null : AppRoute.profile.path,
         builder: (context, state) => const GhanaCardScreen(),
       ),
       GoRoute(
         path: AppRoute.trustedContacts.path,
         name: AppRoute.trustedContacts.name,
-        redirect: (context, state) =>
-            accountEnabled ? null : AppRoute.profile.path,
+        redirect: (context, state) => accountOn ? null : AppRoute.profile.path,
         builder: (context, state) => const TrustedContactsScreen(),
       ),
       route(
@@ -510,7 +520,7 @@ GoRouter router(Ref ref) {
       ),
       route(
         AppRoute.notifications,
-        (context, state) => notificationsEnabled
+        (context, state) => notificationsOn
             ? const NotificationsScreen(from: 'profile')
             : PushedPlaceholder(
                 title: AppLocalizations.of(context).placeholderNotifications,
@@ -527,22 +537,19 @@ GoRouter router(Ref ref) {
       GoRoute(
         path: AppRoute.language.path,
         name: AppRoute.language.name,
-        redirect: (context, state) =>
-            accountEnabled ? null : AppRoute.profile.path,
+        redirect: (context, state) => accountOn ? null : AppRoute.profile.path,
         builder: (context, state) => const LanguageScreen(),
       ),
       GoRoute(
         path: AppRoute.about.path,
         name: AppRoute.about.name,
-        redirect: (context, state) =>
-            accountEnabled ? null : AppRoute.profile.path,
+        redirect: (context, state) => accountOn ? null : AppRoute.profile.path,
         builder: (context, state) => const AboutScreen(),
       ),
       GoRoute(
         path: AppRoute.reportGeneral.path,
         name: AppRoute.reportGeneral.name,
-        redirect: (context, state) =>
-            reportEnabled ? null : AppRoute.profile.path,
+        redirect: (context, state) => reportOn ? null : AppRoute.profile.path,
         builder: (context, state) => const ReportScreen(args: ReportArgs()),
       ),
       // Subscribe your commute (P10, decision 38): the Home banner opens it.
@@ -605,7 +612,7 @@ GoRouter router(Ref ref) {
       ),
       for (final (route, screen) in <(AppRoute, Widget Function(String))>[
         (AppRoute.driverReceipts, (id) => TripReceiptsScreen(tripId: id)),
-        if (reportEnabled)
+        if (reportOn)
           (AppRoute.driverIncident, (id) => IncidentReportScreen(tripId: id)),
       ])
         GoRoute(

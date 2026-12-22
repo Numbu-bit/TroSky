@@ -1,7 +1,11 @@
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter/material.dart' show MaterialApp, Text;
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:mobile/passenger/home/presentation/widgets/home_map.dart';
 import 'package:mobile/passenger/safety/application/safety_providers.dart';
 import 'package:mobile/passenger/safety/data/safety_outbox.dart';
 import 'package:mobile/entry/auth/presentation/sign_in_screen.dart';
@@ -241,6 +245,215 @@ void main() {
       expect(find.text('Madina'), findsOneWidget);
     });
 
+    testWidgets('moving: the dot and the map follow, no tap needed', (
+      tester,
+    ) async {
+      final world = TestWorld();
+      world.location
+        ..permission = LocationPermissionStatus.granted
+        ..position = nearMadina;
+      await openHome(tester, world: world);
+      expect(world.location.followers, 1);
+
+      final next = LatLng(
+        nearMadina.latitude + 0.0005,
+        nearMadina.longitude + 0.0005,
+      );
+      world.location.moves.add(next);
+      await tester.pumpAndSettle();
+
+      final map = tester.widget<FlutterMap>(find.byType(FlutterMap));
+      final camera = map.mapController!.camera.center;
+      expect(camera.latitude, closeTo(next.latitude, 1e-6));
+      expect(camera.longitude, closeTo(next.longitude, 1e-6));
+      final dot = tester
+          .widget<MarkerLayer>(find.byType(MarkerLayer))
+          .markers
+          .singleWhere((m) => m.child is TroskyLocationDot);
+      expect(dot.point.latitude, closeTo(next.latitude, 1e-6));
+    });
+
+    testWidgets('dragging the map stops following; my-location resumes', (
+      tester,
+    ) async {
+      final world = TestWorld();
+      world.location
+        ..permission = LocationPermissionStatus.granted
+        ..position = nearMadina;
+      await openHome(tester, world: world);
+
+      await tester.drag(find.byType(FlutterMap), const Offset(80, 40));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TroskyMyLocationButton>(find.byType(TroskyMyLocationButton))
+            .following,
+        isFalse,
+      );
+      final map = tester.widget<FlutterMap>(find.byType(FlutterMap));
+      final dragged = map.mapController!.camera.center;
+
+      final next = LatLng(nearMadina.latitude + 0.0005, nearMadina.longitude);
+      world.location.moves.add(next);
+      await tester.pumpAndSettle();
+      // The passenger is looking elsewhere: the map stays put.
+      expect(map.mapController!.camera.center, dragged);
+
+      await tapLabel(tester, 'My location');
+      expect(
+        tester
+            .widget<TroskyMyLocationButton>(find.byType(TroskyMyLocationButton))
+            .following,
+        isTrue,
+      );
+      expect(
+        map.mapController!.camera.center.latitude,
+        closeTo(nearMadina.latitude, 1e-3),
+      );
+    });
+
+    testWidgets('the GPS stream closes: my-location starts following again', (
+      tester,
+    ) async {
+      final world = TestWorld();
+      world.location
+        ..permission = LocationPermissionStatus.granted
+        ..position = nearMadina;
+      await openHome(tester, world: world);
+      expect(world.location.followers, 1);
+
+      await world.location.moves.close();
+      await tester.pumpAndSettle();
+      await tapLabel(tester, 'My location');
+      expect(world.location.followers, 2);
+    });
+
+    testWidgets('the GPS stream fails with location on: only my-location '
+        'starts it again, so Android asks once', (tester) async {
+      final world = TestWorld();
+      world.location
+        ..permission = LocationPermissionStatus.granted
+        ..position = nearMadina;
+      await openHome(tester, world: world);
+
+      world.location.moves.addError(Exception('said no to the dialog'));
+      await tester.pumpAndSettle();
+      expect(world.location.moves.hasListener, isFalse);
+      await tester.pump(HomeMap.refreshEvery);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Wallet'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+      expect(world.location.followers, 1);
+
+      await tapLabel(tester, 'My location');
+      expect(world.location.followers, 2);
+      expect(world.location.moves.hasListener, isTrue);
+    });
+
+    testWidgets('location switched off, then on: following starts again by '
+        'itself', (tester) async {
+      final world = TestWorld();
+      world.location
+        ..permission = LocationPermissionStatus.granted
+        ..position = nearMadina;
+      await openHome(tester, world: world);
+
+      world.location.enabled = false;
+      world.location.moves.addError(Exception('location switched off'));
+      await tester.pumpAndSettle();
+      await tester.pump(HomeMap.refreshEvery);
+      await tester.pumpAndSettle();
+      expect(world.location.followers, 1);
+
+      world.location.enabled = true;
+      await tester.pump(HomeMap.refreshEvery);
+      await tester.pumpAndSettle();
+      expect(world.location.moves.hasListener, isTrue);
+    });
+
+    testWidgets('the GPS stops on another tab and in the background', (
+      tester,
+    ) async {
+      final world = TestWorld();
+      world.location
+        ..permission = LocationPermissionStatus.granted
+        ..position = nearMadina;
+      await openHome(tester, world: world);
+      expect(world.location.moves.hasListener, isTrue);
+
+      await tester.tap(find.text('Wallet'));
+      await tester.pumpAndSettle();
+      expect(world.location.moves.hasListener, isFalse);
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      expect(world.location.moves.hasListener, isTrue);
+
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pump();
+      expect(world.location.moves.hasListener, isFalse);
+      for (final state in [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+      expect(world.location.moves.hasListener, isTrue);
+    });
+
+    testWidgets('phone location off: coming back to Home opens no stream', (
+      tester,
+    ) async {
+      final world = TestWorld();
+      world.location
+        ..permission = LocationPermissionStatus.granted
+        ..position = nearMadina;
+      await openHome(tester, world: world);
+      await tester.tap(find.text('Wallet'));
+      await tester.pumpAndSettle();
+      world.location.enabled = false;
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      expect(world.location.followers, 1);
+    });
+
+    testWidgets('double-tap zoom stops following', (tester) async {
+      final world = TestWorld();
+      world.location
+        ..permission = LocationPermissionStatus.granted
+        ..position = nearMadina;
+      await openHome(tester, world: world);
+
+      final at =
+          tester.getTopLeft(find.byType(FlutterMap)) + const Offset(60, 60);
+      await tester.tapAt(at);
+      await tester.pump(const Duration(milliseconds: 80));
+      await tester.tapAt(at);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TroskyMyLocationButton>(find.byType(TroskyMyLocationButton))
+            .following,
+        isFalse,
+      );
+    });
+
     testWidgets('refused for good: my-location points to Settings', (
       tester,
     ) async {
@@ -327,9 +540,15 @@ void main() {
   });
 
   group('subscribe banner (decision 38: back, opens Subscribe)', () {
-    testWidgets('shows under the favourite routes', (tester) async {
+    testWidgets('shows under the favourite routes, as a TroSky feature', (
+      tester,
+    ) async {
       await openHome(tester);
       expect(find.text('Subscribe your commute'), findsOneWidget);
+      // Decision 51: branded, not "new".
+      expect(find.text('TROSKY COMMUTE'), findsOneWidget);
+      expect(find.text('See plans'), findsOneWidget);
+      expect(find.text('NEW FEATURE'), findsNothing);
     });
 
     testWidgets('shows whatever FEATURES says', (tester) async {
@@ -670,8 +889,6 @@ void main() {
         ..permission = LocationPermissionStatus.granted
         ..position = nearMadina;
       await check(tester, world);
-      // Subscribe banner was removed in step 21/B2; this used to also
-      // tap "Try it". The text-scale check above is the point.
     });
 
     testWidgets('with the location explanation open', (tester) async {
