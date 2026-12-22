@@ -2768,6 +2768,23 @@ class AppLocalizationsEn extends AppLocalizations {
       'Pending change cleared from this device. You can start a new change at any time.';
 
   @override
+  String get appearanceTitle => 'Appearance';
+
+  @override
+  String get appearanceSystem => 'Same as my phone';
+
+  @override
+  String get appearanceLight => 'Light';
+
+  @override
+  String get appearanceDark => 'Dark';
+
+  @override
+  String favouriteRouteSemantics(String route) {
+    return 'Favourite route, $route';
+  }
+
+  @override
   String get languageTitle => 'Language';
 
   @override

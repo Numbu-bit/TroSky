@@ -131,7 +131,7 @@ class _Header extends StatelessWidget {
         child: Text(
           title,
           style: TroskyTypography.heading22ExtraBold.copyWith(
-            color: TroskyColors.surface,
+            color: TroskyColors.white,
           ),
         ),
       ),
@@ -221,7 +221,7 @@ class _BalanceCard extends ConsumerWidget {
             label: l10n.walletTopUpTitle,
             excludeSemantics: true,
             child: Material(
-              color: TroskyColors.green,
+              color: TroskyColors.buttonGreen,
               borderRadius: BorderRadius.circular(TroskyRadii.r20),
               child: InkWell(
                 key: const Key('walletTopUpButton'),
@@ -350,10 +350,7 @@ class _MethodsList extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final m in methods) _MethodRow(method: m),
-        const Divider(
-          height: TroskySpacing.s16,
-          color: TroskyColors.dividerSubtle,
-        ),
+        Divider(height: TroskySpacing.s16, color: TroskyColors.dividerSubtle),
         _AddMethodButton(),
       ],
     );
@@ -391,7 +388,7 @@ class _MethodRow extends ConsumerWidget {
                     Text(
                       brandName,
                       style: TroskyTypography.body14SemiBold.copyWith(
-                        color: TroskyColors.ink,
+                        color: TroskyColors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -431,7 +428,7 @@ class _DefaultPill extends StatelessWidget {
       child: Text(
         label,
         style: TroskyTypography.body12SemiBoldH133.copyWith(
-          color: TroskyColors.ink,
+          color: TroskyColors.textPrimary,
         ),
       ),
     );
@@ -657,7 +654,9 @@ class _TransactionRow extends ConsumerWidget {
     final kind = kindFor(txn);
     final isCredit = txn.entryType == WalletEntryType.credit;
     final amountText = '${isCredit ? '+' : ''}${formatCurrencyGhs(txn.amount)}';
-    final amountColor = isCredit ? TroskyColors.success : TroskyColors.ink;
+    final amountColor = isCredit
+        ? TroskyColors.textSuccess
+        : TroskyColors.textPrimary;
     final (iconData, bg) = _kindIcon(kind);
     return Semantics(
       label:
@@ -686,7 +685,11 @@ class _TransactionRow extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(TroskyRadii.r8),
                 ),
                 alignment: Alignment.center,
-                child: Icon(iconData, size: 20, color: TroskyColors.ink),
+                child: Icon(
+                  iconData,
+                  size: 20,
+                  color: TroskyColors.textPrimary,
+                ),
               ),
               const SizedBox(width: TroskySpacing.s12),
               Expanded(
@@ -698,7 +701,7 @@ class _TransactionRow extends ConsumerWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TroskyTypography.body14SemiBold.copyWith(
-                        color: TroskyColors.ink,
+                        color: TroskyColors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -767,7 +770,7 @@ class _Card extends StatelessWidget {
                 child: Text(
                   title,
                   style: TroskyTypography.heading18Bold.copyWith(
-                    color: TroskyColors.ink,
+                    color: TroskyColors.textPrimary,
                   ),
                 ),
               ),
@@ -904,7 +907,7 @@ void _openMethodSheet(
             Text(
               method.maskedNumber,
               style: TroskyTypography.heading18Bold.copyWith(
-                color: TroskyColors.ink,
+                color: TroskyColors.textPrimary,
               ),
             ),
             const SizedBox(height: TroskySpacing.s12),
@@ -1045,7 +1048,7 @@ void _openAddMethodPicker(BuildContext context, WidgetRef ref) {
             Text(
               l10n.walletAddMethodTitle,
               style: TroskyTypography.heading18Bold.copyWith(
-                color: TroskyColors.ink,
+                color: TroskyColors.textPrimary,
               ),
             ),
             const SizedBox(height: TroskySpacing.s12),
@@ -1114,7 +1117,7 @@ class _PickerRow extends StatelessWidget {
                   child: Text(
                     label,
                     style: TroskyTypography.body14SemiBold.copyWith(
-                      color: TroskyColors.ink,
+                      color: TroskyColors.textPrimary,
                     ),
                   ),
                 ),
@@ -1291,7 +1294,7 @@ class _MomoFormState extends ConsumerState<_MomoForm> {
           Text(
             l10n.walletMomoFormTitle,
             style: TroskyTypography.heading18Bold.copyWith(
-              color: TroskyColors.ink,
+              color: TroskyColors.textPrimary,
             ),
           ),
           const SizedBox(height: TroskySpacing.s12),
@@ -1314,7 +1317,7 @@ class _MomoFormState extends ConsumerState<_MomoForm> {
               helperText: _warning,
               helperMaxLines: 4,
               helperStyle: TroskyTypography.body12Regular.copyWith(
-                color: TroskyColors.ink,
+                color: TroskyColors.textPrimary,
               ),
             ),
           ),
@@ -1363,14 +1366,14 @@ void _openTransactionDetail(
             Text(
               txn.description,
               style: TroskyTypography.heading18Bold.copyWith(
-                color: TroskyColors.ink,
+                color: TroskyColors.textPrimary,
               ),
             ),
             const SizedBox(height: TroskySpacing.s8),
             Text(
               '${txn.entryType == WalletEntryType.credit ? '+' : '-'}${formatCurrencyGhs(txn.amount)}',
               style: TroskyTypography.heading22ExtraBold.copyWith(
-                color: TroskyColors.ink,
+                color: TroskyColors.textPrimary,
               ),
             ),
             const SizedBox(height: TroskySpacing.s8),
@@ -1469,7 +1472,7 @@ class _ViewTripButtonState extends ConsumerState<_ViewTripButton> {
             child: Text(
               error,
               style: TroskyTypography.body12Regular.copyWith(
-                color: TroskyColors.red,
+                color: TroskyColors.textRed,
               ),
             ),
           ),

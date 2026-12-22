@@ -44,10 +44,14 @@ class TroskyFilterPill extends StatelessWidget {
               vertical: TroskySpacing.s6,
             ),
             decoration: BoxDecoration(
-              color: selected ? TroskyColors.navy : TroskyColors.background,
+              color: selected
+                  ? TroskyColors.selectedFill
+                  : TroskyColors.background,
               borderRadius: BorderRadius.circular(TroskyRadii.r20),
               border: Border.all(
-                color: selected ? TroskyColors.navy : TroskyColors.border,
+                color: selected
+                    ? TroskyColors.selectedFill
+                    : TroskyColors.border,
                 width: TroskyBorders.w1,
               ),
             ),
@@ -259,7 +263,9 @@ class _Tag extends StatelessWidget {
     ),
     child: Text(
       text,
-      style: TroskyTypography.body11Bold.copyWith(color: TroskyColors.green),
+      style: TroskyTypography.body11Bold.copyWith(
+        color: TroskyColors.textGreen,
+      ),
     ),
   );
 }
@@ -294,7 +300,7 @@ class _PassedStrip extends StatelessWidget {
           child: Text(
             text,
             style: TroskyTypography.body11Bold.copyWith(
-              color: TroskyColors.red,
+              color: TroskyColors.textRed,
             ),
           ),
         ),
@@ -335,7 +341,7 @@ class _Badge extends StatelessWidget {
           child: Text(
             text,
             style: TroskyTypography.body11SemiBold.copyWith(
-              color: TroskyColors.greenDark,
+              color: TroskyColors.textGreenOnTint,
             ),
           ),
         ),
@@ -367,7 +373,7 @@ class _FareRow extends StatelessWidget {
       Text(
         fare.price,
         style: TroskyTypography.heading22ExtraBoldH100.copyWith(
-          color: TroskyColors.ink,
+          color: TroskyColors.textPrimary,
         ),
       ),
       if (fare.saving case final saving?)
@@ -384,7 +390,7 @@ class _FareRow extends StatelessWidget {
             saving,
             maxLines: 1,
             style: TroskyTypography.body12Bold.copyWith(
-              color: TroskyColors.goldText,
+              color: TroskyColors.textGold,
             ),
           ),
         ),
@@ -400,13 +406,13 @@ class TroskyInfoBanner extends StatelessWidget {
     super.key,
     required this.text,
     this.action,
-    this.actionColor = TroskyColors.textSecondary,
+    this.actionColor,
     this.onAction,
   });
 
   final String text;
   final String? action;
-  final Color actionColor;
+  final Color? actionColor;
   final VoidCallback? onAction;
 
   @override
@@ -432,7 +438,7 @@ class TroskyInfoBanner extends StatelessWidget {
               child: Text(
                 text,
                 style: TroskyTypography.body12SemiBold.copyWith(
-                  color: TroskyColors.greenDark,
+                  color: TroskyColors.textGreenOnTint,
                 ),
               ),
             ),
@@ -456,7 +462,7 @@ class TroskyInfoBanner extends StatelessWidget {
                     child: Text(
                       action!,
                       style: TroskyTypography.body11Bold.copyWith(
-                        color: actionColor,
+                        color: actionColor ?? TroskyColors.textSecondary,
                       ),
                     ),
                   ),

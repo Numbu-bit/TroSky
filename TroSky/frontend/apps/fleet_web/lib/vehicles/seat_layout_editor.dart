@@ -283,7 +283,9 @@ class _SeatLayoutEditorState extends ConsumerState<SeatLayoutEditor> {
         Text(
           l10n.seatsCount(count, widget.vehicle.capacity),
           style: TroskyTypography.body13SemiBold.copyWith(
-            color: over ? TroskyColors.redDark : TroskyColors.textSecondary,
+            color: over
+                ? TroskyColors.textRedOnTint
+                : TroskyColors.textSecondary,
           ),
         ),
         const SizedBox(height: TroskySpacing.s12),
@@ -348,7 +350,7 @@ class _BrushChip extends StatelessWidget {
                 label,
                 style: TroskyTypography.body13SemiBold.copyWith(
                   color: selected
-                      ? TroskyColors.greenDark
+                      ? TroskyColors.textGreenOnTint
                       : TroskyColors.textSecondary,
                 ),
               ),

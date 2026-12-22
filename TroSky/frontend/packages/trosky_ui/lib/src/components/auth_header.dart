@@ -78,7 +78,7 @@ class TroskyAuthHeader extends StatelessWidget {
                 Text(
                   subtitle,
                   style: TroskyTypography.body13Regular.copyWith(
-                    color: TroskyColors.whiteA70,
+                    color: TroskyColors.onGreenCaption,
                   ),
                 ),
               ],

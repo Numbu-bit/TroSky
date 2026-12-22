@@ -64,7 +64,7 @@ class DriverPaperNoticeCard extends ConsumerWidget {
                 child: Text(
                   text,
                   style: TroskyTypography.body13SemiBold.copyWith(
-                    color: TroskyColors.amberTextDeep,
+                    color: TroskyColors.textAmber,
                   ),
                 ),
               ),
@@ -91,7 +91,7 @@ class DriverPaperNoticeCard extends ConsumerWidget {
               },
               style: TextButton.styleFrom(
                 minimumSize: const Size(48, 48),
-                foregroundColor: TroskyColors.amberTextDeep,
+                foregroundColor: TroskyColors.textAmber,
               ),
               child: Text(l10n.driverPaperUpload),
             ),

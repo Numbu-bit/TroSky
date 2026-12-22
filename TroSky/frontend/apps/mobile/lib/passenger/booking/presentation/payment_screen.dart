@@ -440,7 +440,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                               error,
                               textAlign: TextAlign.center,
                               style: TroskyTypography.body13Regular.copyWith(
-                                color: TroskyColors.red,
+                                color: TroskyColors.textRed,
                               ),
                             ),
                           ),
@@ -541,7 +541,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
         TroskyTripFact(
           l10n.paymentTotal,
           cedis(l10n, booking.totalAmount),
-          valueColor: TroskyColors.greenDark,
+          valueColor: TroskyColors.textGreenOnTint,
         ),
       ],
     );
@@ -604,7 +604,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       title: title,
       detail: detail,
       detailColor: method is WalletPay && !covers
-          ? TroskyColors.redDark
+          ? TroskyColors.textRedOnTint
           : TroskyColors.textSecondary,
       action: l10n.payChange,
       onPressed: pay.stage == PayStage.paying ? null : _changeMethod,
@@ -713,7 +713,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     );
     // The white bar of the accepted design: a timer row above the button.
     Widget panel(Widget timer, [Widget? button]) => DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: TroskyColors.surface,
         border: Border(
           top: BorderSide(color: TroskyColors.border, width: TroskyBorders.w1),
@@ -746,7 +746,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
           TroskyTextLink(
             prompt: '',
             action: l10n.paymentBackHome,
-            actionColor: TroskyColors.blue,
+            actionColor: TroskyColors.textLink,
             actionStyle: TroskyTypography.heading14Bold,
             onPressed: _home,
           ),
@@ -788,7 +788,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
               TroskyTextLink(
                 prompt: '',
                 action: l10n.payChangeMethod,
-                actionColor: TroskyColors.blue,
+                actionColor: TroskyColors.textLink,
                 actionStyle: TroskyTypography.heading14Bold,
                 onPressed: _changeMethod,
               ),
@@ -820,7 +820,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                 Text(
                   time,
                   style: TroskyTypography.heading18ExtraBold.copyWith(
-                    color: TroskyColors.greenDark,
+                    color: TroskyColors.textGreenOnTint,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
@@ -857,7 +857,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                 Text(
                   time,
                   style: TroskyTypography.heading18ExtraBold.copyWith(
-                    color: TroskyColors.greenDark,
+                    color: TroskyColors.textGreenOnTint,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),

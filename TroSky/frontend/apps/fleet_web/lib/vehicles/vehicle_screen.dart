@@ -137,7 +137,7 @@ class _Details extends ConsumerWidget {
                       Text(
                         value,
                         style: TroskyTypography.body14SemiBold.copyWith(
-                          color: TroskyColors.ink,
+                          color: TroskyColors.textPrimary,
                         ),
                       ),
                     ],
@@ -245,7 +245,7 @@ class _Documents extends ConsumerWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TroskyTypography.body12Regular.copyWith(
-                              color: TroskyColors.redDark,
+                              color: TroskyColors.textRedOnTint,
                             ),
                           ),
                       ],
@@ -314,7 +314,7 @@ class _SeatLayout extends ConsumerWidget {
                 layout.name ?? '',
               ),
               style: TroskyTypography.body13Regular.copyWith(
-                color: TroskyColors.ink,
+                color: TroskyColors.textPrimary,
               ),
             ),
             AsyncError(:final error) => FleetMessage(
@@ -410,7 +410,7 @@ class _DriverLine extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s8),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: TroskyColors.dividerSubtle)),
       ),
       child: Row(

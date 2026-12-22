@@ -12,6 +12,7 @@ import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../app/app_language.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
@@ -300,9 +301,9 @@ class _ScheduleCard extends StatelessWidget {
     final arrives = trip.scheduledArrivalAt;
     final day = DateFormat(
       'EEE d MMM',
-      l10n.localeName,
+      dateLocale(l10n),
     ).format(departs.toLocal());
-    final clock = DateFormat('HH:mm', l10n.localeName);
+    final clock = DateFormat('HH:mm', dateLocale(l10n));
     final duration = arrives == null
         ? '—'
         : _durationLabel(arrives.difference(departs));
@@ -717,7 +718,7 @@ class _IconAction extends StatelessWidget {
             color: TroskyColors.border,
             borderRadius: BorderRadius.circular(TroskyRadii.full),
           ),
-          child: Icon(icon, size: 20, color: TroskyColors.navy),
+          child: Icon(icon, size: 20, color: TroskyColors.iconNavy),
         ),
       ),
     );
@@ -822,7 +823,7 @@ class _Actions extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: TroskyColors.surface,
         border: Border(top: BorderSide(color: TroskyColors.border)),
       ),
@@ -867,7 +868,7 @@ class _Actions extends ConsumerWidget {
                   child: TroskyTextLink(
                     prompt: '',
                     action: l10n.tripDetailsCancelBooking,
-                    actionColor: TroskyColors.red,
+                    actionColor: TroskyColors.textRed,
                     actionStyle: TroskyTypography.body13Bold,
                     onPressed: () => _onCancel(context, ref),
                   ),

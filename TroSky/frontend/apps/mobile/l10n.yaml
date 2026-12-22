@@ -4,3 +4,6 @@ output-localization-file: app_localizations.dart
 output-class: AppLocalizations
 nullable-getter: false
 format: true
+# First in supportedLocales, so a phone in a language the app doesn't have
+# opens in English, not in the first file by name.
+preferred-supported-locales: [en]

@@ -142,7 +142,7 @@ class _FavouritesScreenState extends ConsumerState<FavouritesScreen> {
           tooltip: l10n.favouritePlaceAddFabTooltip,
           onPressed: () => _addPlace(),
           backgroundColor: TroskyColors.navy,
-          foregroundColor: TroskyColors.surface,
+          foregroundColor: TroskyColors.white,
           child: const Icon(Icons.add),
         ),
         body: SafeArea(
@@ -360,11 +360,11 @@ class _AddKindRow extends StatelessWidget {
               child: Text(
                 label,
                 style: TroskyTypography.body14SemiBold.copyWith(
-                  color: TroskyColors.navy,
+                  color: TroskyColors.iconNavy,
                 ),
               ),
             ),
-            const Icon(
+            Icon(
               Icons.add_circle_outline,
               color: TroskyColors.textSecondary,
               size: 20,
@@ -431,7 +431,7 @@ class _PlaceRow extends ConsumerWidget {
                       Text(
                         place.label,
                         style: TroskyTypography.body14SemiBold.copyWith(
-                          color: TroskyColors.ink,
+                          color: TroskyColors.textPrimary,
                         ),
                       ),
                       Padding(
@@ -463,7 +463,7 @@ class _PlaceRow extends ConsumerWidget {
 }
 
 (IconData, Color) _iconFor(FavouritePlaceKind kind) => switch (kind) {
-  FavouritePlaceKind.home => (Icons.home_outlined, TroskyColors.navy),
+  FavouritePlaceKind.home => (Icons.home_outlined, TroskyColors.iconNavy),
   FavouritePlaceKind.work => (Icons.work_outline, TroskyColors.success),
   FavouritePlaceKind.custom => (Icons.star_outline, TroskyColors.amber),
 };
@@ -565,7 +565,7 @@ class _RouteRow extends StatelessWidget {
         ? l10n.favouriteRow(fav.originStopName, fav.destinationStopName)
         : null;
     return Semantics(
-      label: 'Favourite route, $title',
+      label: l10n.favouriteRouteSemantics(title),
       child: Container(
         padding: const EdgeInsets.all(TroskySpacing.s12),
         decoration: BoxDecoration(
@@ -583,7 +583,7 @@ class _RouteRow extends StatelessWidget {
                   Text(
                     title,
                     style: TroskyTypography.body14SemiBold.copyWith(
-                      color: TroskyColors.ink,
+                      color: TroskyColors.textPrimary,
                     ),
                   ),
                   if (subtitle != null)
@@ -807,7 +807,7 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
                 child: Text(
                   s.name,
                   style: TroskyTypography.body12SemiBoldH133.copyWith(
-                    color: TroskyColors.success,
+                    color: TroskyColors.textSuccess,
                   ),
                 ),
               ),

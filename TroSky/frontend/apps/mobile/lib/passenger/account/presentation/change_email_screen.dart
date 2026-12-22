@@ -587,7 +587,7 @@ class _ReadOnlyField extends StatelessWidget {
           Text(
             value,
             style: TroskyTypography.body14SemiBold.copyWith(
-              color: TroskyColors.ink,
+              color: TroskyColors.textPrimary,
             ),
           ),
         ],
@@ -670,7 +670,7 @@ class _Banner extends StatelessWidget {
         child: Text(
           message,
           style: TroskyTypography.body14Regular.copyWith(
-            color: TroskyColors.ink,
+            color: TroskyColors.textPrimary,
           ),
         ),
       ),

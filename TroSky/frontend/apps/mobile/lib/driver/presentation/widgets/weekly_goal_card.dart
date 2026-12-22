@@ -40,7 +40,7 @@ class WeeklyGoalCard extends ConsumerWidget {
                 onPressed: () => _edit(context, ref, goal),
                 style: TextButton.styleFrom(
                   minimumSize: const Size(48, 48),
-                  foregroundColor: TroskyColors.green,
+                  foregroundColor: TroskyColors.textGreen,
                 ),
                 child: Text(
                   goal == null ? l10n.driverGoalSet : l10n.driverGoalChange,

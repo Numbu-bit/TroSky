@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:trosky_api/trosky_api.dart';
 
+import '../../../app/app_language.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../search/presentation/trip_view.dart';
 import '../../seats/domain/seat_map_layout.dart';
@@ -18,7 +19,7 @@ String bookingDay(AppLocalizations l10n, DateTime departs, DateTime now) =>
     switch (_daysFrom(now, departs)) {
       0 => l10n.paymentToday,
       1 => l10n.paymentTomorrow,
-      _ => DateFormat('EEE d MMM', l10n.localeName).format(departs.toLocal()),
+      _ => DateFormat('EEE d MMM', dateLocale(l10n)).format(departs.toLocal()),
     };
 
 /// "Today, 08:30", "Yesterday, 17:15", "Mon, 07:45" within a week, else
@@ -30,8 +31,8 @@ String bookingWhen(AppLocalizations l10n, DateTime departs, DateTime now) {
     0 => l10n.paymentToday,
     1 => l10n.paymentTomorrow,
     -1 => l10n.tripsYesterday,
-    _ when days.abs() < 7 => DateFormat('EEE', l10n.localeName).format(local),
-    _ => DateFormat('d MMM', l10n.localeName).format(local),
+    _ when days.abs() < 7 => DateFormat('EEE', dateLocale(l10n)).format(local),
+    _ => DateFormat('d MMM', dateLocale(l10n)).format(local),
   };
   return l10n.tripsWhen(day, clockTime(departs));
 }

@@ -274,7 +274,7 @@ class _TripRow extends StatelessWidget {
           decoration: BoxDecoration(
             border: first
                 ? null
-                : const Border(top: BorderSide(color: TroskyColors.border)),
+                : Border(top: BorderSide(color: TroskyColors.border)),
           ),
           child: Row(
             children: [

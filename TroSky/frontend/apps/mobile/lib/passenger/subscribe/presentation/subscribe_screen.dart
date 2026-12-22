@@ -161,7 +161,7 @@ class _SubscribeScreenState extends ConsumerState<SubscribeScreen> {
                             });
                           },
                         ),
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.symmetric(
                             vertical: TroskySpacing.s14,
                           ),
@@ -365,7 +365,7 @@ class _RouteCard extends ConsumerWidget {
           ),
           const SizedBox(height: TroskySpacing.s8),
           _PlaceRow(
-            dot: TroskyColors.navy,
+            dot: TroskyColors.iconNavy,
             label: l10n.favouritePlaceWork,
             place: nameOf(FavouritePlaceKind.work),
             loading: loading,
@@ -447,7 +447,7 @@ class _PlaceRow extends StatelessWidget {
             Text(
               l10n.subscribePlaceSet,
               style: TroskyTypography.body12SemiBold.copyWith(
-                color: TroskyColors.blueDark,
+                color: TroskyColors.textBlue,
               ),
             ),
         ],
@@ -499,7 +499,7 @@ class _DaysRow extends StatelessWidget {
             child: _ToggleChip(
               text: names[day]!,
               selected: selected.contains(day),
-              selectedColor: TroskyColors.navy,
+              selectedColor: TroskyColors.selectedFill,
               minHeight: 44,
               radius: TroskyRadii.r12,
               textStyle: TroskyTypography.body12Bold,
@@ -624,7 +624,7 @@ class _SlotGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = evening ? TroskyColors.greenDark : TroskyColors.navy;
+    final accent = evening ? TroskyColors.greenDark : TroskyColors.selectedFill;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -656,7 +656,11 @@ class _SlotGroup extends StatelessWidget {
               ),
               child: Text(
                 selected,
-                style: TroskyTypography.body12Bold.copyWith(color: accent),
+                style: TroskyTypography.body12Bold.copyWith(
+                  color: evening
+                      ? TroskyColors.textGreenOnTint
+                      : TroskyColors.iconNavy,
+                ),
               ),
             ),
           ],
@@ -835,14 +839,14 @@ class _PlanCard extends StatelessWidget {
                               .copyWith(
                                 color: plan == null
                                     ? TroskyColors.textSecondary
-                                    : TroskyColors.ink,
+                                    : TroskyColors.textPrimary,
                               ),
                     ),
                     if (saving != null)
                       Text(
                         saving,
                         style: TroskyTypography.body12Bold.copyWith(
-                          color: TroskyColors.amberTextDeep,
+                          color: TroskyColors.textAmber,
                         ),
                       ),
                   ],
@@ -895,7 +899,7 @@ class _SavingsCard extends StatelessWidget {
                 Text(
                   title,
                   style: TroskyTypography.heading14Bold.copyWith(
-                    color: TroskyColors.ink,
+                    color: TroskyColors.textPrimary,
                   ),
                 ),
                 Text(

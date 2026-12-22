@@ -844,7 +844,7 @@ class _FarePanel extends StatelessWidget {
                 child: TroskyPriceFlash(
                   value: totalText,
                   style: TroskyTypography.heading30ExtraBoldH100.copyWith(
-                    color: TroskyColors.ink,
+                    color: TroskyColors.textPrimary,
                   ),
                 ),
               ),
@@ -887,7 +887,7 @@ class _FarePanel extends StatelessWidget {
                   child: Text(
                     l10n.seatsDropsTo(_cedis2(l10n, dropsTo)),
                     style: TroskyTypography.body12Bold.copyWith(
-                      color: TroskyColors.goldText,
+                      color: TroskyColors.textGold,
                     ),
                   ),
                 ),
@@ -952,7 +952,7 @@ class _FarePanel extends StatelessWidget {
                 error,
                 textAlign: TextAlign.center,
                 style: TroskyTypography.body13Regular.copyWith(
-                  color: TroskyColors.red,
+                  color: TroskyColors.textRed,
                 ),
               ),
             ),
@@ -1016,7 +1016,7 @@ class _GroupStrip extends StatelessWidget {
                         ? l10n.seatsOneSelected
                         : l10n.seatsManySelected(numbers.length),
                     style: TroskyTypography.body12Bold.copyWith(
-                      color: TroskyColors.greenDark,
+                      color: TroskyColors.textGreenOnTint,
                     ),
                   ),
                   Text(
@@ -1032,12 +1032,12 @@ class _GroupStrip extends StatelessWidget {
           _StripAction(
             label: l10n.seatsRiders,
             semanticsLabel: l10n.seatsRidersLabel,
-            color: TroskyColors.blue,
+            color: TroskyColors.textLink,
             onTap: onRiders,
           ),
           _StripAction(
             label: l10n.seatsClear,
-            color: TroskyColors.red,
+            color: TroskyColors.textRed,
             onTap: onClear,
           ),
         ],

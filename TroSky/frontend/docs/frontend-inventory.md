@@ -250,6 +250,9 @@ Ranked by how badly each blocks the frontend. Most are small additions to router
 | G84 | A vehicle's capacity can be set below the seats of its layout: `PATCH /vehicles/{id}` doesn't compare them, only the console does | F-05 (decision 71) | Refuse it, as the seat layout's own save does |
 | ~~G85~~ | Done in backend 22 Dec 2026 (PR 210): deleting an account clears its push tokens; the app also throws its own away | P-25 (decision 64) | None |
 | G86 | An admin's cancel is taken for a trip already on the road, and a setting can be saved over a newer change; the dashboard looks again just before each | Admin trips, settings | An "only if not departed" option, and an expected `updated_at` |
+| G87 | The brand has no red that reads on navy; the dark look uses a lighter one we chose | Dark look (decision 85) | A brand red for dark backgrounds, from the designer |
+| G88 | Map tiles stay light in the dark look: our map source has no dark version | Maps (decision 85) | A tile source with a dark style |
+| G89 | Messages the server writes (notifications, some errors) are in English only | Languages (decision 86) | The account's language, and those texts in it |
 | **G18** | **Sign up is phone → Send OTP only** (passwordless) with a "Continue with Email" option | Register requires phone + **Gmail** email + name + password, *then* the OTP | Decided 1 Oct 2026: keep the backend; see design-decisions.md, decision 6 |
 
 ---

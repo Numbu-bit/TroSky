@@ -122,14 +122,14 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
               Text(
                 l10n.deleteAccountWarning,
                 style: TroskyTypography.heading22ExtraBold.copyWith(
-                  color: TroskyColors.red,
+                  color: TroskyColors.textRed,
                 ),
               ),
               const SizedBox(height: TroskySpacing.s12),
               Text(
                 l10n.deleteAccountBody,
                 style: TroskyTypography.body14Regular.copyWith(
-                  color: TroskyColors.ink,
+                  color: TroskyColors.textPrimary,
                 ),
               ),
               _BeforeYouGo(driver: driver),
@@ -187,7 +187,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                       _ => failureMessage(context, failure),
                     },
                     style: TroskyTypography.body14Regular.copyWith(
-                      color: TroskyColors.red,
+                      color: TroskyColors.textRed,
                     ),
                   ),
                 ),
@@ -292,7 +292,7 @@ class _BeforeYouGoState extends ConsumerState<_BeforeYouGo> {
             child: Text(
               line,
               style: TroskyTypography.body14SemiBold.copyWith(
-                color: TroskyColors.amberTextDeep,
+                color: TroskyColors.textAmber,
               ),
             ),
           ),

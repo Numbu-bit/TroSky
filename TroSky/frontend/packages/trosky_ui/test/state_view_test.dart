@@ -22,7 +22,7 @@ void main() {
     await _pump(
       tester,
       TroskyStateView(
-        icon: TroskyIcons.bell(color: TroskyColors.navySlate, size: 36),
+        icon: TroskyIcons.bell(color: TroskyColors.iconSlate, size: 36),
         title: 'No trips yet',
         message: 'Book one to see it here.',
         actionLabel: 'Find a ride',
@@ -59,7 +59,7 @@ void main() {
     await _pump(
       tester,
       TroskyStateView(
-        icon: TroskyIcons.bell(color: TroskyColors.navySlate, size: 36),
+        icon: TroskyIcons.bell(color: TroskyColors.iconSlate, size: 36),
         title: 'Couldn’t load your trips',
         message: 'Check your connection and try again in a moment.',
         actionLabel: 'Retry',

@@ -488,7 +488,7 @@ class _BalanceCard extends StatelessWidget {
               child: Text(
                 balance == null ? '–' : cedis(balance),
                 style: TroskyTypography.heading38ExtraBold.copyWith(
-                  color: TroskyColors.navy,
+                  color: TroskyColors.onAmberNavy,
                 ),
               ),
             ),
@@ -524,7 +524,7 @@ class _MiniStat extends StatelessWidget {
           Text(
             shown,
             style: TroskyTypography.heading14Bold.copyWith(
-              color: TroskyColors.navy,
+              color: TroskyColors.onAmberNavy,
             ),
           ),
           Text(
@@ -578,7 +578,7 @@ class _AmountField extends StatelessWidget {
               Text(
                 '₵',
                 style: TroskyTypography.heading24ExtraBold.copyWith(
-                  color: TroskyColors.green,
+                  color: TroskyColors.textGreen,
                 ),
               ),
               const SizedBox(width: TroskySpacing.s8),
@@ -632,7 +632,7 @@ class _AmountField extends StatelessWidget {
           Text(
             error!,
             style: TroskyTypography.body12Regular.copyWith(
-              color: TroskyColors.red,
+              color: TroskyColors.textRed,
             ),
           ),
         ],
@@ -679,7 +679,7 @@ class _QuickAmount extends StatelessWidget {
                 label,
                 style: TroskyTypography.body12SemiBold.copyWith(
                   color: selected
-                      ? TroskyColors.greenDark
+                      ? TroskyColors.textGreenOnTint
                       : TroskyColors.textSecondary,
                 ),
               ),
@@ -854,23 +854,23 @@ class _HistoryRow extends StatelessWidget {
     final (status, color) = switch (withdrawal.status) {
       WithdrawalStatus.pending => (
         l10n.driverWithdrawalPending,
-        TroskyColors.amberTextDeep,
+        TroskyColors.textAmber,
       ),
       WithdrawalStatus.approved => (
         l10n.driverWithdrawalApproved,
-        TroskyColors.blue,
+        TroskyColors.textLink,
       ),
       WithdrawalStatus.completed => (
         l10n.driverWithdrawalCompleted,
-        TroskyColors.greenDark,
+        TroskyColors.textGreenOnTint,
       ),
       WithdrawalStatus.rejected => (
         l10n.driverWithdrawalRejected,
-        TroskyColors.red,
+        TroskyColors.textRed,
       ),
       WithdrawalStatus.failed => (
         l10n.driverWithdrawalFailed,
-        TroskyColors.red,
+        TroskyColors.textRed,
       ),
     };
     final network = channelName(l10n, withdrawal.channel);
@@ -929,7 +929,7 @@ class _HistoryRow extends StatelessWidget {
                 Text(
                   cedis(withdrawal.amount),
                   style: TroskyTypography.heading13Bold.copyWith(
-                    color: TroskyColors.green,
+                    color: TroskyColors.textGreen,
                   ),
                 ),
                 Text(

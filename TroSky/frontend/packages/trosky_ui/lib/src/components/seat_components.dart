@@ -297,7 +297,7 @@ class TroskyBookedCounter extends StatelessWidget {
                   TextSpan(
                     text: '$booked',
                     style: TroskyTypography.heading16ExtraBold.copyWith(
-                      color: TroskyColors.green,
+                      color: TroskyColors.textGreen,
                     ),
                   ),
                   const WidgetSpan(child: SizedBox(width: TroskySpacing.s2)),

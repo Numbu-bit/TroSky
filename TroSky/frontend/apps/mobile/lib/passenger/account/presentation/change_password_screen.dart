@@ -360,7 +360,7 @@ class _StrengthMeter extends StatelessWidget {
     final (label, colour) = switch (strength) {
       <= 1 => (l10n.changePasswordStrengthWeak, TroskyColors.red),
       2 => (l10n.changePasswordStrengthFair, TroskyColors.amber),
-      3 => (l10n.changePasswordStrengthGood, TroskyColors.navy),
+      3 => (l10n.changePasswordStrengthGood, TroskyColors.iconNavy),
       _ => (l10n.changePasswordStrengthStrong, TroskyColors.success),
     };
     return Row(
@@ -404,7 +404,7 @@ class _Banner extends StatelessWidget {
         child: Text(
           message,
           style: TroskyTypography.body14Regular.copyWith(
-            color: TroskyColors.ink,
+            color: TroskyColors.textPrimary,
           ),
         ),
       ),

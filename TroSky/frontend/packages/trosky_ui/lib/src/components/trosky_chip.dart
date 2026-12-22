@@ -6,16 +6,27 @@ import '../tokens/trosky_typography.dart';
 
 /// Colour variants of the `Chip` in Shared.tsx.
 enum TroskyChipColor {
-  green(TroskyColors.greenA12, TroskyColors.greenDark),
-  amber(TroskyColors.amberA15, TroskyColors.goldText),
-  gray(TroskyColors.border, TroskyColors.textSecondary),
-  red(TroskyColors.redA12, TroskyColors.redDark),
-  blue(TroskyColors.blueA12, TroskyColors.blueDark);
+  green,
+  amber,
+  gray,
+  red,
+  blue;
 
-  const TroskyChipColor(this.background, this.text);
+  Color get background => switch (this) {
+    green => TroskyColors.greenA12,
+    amber => TroskyColors.amberA15,
+    gray => TroskyColors.border,
+    red => TroskyColors.redA12,
+    blue => TroskyColors.blueA12,
+  };
 
-  final Color background;
-  final Color text;
+  Color get text => switch (this) {
+    green => TroskyColors.textGreenOnTint,
+    amber => TroskyColors.textGold,
+    gray => TroskyColors.textSecondary,
+    red => TroskyColors.textRedOnTint,
+    blue => TroskyColors.textBlue,
+  };
 }
 
 /// Small status pill: `px-2.5 py-0.5 rounded-full text-xs font-semibold`,

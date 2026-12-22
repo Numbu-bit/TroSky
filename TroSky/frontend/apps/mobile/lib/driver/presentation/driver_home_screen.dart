@@ -303,10 +303,10 @@ class _OnlineButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final background = !online
-        ? TroskyColors.green
+        ? TroskyColors.buttonGreen
         : locked
         ? TroskyColors.slateA85
-        : TroskyColors.redA90;
+        : TroskyColors.goOfflineButton;
     final shadow = !online
         ? TroskyShadows.goOnlineButton
         : locked
@@ -552,7 +552,7 @@ class _TripBanner extends StatelessWidget {
                     child: Text(
                       line,
                       style: TroskyTypography.body12SemiBold.copyWith(
-                        color: TroskyColors.greenDark,
+                        color: TroskyColors.textGreenOnTint,
                       ),
                     ),
                   ),
@@ -563,7 +563,7 @@ class _TripBanner extends StatelessWidget {
                       vertical: TroskySpacing.s4,
                     ),
                     decoration: BoxDecoration(
-                      color: TroskyColors.green,
+                      color: TroskyColors.buttonGreen,
                       borderRadius: BorderRadius.circular(TroskyRadii.r8),
                     ),
                     child: Text(
@@ -623,7 +623,7 @@ class _BoardingCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(TroskyRadii.r12),
                   ),
                   child: Center(
-                    child: TroskyIcons.qrCode(color: TroskyColors.blue),
+                    child: TroskyIcons.qrCode(color: TroskyColors.textLink),
                   ),
                 ),
                 const SizedBox(width: TroskySpacing.s10),
@@ -713,13 +713,13 @@ class _RequestsBanner extends ConsumerWidget {
                 ),
                 child: Row(
                   children: [
-                    TroskyIcons.bell(color: TroskyColors.amberTextDeep),
+                    TroskyIcons.bell(color: TroskyColors.textAmber),
                     const SizedBox(width: TroskySpacing.s10),
                     Expanded(
                       child: Text(
                         label,
                         style: TroskyTypography.body13SemiBold.copyWith(
-                          color: TroskyColors.amberTextDeep,
+                          color: TroskyColors.textAmber,
                         ),
                       ),
                     ),
@@ -735,7 +735,7 @@ class _RequestsBanner extends ConsumerWidget {
                       child: Text(
                         l10n.driverRespond,
                         style: TroskyTypography.body11Bold.copyWith(
-                          color: TroskyColors.ink,
+                          color: TroskyColors.onAmber,
                         ),
                       ),
                     ),

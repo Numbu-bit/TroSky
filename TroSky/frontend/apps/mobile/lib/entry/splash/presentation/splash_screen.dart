@@ -113,7 +113,8 @@ class _LogoCard extends StatelessWidget {
         horizontal: TroskySpacing.s32,
       ),
       decoration: BoxDecoration(
-        color: TroskyColors.surface,
+        // The logo picture has a white background.
+        color: TroskyColors.white,
         borderRadius: BorderRadius.circular(TroskyRadii.r32),
         boxShadow: TroskyShadows.splashLogoCard,
       ),

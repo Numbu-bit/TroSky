@@ -415,7 +415,7 @@ class _Status extends StatelessWidget {
                       phase == _Phase.cameraUnavailable
                   ? TroskyColors.amber
                   : phase == _Phase.boarded
-                  ? TroskyColors.green
+                  ? TroskyColors.textGreen
                   : TroskyColors.white,
             ),
           ),

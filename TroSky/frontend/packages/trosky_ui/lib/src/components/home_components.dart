@@ -68,7 +68,7 @@ class TroskySearchBar extends StatelessWidget {
               Text(
                 trailing,
                 style: TroskyTypography.body12SemiBold.copyWith(
-                  color: TroskyColors.green,
+                  color: TroskyColors.textGreen,
                 ),
               ),
             ],
@@ -206,7 +206,7 @@ class TroskyPromoBanner extends StatelessWidget {
                   action,
                   maxLines: 1,
                   style: TroskyTypography.body12Bold.copyWith(
-                    color: TroskyColors.ink,
+                    color: TroskyColors.onAmber,
                   ),
                 ),
               ),
@@ -246,13 +246,15 @@ class TroskySkeleton extends StatefulWidget {
     required this.width,
     required this.height,
     this.radius = TroskyRadii.r8,
-    this.color = TroskyColors.border,
+    this.color,
   });
 
   final double width;
   final double height;
   final double radius;
-  final Color color;
+
+  /// The border grey when null.
+  final Color? color;
 
   @override
   State<TroskySkeleton> createState() => _TroskySkeletonState();
@@ -292,7 +294,7 @@ class _TroskySkeletonState extends State<TroskySkeleton>
       width: widget.width,
       height: widget.height,
       decoration: BoxDecoration(
-        color: widget.color,
+        color: widget.color ?? TroskyColors.border,
         borderRadius: BorderRadius.circular(widget.radius),
       ),
     ),

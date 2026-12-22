@@ -22,7 +22,7 @@ class TripActionsNotice extends ConsumerWidget {
     if (state.refused case (:final action, :final failure)) {
       return _Bar(
         color: TroskyColors.redA10,
-        textColor: TroskyColors.redDark,
+        textColor: TroskyColors.textRedOnTint,
         text: l10n.driverActionRefused(
           _name(l10n, action.kind),
           driverFailureMessage(context, failure),
@@ -34,7 +34,7 @@ class TripActionsNotice extends ConsumerWidget {
     if (!state.stuck || state.waiting.isEmpty) return const SizedBox.shrink();
     return _Bar(
       color: TroskyColors.amberA10,
-      textColor: TroskyColors.amberTextDeep,
+      textColor: TroskyColors.textAmber,
       text: state.waiting.length == 1
           ? l10n.driverActionWaiting(_name(l10n, state.waiting.single.kind))
           : l10n.driverActionsWaiting(state.waiting.length),

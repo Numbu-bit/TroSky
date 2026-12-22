@@ -4788,6 +4788,36 @@ abstract class AppLocalizations {
   /// **'Pending change cleared from this device. You can start a new change at any time.'**
   String get piiEmailPendingCleared;
 
+  /// Profile row and sheet title: light or dark (decision 85).
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get appearanceTitle;
+
+  /// Appearance sheet: follow the phone's light or dark setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as my phone'**
+  String get appearanceSystem;
+
+  /// Appearance sheet: always light.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get appearanceLight;
+
+  /// Appearance sheet: always dark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get appearanceDark;
+
+  /// Screen reader label for a favourite route; route is its name or 'A → B'.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite route, {route}'**
+  String favouriteRouteSemantics(String route);
+
   /// P-28 Language screen app-bar title.
   ///
   /// In en, this message translates to:

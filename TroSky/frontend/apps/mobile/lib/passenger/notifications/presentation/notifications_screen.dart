@@ -151,7 +151,7 @@ class _InboxTab extends ConsumerWidget {
             onAction: () => ref.invalidate(notificationsInboxProvider),
           ),
           Ok(:final value) when value.items.isEmpty => TroskyStateView(
-            icon: TroskyIcons.bell(color: TroskyColors.navySlate, size: 36),
+            icon: TroskyIcons.bell(color: TroskyColors.iconSlate, size: 36),
             title: l10n.notifEmpty,
           ),
           Ok(:final value) => ListView.separated(
@@ -298,7 +298,7 @@ class _NotificationRow extends ConsumerWidget {
                                 (unread
                                         ? TroskyTypography.body14Bold
                                         : TroskyTypography.body14SemiBold)
-                                    .copyWith(color: TroskyColors.ink),
+                                    .copyWith(color: TroskyColors.textPrimary),
                           ),
                         ),
                         Text(
@@ -523,7 +523,7 @@ class _PrefAlwaysOn extends StatelessWidget {
                   Text(
                     label,
                     style: TroskyTypography.body14SemiBold.copyWith(
-                      color: TroskyColors.ink,
+                      color: TroskyColors.textPrimary,
                     ),
                   ),
                   Padding(
@@ -584,7 +584,7 @@ class _PrefToggleState extends ConsumerState<_PrefToggle> {
                   Text(
                     widget.label,
                     style: TroskyTypography.body14SemiBold.copyWith(
-                      color: TroskyColors.ink,
+                      color: TroskyColors.textPrimary,
                     ),
                   ),
                   if (widget.description != null)

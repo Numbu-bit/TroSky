@@ -13,16 +13,21 @@ import '../tokens/trosky_typography.dart';
 /// is a token. Material's ripple is off, as the design has none; a pressed
 /// or hovered row is lightly shaded instead (decision 84).
 abstract final class TroskyTheme {
-  static ThemeData light() {
-    const scheme = ColorScheme(
-      brightness: Brightness.light,
-      primary: TroskyColors.green,
+  static ThemeData light() => current();
+
+  /// The theme for the look `TroskyColors` is in now: light, or dark inside
+  /// a dark `TroskyAppearanceScope` (decision 85).
+  static ThemeData current() {
+    final dark = TroskyColors.isDark;
+    final scheme = ColorScheme(
+      brightness: dark ? Brightness.dark : Brightness.light,
+      primary: TroskyColors.textGreen,
       onPrimary: TroskyColors.white,
       secondary: TroskyColors.amber,
       onSecondary: TroskyColors.ink,
       tertiary: TroskyColors.blue,
       onTertiary: TroskyColors.white,
-      error: TroskyColors.red,
+      error: TroskyColors.textRed,
       onError: TroskyColors.white,
       surface: TroskyColors.surface,
       onSurface: TroskyColors.textPrimary,
@@ -42,8 +47,8 @@ abstract final class TroskyTheme {
       dividerColor: TroskyColors.border,
       splashFactory: NoSplash.splashFactory,
       splashColor: TroskyColors.transparent,
-      highlightColor: TroskyColors.blackA05,
-      hoverColor: TroskyColors.blackA04,
+      highlightColor: dark ? TroskyColors.whiteA08 : TroskyColors.blackA05,
+      hoverColor: dark ? TroskyColors.whiteA06 : TroskyColors.blackA04,
     );
     // Material 3 spaces its text styles out (e.g. 0.5 px for bodyLarge,
     // which a TextField types in). The designs are CSS, where letter
@@ -54,11 +59,12 @@ abstract final class TroskyTheme {
       appBarTheme: _appBar,
       actionIconTheme: ActionIconThemeData(
         // The arrow the auth and booking screens draw.
-        backButtonIconBuilder: (_) => TroskyIcons.back(color: TroskyColors.ink),
+        backButtonIconBuilder: (_) =>
+            TroskyIcons.back(color: TroskyColors.textPrimary),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: TroskyColors.green,
+          foregroundColor: TroskyColors.textGreen,
           textStyle: TroskyTypography.body14Bold,
           minimumSize: const Size(48, 48),
         ),
@@ -70,7 +76,7 @@ abstract final class TroskyTheme {
           foregroundColor: TroskyColors.textPrimary,
           textStyle: TroskyTypography.body14Medium,
           minimumSize: const Size(48, 48),
-          side: const BorderSide(
+          side: BorderSide(
             color: TroskyColors.border,
             width: TroskyBorders.w1p5,
           ),
@@ -78,7 +84,7 @@ abstract final class TroskyTheme {
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: TroskyColors.green,
+        backgroundColor: TroskyColors.buttonGreen,
         foregroundColor: TroskyColors.white,
         extendedTextStyle: TroskyTypography.heading15Bold,
         shape: _rounded(TroskyRadii.r16),
@@ -86,13 +92,13 @@ abstract final class TroskyTheme {
       snackBarTheme: SnackBarThemeData(
         // Not floating: that sits higher and covers "Reserve Seat".
         behavior: SnackBarBehavior.fixed,
-        backgroundColor: TroskyColors.ink,
+        backgroundColor: dark ? TroskyColors.navySlate : TroskyColors.ink,
         contentTextStyle: TroskyTypography.body14Medium.copyWith(
           color: TroskyColors.white,
         ),
         actionTextColor: TroskyColors.amber,
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
+      bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: TroskyColors.surface,
         modalBackgroundColor: TroskyColors.surface,
         dragHandleColor: TroskyColors.border,
@@ -119,8 +125,8 @@ abstract final class TroskyTheme {
           borderRadius: BorderRadius.circular(TroskyRadii.r12),
         ),
       ),
-      tabBarTheme: const TabBarThemeData(
-        labelColor: TroskyColors.green,
+      tabBarTheme: TabBarThemeData(
+        labelColor: TroskyColors.textGreen,
         unselectedLabelColor: TroskyColors.textSecondary,
         labelStyle: TroskyTypography.body14Bold,
         unselectedLabelStyle: TroskyTypography.body14Medium,
@@ -132,16 +138,16 @@ abstract final class TroskyTheme {
 
   /// Screens without a drawn header: a white bar with the design's back
   /// arrow, 18 px title and a hairline under it.
-  static final AppBarThemeData _appBar = AppBarThemeData(
+  static AppBarThemeData get _appBar => AppBarThemeData(
     backgroundColor: TroskyColors.surface,
-    foregroundColor: TroskyColors.ink,
+    foregroundColor: TroskyColors.textPrimary,
     elevation: 0,
     scrolledUnderElevation: 0,
     centerTitle: false,
     titleTextStyle: TroskyTypography.heading18Bold.copyWith(
-      color: TroskyColors.ink,
+      color: TroskyColors.textPrimary,
     ),
-    shape: const Border(bottom: BorderSide(color: TroskyColors.border)),
+    shape: Border(bottom: BorderSide(color: TroskyColors.border)),
   );
 
   static RoundedRectangleBorder _rounded(double radius) =>

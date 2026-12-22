@@ -88,7 +88,7 @@ class HomeSheet extends ConsumerWidget {
                               child: Text(
                                 l10n.homeSeeAll,
                                 style: TroskyTypography.body12SemiBold.copyWith(
-                                  color: TroskyColors.blue,
+                                  color: TroskyColors.textLink,
                                 ),
                               ),
                             ),

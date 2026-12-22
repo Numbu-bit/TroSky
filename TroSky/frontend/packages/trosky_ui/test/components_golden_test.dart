@@ -35,7 +35,7 @@ Future<void> _golden(
   String name,
   Widget child, {
   double width = 312,
-  Color background = TroskyColors.background,
+  Color? background,
   Gradient? gradient,
 }) async {
   tester.view.devicePixelRatio = 1;
@@ -60,7 +60,9 @@ Future<void> _golden(
                   child: Container(
                     width: width,
                     decoration: BoxDecoration(
-                      color: gradient == null ? background : null,
+                      color: gradient == null
+                          ? background ?? TroskyColors.background
+                          : null,
                       gradient: gradient,
                     ),
                     child: Column(
