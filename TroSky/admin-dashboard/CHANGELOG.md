@@ -280,3 +280,10 @@ Notable changes to the TroSky admin dashboard, newest last. The dashboard as fir
   ends after the last miss. The booking says how often they missed a vehicle, and cancelling it says
   there is no refund.
 - The live feed shows no-shows as they happen, and "Passenger wasn't there" is in the drivers' log.
+
+## 2026-12-22 - Rides people want and can't have yet
+
+- **Network has a "Waiting list" tab**: rides whose vehicles are all full, with how many people and
+  seats, per day, the most wanted first. Adding a trip there tells the people waiting, in turn.
+- **And a "Route requests" tab**: rides passengers asked for that TroSky doesn't run, counted, with
+  their notes and without names. Marking one as added tells everyone who asked.

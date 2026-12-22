@@ -17273,6 +17273,247 @@
      }
     }
    }
+  },
+  "/api/v1/admin/waiting-list": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Waiting Totals",
+    "description": "How many people wait for each stretch and day, most seats first:\nwhere another vehicle would fill.",
+    "operationId": "waiting_totals_api_v1_admin_waiting_list_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 20,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedResponse_WaitingGroupResponse_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/route-requests": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Route Request Totals",
+    "description": "The rides passengers asked for, by how many people want each.",
+    "operationId": "route_request_totals_api_v1_admin_route_requests_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/RouteRequestStatus"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 20,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedResponse_RouteRequestGroupResponse_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/route-requests/notes": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Route Request Notes",
+    "description": "What people wrote when asking for one ride, newest first, unnamed.",
+    "operationId": "route_request_notes_api_v1_admin_route_requests_notes_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "pair_key",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "minLength": 5,
+       "maxLength": 260,
+       "title": "Pair Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "title": "Response Route Request Notes Api V1 Admin Route Requests Notes Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/route-requests/decision": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Decide Route Request",
+    "description": "Set a requested ride's status for everyone who asked. `added` tells\nthem it runs now. 404 when nobody asked for it.",
+    "operationId": "decide_route_request_api_v1_admin_route_requests_decision_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RouteRequestDecisionRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RouteRequestDecisionResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
   }
  },
  "components": {
@@ -37493,6 +37734,209 @@
      "awaiting_next_vehicle"
     ],
     "title": "NoShowResponse"
+   },
+   "WaitingGroupResponse": {
+    "properties": {
+     "origin_stop_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Origin Stop Id"
+     },
+     "origin_stop_name": {
+      "type": "string",
+      "title": "Origin Stop Name"
+     },
+     "destination_stop_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Destination Stop Id"
+     },
+     "destination_stop_name": {
+      "type": "string",
+      "title": "Destination Stop Name"
+     },
+     "travel_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Travel Date"
+     },
+     "people": {
+      "type": "integer",
+      "title": "People"
+     },
+     "seats": {
+      "type": "integer",
+      "title": "Seats"
+     },
+     "waiting_since": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Waiting Since"
+     }
+    },
+    "type": "object",
+    "required": [
+     "origin_stop_id",
+     "origin_stop_name",
+     "destination_stop_id",
+     "destination_stop_name",
+     "travel_date",
+     "people",
+     "seats",
+     "waiting_since"
+    ],
+    "title": "WaitingGroupResponse"
+   },
+   "RouteRequestGroupResponse": {
+    "properties": {
+     "pair_key": {
+      "type": "string",
+      "title": "Pair Key",
+      "description": "Names the ride in the notes and decision requests."
+     },
+     "origin_name": {
+      "type": "string",
+      "title": "Origin Name"
+     },
+     "destination_name": {
+      "type": "string",
+      "title": "Destination Name"
+     },
+     "status": {
+      "$ref": "#/components/schemas/RouteRequestStatus"
+     },
+     "people": {
+      "type": "integer",
+      "title": "People"
+     },
+     "first_asked_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "First Asked At"
+     },
+     "last_asked_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Last Asked At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "pair_key",
+     "origin_name",
+     "destination_name",
+     "status",
+     "people",
+     "first_asked_at",
+     "last_asked_at"
+    ],
+    "title": "RouteRequestGroupResponse"
+   },
+   "RouteRequestStatus": {
+    "type": "string",
+    "enum": [
+     "open",
+     "planned",
+     "added",
+     "declined"
+    ],
+    "title": "RouteRequestStatus"
+   },
+   "RouteRequestDecisionRequest": {
+    "properties": {
+     "pair_key": {
+      "type": "string",
+      "maxLength": 260,
+      "minLength": 5,
+      "title": "Pair Key"
+     },
+     "status": {
+      "$ref": "#/components/schemas/RouteRequestStatus"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "pair_key",
+     "status"
+    ],
+    "title": "RouteRequestDecisionRequest"
+   },
+   "RouteRequestDecisionResponse": {
+    "properties": {
+     "changed": {
+      "type": "integer",
+      "title": "Changed",
+      "description": "How many people's requests this changed."
+     }
+    },
+    "type": "object",
+    "required": [
+     "changed"
+    ],
+    "title": "RouteRequestDecisionResponse"
+   },
+   "PaginatedResponse_WaitingGroupResponse_": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/WaitingGroupResponse"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "offset": {
+      "type": "integer",
+      "title": "Offset"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "limit",
+     "offset"
+    ],
+    "title": "PaginatedResponse[WaitingGroupResponse]"
+   },
+   "PaginatedResponse_RouteRequestGroupResponse_": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/RouteRequestGroupResponse"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "offset": {
+      "type": "integer",
+      "title": "Offset"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "limit",
+     "offset"
+    ],
+    "title": "PaginatedResponse[RouteRequestGroupResponse]"
    }
   },
   "securitySchemes": {

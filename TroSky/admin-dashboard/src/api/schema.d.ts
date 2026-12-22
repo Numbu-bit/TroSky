@@ -5206,6 +5206,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/waiting-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Waiting Totals
+         * @description How many people wait for each stretch and day, most seats first:
+         *     where another vehicle would fill.
+         */
+        get: operations["waiting_totals_api_v1_admin_waiting_list_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/route-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Route Request Totals
+         * @description The rides passengers asked for, by how many people want each.
+         */
+        get: operations["route_request_totals_api_v1_admin_route_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/route-requests/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Route Request Notes
+         * @description What people wrote when asking for one ride, newest first, unnamed.
+         */
+        get: operations["route_request_notes_api_v1_admin_route_requests_notes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/route-requests/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide Route Request
+         * @description Set a requested ride's status for everyone who asked. `added` tells
+         *     them it runs now. 404 when nobody asked for it.
+         */
+        post: operations["decide_route_request_api_v1_admin_route_requests_decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -12864,6 +12946,103 @@ export interface components {
              * @description They will be put on the next vehicle with room.
              */
             awaiting_next_vehicle: boolean;
+        };
+        /** WaitingGroupResponse */
+        WaitingGroupResponse: {
+            /**
+             * Origin Stop Id
+             * Format: uuid
+             */
+            origin_stop_id: string;
+            /** Origin Stop Name */
+            origin_stop_name: string;
+            /**
+             * Destination Stop Id
+             * Format: uuid
+             */
+            destination_stop_id: string;
+            /** Destination Stop Name */
+            destination_stop_name: string;
+            /**
+             * Travel Date
+             * Format: date
+             */
+            travel_date: string;
+            /** People */
+            people: number;
+            /** Seats */
+            seats: number;
+            /**
+             * Waiting Since
+             * Format: date-time
+             */
+            waiting_since: string;
+        };
+        /** RouteRequestGroupResponse */
+        RouteRequestGroupResponse: {
+            /**
+             * Pair Key
+             * @description Names the ride in the notes and decision requests.
+             */
+            pair_key: string;
+            /** Origin Name */
+            origin_name: string;
+            /** Destination Name */
+            destination_name: string;
+            status: components["schemas"]["RouteRequestStatus"];
+            /** People */
+            people: number;
+            /**
+             * First Asked At
+             * Format: date-time
+             */
+            first_asked_at: string;
+            /**
+             * Last Asked At
+             * Format: date-time
+             */
+            last_asked_at: string;
+        };
+        /**
+         * RouteRequestStatus
+         * @enum {string}
+         */
+        RouteRequestStatus: "open" | "planned" | "added" | "declined";
+        /** RouteRequestDecisionRequest */
+        RouteRequestDecisionRequest: {
+            /** Pair Key */
+            pair_key: string;
+            status: components["schemas"]["RouteRequestStatus"];
+        };
+        /** RouteRequestDecisionResponse */
+        RouteRequestDecisionResponse: {
+            /**
+             * Changed
+             * @description How many people's requests this changed.
+             */
+            changed: number;
+        };
+        /** PaginatedResponse[WaitingGroupResponse] */
+        PaginatedResponse_WaitingGroupResponse_: {
+            /** Items */
+            items: components["schemas"]["WaitingGroupResponse"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** PaginatedResponse[RouteRequestGroupResponse] */
+        PaginatedResponse_RouteRequestGroupResponse_: {
+            /** Items */
+            items: components["schemas"]["RouteRequestGroupResponse"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
         };
     };
     responses: never;
@@ -21926,6 +22105,135 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NoShowResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    waiting_totals_api_v1_admin_waiting_list_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_WaitingGroupResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    route_request_totals_api_v1_admin_route_requests_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["RouteRequestStatus"] | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_RouteRequestGroupResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    route_request_notes_api_v1_admin_route_requests_notes_get: {
+        parameters: {
+            query: {
+                pair_key: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_route_request_api_v1_admin_route_requests_decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RouteRequestDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteRequestDecisionResponse"];
                 };
             };
             /** @description Validation Error */
