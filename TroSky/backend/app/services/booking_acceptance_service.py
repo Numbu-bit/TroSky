@@ -559,7 +559,7 @@ class BookingAcceptanceService:
 
     async def _free_seats(self, trip: Trip, count: int) -> list[uuid.UUID] | None:
         vehicle = await self._trips.get_vehicle_for_trip(trip.id)
-        if vehicle is None:
+        if vehicle is None or not await self._vehicles.in_service(vehicle.id):
             return None
         layout = await self._vehicles.get_seat_layout(vehicle.id)
         if layout is None:

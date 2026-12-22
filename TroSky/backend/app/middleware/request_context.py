@@ -3,6 +3,7 @@ and request body size enforcement."""
 
 from __future__ import annotations
 
+import re
 import time
 import uuid
 
@@ -103,8 +104,12 @@ class RequestSizeLimitMiddleware:
       no ``Content-Length`` -- or one that sends more than it declared -- is
       stopped the moment it passes the limit instead of being buffered.
 
-    One path may send more: a Ghana Card goes up as two photos in a single
-    request, and each may be ``GHANA_CARD_PHOTO_MAX_SIZE_BYTES``.
+    Uploads may send more, as much as the file they carry may be (plus the
+    form around it): a driver's or vehicle's document up to
+    ``MAX_UPLOAD_SIZE_BYTES``, an incident photo up to
+    ``INCIDENT_PHOTO_MAX_SIZE_BYTES``, and a Ghana Card, which goes up as two
+    photos in one request, twice ``GHANA_CARD_PHOTO_MAX_SIZE_BYTES``. Every
+    other path, the avatar included, keeps ``MAX_REQUEST_BODY_BYTES``.
 
     Pure ASGI rather than ``BaseHTTPMiddleware``: counting has to wrap the
     ``receive`` channel itself, which that base class does not expose.
@@ -113,17 +118,31 @@ class RequestSizeLimitMiddleware:
     def __init__(self, app: ASGIApp, settings: Settings) -> None:
         self.app = app
         self._max_bytes = settings.MAX_REQUEST_BODY_BYTES
-        two_photos = 2 * settings.GHANA_CARD_PHOTO_MAX_SIZE_BYTES + _FORM_OVERHEAD_BYTES
-        self._larger = {
-            f"{settings.API_PREFIX}/users/me/ghana-card": max(self._max_bytes, two_photos)
-        }
+        api, uuid_ = re.escape(settings.API_PREFIX), "[0-9a-fA-F-]{36}"
+        document = settings.MAX_UPLOAD_SIZE_BYTES
+        larger = [
+            (rf"{api}/users/me/ghana-card", 2 * settings.GHANA_CARD_PHOTO_MAX_SIZE_BYTES),
+            (rf"{api}/drivers/me/documents", document),
+            (rf"{api}/vehicles/{uuid_}/documents", document),
+            (rf"{api}/incidents/{uuid_}/photo", settings.INCIDENT_PHOTO_MAX_SIZE_BYTES),
+        ]
+        self._larger = [
+            (re.compile(pattern), max(self._max_bytes, file + _FORM_OVERHEAD_BYTES))
+            for pattern, file in larger
+        ]
+
+    def _limit_for(self, path: str) -> int:
+        for pattern, max_bytes in self._larger:
+            if pattern.fullmatch(path):
+                return max_bytes
+        return self._max_bytes
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
 
-        max_bytes = self._larger.get(scope.get("path", ""), self._max_bytes)
+        max_bytes = self._limit_for(scope.get("path", ""))
         declared = _declared_length(scope)
         if declared is not None and declared > max_bytes:
             await self._refuse(scope, receive, send, max_bytes)

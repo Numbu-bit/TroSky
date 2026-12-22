@@ -280,6 +280,11 @@ class BookingService:
         vehicle = await self._trips.get_vehicle_for_trip(trip.id)
         if vehicle is None:
             raise ConflictError("This trip has no vehicle assigned yet.")
+        if not await self._vehicles.in_service(vehicle.id):
+            raise ConflictError(
+                "This vehicle is switched off by its owner, so it takes no new trips or bookings.",
+                code="VEHICLE_OUT_OF_SERVICE",
+            )
         layout = await self._vehicles.get_seat_layout(vehicle.id)
         if layout is None:
             raise ConflictError("No seat layout has been configured for this trip's vehicle.")
