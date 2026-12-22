@@ -30,5 +30,5 @@
   number, so the form only sends an enquiry. The team must confirm it with the
   account's holder, on the number or address stored with the account, first.
 - **Dependencies:** `npm audit` reported 0 vulnerabilities on 4 December 2026
-  (Next.js 16.5.0, React 19.3.1). Run
-  `npm audit --omit=dev --audit-level=high` before a release; CI doesn't yet.
+  (Next.js 16.5.0, React 19.3.1). CI runs
+  `npm audit --omit=dev --audit-level=high` on every pull request that touches the site.
