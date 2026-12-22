@@ -390,6 +390,9 @@ class Settings(BaseSettings):
     GPS_STALE_THRESHOLD_SECONDS: int = Field(default=30, gt=0)
     GPS_MAX_PLAUSIBLE_SPEED_KMH: int = Field(default=140, gt=0)
     GPS_RAW_RETENTION_DAYS: int = Field(default=30, gt=0)
+    # Website enquiries closed this many months ago are deleted by a daily job
+    # (app.workers.tasks.website).
+    WEBSITE_ENQUIRY_RETENTION_MONTHS: int = Field(default=12, ge=1)
 
     # --- Deleted accounts ------------------------------------------------
     # Days after someone deletes their account until their name, phone

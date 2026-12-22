@@ -147,6 +147,17 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Website enquiries: account deletion requests, and closed ones deleted after 12 months.**
+  - `POST /enquiries` takes `kind: "account_deletion"` for someone who asks on the website to have
+    their account deleted: `phone_number` (the account's number) and `account_type` (`passenger`,
+    `driver` or `fleet_owner`) are required, `message` is optional. It deletes nothing by itself:
+    the team checks the account is the person's first. `account_type` shows in the team's inbox,
+    which filters on `kind=account_deletion`. A self-service flow with a code (G75) is not built.
+  - A daily job (03:30, `app.workers.tasks.website.delete_old_enquiries`) deletes enquiries the team
+    closed more than `WEBSITE_ENQUIRY_RETENTION_MONTHS` (12) months ago, in batches of 500. New and
+    in-progress ones are kept whatever their age (G76).
+  - Migration `20261222_0037` adds the kind and `website_enquiries.account_type`.
+
 - **Stops from Kaneshie to Kasoa, found by other spellings, and only where trips run.** The
   passenger app searched for Kasoa, Old Barrier or Bortianor and found nothing: staging had ten demo
   stops.

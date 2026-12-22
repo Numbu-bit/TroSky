@@ -5,12 +5,13 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Collection
+from datetime import datetime
 
-from sqlalchemy import ColumnElement, and_, func, or_, select
+from sqlalchemy import ColumnElement, and_, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.routes import Route, RouteStop, Stop
-from app.models.website import City, WebsiteEnquiry
+from app.models.website import City, EnquiryStatus, WebsiteEnquiry
 
 
 def public_route() -> ColumnElement[bool]:
@@ -201,3 +202,21 @@ class WebsiteRepository:
 
     async def get_enquiry(self, enquiry_id: uuid.UUID) -> WebsiteEnquiry | None:
         return await self._session.get(WebsiteEnquiry, enquiry_id)
+
+    async def delete_closed_enquiries(self, *, handled_before: datetime, limit: int) -> int:
+        """Delete up to ``limit`` closed enquiries last handled before
+        ``handled_before``; the number deleted."""
+        last_handled = func.coalesce(WebsiteEnquiry.handled_at, WebsiteEnquiry.created_at)
+        batch = (
+            select(WebsiteEnquiry.id)
+            .where(
+                WebsiteEnquiry.status == EnquiryStatus.CLOSED.value,
+                last_handled < handled_before,
+            )
+            .limit(limit)
+            .scalar_subquery()
+        )
+        result = await self._session.execute(
+            delete(WebsiteEnquiry).where(WebsiteEnquiry.id.in_(batch))
+        )
+        return int(getattr(result, "rowcount", 0) or 0)
