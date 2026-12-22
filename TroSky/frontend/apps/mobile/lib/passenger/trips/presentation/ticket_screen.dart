@@ -16,6 +16,7 @@ import '../../../app/keep_awake.dart';
 import '../../../app/secure_window.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../seats/application/seat_providers.dart';
 import '../application/ticket_providers.dart';
 import '../domain/ticket_args.dart';
 import 'ticket_pill.dart';
@@ -416,14 +417,20 @@ class _TicketPageState extends ConsumerState<_TicketPage> {
       tripEnd: widget.ticket.expiresAt,
       now: now,
     );
-    final passenger = widget.booking.passengers.length > widget.seatIndex
-        ? widget.booking.passengers[widget.seatIndex]
-        : null;
+    // The ticket names its passenger: match by id, not list order, which
+    // the server doesn't promise (a QR must never show someone else's seat).
+    final passenger = passengerFor(widget.ticket, widget.booking.passengers);
     final user = switch (ref.watch(sessionControllerProvider).value) {
       SessionAuthenticated(:final user) => user,
       _ => null,
     };
-    final seatNumber = passenger?.seatId ?? '';
+    // The booking holds the seat's id; its number ("A1") comes from the
+    // trip's seat map, as on Booking details. Until that loads (or
+    // offline), a dash rather than the id (found in the 22 Dec phone test).
+    final seatNumber = seatNumberFor(
+      passenger?.seatId,
+      ref.watch(tripSeatsProvider(widget.booking.tripId)).value,
+    );
     final fromName =
         widget.booking.boardingStopName ?? trip?.originStopName ?? '';
     final toName =
@@ -862,4 +869,26 @@ class _ErrorState extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The seat's number ("A1") for [seatId] from [seats], or a dash while
+/// the seat map isn't loaded or doesn't have it. Never the id itself.
+String seatNumberFor(String? seatId, TripSeatsResponse? seats) {
+  if (seatId == null || seats == null) return '—';
+  for (final seat in seats.seats) {
+    if (seat.id == seatId) return seat.seatNumber;
+  }
+  return '—';
+}
+
+/// The booked passenger [ticket] is for, or null if the booking doesn't
+/// list them.
+BookingPassengerResponse? passengerFor(
+  TicketResponse ticket,
+  List<BookingPassengerResponse> passengers,
+) {
+  for (final p in passengers) {
+    if (p.id == ticket.bookingPassengerId) return p;
+  }
+  return null;
 }
