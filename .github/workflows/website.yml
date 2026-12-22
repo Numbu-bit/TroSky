@@ -45,6 +45,8 @@ jobs:
           cache: npm
           cache-dependency-path: TroSky/website/package-lock.json
       - run: npm ci --no-audit --no-fund
+      # What visitors get: a known high or critical hole in it stops the merge.
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run lint
       - run: npm run format:check
       # The build writes the route types `tsc` checks, so it goes first.
