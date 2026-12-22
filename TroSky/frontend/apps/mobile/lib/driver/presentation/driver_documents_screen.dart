@@ -33,6 +33,7 @@ String documentKindTitle(AppLocalizations l10n, DriverDocumentKind kind) =>
       DriverDocumentKind.ghanaCard => l10n.driverDocGhanaCard,
       DriverDocumentKind.photo => l10n.driverDocPhoto,
       DriverDocumentKind.policeReport => l10n.driverDocPolice,
+      DriverDocumentKind.insurance => l10n.driverDocInsurance,
     };
 
 String _kindHint(AppLocalizations l10n, DriverDocumentKind kind) =>
@@ -41,13 +42,30 @@ String _kindHint(AppLocalizations l10n, DriverDocumentKind kind) =>
       DriverDocumentKind.ghanaCard => l10n.driverDocsGhanaCardHint,
       DriverDocumentKind.photo => l10n.driverDocsPhotoHint,
       DriverDocumentKind.policeReport => l10n.driverDocsPoliceHint,
+      DriverDocumentKind.insurance => l10n.driverDocsInsuranceHint,
     };
 
 IconData _kindIcon(DriverDocumentKind kind) => switch (kind) {
   DriverDocumentKind.licence => Icons.badge_outlined,
   DriverDocumentKind.ghanaCard => Icons.credit_card_outlined,
   DriverDocumentKind.photo => Icons.face_outlined,
-  DriverDocumentKind.policeReport => Icons.description_outlined,
+  DriverDocumentKind.policeReport ||
+  DriverDocumentKind.insurance => Icons.description_outlined,
+};
+
+/// A paper's status word and its colour.
+(String, TroskyTagTone) documentStateTag(
+  AppLocalizations l10n,
+  DriverDocumentState state,
+) => switch (state) {
+  DriverDocumentState.missing => (
+    l10n.driverDocsNotUploaded,
+    TroskyTagTone.gray,
+  ),
+  DriverDocumentState.pending => (l10n.driverDocsInReview, TroskyTagTone.amber),
+  DriverDocumentState.approved => (l10n.driverDocApproved, TroskyTagTone.green),
+  DriverDocumentState.rejected => (l10n.driverDocRejected, TroskyTagTone.red),
+  DriverDocumentState.expired => (l10n.driverDocExpired, TroskyTagTone.red),
 };
 
 Widget _secureScaffold(String title, Widget body) => TroskySecureScreen(
@@ -190,25 +208,7 @@ class _KindCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final (label, tone) = switch (standing.state) {
-      DriverDocumentState.missing => (
-        l10n.driverDocsNotUploaded,
-        TroskyTagTone.gray,
-      ),
-      DriverDocumentState.pending => (
-        l10n.driverDocsInReview,
-        TroskyTagTone.amber,
-      ),
-      DriverDocumentState.approved => (
-        l10n.driverDocApproved,
-        TroskyTagTone.green,
-      ),
-      DriverDocumentState.rejected => (
-        l10n.driverDocRejected,
-        TroskyTagTone.red,
-      ),
-      DriverDocumentState.expired => (l10n.driverDocExpired, TroskyTagTone.red),
-    };
+    final (label, tone) = documentStateTag(l10n, standing.state);
     final action = switch (standing.state) {
       DriverDocumentState.missing => l10n.driverDocsUpload,
       DriverDocumentState.rejected ||
@@ -393,6 +393,7 @@ class _DriverDocumentUploadScreenState
         filename: photo.filename,
         contentType: photo.contentType,
         expiryDate: _expiry,
+        side: _kind.wireSide(side),
       );
       if (!mounted) return;
       if (result case Err(:final failure)) {
@@ -427,6 +428,7 @@ class _DriverDocumentUploadScreenState
         );
     ref
       ..invalidate(driverDocumentsProvider)
+      ..invalidate(driverInsuranceProvider)
       ..invalidate(driverProfileProvider);
     messenger.showSnackBar(SnackBar(content: Text(l10n.driverDocsSent)));
     if (mounted) context.pop();

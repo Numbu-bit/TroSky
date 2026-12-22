@@ -5,7 +5,8 @@ import '../client/api_client.dart';
 import '../dto/booking_dto.dart';
 import '../dto/driver_dto.dart';
 import '../dto/driver_trip_dto.dart';
-import '../dto/fleet_dto.dart' show DocumentType, VehicleDocumentResponse;
+import '../dto/fleet_dto.dart'
+    show DocumentSide, DocumentType, VehicleDocumentResponse;
 import '../dto/paginated.dart';
 import '../dto/route_dto.dart' show TripStatus;
 import '../dto/ticket_dto.dart';
@@ -34,14 +35,21 @@ abstract interface class DriverRepository {
   /// (`POST /drivers/me/documents`, multipart). [expiryDate] is the date the
   /// driver read off it; the admin confirms it. 422 `FILE_VALIDATION_ERROR`
   /// for a file the server won't take (not a JPEG, PNG or PDF),
-  /// `VALIDATION_ERROR` for a date already passed, 413 over 5 MB.
+  /// `VALIDATION_ERROR` for a date already passed, 413 over 5 MB. With a
+  /// [side], front and back are checked apart; without one, the upload is
+  /// the whole paper.
   Future<Result<VehicleDocumentResponse>> uploadMyDocument({
     required DocumentType documentType,
     required List<int> bytes,
     required String filename,
     required String contentType,
     DateTime? expiryDate,
+    DocumentSide? side,
   });
+
+  /// Whether the driver's insurance is in date, and by when to renew it
+  /// (`GET /drivers/me/insurance`).
+  Future<Result<InsuranceStandingResponse>> myInsurance();
 
   /// D-10: the vehicles the driver is assigned to, active first
   /// (`GET /drivers/me/assignments`).
@@ -203,11 +211,13 @@ class LiveDriverRepository implements DriverRepository {
     required String filename,
     required String contentType,
     DateTime? expiryDate,
+    DocumentSide? side,
   }) => apiCall(
     () => _dio.post<Object?>(
       '/drivers/me/documents',
       data: FormData.fromMap({
         'document_type': _documentTypeWire(documentType),
+        if (side != null) 'side': side.name,
         if (expiryDate != null)
           'expiry_date':
               '${expiryDate.year.toString().padLeft(4, '0')}-'
@@ -221,6 +231,12 @@ class LiveDriverRepository implements DriverRepository {
       }),
     ),
     (data) => VehicleDocumentResponse.fromJson(jsonObject(data)),
+  );
+
+  @override
+  Future<Result<InsuranceStandingResponse>> myInsurance() => apiCall(
+    () => _dio.get<Object?>('/drivers/me/insurance'),
+    (data) => InsuranceStandingResponse.fromJson(jsonObject(data)),
   );
 
   @override

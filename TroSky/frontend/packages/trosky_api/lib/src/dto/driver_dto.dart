@@ -44,6 +44,37 @@ abstract class DriverResponse with _$DriverResponse {
       _$DriverResponseFromJson(json);
 }
 
+/// Where a driver's insurance stands (`InsuranceStandingResponse.status`).
+@JsonEnum(fieldRename: FieldRename.snake)
+enum InsuranceStatus {
+  /// No date has been confirmed yet.
+  unknown,
+  valid,
+
+  /// Still allowed to work, until the day to renew by.
+  expired,
+
+  /// Can't take trips until a renewal is confirmed.
+  blocked,
+}
+
+/// `InsuranceStandingResponse` from `GET /drivers/me/insurance`, by the
+/// dates an admin has confirmed.
+@freezed
+abstract class InsuranceStandingResponse with _$InsuranceStandingResponse {
+  const factory InsuranceStandingResponse({
+    @JsonKey(unknownEnumValue: InsuranceStatus.unknown)
+    required InsuranceStatus status,
+    DateTime? expiryDate,
+
+    /// Renew by this day to avoid being blocked. Only when expired.
+    DateTime? renewBy,
+  }) = _InsuranceStandingResponse;
+
+  factory InsuranceStandingResponse.fromJson(Map<String, dynamic> json) =>
+      _$InsuranceStandingResponseFromJson(json);
+}
+
 /// `AssignedVehicleResponse`: the vehicle in a driver's assignment.
 @freezed
 abstract class AssignedVehicleResponse with _$AssignedVehicleResponse {

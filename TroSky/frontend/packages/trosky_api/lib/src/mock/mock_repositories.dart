@@ -323,6 +323,7 @@ class MockDriverRepository implements DriverRepository {
     required String filename,
     required String contentType,
     DateTime? expiryDate,
+    DocumentSide? side,
   }) => _authenticated(
     _tokens(),
     latency,
@@ -333,8 +334,13 @@ class MockDriverRepository implements DriverRepository {
       filename: filename,
       contentType: contentType,
       expiryDate: expiryDate,
+      side: side,
     ),
   );
+
+  @override
+  Future<Result<InsuranceStandingResponse>> myInsurance() =>
+      _authenticated(_tokens(), latency, _backend.driverInsurance);
 
   @override
   Future<Result<List<DriverAssignmentResponse>>> myAssignments() =>

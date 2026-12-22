@@ -2,10 +2,12 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile/app/feature_flag_providers.dart';
 import 'package:mobile/app/trosky_mobile_app.dart';
+import 'package:mobile/driver/application/driver_providers.dart';
 import 'package:mobile/driver/presentation/active_trip_screen.dart';
 import 'package:mobile/driver/presentation/incident_report_screen.dart';
 import 'package:mobile/driver/presentation/widgets/driver_sos_button.dart';
@@ -17,6 +19,7 @@ import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 import 'driver_money_requests_test.dart' show push;
+import 'driver_papers_test.dart' show expiredInsurance, sendBackPhoto;
 import 'driver_safety_test.dart'
     show holdSos, FakeDriverSafety, FakeIncidentPicker, openFilledReport;
 import 'driver_screens_test.dart' show goOnline, openDriverHome, settle;
@@ -233,6 +236,33 @@ void main() {
     w.backend.setDriverStatus(MockBackend.driverPhone, ApprovalStatus.pending);
     await _go(tester, '/driver/awaiting-approval');
   });
+
+  _goldenTest(
+    'D-03: not approved, a document sent back (decision 68)',
+    'driver_rejected_390',
+    (tester) async {
+      final w = await openDriverHome(tester, size: _frame, now: _now);
+      sendBackPhoto(w);
+      w.backend.setDriverStatus(
+        MockBackend.driverPhone,
+        ApprovalStatus.rejected,
+      );
+      await _go(tester, '/driver/awaiting-approval');
+    },
+  );
+
+  _goldenTest(
+    'D1: Home reminds of expired insurance (decision 68)',
+    'driver_home_insurance_390',
+    (tester) async {
+      final w = await openDriverHome(tester, size: _frame, now: _now);
+      w.backend.insurance = expiredInsurance;
+      ProviderScope.containerOf(
+        tester.element(find.byType(TroskyMobileApp)),
+      ).invalidate(driverInsuranceProvider);
+      await settle(tester);
+    },
+  );
 
   _goldenTest(
     'D-02: documents, what each paper needs',

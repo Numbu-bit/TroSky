@@ -231,6 +231,7 @@ const Map<String, Set<String>> _telemetrySchema = {
   'driver_onboarding_submitted': {'ok'},
   'driver_awaiting_approval_opened': {},
   'driver_approval_checked': {'approved'},
+  'driver_paper_notice_tapped': {'kind', 'reason'},
   // D-02 driver documents. Kind, side and error code only; never a photo,
   // file name, document number or expiry date.
   'driver_documents_opened': {},

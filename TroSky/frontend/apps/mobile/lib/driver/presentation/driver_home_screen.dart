@@ -17,6 +17,7 @@ import '../application/driver_providers.dart';
 import '../application/trip_actions.dart';
 import 'widgets/decline_sheet.dart';
 import 'widgets/driver_map.dart';
+import 'widgets/driver_paper_notice.dart';
 import 'widgets/driver_sos_button.dart';
 import 'widgets/driver_widgets.dart';
 import 'widgets/trip_actions_notice.dart';
@@ -47,7 +48,9 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
       ..invalidate(driverProfileProvider)
       ..invalidate(driverTodayTripsProvider)
       ..invalidate(driverEarningsTodayProvider)
-      ..invalidate(driverRatingProvider);
+      ..invalidate(driverRatingProvider)
+      ..invalidate(driverDocumentsProvider)
+      ..invalidate(driverInsuranceProvider);
     await ref.read(driverTodayTripsProvider.future);
   }
 
@@ -149,6 +152,7 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
                             ),
                             const SizedBox(height: TroskySpacing.s14),
                           ],
+                          const DriverPaperNoticeCard(),
                           if (online) const _RequestsBanner(),
                           _Stats(trips: trips),
                           const SizedBox(height: TroskySpacing.s14),

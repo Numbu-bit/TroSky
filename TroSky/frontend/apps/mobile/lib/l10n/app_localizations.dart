@@ -6156,6 +6156,84 @@ abstract class AppLocalizations {
   /// **'TroSky earnings {range}'**
   String driverStatementSubject(String range);
 
+  /// Driver document upload (D-02): insurance certificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Photograph the certificate for the vehicle you drive, and enter the date it expires.'**
+  String get driverDocsInsuranceHint;
+
+  /// Awaiting approval (D-03): title of the list of papers and where each stands.
+  ///
+  /// In en, this message translates to:
+  /// **'Your documents'**
+  String get driverAwaitingPapers;
+
+  /// Awaiting approval (D-03): the application was refused and some papers were sent back.
+  ///
+  /// In en, this message translates to:
+  /// **'Your driver application wasn\'t approved. The documents sent back are below, each with the reason. Upload them again, then contact TroSky support to be checked again.'**
+  String get driverRejectedPapersBody;
+
+  /// Awaiting approval (D-03): the account is on hold because the insurance expired.
+  ///
+  /// In en, this message translates to:
+  /// **'Renew your insurance'**
+  String get driverInsuranceBlockedTitle;
+
+  /// Awaiting approval (D-03): the account is on hold because the insurance expired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your insurance expired on {date}, so you can\'t take trips. Upload the new certificate. You can drive again as soon as TroSky confirms it.'**
+  String driverInsuranceBlockedBody(String date);
+
+  /// Awaiting approval (D-03): the account is on hold because the insurance expired; no date known.
+  ///
+  /// In en, this message translates to:
+  /// **'Your insurance has expired, so you can\'t take trips. Upload the new certificate. You can drive again as soon as TroSky confirms it.'**
+  String get driverInsuranceBlockedBodyNoDate;
+
+  /// Awaiting approval (D-03): the renewed insurance was uploaded and waits for review.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky is checking your new insurance certificate.'**
+  String get driverInsuranceInReview;
+
+  /// Button to the insurance upload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload insurance'**
+  String get driverInsuranceUpload;
+
+  /// Driver Home notice: a paper expires soon.
+  ///
+  /// In en, this message translates to:
+  /// **'{paper} expires on {date}. Upload the new one before then to keep driving.'**
+  String driverPaperExpires(String paper, String date);
+
+  /// Driver Home notice: a paper has expired.
+  ///
+  /// In en, this message translates to:
+  /// **'{paper} expired on {date}. Upload the new one.'**
+  String driverPaperExpired(String paper, String date);
+
+  /// Driver Home notice: insurance expired, still in the days allowed to renew it.
+  ///
+  /// In en, this message translates to:
+  /// **'Your insurance expired on {date}. Renew it by {renewBy}, or you won\'t be able to take trips.'**
+  String driverInsuranceRenewBy(String date, String renewBy);
+
+  /// Driver Home notice: an admin refused a paper.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky sent back a document: {paper}. Upload it again.'**
+  String driverPaperSentBack(String paper);
+
+  /// Driver Home notice: button to upload the paper.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload'**
+  String get driverPaperUpload;
+
   /// Booking details: opens the camera to scan the driver's boarding QR.
   ///
   /// In en, this message translates to:

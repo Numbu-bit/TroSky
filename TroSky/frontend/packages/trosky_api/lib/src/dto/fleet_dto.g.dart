@@ -199,6 +199,11 @@ _VehicleDocumentResponse _$VehicleDocumentResponseFromJson(
 ) => _VehicleDocumentResponse(
   id: json['id'] as String,
   documentType: $enumDecode(_$DocumentTypeEnumMap, json['document_type']),
+  side: $enumDecodeNullable(
+    _$DocumentSideEnumMap,
+    json['side'],
+    unknownValue: JsonKey.nullForUndefinedEnumValue,
+  ),
   status: $enumDecode(_$DocumentStatusEnumMap, json['status']),
   originalFilename: json['original_filename'] as String,
   mimeType: json['mime_type'] as String,
@@ -215,6 +220,7 @@ Map<String, dynamic> _$VehicleDocumentResponseToJson(
 ) => <String, dynamic>{
   'id': instance.id,
   'document_type': _$DocumentTypeEnumMap[instance.documentType]!,
+  'side': ?_$DocumentSideEnumMap[instance.side],
   'status': _$DocumentStatusEnumMap[instance.status]!,
   'original_filename': instance.originalFilename,
   'mime_type': instance.mimeType,
@@ -233,6 +239,11 @@ const _$DocumentTypeEnumMap = {
   DocumentType.vehicleRegistration: 'vehicle_registration',
   DocumentType.roadworthinessCertificate: 'roadworthiness_certificate',
   DocumentType.other: 'other',
+};
+
+const _$DocumentSideEnumMap = {
+  DocumentSide.front: 'front',
+  DocumentSide.back: 'back',
 };
 
 const _$DocumentStatusEnumMap = {

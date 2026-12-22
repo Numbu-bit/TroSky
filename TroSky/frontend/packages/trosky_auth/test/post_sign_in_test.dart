@@ -29,7 +29,12 @@ class _FailingDrivers implements DriverRepository {
     required String filename,
     required String contentType,
     DateTime? expiryDate,
+    DocumentSide? side,
   }) async => const Err(NetworkFailure());
+
+  @override
+  Future<Result<InsuranceStandingResponse>> myInsurance() async =>
+      const Err(NetworkFailure());
 
   @override
   Future<Result<List<DriverAssignmentResponse>>> myAssignments() async =>

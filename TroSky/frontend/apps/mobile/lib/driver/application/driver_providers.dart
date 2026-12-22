@@ -10,6 +10,7 @@ import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 
 import '../../app/app_providers.dart';
+import 'driver_documents.dart';
 
 /// Who is signed in. Every driver provider watches it, so a different
 /// account on the same phone never sees the last one's data.
@@ -130,6 +131,28 @@ final driverDocumentsProvider =
     _driverData<Result<List<VehicleDocumentResponse>>>(
       (ref) => ref.read(driverRepositoryProvider).myDocuments(),
     );
+
+/// Whether the driver's insurance is in date.
+final driverInsuranceProvider = _driverData<Result<InsuranceStandingResponse>>(
+  (ref) => ref.read(driverRepositoryProvider).myInsurance(),
+);
+
+/// What Home reminds the driver of about their papers; null while loading,
+/// after a failure, or with nothing to do.
+final driverPaperNoticeProvider = Provider.autoDispose<DriverPaperNotice?>((
+  ref,
+) {
+  final profile = ref.watch(driverProfileProvider).value?.valueOrNull;
+  final documents = ref.watch(driverDocumentsProvider).value?.valueOrNull;
+  if (profile == null || documents == null) return null;
+  if (profile.status != ApprovalStatus.approved) return null;
+  return paperNotice(
+    documents: documents,
+    licenceExpiry: profile.licenseExpiry,
+    insurance: ref.watch(driverInsuranceProvider).value?.valueOrNull,
+    now: ref.read(clockProvider)(),
+  );
+});
 
 /// The vehicles the driver is assigned to, for Profile (D5).
 final driverAssignmentsProvider =

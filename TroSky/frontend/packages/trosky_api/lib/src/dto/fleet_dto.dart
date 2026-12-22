@@ -165,6 +165,10 @@ enum DocumentType {
   other,
 }
 
+/// `DocumentSide`: which side of a two-sided paper a photo shows.
+@JsonEnum(fieldRename: FieldRename.snake)
+enum DocumentSide { front, back }
+
 /// `DocumentStatus`.
 @JsonEnum(fieldRename: FieldRename.snake)
 enum DocumentStatus { pending, underReview, approved, rejected, expired }
@@ -175,6 +179,10 @@ abstract class VehicleDocumentResponse with _$VehicleDocumentResponse {
   const factory VehicleDocumentResponse({
     required String id,
     required DocumentType documentType,
+
+    /// Null when the upload didn't say, and on a vehicle's papers.
+    @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+    DocumentSide? side,
     required DocumentStatus status,
     required String originalFilename,
     required String mimeType,

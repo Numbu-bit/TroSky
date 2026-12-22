@@ -7,7 +7,7 @@ import '../dto/booking_dto.dart';
 import '../dto/driver_dto.dart';
 import '../dto/driver_trip_dto.dart';
 import '../dto/fleet_dto.dart'
-    show DocumentStatus, DocumentType, VehicleDocumentResponse;
+    show DocumentSide, DocumentStatus, DocumentType, VehicleDocumentResponse;
 import '../dto/paginated.dart';
 import '../dto/payment_dto.dart';
 import '../dto/route_dto.dart';
@@ -855,6 +855,7 @@ class MockBackend {
     required String filename,
     required String contentType,
     DateTime? expiryDate,
+    DocumentSide? side,
   }) => asDriver(accessToken, (_, driverId) {
     // The server takes at most 5 MB a request (MAX_REQUEST_BODY_BYTES).
     if (size > 5 * 1024 * 1024) {
@@ -882,6 +883,7 @@ class MockBackend {
     final document = VehicleDocumentResponse(
       id: _uuid(),
       documentType: documentType,
+      side: side,
       status: DocumentStatus.pending,
       originalFilename: filename,
       mimeType: contentType,
@@ -892,6 +894,29 @@ class MockBackend {
     (_driverUploads[driverId] ??= []).add(document);
     return Ok(document);
   });
+
+  /// `GET /drivers/me/insurance`. Set to show a reminder (for tests).
+  InsuranceStandingResponse insurance = const InsuranceStandingResponse(
+    status: InsuranceStatus.unknown,
+  );
+
+  Result<InsuranceStandingResponse> driverInsurance(String? accessToken) =>
+      asDriver(accessToken, (_, _) => Ok(insurance));
+
+  /// An admin's answer to every paper of [type] the driver uploaded (for
+  /// tests).
+  void reviewDriverDocuments(
+    DocumentType type,
+    DocumentStatus status, {
+    String? reason,
+  }) {
+    for (final uploads in _driverUploads.values) {
+      for (final (i, doc) in uploads.indexed) {
+        if (doc.documentType != type) continue;
+        uploads[i] = doc.copyWith(status: status, rejectionReason: reason);
+      }
+    }
+  }
 
   /// `GET /drivers/me/assignments`: the seeded driver drives the
   /// minibus their trips run on; a new driver has none.
@@ -2712,7 +2737,8 @@ class MockBackend {
   void setDriverStatus(String phone, ApprovalStatus status) {
     final user = _byPhone(normalizePhoneNumber(phone))!;
     _driverProfiles[user.id] = DriverResponse(
-      id: _uuid(),
+      // The same driver, with the documents they uploaded.
+      id: _driverProfiles[user.id]?.id ?? _uuid(),
       userId: user.id,
       licenseNumber: 'GHA-DL-${user.phone.substring(user.phone.length - 7)}',
       licenseExpiry: DateTime.utc(2030),

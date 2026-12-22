@@ -3546,6 +3546,59 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get driverDocsInsuranceHint =>
+      'Photograph the certificate for the vehicle you drive, and enter the date it expires.';
+
+  @override
+  String get driverAwaitingPapers => 'Your documents';
+
+  @override
+  String get driverRejectedPapersBody =>
+      'Your driver application wasn\'t approved. The documents sent back are below, each with the reason. Upload them again, then contact TroSky support to be checked again.';
+
+  @override
+  String get driverInsuranceBlockedTitle => 'Renew your insurance';
+
+  @override
+  String driverInsuranceBlockedBody(String date) {
+    return 'Your insurance expired on $date, so you can\'t take trips. Upload the new certificate. You can drive again as soon as TroSky confirms it.';
+  }
+
+  @override
+  String get driverInsuranceBlockedBodyNoDate =>
+      'Your insurance has expired, so you can\'t take trips. Upload the new certificate. You can drive again as soon as TroSky confirms it.';
+
+  @override
+  String get driverInsuranceInReview =>
+      'TroSky is checking your new insurance certificate.';
+
+  @override
+  String get driverInsuranceUpload => 'Upload insurance';
+
+  @override
+  String driverPaperExpires(String paper, String date) {
+    return '$paper expires on $date. Upload the new one before then to keep driving.';
+  }
+
+  @override
+  String driverPaperExpired(String paper, String date) {
+    return '$paper expired on $date. Upload the new one.';
+  }
+
+  @override
+  String driverInsuranceRenewBy(String date, String renewBy) {
+    return 'Your insurance expired on $date. Renew it by $renewBy, or you won\'t be able to take trips.';
+  }
+
+  @override
+  String driverPaperSentBack(String paper) {
+    return 'TroSky sent back a document: $paper. Upload it again.';
+  }
+
+  @override
+  String get driverPaperUpload => 'Upload';
+
+  @override
   String get bookingScanToBoard => 'Scan to board';
 
   @override
