@@ -16,6 +16,7 @@ export 'src/components/search_components.dart';
 export 'src/components/seat_components.dart';
 export 'src/components/section_label.dart';
 export 'src/components/skip_text.dart';
+export 'src/components/state_view.dart';
 export 'src/components/trosky_button.dart';
 export 'src/components/trosky_chip.dart';
 export 'src/components/trosky_float.dart';

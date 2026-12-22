@@ -106,7 +106,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         // No SafeArea on top: the navy header runs up behind the status
         // bar, as on the driver Profile, and pads itself below it.
         body: user == null
-            ? const Center(child: CircularProgressIndicator())
+            ? SafeArea(
+                child: TroskyLoadingBlocks(
+                  label: l10n.driverLoading,
+                  count: 4,
+                  itemHeight: 56,
+                  padding: const EdgeInsets.all(TroskySpacing.s14),
+                ),
+              )
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

@@ -79,15 +79,21 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
           body: viewAsync.when(
             loading: () => _Scaffold(
               booking: booking,
-              child: const Center(child: CircularProgressIndicator()),
+              child: TroskyLoadingBlocks(
+                label: l10n.driverLoading,
+                count: 2,
+                itemHeight: 200,
+                radius: TroskyRadii.r20,
+                padding: const EdgeInsets.all(TroskySpacing.s20),
+              ),
             ),
             error: (_, _) => _Scaffold(
               booking: booking,
-              child: _OfflineState(
+              child: TroskyStateView(
                 title: l10n.ticketOfflineTitle,
-                subline: l10n.ticketOfflineSubline,
-                retryLabel: l10n.ticketRetry,
-                onRetry: () =>
+                message: l10n.ticketOfflineSubline,
+                actionLabel: l10n.ticketRetry,
+                onAction: () =>
                     ref.invalidate(bookingTicketsProvider(booking.id)),
               ),
             ),
@@ -96,7 +102,10 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
               if (tickets.isEmpty) {
                 return _Scaffold(
                   booking: booking,
-                  child: _ErrorState(message: l10n.ticketEmpty, onRetry: null),
+                  child: TroskyStateView(
+                    icon: TroskyIcons.ticket(color: TroskyColors.navySlate),
+                    title: l10n.ticketEmpty,
+                  ),
                 );
               }
               return _Scaffold(
@@ -124,59 +133,6 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
                 ),
               );
             },
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _OfflineState extends StatelessWidget {
-  const _OfflineState({
-    required this.title,
-    required this.subline,
-    required this.retryLabel,
-    required this.onRetry,
-  });
-
-  final String title;
-  final String subline;
-  final String retryLabel;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Semantics(
-        label: '$title. $subline',
-        container: true,
-        child: Padding(
-          padding: const EdgeInsets.all(TroskySpacing.s24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: TroskyTypography.heading20Bold.copyWith(
-                  color: TroskyColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: TroskySpacing.s8),
-              Text(
-                subline,
-                textAlign: TextAlign.center,
-                style: TroskyTypography.body14Regular.copyWith(
-                  color: TroskyColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: TroskySpacing.s16),
-              TroskyButton(
-                label: retryLabel,
-                variant: TroskyButtonVariant.outline,
-                onPressed: onRetry,
-              ),
-            ],
           ),
         ),
       ),
@@ -830,42 +786,6 @@ class _CantScanExpanderState extends State<_CantScanExpander> {
             ),
           ),
       ],
-    );
-  }
-}
-
-class _ErrorState extends StatelessWidget {
-  const _ErrorState({required this.message, this.onRetry});
-
-  final String message;
-  final VoidCallback? onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(TroskySpacing.s24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TroskyTypography.body14Regular.copyWith(
-                color: TroskyColors.textSecondary,
-              ),
-            ),
-            if (onRetry != null) ...[
-              const SizedBox(height: TroskySpacing.s12),
-              TroskyButton(
-                label: AppLocalizations.of(context).ticketRetry,
-                variant: TroskyButtonVariant.outline,
-                onPressed: onRetry,
-              ),
-            ],
-          ],
-        ),
-      ),
     );
   }
 }

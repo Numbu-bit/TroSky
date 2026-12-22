@@ -528,7 +528,7 @@ class _RecentlyBoarded extends StatelessWidget {
         if (failure != null)
           DriverCardError(failure: failure, onRetry: onRetry, dark: true)
         else if (manifest == null)
-          const DriverCardLoading()
+          const DriverCardLoading(dark: true)
         else if (recent.isEmpty)
           Text(
             l10n.driverNobodyBoardedYet,

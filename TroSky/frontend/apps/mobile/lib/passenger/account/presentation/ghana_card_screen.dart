@@ -189,8 +189,11 @@ class _GhanaCardScreenState extends ConsumerState<GhanaCardScreen> {
     final l10n = AppLocalizations.of(context);
     final status = ref.watch(ghanaCardStatusProvider);
     final Widget body = switch (status.value) {
-      null when status.isLoading => const Center(
-        child: CircularProgressIndicator(),
+      null when status.isLoading => TroskyLoadingBlocks(
+        label: l10n.driverLoading,
+        count: 4,
+        itemHeight: 56,
+        padding: const EdgeInsets.all(TroskySpacing.s20),
       ),
       Ok(:final value)
           when value.status == GhanaCardStatus.pending ||
@@ -203,8 +206,10 @@ class _GhanaCardScreenState extends ConsumerState<GhanaCardScreen> {
           onSendAgain: () => setState(() => _sendAgain = true),
         ),
       Ok() => _form(l10n),
-      Err() || null => _LoadError(
-        onRetry: () => ref.invalidate(ghanaCardStatusProvider),
+      Err() || null => TroskyStateView(
+        title: l10n.ghanaCardLoadFailed,
+        actionLabel: l10n.ghanaCardRetry,
+        onAction: () => ref.invalidate(ghanaCardStatusProvider),
       ),
     };
     return TroskySecureScreen(
@@ -537,35 +542,6 @@ class _StatusView extends StatelessWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-class _LoadError extends StatelessWidget {
-  const _LoadError({required this.onRetry});
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(TroskySpacing.s24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              l10n.ghanaCardLoadFailed,
-              textAlign: TextAlign.center,
-              style: TroskyTypography.body14Regular.copyWith(
-                color: TroskyColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: TroskySpacing.s12),
-            TextButton(onPressed: onRetry, child: Text(l10n.ghanaCardRetry)),
-          ],
-        ),
-      ),
     );
   }
 }

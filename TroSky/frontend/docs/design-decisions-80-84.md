@@ -23,3 +23,24 @@ small on a real phone. Sizes only; no new styles.
 4. **Left as they are:** the numbers on map pins and seats (part of the drawing) and the
    OpenStreetMap credit on the maps, a 16 px link.
 5. **Kill switch:** none; layout only.
+
+## 82. One look for loading, empty and failed (audit 12, 22 Dec 2026)
+Each screen drew its own: a spinner here, a grey line there, "Retry" as a link or a button. They
+now share four pieces from `trosky_ui` (`state_view.dart`); use these for new screens.
+
+| Piece | Where |
+|---|---|
+| `TroskyStateView` | a whole screen or tab: title, optional message, icon tile and one button |
+| `TroskyStateBlock` | the same, inside a screen that already scrolls (Trips) |
+| `TroskyInlineError` | one card or section that failed: the message and Retry on a row |
+| `TroskyLoadingBlocks` | grey blocks in place of a page spinner, read out once as "Loading" |
+
+1. **Moved over:** Trips, trip details, ticket, seats, wallet, favourites, notifications, devices,
+   trusted contacts, Ghana Card, Profile and the driver cards. Spinners stay inside buttons and
+   small controls, where something the person tapped is working.
+2. **Retry is an outline button** on a full screen. Notifications now says what went wrong; it
+   showed only the word Retry.
+3. **Screen readers** hear the message when it appears.
+4. **Icons** are ones we already had; trusted contacts uses the Profile person in the status tile.
+5. **Not moved:** the fleet console's own rows and messages, which are being changed separately.
+6. **Kill switch:** none; layout only.

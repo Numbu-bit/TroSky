@@ -297,14 +297,24 @@ class _PaymentMethodsCard extends ConsumerWidget {
     return _Card(
       title: l10n.walletPaymentMethodsTitle,
       child: asyncMethods.when(
-        loading: () => const _CardSkeleton(),
-        error: (_, _) => _CardError(
+        loading: () => TroskyLoadingBlocks(
+          label: l10n.driverLoading,
+          count: 2,
+          itemHeight: 20,
+          radius: TroskyRadii.r8,
+          padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s16),
+        ),
+        error: (_, _) => TroskyInlineError(
+          message: l10n.walletErrorLoad,
+          retryLabel: l10n.walletRetry,
           onRetry: () {
             ref.invalidate(paymentMethodsProvider);
           },
         ),
         data: (result) => switch (result) {
-          Err() => _CardError(
+          Err() => TroskyInlineError(
+            message: l10n.walletErrorLoad,
+            retryLabel: l10n.walletRetry,
             onRetry: () => ref.invalidate(paymentMethodsProvider),
           ),
           Ok(:final value) => _MethodsList(methods: value),
@@ -471,13 +481,25 @@ class _TransactionsCard extends ConsumerWidget {
 class _RecentTransactions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final async = ref.watch(recentTransactionsProvider);
     return async.when(
-      loading: () => const _CardSkeleton(),
-      error: (_, _) =>
-          _CardError(onRetry: () => ref.invalidate(recentTransactionsProvider)),
+      loading: () => TroskyLoadingBlocks(
+        label: l10n.driverLoading,
+        count: 2,
+        itemHeight: 20,
+        radius: TroskyRadii.r8,
+        padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s16),
+      ),
+      error: (_, _) => TroskyInlineError(
+        message: l10n.walletErrorLoad,
+        retryLabel: l10n.walletRetry,
+        onRetry: () => ref.invalidate(recentTransactionsProvider),
+      ),
       data: (result) => switch (result) {
-        Err() => _CardError(
+        Err() => TroskyInlineError(
+          message: l10n.walletErrorLoad,
+          retryLabel: l10n.walletRetry,
           onRetry: () => ref.invalidate(recentTransactionsProvider),
         ),
         Ok(:final value) when value.items.isEmpty => _EmptyTransactions(),
@@ -502,12 +524,22 @@ class _ExpandedTransactions extends ConsumerWidget {
         _FilterChips(selected: filter),
         const SizedBox(height: TroskySpacing.s8),
         async.when(
-          loading: () => const _CardSkeleton(),
-          error: (_, _) => _CardError(
+          loading: () => TroskyLoadingBlocks(
+            label: l10n.driverLoading,
+            count: 2,
+            itemHeight: 20,
+            radius: TroskyRadii.r8,
+            padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s16),
+          ),
+          error: (_, _) => TroskyInlineError(
+            message: l10n.walletErrorLoad,
+            retryLabel: l10n.walletRetry,
             onRetry: () => ref.invalidate(expandedTransactionsProvider),
           ),
           data: (result) => switch (result) {
-            Err() => _CardError(
+            Err() => TroskyInlineError(
+              message: l10n.walletErrorLoad,
+              retryLabel: l10n.walletRetry,
               onRetry: () => ref.invalidate(expandedTransactionsProvider),
             ),
             Ok(:final value) => Column(
@@ -744,40 +776,6 @@ class _Card extends StatelessWidget {
           ),
           const SizedBox(height: TroskySpacing.s8),
           child,
-        ],
-      ),
-    );
-  }
-}
-
-class _CardSkeleton extends StatelessWidget {
-  const _CardSkeleton();
-  @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.symmetric(vertical: TroskySpacing.s16),
-    child: Center(child: CircularProgressIndicator()),
-  );
-}
-
-class _CardError extends StatelessWidget {
-  const _CardError({required this.onRetry});
-  final VoidCallback onRetry;
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s12),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              l10n.walletErrorLoad,
-              style: TroskyTypography.body14Regular.copyWith(
-                color: TroskyColors.textSecondary,
-              ),
-            ),
-          ),
-          TextButton(onPressed: onRetry, child: Text(l10n.walletRetry)),
         ],
       ),
     );

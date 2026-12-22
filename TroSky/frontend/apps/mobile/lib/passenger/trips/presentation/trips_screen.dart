@@ -273,11 +273,11 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
     if (page.hasError && loaded == null && !page.isLoading) {
       final error = page.error;
       return [
-        _Message(
-          text: error is AppFailure
+        TroskyStateBlock(
+          title: error is AppFailure
               ? failureMessage(context, error)
               : l10n.errorGeneric,
-          action: l10n.offlineRetry,
+          actionLabel: l10n.offlineRetry,
           onAction: () => ref.invalidate(_page),
         ),
       ];
@@ -298,11 +298,11 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
     }
     if (loaded.bookings.isEmpty) {
       return [
-        _Message(
-          text: _tab == TripsTab.upcoming
+        TroskyStateBlock(
+          title: _tab == TripsTab.upcoming
               ? l10n.tripsEmptyUpcoming
               : l10n.tripsEmptyPast,
-          action: l10n.tripsFindRide,
+          actionLabel: l10n.tripsFindRide,
           onAction: () => context.pushNamed(AppRoute.search.name),
         ),
       ];
@@ -368,49 +368,6 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
       tone: chip.tag,
       struck: chip.struck,
       onPressed: () => _open(booking),
-    );
-  }
-}
-
-/// A message in place of the rows, with one action.
-class _Message extends StatelessWidget {
-  const _Message({
-    required this.text,
-    required this.action,
-    required this.onAction,
-  });
-
-  final String text;
-  final String action;
-  final VoidCallback onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: TroskySpacing.s10,
-        vertical: TroskySpacing.s32,
-      ),
-      child: Column(
-        children: [
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              text,
-              textAlign: TextAlign.center,
-              style: TroskyTypography.heading15Bold.copyWith(
-                color: TroskyColors.textPrimary,
-              ),
-            ),
-          ),
-          const SizedBox(height: TroskySpacing.s16),
-          TroskyButton(
-            label: action,
-            variant: TroskyButtonVariant.outline,
-            onPressed: onAction,
-          ),
-        ],
-      ),
     );
   }
 }

@@ -396,20 +396,21 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
             Expanded(
               child: switch (seats) {
                 AsyncValue(:final value?) => _content(l10n, value),
-                AsyncValue(:final error?) => _LoadError(
-                  message: switch (error) {
+                AsyncValue(:final error?) => TroskyStateView(
+                  title: switch (error) {
                     AppFailure(code: 'CONFLICT') ||
                     NotFoundFailure() => l10n.seatsNoVehicle,
                     final AppFailure f => failureMessage(context, f),
                     _ => l10n.seatsLoadError,
                   },
-                  onRetry: () => ref.invalidate(_seats),
+                  actionLabel: l10n.offlineRetry,
+                  onAction: () => ref.invalidate(_seats),
                 ),
-                _ => Semantics(
+                _ => TroskyLoadingBlocks(
                   label: l10n.seatsLoading,
-                  child: const Center(
-                    child: CircularProgressIndicator(color: TroskyColors.green),
-                  ),
+                  count: 5,
+                  itemHeight: 56,
+                  padding: const EdgeInsets.all(TroskySpacing.s20),
                 ),
               },
             ),
@@ -1080,38 +1081,6 @@ class _StripAction extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _LoadError extends StatelessWidget {
-  const _LoadError({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(TroskySpacing.s24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: TroskyTypography.heading15Bold.copyWith(
-              color: TroskyColors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: TroskySpacing.s16),
-          TroskyButton(
-            label: AppLocalizations.of(context).offlineRetry,
-            variant: TroskyButtonVariant.outline,
-            onPressed: onRetry,
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// "₵14.00": the seat screen shows pesewas, as the design does.

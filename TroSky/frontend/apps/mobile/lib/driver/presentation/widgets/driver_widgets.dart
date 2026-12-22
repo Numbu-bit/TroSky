@@ -155,19 +155,18 @@ class DriverOfflineBanner extends ConsumerWidget {
 /// A card body while its data loads: a short progress line, not a
 /// spinner that could hang.
 class DriverCardLoading extends StatelessWidget {
-  const DriverCardLoading({super.key});
+  const DriverCardLoading({super.key, this.dark = false});
+
+  final bool dark;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) => TroskyLoadingBlocks(
+    label: AppLocalizations.of(context).driverLoading,
+    count: 2,
+    itemHeight: 20,
+    radius: TroskyRadii.r8,
     padding: const EdgeInsets.symmetric(vertical: TroskySpacing.s12),
-    child: Semantics(
-      label: AppLocalizations.of(context).driverLoading,
-      child: const LinearProgressIndicator(
-        minHeight: 3,
-        color: TroskyColors.green,
-        backgroundColor: TroskyColors.greenA10,
-      ),
-    ),
+    color: dark ? TroskyColors.whiteA12 : TroskyColors.border,
   );
 }
 
@@ -187,28 +186,13 @@ class DriverCardError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final message = failure == null
-        ? l10n.errorGeneric
-        : driverFailureMessage(context, failure!);
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            message,
-            style: TroskyTypography.body13Regular.copyWith(
-              color: dark ? TroskyColors.whiteA85 : TroskyColors.textSecondary,
-            ),
-          ),
-        ),
-        TextButton(
-          onPressed: onRetry,
-          style: TextButton.styleFrom(
-            minimumSize: const Size(48, 48),
-            foregroundColor: dark ? TroskyColors.white : TroskyColors.green,
-          ),
-          child: Text(l10n.offlineRetry),
-        ),
-      ],
+    return TroskyInlineError(
+      message: failure == null
+          ? l10n.errorGeneric
+          : driverFailureMessage(context, failure!),
+      retryLabel: l10n.offlineRetry,
+      onRetry: onRetry,
+      dark: dark,
     );
   }
 }
