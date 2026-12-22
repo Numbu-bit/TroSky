@@ -1215,3 +1215,29 @@ App-side items from the 20 Dec audit that need nothing from the backend.
    switch); a test now checks that screen readers hear only the lock screen, not the app behind it.
    Sessions named "Unknown device" are sign-ins from before PR 206 (which sends the device name);
    "Sign out of all other devices" clears them.
+
+## 56. The map follows you live; calmer tiles and new bus pins (from PR 172, Dec 2026)
+
+**Status: derived, waiting for the owner's approval.** First drafted on 17 Dec (PR 172) as
+decision 39; renumbered when it was brought up to date with main. Its own "Navigate in Google
+Maps" was dropped: decision 55's version is the one in the app.
+
+- **Live follow:** while Home is on screen, the passenger's dot and the camera glide to each GPS fix
+  (5 m filter), as in Bolt, Uber and Yango. The GPS stops on another tab and in the background.
+  Dragging the map pauses following and greys the my-location button; tapping it resumes. A jump
+  over 500 m snaps instead of gliding. A closed GPS stream is reopened.
+- **API load:** nearby vehicles are asked for again only after a move of more than 1 km (plus the
+  existing 30 s refresh), so following adds no requests.
+- **Deviation: muted tiles.** The home, driver and tracking maps draw OpenStreetMap tiles through a
+  colour matrix (`TroskyMapStyle.mutedTiles`) that lowers saturation so the green and amber pins
+  stand out. This is a new colour treatment, not a token.
+- **Deviation: bus pin.** `TroskyBusPin` is redrawn: a white rim, the lucide bus glyph, an arrow
+  for the bus's heading (when the backend sends one) and a bordered seat badge. Its sizes (60 x 52
+  box, 34 px disc, 3 px rim) are new; it uses the `mapFab` shadow, so `busPinGreen`/`busPinAmber`
+  are now unused.
+- **Mock data:** the mock backend now serves the driver's trips through `GET /trips/{id}` with
+  their stops, so the demo app can show Navigate with real waypoints.
+- **Goldens:** `packages/trosky_ui/test/goldens/map_markers.png` and the Home and driver goldens.
+- **Tiles in production:** public OSM tiles are for testing only; at launch `MAP_TILE_URL` switches
+  to Stadia Maps (owner's choice, 17 Dec 2026), an env change only.
+

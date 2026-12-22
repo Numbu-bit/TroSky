@@ -32,6 +32,11 @@ abstract interface class LocationService {
   /// A fresh fix, or null if none comes within a few seconds.
   Future<LatLng?> currentPosition();
 
+  /// Fixes while the passenger moves, for the map to follow them live.
+  /// A new one comes every few metres; errors end nothing, they are
+  /// skipped. Cancel the subscription to stop the GPS.
+  Stream<LatLng> positionUpdates();
+
   Future<void> openAppSettings();
 
   Future<void> openLocationSettings();
@@ -86,6 +91,18 @@ class GeolocatorLocationService implements LocationService {
       return null;
     }
   }
+
+  /// A fix every [followDistanceM] metres or so: smooth on the map in a
+  /// car or tro-tro, without waking the GPS for every small jitter.
+  static const int followDistanceM = 5;
+
+  @override
+  Stream<LatLng> positionUpdates() => Geolocator.getPositionStream(
+    locationSettings: const LocationSettings(
+      accuracy: LocationAccuracy.high,
+      distanceFilter: followDistanceM,
+    ),
+  ).map((p) => LatLng(p.latitude, p.longitude)).handleError((Object _) {});
 
   // A page can't open the browser's or the phone's settings, so on the web
   // these do nothing. The screens don't explain that yet (WEB.md, "Not done").

@@ -74,6 +74,7 @@ class _DriverMapState extends ConsumerState<DriverMap> {
                   TileLayer(
                     urlTemplate: env.mapTileUrl,
                     userAgentPackageName: 'com.trosky.app',
+                    tileBuilder: TroskyMapStyle.tileBuilder,
                     tileProvider: _tiles,
                   ),
                   if (position != null)
