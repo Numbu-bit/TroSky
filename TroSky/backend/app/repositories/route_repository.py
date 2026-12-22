@@ -3,15 +3,44 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from datetime import time
 from decimal import Decimal
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import ColumnElement, exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.routes import DayOfWeek, Route, RouteSchedule, RouteStop, Stop
 from app.utilities.geo import latlng_to_wkt
+
+
+def _escape_like(text: str) -> str:
+    """``text`` matched literally inside a LIKE pattern (escape ``\\``)."""
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _visible(served_only: bool) -> list[ColumnElement[bool]]:
+    """Active stops; with ``served_only``, only those an active route stops
+    at. A stop no route uses has no trips: passengers would only find an
+    empty result there."""
+    conditions: list[ColumnElement[bool]] = [Stop.is_active.is_(True)]
+    if served_only:
+        conditions.append(
+            or_(
+                exists(
+                    select(RouteStop.id)
+                    .join(Route, Route.id == RouteStop.route_id)
+                    .where(RouteStop.stop_id == Stop.id, Route.is_active.is_(True))
+                ),
+                exists(
+                    select(Route.id).where(
+                        Route.is_active.is_(True),
+                        or_(Route.origin_stop_id == Stop.id, Route.destination_stop_id == Stop.id),
+                    )
+                ),
+            )
+        )
+    return conditions
 
 
 class StopRepository:
@@ -24,17 +53,19 @@ class StopRepository:
         )
         return result.scalar_one_or_none()
 
-    async def list_all(self, *, limit: int, offset: int) -> tuple[list[Stop], int]:
-        count_result = await self._session.execute(select(Stop.id).where(Stop.is_active.is_(True)))
-        total = len(count_result.scalars().all())
+    async def list_all(
+        self, *, limit: int, offset: int, served_only: bool = False
+    ) -> tuple[list[Stop], int]:
+        """Active stops by name. ``served_only``: only stops an active route
+        uses, as passengers see them."""
+        conditions = _visible(served_only)
+        total = (
+            await self._session.execute(select(func.count(Stop.id)).where(*conditions))
+        ).scalar_one()
         result = await self._session.execute(
-            select(Stop)
-            .where(Stop.is_active.is_(True))
-            .order_by(Stop.name)
-            .limit(limit)
-            .offset(offset)
+            select(Stop).where(*conditions).order_by(Stop.name).limit(limit).offset(offset)
         )
-        return list(result.scalars().all()), total
+        return list(result.scalars().all()), int(total)
 
     async def list_by_ids(self, stop_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, Stop]:
         """Stops by id, active or not."""
@@ -52,11 +83,24 @@ class StopRepository:
         )
         return {row.id: row.name for row in result.all()}
 
-    async def search_by_name(self, query: str, *, limit: int = 20) -> list[Stop]:
+    async def search_by_name(
+        self, query: str, *, limit: int = 20, served_only: bool = False
+    ) -> list[Stop]:
+        """Stops whose name or another name of theirs contains ``query``,
+        names that start with it first."""
+        pattern = f"%{_escape_like(query)}%"
+        other_names = func.array_to_string(Stop.other_names, " | ")
+        starts = Stop.name.ilike(f"{_escape_like(query)}%", escape="\\")
         result = await self._session.execute(
             select(Stop)
-            .where(Stop.is_active.is_(True), Stop.name.ilike(f"%{query}%"))
-            .order_by(Stop.name)
+            .where(
+                *_visible(served_only),
+                or_(
+                    Stop.name.ilike(pattern, escape="\\"),
+                    other_names.ilike(pattern, escape="\\"),
+                ),
+            )
+            .order_by(starts.desc(), Stop.name)
             .limit(limit)
         )
         return list(result.scalars().all())
@@ -69,19 +113,21 @@ class StopRepository:
         radius_m: int,
         limit: int,
         stop_ids: Collection[uuid.UUID] | None = None,
+        served_only: bool = False,
     ) -> list[tuple[Stop, float]]:
         """Active stops within ``radius_m`` metres, nearest first.
 
         ``ST_DWithin`` on the geography column uses the ``ix_stops_location``
         GIST index, so this stays cheap however many stops exist. Distances
         are true metres along the earth's surface, not planar degrees.
-        ``stop_ids`` restricts the candidates, e.g. to one route's stops.
+        ``stop_ids`` restricts the candidates, e.g. to one route's stops;
+        ``served_only`` to stops an active route uses.
         """
         point = func.ST_GeogFromText(latlng_to_wkt(latitude, longitude))
         distance = func.ST_Distance(Stop.location, point).label("distance_m")
         stmt = (
             select(Stop, distance)
-            .where(Stop.is_active.is_(True), func.ST_DWithin(Stop.location, point, radius_m))
+            .where(*_visible(served_only), func.ST_DWithin(Stop.location, point, radius_m))
             .order_by(distance)
             .limit(limit)
         )
@@ -101,6 +147,7 @@ class StopRepository:
         city: str | None,
         region: str | None,
         slug: str | None = None,
+        other_names: Sequence[str] = (),
     ) -> Stop:
         stop = Stop(
             name=name,
@@ -110,6 +157,7 @@ class StopRepository:
             city=city,
             region=region,
             slug=slug,
+            other_names=list(other_names),
         )
         self._session.add(stop)
         await self._session.flush()

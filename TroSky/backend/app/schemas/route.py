@@ -5,11 +5,23 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime, time
 from decimal import Decimal
+from typing import Annotated
 
-from pydantic import Field, ValidationInfo, field_validator, model_validator
+from pydantic import (
+    Field,
+    StringConstraints,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 
 from app.models.routes import DayOfWeek
 from app.schemas.common import ApiModel, RequestModel
+
+OtherNames = Annotated[
+    list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]],
+    Field(max_length=10, description="Other spellings and names; name search matches them."),
+]
 
 
 class StopCreateRequest(RequestModel):
@@ -20,6 +32,7 @@ class StopCreateRequest(RequestModel):
     address: str | None = Field(default=None, max_length=500)
     city: str | None = Field(default=None, max_length=100)
     region: str | None = Field(default=None, max_length=100)
+    other_names: OtherNames = Field(default_factory=list)
 
 
 class StopResponse(ApiModel):
@@ -33,6 +46,9 @@ class StopResponse(ApiModel):
     longitude: float
     slug: str | None = Field(
         default=None, description="The stop's page address on the public website."
+    )
+    other_names: list[str] = Field(
+        default_factory=list, description="Other spellings and names people use."
     )
 
 
@@ -120,6 +136,7 @@ class StopUpdateRequest(RequestModel):
     address: str | None = Field(default=None, max_length=500)
     city: str | None = Field(default=None, max_length=100)
     region: str | None = Field(default=None, max_length=100)
+    other_names: OtherNames | None = None
 
     @model_validator(mode="after")
     def _location_is_complete(self) -> StopUpdateRequest:

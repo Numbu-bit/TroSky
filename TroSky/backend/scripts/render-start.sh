@@ -182,22 +182,31 @@ def demo_inbox_mark() -> str | None:
 async def demo_seed_needed() -> bool:
     days = int(os.environ["DEMO_DAYS_LEFT"])
     mark = demo_inbox_mark()
+    names = demo_route_names()
     async with transactional_session() as session:
-        last = await session.scalar(
-            select(func.max(Trip.scheduled_departure_at))
-            .join(Route, Route.id == Trip.route_id)
-            .where(Route.name.in_(demo_route_names()))
+        found = await session.execute(
+            select(Route.name, func.max(Trip.scheduled_departure_at))
+            .join(Trip, Trip.route_id == Route.id)
+            .where(Route.name.in_(names))
+            .group_by(Route.name)
         )
+        last_by_route = {name: last for name, last in found.all()}
         inbox = None
         if mark is not None:
             inbox = await session.scalar(
                 select(Notification.id).where(Notification.data.contains({"demo": mark})).limit(1)
             )
-    trips_low = last is None or last < datetime.now(UTC) + timedelta(days=days)
+    # Per route: a route just added to the seed has no trips yet, while
+    # the others still run days ahead.
+    without_trips = [name for name in names if name not in last_by_route]
+    last = min(last_by_route.values(), default=None)
+    soon = datetime.now(UTC) + timedelta(days=days)
+    trips_low = bool(without_trips) or last is None or last < soon
     needed = trips_low or (mark is not None and inbox is None)
     logger.info(
         "demo_trips_checked",
         last_departure=last.isoformat() if last else None,
+        routes_without_trips=without_trips,
         demo_inbox_missing=mark is not None and inbox is None,
         seed_needed=needed,
     )

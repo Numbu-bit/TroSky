@@ -55,6 +55,11 @@ class Stop(UUIDAuditBase):
     # Given when the stop is created and kept through renames; NULL only for
     # stops made outside RouteService, until a route through them is published.
     slug: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    # Other spellings and names people use ("Nkrumah Circle", "Kasua"): name
+    # search matches them too.
+    other_names: Mapped[list[str]] = mapped_column(
+        ARRAY(String(100)), nullable=False, default=list, server_default="{}"
+    )
 
     __table_args__ = (
         UniqueConstraint("code", name="uq_stops_code"),

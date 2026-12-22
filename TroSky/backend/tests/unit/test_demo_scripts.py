@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 
 import pytest
-from scripts.seed_demo_data import ROUTES, STOPS, _layout, departures, vehicle_slot
+from scripts.seed_demo_data import KASOA_ROAD, ROUTES, STOPS, _layout, departures, vehicle_slot
 from scripts.simulate_gps import main, path_length_km, point_along
 
 # Madina 5.6687,-0.1664 -> Legon 5.6510,-0.1830 -> Circle 5.5713,-0.2051
@@ -26,7 +26,7 @@ class TestTimetable:
         assert [vehicle_slot(d) for d in day[:4]] == [0, 1, 0, 1]
 
     def test_routes_only_use_known_stops(self) -> None:
-        known = {code for code, *_ in STOPS}
+        known = {code for code, *_ in STOPS} | set(KASOA_ROAD)
         assert all(set(route.stops) <= known for route in ROUTES)
         assert len({route.name for route in ROUTES}) == len(ROUTES)
 
