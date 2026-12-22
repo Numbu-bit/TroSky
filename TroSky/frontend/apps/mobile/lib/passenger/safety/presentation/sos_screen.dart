@@ -27,6 +27,9 @@ const Duration _holdDuration = Duration(seconds: 3);
 /// The longest an alert waits for the position.
 const Duration _coordsLimit = Duration(seconds: 5);
 
+/// The longest "Send a text instead" waits for a newer position.
+const Duration _textCoordsLimit = Duration(seconds: 2);
+
 /// Seam for tests: fetches the user's current coordinates if the
 /// platform already granted permission. Returns (null, null) when
 /// permission is missing or the lookup fails.
@@ -99,18 +102,26 @@ class _SosScreenState extends ConsumerState<SosScreen>
   /// The position the alert last queued carried, kept for a Retry that
   /// can't read it again.
   (double?, double?) _coords = (null, null);
+  DateTime? _coordsAt;
+  bool _texting = false;
   bool get _queuedWithCoords => _coords.$1 != null && _coords.$2 != null;
 
   _Safe _safe = _Safe.notYet;
   String? _safeKey;
   StreamSubscription<({String id, Object value})>? _delivered;
+  StreamSubscription<String>? _expired;
 
   @override
   void initState() {
     super.initState();
     // A failed alert is sent again by itself: show it when it gets through,
     // so nobody taps Retry and alerts their contacts twice.
-    _delivered = ref.read(safetyOutboxProvider).delivered.listen((sent) {
+    final outbox = ref.read(safetyOutboxProvider);
+    // Too old to send by itself: stop saying it is being tried.
+    _expired = outbox.expired.listen((id) {
+      if (id == _idempotencyKey && mounted) setState(() => _waiting = false);
+    });
+    _delivered = outbox.delivered.listen((sent) {
       if (sent.id == _safeKey) return _showSafe(_Safe.told);
       if (sent.id != _idempotencyKey) return;
       if (sent.value case final SosAlertResponse alert) _showSent(alert);
@@ -133,6 +144,7 @@ class _SosScreenState extends ConsumerState<SosScreen>
   @override
   void dispose() {
     unawaited(_delivered?.cancel());
+    unawaited(_expired?.cancel());
     _hold.dispose();
     super.dispose();
   }
@@ -180,7 +192,8 @@ class _SosScreenState extends ConsumerState<SosScreen>
     });
   }
 
-  void _showFailed(AppFailure failure) {
+  /// [kept]: the alert waits on the phone and is sent again by itself.
+  void _showFailed(AppFailure failure, {required bool kept}) {
     if (!mounted || _sent != null) return;
     ref
         .read(telemetryProvider)
@@ -188,7 +201,7 @@ class _SosScreenState extends ConsumerState<SosScreen>
     setState(() {
       _submitting = false;
       _failure = failure.code;
-      _waiting = SafetyOutbox.worthRetrying(failure);
+      _waiting = kept;
     });
   }
 
@@ -215,7 +228,11 @@ class _SosScreenState extends ConsumerState<SosScreen>
           return _showSent(alert);
         case Err(:final failure):
           outbox.release(key);
-          return _showFailed(failure);
+          return _showFailed(
+            failure,
+            kept:
+                SafetyOutbox.worthRetrying(failure) && await outbox.keeps(key),
+          );
         case _:
           break; // Couldn't be rebuilt: send it from here.
       }
@@ -241,22 +258,13 @@ class _SosScreenState extends ConsumerState<SosScreen>
 
     // Kept while the position is read, in case the app is killed meanwhile.
     final kept = keep();
-    // Whatever the phone's location service does, the alert goes out.
-    Future<(double?, double?)> position() async {
-      try {
-        return await probe();
-      } on Object {
-        return (null, null);
-      }
-    }
-
-    final found = await position().timeout(
-      _coordsLimit,
-      onTimeout: () => (null, null),
-    );
+    final found = await _position(
+      probe,
+    ).timeout(_coordsLimit, onTimeout: () => (null, null));
     var request = await kept;
     if (found.$1 != null && found.$2 != null) {
       _coords = found;
+      _coordsAt = DateTime.now();
       request = await keep();
     }
     final result = args.inTrip
@@ -269,13 +277,24 @@ class _SosScreenState extends ConsumerState<SosScreen>
         await outbox.ack(key);
         _showSent(value);
       case Err(:final failure):
+        var kept = false;
         if (SafetyOutbox.worthRetrying(failure)) {
           outbox.release(key);
           retry.start();
+          kept = await outbox.keeps(key);
         } else {
           await outbox.ack(key);
         }
-        _showFailed(failure);
+        _showFailed(failure, kept: kept);
+    }
+  }
+
+  /// Whatever the phone's location service does, this answers.
+  Future<(double?, double?)> _position(SosCoordsProbe probe) async {
+    try {
+      return await probe();
+    } on Object {
+      return (null, null);
     }
   }
 
@@ -328,7 +347,7 @@ class _SosScreenState extends ConsumerState<SosScreen>
         if (SafetyOutbox.worthRetrying(failure)) {
           outbox.release(key);
           retry.start();
-          _showSafe(_Safe.queued);
+          _showSafe(await outbox.keeps(key) ? _Safe.queued : _Safe.refused);
         } else {
           await outbox.ack(key);
           _showSafe(_Safe.refused);
@@ -348,18 +367,35 @@ class _SosScreenState extends ConsumerState<SosScreen>
   }
 
   /// No data connection: a text with the location, from the phone's own
-  /// messages app, to whoever the person picks.
+  /// messages app, to whoever the person picks. Read again on the tap: a bus
+  /// has moved on since the alert failed. An older position says its time.
   Future<void> _textForHelp() async {
+    if (_texting) return;
+    _texting = true;
     ref.read(telemetryProvider).emit(TelemetryEvent('sos_text_tapped'));
     final l10n = AppLocalizations.of(context);
-    await ref.read(openPhoneAppProvider)(
-      helpTextUri(switch (_coords) {
-        (final lat?, final lng?) => l10n.sosTextBodyWithPlace(
-          'https://maps.google.com/?q=$lat,$lng',
+    final material = MaterialLocalizations.of(context);
+    final open = ref.read(openPhoneAppProvider);
+    String link(double lat, double lng) =>
+        'https://maps.google.com/?q=$lat,$lng';
+    final now = await _position(
+      widget.coordsProbe,
+    ).timeout(_textCoordsLimit, onTimeout: () => (null, null));
+    final body = switch ((now, _coords, _coordsAt)) {
+      ((final lat?, final lng?), _, _) => l10n.sosTextBodyWithPlace(
+        link(lat, lng),
+      ),
+      (_, (final lat?, final lng?), final at?) => l10n.sosTextBodyWithOldPlace(
+        material.formatTimeOfDay(
+          TimeOfDay.fromDateTime(at),
+          alwaysUse24HourFormat: true,
         ),
-        _ => l10n.sosTextBody,
-      }),
-    );
+        link(lat, lng),
+      ),
+      _ => l10n.sosTextBody,
+    };
+    _texting = false;
+    if (mounted) await open(helpTextUri(body));
   }
 
   @override

@@ -2750,6 +2750,8 @@
   "@sosTextInstead": {"description": "P-12: after a failed alert, opens the phone's messages app with a text."},
   "sosTextBody": "I need help. Please call me now.",
   "@sosTextBody": {"description": "Text message written for the person, without a location."},
+  "sosTextBodyWithOldPlace": "I need help. Please call me now. I was here at {time}: {link}",
+  "@sosTextBodyWithOldPlace": {"description": "Text message written for the person, with a map link to where they last were, because the phone can't tell where they are now.", "placeholders": {"time": {"type": "String"}, "link": {"type": "String"}}},
   "sosTextBodyWithPlace": "I need help. Please call me now. I am here: {link}",
   "@sosTextBodyWithPlace": {"description": "Text message written for the person, with a map link.", "placeholders": {"link": {"type": "String"}}},
   "sosConfirmationTitle": "Help is on the way",

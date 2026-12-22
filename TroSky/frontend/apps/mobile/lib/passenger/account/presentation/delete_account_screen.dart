@@ -59,20 +59,24 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
       _submitting = true;
       _failure = null;
     });
+    // Read before the first wait: once the account is gone, the sign-out
+    // happens even if the screen was closed meanwhile.
+    final telemetry = ref.read(telemetryProvider);
+    final push = ref.read(pushServiceProvider);
+    final session = ref.read(sessionControllerProvider.notifier);
+    final account = ref.read(driverAccountProvider);
+    final actions = ref.read(tripActionStoreProvider);
     final result = await ref
         .read(userRepositoryProvider)
         .deleteAccount(AccountDeletionRequest(password: _password.text));
-    if (!mounted) return;
     switch (result) {
       case Ok():
-        ref
-            .read(telemetryProvider)
-            .emit(TelemetryEvent('account_delete_confirmed'));
+        telemetry.emit(TelemetryEvent('account_delete_confirmed'));
         // The backend ended this session with the account, so the push token
         // can't be removed there any more: throw it away on the phone, and
         // Firebase refuses whatever is still sent to it.
         try {
-          await ref.read(pushServiceProvider)?.sessionEnded();
+          await push?.sessionEnded();
         } on Object {
           // Signing out goes on without it.
         }
@@ -80,9 +84,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
         // controller's signOut, which clears secure storage and the
         // token store. The app then leaves for Sign in
         // (TroskyMobileApp's session listener).
-        final account = ref.read(driverAccountProvider);
-        final actions = ref.read(tripActionStoreProvider);
-        await ref.read(sessionControllerProvider.notifier).signOut();
+        await session.signOut();
         // Trip actions a driver never got to send are kept over a sign-out
         // (decision 65), but not once the account is gone.
         if (account != null) {
@@ -93,11 +95,10 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
           }
         }
       case Err(:final failure):
-        ref
-            .read(telemetryProvider)
-            .emit(
-              TelemetryEvent('account_delete_failed', {'reason': failure.code}),
-            );
+        telemetry.emit(
+          TelemetryEvent('account_delete_failed', {'reason': failure.code}),
+        );
+        if (!mounted) return;
         setState(() {
           _submitting = false;
           _failure = failure;

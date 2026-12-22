@@ -1359,7 +1359,11 @@ seeing an open alert.
   192 (fire), 193 (ambulance). One tap opens the dialler with the number.
 - **"Send a text instead"** after a failed alert opens the phone's messages app with a written text
   and a map link when the location is known: a text can go through where mobile data doesn't. The
-  person picks who gets it; the app sends nothing itself.
+  person picks who gets it; the app sends nothing itself. The position is read again on the tap (2 s
+  at most); an older one is sent as "I was here at 14:05".
+- **No empty promises:** "We'll keep trying" shows only while the alert (or "I'm safe now") is really
+  stored on the phone, and goes away when an alert passes its 10 minutes. "I'm safe now" is kept for
+  7 days.
 - The SOS screen scrolls when a small phone or large text needs it. Golden: `sos_failed_390.png`.
 
 ## 64. Follow-ups and smaller passenger items (22 Dec 2026)

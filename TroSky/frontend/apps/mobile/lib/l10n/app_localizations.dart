@@ -3804,6 +3804,12 @@ abstract class AppLocalizations {
   /// **'I need help. Please call me now.'**
   String get sosTextBody;
 
+  /// Text message written for the person, with a map link to where they last were, because the phone can't tell where they are now.
+  ///
+  /// In en, this message translates to:
+  /// **'I need help. Please call me now. I was here at {time}: {link}'**
+  String sosTextBodyWithOldPlace(String time, String link);
+
   /// Text message written for the person, with a map link.
   ///
   /// In en, this message translates to:

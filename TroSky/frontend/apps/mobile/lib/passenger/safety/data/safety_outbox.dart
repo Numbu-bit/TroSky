@@ -165,6 +165,23 @@ class SafetyOutbox {
   /// What a replay got through, for the screen still showing it as failed.
   Stream<({String id, Object value})> get delivered => _delivered.stream;
 
+  final _expired = StreamController<String>.broadcast(sync: true);
+
+  /// The SOS alerts dropped for being older than [sosMaxAge], for a screen
+  /// that still says they are being tried.
+  Stream<String> get expired => _expired.stream;
+
+  /// Whether [id] waits on the phone. False when storage can't tell, so
+  /// nobody is promised a retry that won't come.
+  Future<bool> keeps(String id) async {
+    try {
+      final entries = await pending(sos: true).timeout(storageTimeout);
+      return entries.any((entry) => entry.id == id);
+    } on Object {
+      return false;
+    }
+  }
+
   /// The replay's send of [id] under way, if any.
   Future<Result<Object>>? sending(String id) => _sending[id];
 
@@ -268,7 +285,8 @@ class SafetyOutbox {
   static const int _photoSized = 50 * 1024;
 
   /// The entries, oldest first: only what belongs to an SOS (the alert, or
-  /// "I'm safe now") or only the rest when [sos] is given, without decoding the others (a photo is a megabyte or so).
+  /// "I'm safe now") or only the rest when [sos] is given, without decoding
+  /// the others (a photo is a megabyte or so).
   Future<List<SafetyOutboxEntry>> pending({
     bool? sos,
     bool Function(String id)? skip,
@@ -299,8 +317,8 @@ class SafetyOutbox {
   /// timeout, a busy or failing server leave the entry for the next replay;
   /// any other refusal (the trip is over, the request is invalid) drops it,
   /// so it can't retry forever. An SOS older than [sosMaxAge] is dropped
-  /// unsent; "I'm safe now" has no such limit. Calls that arrive during a replay share it, so nothing is sent
-  /// twice.
+  /// unsent; "I'm safe now" is kept for [maxAge], like a report. Calls that
+  /// arrive during a replay share it, so nothing is sent twice.
   ///
   /// SOS alerts have a lane of their own, so none waits behind a report or
   /// a photo upload. In the other lane photos go last, and a [timed] replay
@@ -366,6 +384,7 @@ class SafetyOutbox {
           entry.kind != SafetyOutboxKind.sosSafe &&
           clock().difference(entry.enqueuedAt) > sosMaxAge) {
         await ack(entry.id);
+        _expired.add(entry.id);
         continue;
       }
       final Result<Object> result;

@@ -2199,6 +2199,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sosTextBody => 'I need help. Please call me now.';
 
   @override
+  String sosTextBodyWithOldPlace(String time, String link) {
+    return 'I need help. Please call me now. I was here at $time: $link';
+  }
+
+  @override
   String sosTextBodyWithPlace(String link) {
     return 'I need help. Please call me now. I am here: $link';
   }

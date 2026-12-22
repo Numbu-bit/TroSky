@@ -72,9 +72,13 @@ class _MemoryOutbox extends SafetyOutbox {
   /// Holds [enqueue], like slow storage, until completed.
   Completer<void>? slow;
 
+  /// The phone's storage doesn't work.
+  bool broken = false;
+
   @override
   Future<void> enqueue(SafetyOutboxEntry entry) async {
     await slow?.future;
+    if (broken) return;
     entries[entry.id] = entry;
   }
 
@@ -303,6 +307,67 @@ void main() {
     expect(safety.sosCalls, 1);
     expect(outbox.entries, isEmpty);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('nothing kept on the phone: no retries are promised', (
+    tester,
+  ) async {
+    outbox.broken = true;
+    safety.sosFailure = const NetworkFailure();
+    await send(tester);
+    expect(find.textContaining("We'll keep trying"), findsNothing);
+    expect(find.text('Send a text instead'), findsOneWidget);
+    safety
+      ..sosFailure = null
+      ..safeFailure = const NetworkFailure();
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    await tapSafe(tester);
+    expect(find.textContaining("We'll keep trying"), findsNothing);
+    expect(find.textContaining("couldn't close your alert"), findsOneWidget);
+  });
+
+  testWidgets('after 10 minutes it stops saying it keeps trying', (
+    tester,
+  ) async {
+    safety.sosFailure = const NetworkFailure();
+    await send(tester);
+    expect(find.textContaining("We'll keep trying"), findsOneWidget);
+    await outbox.replay(
+      safety,
+      now: DateTime.now().toUtc().add(const Duration(minutes: 11)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining("We'll keep trying"), findsNothing);
+    expect(find.text('Retry'), findsOneWidget);
+    expect(safety.sosCalls, 1);
+  });
+
+  testWidgets('a text with an older position says when it was', (tester) async {
+    var probes = 0;
+    safety.sosFailure = const NetworkFailure();
+    await send(
+      tester,
+      coords: () async => probes++ == 0 ? (5.6, -0.2) : (null, null),
+    );
+    await tester.tap(find.text('Send a text instead'));
+    await tester.pumpAndSettle();
+    final body = Uri.decodeComponent(Uri.parse(opened.single).query);
+    expect(body, matches(RegExp(r'I was here at \d\d:\d\d: https://')));
+    expect(body, isNot(contains('I am here')));
+  });
+
+  testWidgets('a text reads the position again', (tester) async {
+    var probes = 0;
+    safety.sosFailure = const NetworkFailure();
+    await send(
+      tester,
+      coords: () async => probes++ == 0 ? (5.6, -0.2) : (5.7, -0.1),
+    );
+    await tester.tap(find.text('Send a text instead'));
+    await tester.pumpAndSettle();
+    expect(Uri.decodeComponent(opened.single), contains('I am here'));
+    expect(Uri.decodeComponent(opened.single), contains('q=5.7,-0.1'));
   });
 
   testWidgets('Retry keeps the position of the first try', (tester) async {
