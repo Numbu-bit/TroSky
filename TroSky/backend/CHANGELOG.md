@@ -53,6 +53,28 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **Replacing a vehicle's seat map no longer fails once it was booked.** `PUT
+  /vehicles/{id}/seat-layout` answered 500 for a vehicle with any booking, as bookings point at
+  its seats. Now it answers 409 `SEAT_LAYOUT_IN_USE` (`details.trip_ids`) while passengers hold seats
+  on trips not over yet, and otherwise keeps the old map, retired, so past bookings and tickets keep
+  their seats. Migration `20261222_0034` adds `vehicle_seat_layouts.retired_at`; one current map per
+  vehicle is kept by a partial unique index.
+- **Documents up to 10 MB upload again.** The 5 MB limit on every request came before the 10 MB
+  document limit. `POST /drivers/me/documents` and `POST /vehicles/{id}/documents` now take a file of
+  `MAX_UPLOAD_SIZE_BYTES`, and `POST /incidents/{id}/photo` one of `INCIDENT_PHOTO_MAX_SIZE_BYTES`
+  (8 MB), each with room for the form around it. Every other path keeps `MAX_REQUEST_BODY_BYTES`.
+- **Switching a fleet or vehicle off now does something.** `PATCH /fleets/{id}` with `is_active:
+  false` did nothing, and vehicles had no such switch. Now `PATCH /vehicles/{id}` takes `is_active`
+  too (migration `20261222_0034` adds `vehicles.is_active`, true for every vehicle), and
+  `VehicleResponse` shows it. A vehicle switched off, or in a fleet switched off, takes no new trips
+  or bookings (409 `VEHICLE_OUT_OF_SERVICE`), its trips leave trip search, and bookings being moved
+  don't go to it. Trips it already has and their bookings are kept.
+- **A new seat count sends an approved vehicle back for review.** `PATCH /vehicles/{id}` with a
+  different `capacity` makes an approved vehicle `pending` again (with the change in its history,
+  and the approval queue told). It is refused while passengers hold seats on trips not over yet (409
+  `VEHICLE_SEATS_IN_USE`) and below the seat map's size (409 `SEAT_LAYOUT_EXCEEDS_CAPACITY`).
+- **Make, model and year can be emptied.** `null`, or an empty text, now clears them; fields not
+  sent are kept.
 - **A request sent again after a lost answer no longer counts twice.** `POST /wallet/withdrawals`,
   `POST /sos`, `POST /trips/{id}/sos` and `POST /trips/{id}/incidents` accept `Idempotency-Key`, and the
   database keeps one row per person and key, even when two tries arrive together.

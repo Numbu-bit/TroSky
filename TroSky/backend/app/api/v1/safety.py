@@ -10,6 +10,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, File, UploadFile, status
 
+from app.api.auth_dependencies import get_current_principal
 from app.api.dependencies import (
     CurrentPrincipal,
     MalwareScannerDep,
@@ -102,7 +103,7 @@ async def upload_incident_photo(
     "/trips/{trip_id}/sos",
     response_model=SosAlertResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(rate_limit("sos:trigger"))],
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("sos:trigger"))],
 )
 async def trigger_sos(
     trip_id: uuid.UUID,
@@ -133,7 +134,7 @@ async def trigger_sos(
     "/sos",
     response_model=SosAlertResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(rate_limit("sos:trigger"))],
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("sos:trigger"))],
 )
 async def trigger_sos_without_trip(
     body: TriggerSosRequest,

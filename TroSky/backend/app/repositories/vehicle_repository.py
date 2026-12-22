@@ -6,12 +6,14 @@ from __future__ import annotations
 import uuid
 from collections.abc import Collection
 from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, date, datetime
 
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.bookings import BookingPassenger, ReservationStatus, SeatReservation
 from app.models.drivers import ApprovalDecision, ApprovalStatus, DocumentType
+from app.models.trips import Trip, TripStatus
 from app.models.vehicles import (
     Fleet,
     SeatType,
@@ -201,10 +203,47 @@ class VehicleRepository:
 
     # --- Seat layout ------------------------------------------------------
     async def get_seat_layout(self, vehicle_id: uuid.UUID) -> VehicleSeatLayout | None:
+        """The vehicle's current layout (not one retired)."""
         result = await self._session.execute(
-            select(VehicleSeatLayout).where(VehicleSeatLayout.vehicle_id == vehicle_id)
+            select(VehicleSeatLayout).where(
+                VehicleSeatLayout.vehicle_id == vehicle_id, VehicleSeatLayout.retired_at.is_(None)
+            )
         )
         return result.scalar_one_or_none()
+
+    async def in_service(self, vehicle_id: uuid.UUID) -> bool:
+        """Neither the vehicle nor its fleet is switched off."""
+        result = await self._session.scalar(
+            select(Vehicle.is_active & Fleet.is_active)
+            .join(Fleet, Fleet.id == Vehicle.fleet_id)
+            .where(Vehicle.id == vehicle_id)
+        )
+        return bool(result)
+
+    async def trips_holding_seats(self, layout_id: uuid.UUID) -> list[uuid.UUID]:
+        """Trips not over yet with a seat of this layout held or booked."""
+        result = await self._session.scalars(
+            select(SeatReservation.trip_id)
+            .join(VehicleSeat, VehicleSeat.id == SeatReservation.seat_id)
+            .join(Trip, Trip.id == SeatReservation.trip_id)
+            .where(
+                VehicleSeat.layout_id == layout_id,
+                SeatReservation.status.in_((ReservationStatus.HELD, ReservationStatus.CONFIRMED)),
+                Trip.status.not_in((TripStatus.COMPLETED, TripStatus.CANCELLED)),
+            )
+            .distinct()
+        )
+        return list(result)
+
+    async def _layout_was_used(self, layout_id: uuid.UUID) -> bool:
+        seats = select(VehicleSeat.id).where(VehicleSeat.layout_id == layout_id)
+        used = await self._session.scalar(
+            select(
+                exists().where(BookingPassenger.seat_id.in_(seats))
+                | exists().where(SeatReservation.seat_id.in_(seats))
+            )
+        )
+        return bool(used)
 
     async def replace_seat_layout(
         self,
@@ -217,7 +256,11 @@ class VehicleRepository:
     ) -> VehicleSeatLayout:
         existing = await self.get_seat_layout(vehicle_id)
         if existing is not None:
-            await self._session.delete(existing)
+            if await self._layout_was_used(existing.id):
+                # Bookings point at its seats: kept, no longer current.
+                existing.retired_at = datetime.now(UTC)
+            else:
+                await self._session.delete(existing)
             await self._session.flush()
 
         layout = VehicleSeatLayout(

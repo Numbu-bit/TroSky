@@ -30,7 +30,7 @@ from app.models.trips import (
     TripStatusHistory,
     TripVehicleAssignment,
 )
-from app.models.vehicles import Vehicle
+from app.models.vehicles import Fleet, Vehicle
 
 # Sits after any real sequence number, so a route's destination always
 # orders last even when it is missing from route_stops.
@@ -156,6 +156,16 @@ class TripRepository:
         distance, and the nearest one is not always served by the route
         the passenger needs.
         """
+        switched_off = (
+            exists()
+            .where(
+                TripVehicleAssignment.trip_id == Trip.id,
+                TripVehicleAssignment.is_active.is_(True),
+                Vehicle.id == TripVehicleAssignment.vehicle_id,
+                Fleet.id == Vehicle.fleet_id,
+            )
+            .where(~Vehicle.is_active | ~Fleet.is_active)
+        )
         stmt = (
             select(Trip)
             .join(Route, Route.id == Trip.route_id)
@@ -163,6 +173,8 @@ class TripRepository:
                 Trip.scheduled_departure_at >= departure_after,
                 Trip.scheduled_departure_at <= departure_before,
                 Trip.status.in_(statuses),
+                # A vehicle or fleet its owner switched off takes no bookings.
+                ~switched_off,
             )
         )
         if origin_stop_ids is not None or destination_stop_id is not None:

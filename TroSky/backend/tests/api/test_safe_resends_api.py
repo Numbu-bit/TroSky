@@ -302,3 +302,23 @@ class TestIncidents:
         assert (await self._report(client, driver, world.first.trip_id, key)).status_code == 201
         other = await self._report(client, driver, world.second.trip_id, key)
         assert other.status_code == 409, other.text
+
+
+async def test_limits_count_per_person_not_per_connection(
+    client: AsyncClient, world: World
+) -> None:
+    """Many phones share one carrier address: one person using up their
+    tries must not stop another person's SOS or withdrawal."""
+    first = await _passenger(client)
+    second = await _passenger(client)
+    where = {"latitude": 5.6, "longitude": -0.2}
+    for path, body in (
+        (SOS, where),
+        (
+            WITHDRAWALS,
+            {"amount": "5.00", "channel": "mtn_momo", "destination_phone_number": "0244000001"},
+        ),
+    ):
+        answers = [await client.post(path, headers=first, json=body) for _ in range(11)]
+        assert [a.status_code == 429 for a in answers] == [False] * 10 + [True], path
+        assert (await client.post(path, headers=second, json=body)).status_code != 429, path

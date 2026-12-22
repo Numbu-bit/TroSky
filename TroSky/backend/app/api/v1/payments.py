@@ -13,6 +13,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, Request, status
 
+from app.api.auth_dependencies import get_current_principal
 from app.api.dependencies import (
     CurrentPrincipal,
     OptionalIdempotencyKey,
@@ -182,7 +183,7 @@ async def list_wallet_transactions(
     "/wallet/withdrawals",
     response_model=WithdrawalResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(rate_limit("wallet:withdraw"))],
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("wallet:withdraw"))],
 )
 async def request_withdrawal(
     body: RequestWithdrawalRequest,

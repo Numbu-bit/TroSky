@@ -10,7 +10,7 @@ keep NULL everywhere.
 Rollback: ``downgrade()`` drops the columns and the ``sos_reason`` type.
 
 Revision ID: 20261222_0035
-Revises: 20261222_0033
+Revises: 20261222_0034
 Create Date: 2026-12-22 19:30:00
 """
 
@@ -24,7 +24,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "20261222_0035"
-down_revision: str | None = "20261222_0033"
+down_revision: str | None = "20261222_0034"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
