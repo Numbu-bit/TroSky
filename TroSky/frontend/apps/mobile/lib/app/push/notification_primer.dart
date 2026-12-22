@@ -38,8 +38,8 @@ final notificationPrimerStoreProvider = Provider<NotificationPrimerStore>(
 /// they matter: the passenger has just asked for a seat and waits for the
 /// driver's answer (audit 01 #11; decision 55). Shown once per install,
 /// and only when this build has push and notifications are still off.
-/// "Turn on" shows the system prompt; "Not now" leaves it for Profile >
-/// Notifications or the phone's settings.
+/// "Turn on" shows the system prompt; after "Not now" they can still be
+/// turned on in the phone's settings (the app has no link there yet).
 Future<void> maybeShowNotificationPrimer(
   BuildContext context,
   WidgetRef ref,

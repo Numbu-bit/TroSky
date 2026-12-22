@@ -139,7 +139,9 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     // A sheet may still be open on top (the notification primer opens by
     // itself): close it first, or the pop below would close it instead.
     final route = ModalRoute.of(context);
-    if (route != null) Navigator.of(context).popUntil((r) => r == route);
+    if (route != null && route.isActive) {
+      Navigator.of(context).popUntil((r) => r == route);
+    }
     context.pop(outcome);
   }
 
