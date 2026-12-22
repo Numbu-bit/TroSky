@@ -34,6 +34,24 @@ void main() {
     }
   });
 
+  test('spaces at the ends of a line stay, also when a cell lost them', () {
+    final (columns, problems) = readSheet(
+      {'before': 'Your ', 'after': ' number', 'plain': 'Pay'},
+      [
+        ['key', 'english', 'what it is for', 'fr'],
+        ['before', 'Your ', '', 'Votre'],
+        ['after', ' number', '', 'numéro '],
+        ['plain', 'Pay', '', ' Payer '],
+      ],
+    );
+    expect(problems, isEmpty);
+    expect(columns['fr'], {
+      'before': 'Votre ',
+      'after': ' numéro',
+      'plain': 'Payer',
+    });
+  });
+
   test('every English line passes its own check', () {
     messages(english).forEach(
       (key, text) => expect(problemWith(text, text), isNull, reason: key),

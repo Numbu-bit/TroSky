@@ -3081,6 +3081,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'Password or email changes, documents, support replies. Always on.';
 
   @override
+  String notifPrefsAlwaysOnSemantics(String label) {
+    return '$label, on, cannot be turned off';
+  }
+
+  @override
+  String notifPrefsOnSemantics(String label) {
+    return '$label, enabled';
+  }
+
+  @override
+  String notifPrefsOffSemantics(String label) {
+    return '$label, disabled';
+  }
+
+  @override
   String get notifPrefsPushEnabled => 'Push notifications';
 
   @override

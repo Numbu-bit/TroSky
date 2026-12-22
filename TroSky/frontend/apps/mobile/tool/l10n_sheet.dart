@@ -1,4 +1,4 @@
-// The translators' sheet: English and the drafts, as one CSV.
+// The translators' sheet: English, French and the drafts, as one CSV.
 //
 //   dart run tool/l10n_sheet.dart export l10n_drafts/l10n_sheet.csv
 //   dart run tool/l10n_sheet.dart import l10n_drafts/l10n_sheet.csv
@@ -9,7 +9,11 @@ import 'dart:convert';
 import 'dart:io';
 
 const String englishArb = 'lib/l10n/app_en.arb';
+
+/// The languages no native speaker has checked yet. French is in the app
+/// already (decision 88); the others wait outside it.
 const Map<String, String> draftArbs = {
+  'fr': 'lib/l10n/app_fr.arb',
   'tw': 'l10n_drafts/app_tw.arb',
   'gaa': 'l10n_drafts/app_gaa.arb',
   'ee': 'l10n_drafts/app_ee.arb',
@@ -223,11 +227,16 @@ List<List<String>> sheetRows(
       if (text.isEmpty) continue;
       final problem = problemWith(from, text);
       if (problem != null) problems.add('$key ($code): $problem.');
-      result[code]![key] = text;
+      // A space at an end joins the line to the one beside it.
+      result[code]![key] =
+          '${_startSpace.stringMatch(from)}$text${_endSpace.stringMatch(from)}';
     }
   }
   return (result, problems);
 }
+
+final RegExp _startSpace = RegExp(r'^\s*');
+final RegExp _endSpace = RegExp(r'\s*$');
 
 /// What makes Excel and Google Sheets run a cell instead of showing it.
 final RegExp _formulaStart = RegExp(r'^[=+\-@\t\r]');

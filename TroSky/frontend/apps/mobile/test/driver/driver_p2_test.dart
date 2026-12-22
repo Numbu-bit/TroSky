@@ -4,6 +4,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart' show Intl;
+import 'package:mobile/app/app_language.dart';
 import 'package:mobile/app/app_lock.dart';
 import 'package:mobile/app/trosky_mobile_app.dart';
 import 'package:mobile/driver/application/weekly_goal.dart';
@@ -108,6 +110,29 @@ void main() {
     expect(parseGoal('0'), isNull);
     expect(parseGoal(''), isNull);
     expect(parseGoal('12.345'), isNull);
+  });
+
+  testWidgets('French: "10,50" typed as a goal is ₵10.50 (decision 88)', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    addTearDown(() => Intl.defaultLocale = null);
+    await openDriverHome(tester, now: DateTime(2026, 12, 16, 10));
+    await tester.tap(find.text('Earnings').last);
+    await settle(tester);
+    await reveal(tester, find.text('Set a goal'), EarningsScreen);
+    await tester.ensureVisible(find.text('Set a goal'));
+    await tester.pump();
+    await tester.tap(find.text('Set a goal'));
+    await settle(tester);
+    await ProviderScope.containerOf(
+      tester.element(find.byType(EarningsScreen)),
+    ).read(languageProvider.notifier).choose(const Locale('fr'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), '10,50');
+    await tester.pump();
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.controller!.text, '10.50');
   });
 
   testWidgets('weekly goal: set, kept for this account, removed; hidden for '

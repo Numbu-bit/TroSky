@@ -2,15 +2,16 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart' show DateFormat;
+import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/app_localizations.dart';
 import 'telemetry.dart';
 
 /// The languages this build has (decision 86): one per `.arb` file in
-/// lib/l10n, so only English today. The Twi, Ga and Ewe drafts wait in
+/// lib/l10n, so English and French (decision 88). The Twi, Ga and Ewe drafts wait in
 /// apps/mobile/l10n_drafts, outside the build, until a native speaker has
 /// checked them. A provider, so tests can add one.
 final appLocalesProvider = Provider<List<Locale>>(
@@ -21,6 +22,7 @@ final appLocalesProvider = Provider<List<Locale>>(
 /// translated; the code itself for one that isn't here yet.
 String languageName(Locale locale) => switch (locale.languageCode) {
   'en' => 'English',
+  'fr' => 'Français',
   'tw' => 'Twi',
   'gaa' => 'Gã',
   'ee' => 'Eʋegbe',
@@ -33,6 +35,7 @@ String languageName(Locale locale) => switch (locale.languageCode) {
 final List<LocalizationsDelegate<dynamic>> appLocalizationsDelegates = [
   for (final delegate in AppLocalizations.localizationsDelegates)
     EnglishFallbackDelegate(delegate),
+  const DateLanguageDelegate(),
 ];
 
 /// [inner], or its English for a language it doesn't have.
@@ -61,6 +64,34 @@ class EnglishFallbackDelegate extends LocalizationsDelegate<dynamic> {
 String dateLocale(AppLocalizations l10n) {
   final name = l10n.localeName;
   return name == 'en' || DateFormat.localeExists(name) ? name : 'en';
+}
+
+/// Makes `DateFormat` without a locale follow the app's language, so "Tue 22
+/// Dec" is "mar. 22 déc." in French. English where Flutter has no dates.
+class DateLanguageDelegate extends LocalizationsDelegate<DateLanguage> {
+  const DateLanguageDelegate();
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<DateLanguage> load(Locale locale) {
+    final code = GlobalMaterialLocalizations.delegate.isSupported(locale)
+        ? locale.languageCode
+        : 'en';
+    Intl.defaultLocale = code;
+    return SynchronousFuture(DateLanguage(code));
+  }
+
+  @override
+  bool shouldReload(DateLanguageDelegate old) => false;
+}
+
+/// The language dates are in.
+class DateLanguage {
+  const DateLanguage(this.code);
+
+  final String code;
 }
 
 /// Where the choice is kept: on this phone, not on the account.

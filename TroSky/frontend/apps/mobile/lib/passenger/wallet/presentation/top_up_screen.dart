@@ -21,6 +21,7 @@ import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../../app/amount_input.dart';
 import '../../../app/telemetry.dart';
 import '../../../driver/application/driver_money_providers.dart'
     show fromPesewas, toPesewas;
@@ -295,6 +296,7 @@ class _TopUpScreenState extends ConsumerState<TopUpScreen> {
                   decimal: true,
                 ),
                 inputFormatters: [
+                  ...decimalCommaFormatters(context),
                   FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                 ],
                 onChanged: (_) => setState(() {
