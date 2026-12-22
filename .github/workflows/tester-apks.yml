@@ -1,0 +1,80 @@
+name: Tester APKs
+
+# Builds stand-in tester APKs when the owner's machine can't: "TroSky" on
+# the Render staging server and "TroSky Demo" on mock data
+# (TroSky/frontend/env/README.md). They are DEBUG builds: the real tester
+# APKs are release builds signed with the upload key, which never leaves
+# the owner's machine (android/SIGNING.md), so a release build can't run
+# here. A debug APK is slower and has a different signature, so it only
+# installs after uninstalling the release app. Run it from the Actions tab
+# (Run workflow) on main; the APKs are the run's artifact. It also runs on
+# a PR that changes this file.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/tester-apks.yml"
+
+concurrency:
+  group: tester-apks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: "3.44.2"
+
+jobs:
+  build:
+    name: Build staging + demo debug APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: TroSky/frontend/apps/mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          pub-cache: true
+      - run: flutter pub get
+        working-directory: TroSky/frontend
+      - name: Staging APK (Render server)
+        run: |
+          set -euo pipefail
+          flutter build apk --debug --no-pub \
+            --dart-define-from-file=../../env/staging.example.json \
+            --dart-define=GIT_COMMIT=$(git rev-parse --short HEAD) \
+            --dart-define=BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          mkdir -p "$RUNNER_TEMP/apks"
+          cp build/app/outputs/flutter-apk/app-debug.apk "$RUNNER_TEMP/apks/TroSky-staging-debug.apk"
+      - name: Demo APK (mock data, installs beside staging)
+        run: |
+          set -euo pipefail
+          # Every release build needs the full env (CLAUDE.md, "Env
+          # parsing"): the staging file with the mock backend switched on.
+          jq '.API_MODE = "mock" | .MOCK_DRIVER = "rotate"' \
+            ../../env/staging.example.json > "$RUNNER_TEMP/demo.json"
+          flutter build apk --debug --no-pub -P demo=true \
+            --dart-define-from-file="$RUNNER_TEMP/demo.json" \
+            --dart-define=GIT_COMMIT=$(git rev-parse --short HEAD) \
+            --dart-define=BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          cp build/app/outputs/flutter-apk/app-debug.apk "$RUNNER_TEMP/apks/TroSky-demo-debug.apk"
+      - name: Checksums
+        working-directory: ${{ runner.temp }}/apks
+        run: sha256sum *.apk | tee SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tester-apks-${{ github.sha }}
+          path: ${{ runner.temp }}/apks
+          retention-days: 14
