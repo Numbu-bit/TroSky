@@ -2221,16 +2221,16 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get sosTextBody =>
-      'I need help. Please call me now. / J’ai besoin d’aide. Appelez-moi maintenant.';
+      'I need help. Please call me now. / J\'ai besoin d\'aide. Appelez-moi maintenant.';
 
   @override
   String sosTextBodyWithOldPlace(String time, String link) {
-    return 'I need help. Please call me now. I was here at $time. / J’ai besoin d’aide. Appelez-moi maintenant. J’étais ici à $time : $link';
+    return 'I need help. Please call me now. I was here at $time. / J\'ai besoin d\'aide. Appelez-moi maintenant. J\'étais ici à $time : $link';
   }
 
   @override
   String sosTextBodyWithPlace(String link) {
-    return 'I need help. Please call me now. I am here. / J’ai besoin d’aide. Appelez-moi maintenant. Je suis ici : $link';
+    return 'I need help. Please call me now. I am here. / J\'ai besoin d\'aide. Appelez-moi maintenant. Je suis ici : $link';
   }
 
   @override

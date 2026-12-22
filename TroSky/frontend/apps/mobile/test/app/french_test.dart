@@ -190,7 +190,9 @@ void main() {
       fr.sosTextBodyWithOldPlace('08:30', 'L'),
     ]) {
       expect(body, startsWith('I need help. Please call me now.'));
-      expect(body, contains('J’ai besoin d’aide.'));
+      expect(body, contains("J'ai besoin d'aide."));
+      // Outside the basic SMS alphabet: one of these triples the parts sent.
+      expect(body, isNot(matches(RegExp('[’\u00a0\u202f]'))));
     }
   });
 
