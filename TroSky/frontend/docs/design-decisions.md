@@ -1268,3 +1268,32 @@ a connection.
   arrives, not at which it happened; and it refuses Complete on a trip it paused by itself after
   20 quiet minutes. The driver then sees the refusal, taps Resume, then Complete.
 - **Golden:** `driver_trip_waiting_390.png`.
+
+## 70. Fleet console: ways back in, account security, idle sign-out, the logo (audit 06, 22 Dec 2026)
+All from endpoints the backend already has. Derived from F-01, F-08's dialog and F-12's cards;
+no new colours, sizes or icons.
+
+1. **Sign in with a code (F-01).** `POST /auth/resend-otp` (login), then `/auth/otp-login`. Phone or
+   email. What the page says after asking is the same whether or not the account exists, and a
+   number with no account reads as a wrong code.
+2. **Forgot password (F-01).** `POST /auth/password/forgot`, then the code and the new password to
+   `/auth/password/reset`. The rule shown is the backend's (8 characters, capital, small, number).
+3. **Security card on Account (F-12).** Change password (`POST /users/me/change-password`, one
+   Idempotency-Key per pair of passwords), and "Where you're signed in" from `GET /auth/sessions`:
+   sign out one device or all the others (`DELETE /auth/sessions/{id}`), never this browser. Five
+   show at first, then "Show all".
+4. **Idle sign-out.** 30 minutes without a click, scroll or key signs out; a warning shows 2
+   minutes before. It reads the clock, so a laptop that slept signs out on waking. The sign-in
+   page says why.
+5. **The logo.** The console used `TroskyLogo.mark`, whose dark box is baked into the JPEG, on a white
+   pill: a black rectangle. It uses `TroskyLogo.bright` now; the sign-in pill drops its second
+   "TroSky", which the logo already says.
+6. **Not built:** two-step sign-in (no backend; G70), and staying signed in across a reload (needs
+   an HttpOnly refresh cookie; G71). Decision 35's memory-only session stands.
+7. **Analytics:** `fleet_code_requested {for}`, `fleet_code_sign_in_submitted`,
+   `fleet_code_sign_in_failed {reason}`, `fleet_reset_completed`, `fleet_reset_failed {reason}`,
+   `fleet_idle_warned`, `fleet_idle_signed_out`, `fleet_credential_changed`,
+   `fleet_credential_change_failed {reason}`, `fleet_devices_signed_out {count, all, failed}`.
+8. **Goldens:** every console golden changes (the logo). New: `f01_code`, `f01_new_password`,
+   `f01_idle_warning`, `f12_security`, `f12_change_password`; copy them to `design/F-01/derived/` and
+   `design/F-12/derived/` for the owner to approve.

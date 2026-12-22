@@ -2,6 +2,7 @@
 library;
 
 import 'package:fleet_web/app/fleet_app.dart';
+import 'package:fleet_web/app/idle_sign_out.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trosky_api/trosky_api.dart';
@@ -39,6 +40,28 @@ void main() {
     await tester.enterText(find.byType(TextField).first, '0271234567');
     await tester.enterText(find.byType(TextField).last, 'wrong');
     await tapText(tester, 'Sign in');
+  });
+
+  _golden('f01_code', (tester) async {
+    await pumpFleetApp(tester);
+    await tapText(tester, 'Sign in with a code');
+    await tester.enterText(find.byType(TextField).first, '0271234567');
+    await tapText(tester, 'Send code');
+  });
+
+  _golden('f01_new_password', (tester) async {
+    await pumpFleetApp(tester);
+    await tapText(tester, 'Forgot password?');
+    await tester.enterText(find.byType(TextField).first, '0271234567');
+    await tapText(tester, 'Send code');
+  });
+
+  _golden('f01_idle_warning', (tester) async {
+    var now = fixedNow;
+    await pumpFleetApp(tester, signInAs: _owner, clock: () => now);
+    now = now.add(IdleSignOut.limit - IdleSignOut.warnBefore);
+    await tester.pump(IdleSignOut.checkEvery);
+    await tester.pumpAndSettle();
   });
 
   _golden('f02_company', (tester) async {
@@ -135,6 +158,17 @@ void main() {
   _golden('f12_account', (tester) async {
     await pumpFleetApp(tester, signInAs: _owner);
     await tapText(tester, 'Asante Transport Ltd');
+  });
+
+  _golden('f12_security', (tester) async {
+    await pumpFleetApp(tester, signInAs: _owner, size: const Size(1280, 1200));
+    await tapText(tester, 'Asante Transport Ltd');
+  });
+
+  _golden('f12_change_password', (tester) async {
+    await pumpFleetApp(tester, signInAs: _owner, size: const Size(1280, 1200));
+    await tapText(tester, 'Asante Transport Ltd');
+    await tapText(tester, 'Change password');
   });
 
   _golden('f12_account_phone', (tester) async {

@@ -91,6 +91,17 @@ const Map<String, Set<String>> _telemetrySchema = {
   'fleet_sign_in_submitted': {},
   'fleet_sign_in_failed': {'reason'},
   'fleet_signed_out': {},
+  'fleet_code_requested': {'for'},
+  'fleet_code_sign_in_submitted': {},
+  'fleet_code_sign_in_failed': {'reason'},
+  'fleet_reset_completed': {},
+  'fleet_reset_failed': {'reason'},
+  'fleet_idle_warned': {},
+  'fleet_idle_signed_out': {},
+  // Account security (F-12)
+  'fleet_credential_changed': {},
+  'fleet_credential_change_failed': {'reason'},
+  'fleet_devices_signed_out': {'count', 'all', 'failed'},
   'fleet_company_created': {},
   'fleet_company_failed': {'reason'},
   // Fleets (F-03)

@@ -193,7 +193,7 @@ class _Brand extends StatelessWidget {
                 horizontal: TroskySpacing.s8,
                 vertical: TroskySpacing.s4,
               ),
-              child: TroskyLogo.mark(height: 28),
+              child: TroskyLogo.bright(width: FleetLayout.sidebarLogoWidth),
             ),
           ),
           const SizedBox(width: TroskySpacing.s10),

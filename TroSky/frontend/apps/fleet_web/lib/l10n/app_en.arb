@@ -1180,5 +1180,233 @@
         "type": "String"
       }
     }
+  },
+  "signInWithCode": "Sign in with a code",
+  "@signInWithCode": {
+    "description": "Link on F-01 to the code sign-in."
+  },
+  "signInForgot": "Forgot password?",
+  "@signInForgot": {
+    "description": "Link on F-01 to the password reset."
+  },
+  "signInBack": "Back to sign in",
+  "@signInBack": {
+    "description": "Link back to F-01."
+  },
+  "signInIdle": "You were signed out because this page wasn't used for {minutes} minutes.",
+  "@signInIdle": {
+    "description": "On F-01 after an idle sign-out.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "codeTitle": "Sign in with a code",
+  "@codeTitle": {
+    "description": "Title of the code sign-in."
+  },
+  "codeSubtitle": "We'll send a 6-digit code to the phone or email on your account.",
+  "@codeSubtitle": {
+    "description": "Under the title of the code sign-in."
+  },
+  "codeSend": "Send code",
+  "@codeSend": {
+    "description": "Asks for a code."
+  },
+  "codeSent": "If {target} has a TroSky account, a 6-digit code is on its way to its phone or email.",
+  "@codeSent": {
+    "description": "After asking for a code; the same whether or not there is an account.",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "codeLabel": "6-digit code",
+  "@codeLabel": {
+    "description": "The code field."
+  },
+  "codeResend": "Send a new code",
+  "@codeResend": {
+    "description": "Asks for another code."
+  },
+  "codeIdentifierMissing": "Enter your phone number or email.",
+  "@codeIdentifierMissing": {
+    "description": "Error: nothing typed."
+  },
+  "codeMissing": "Enter the 6-digit code.",
+  "@codeMissing": {
+    "description": "Error: the code is not 6 digits."
+  },
+  "codeWrong": "That code is wrong or has expired. Check it, or send a new one.",
+  "@codeWrong": {
+    "description": "Error: the code was refused."
+  },
+  "codeTooMany": "Too many wrong codes. Send a new one.",
+  "@codeTooMany": {
+    "description": "Error: the code's attempts are used up."
+  },
+  "forgotTitle": "Reset your password",
+  "@forgotTitle": {
+    "description": "Title of the password reset."
+  },
+  "forgotSave": "Save new password",
+  "@forgotSave": {
+    "description": "Sets the new password."
+  },
+  "forgotDone": "Your password is changed",
+  "@forgotDone": {
+    "description": "After a reset."
+  },
+  "forgotDoneBody": "Every device was signed out. Sign in with your new password.",
+  "@forgotDoneBody": {
+    "description": "After a reset."
+  },
+  "passwordNew": "New password",
+  "@passwordNew": {
+    "description": "The new password field."
+  },
+  "passwordCurrent": "Current password",
+  "@passwordCurrent": {
+    "description": "The current password field."
+  },
+  "passwordConfirm": "Repeat the new password",
+  "@passwordConfirm": {
+    "description": "The confirmation field."
+  },
+  "passwordRule": "At least 8 characters, with a capital letter, a small letter and a number.",
+  "@passwordRule": {
+    "description": "The password rule, under the field."
+  },
+  "passwordWeak": "Use at least 8 characters, with a capital letter, a small letter and a number.",
+  "@passwordWeak": {
+    "description": "Error: the password breaks the rule."
+  },
+  "passwordMismatch": "The two new passwords don't match.",
+  "@passwordMismatch": {
+    "description": "Error."
+  },
+  "passwordSame": "Choose a password that's different from the current one.",
+  "@passwordSame": {
+    "description": "Error."
+  },
+  "passwordCurrentWrong": "That isn't your current password.",
+  "@passwordCurrentWrong": {
+    "description": "Error."
+  },
+  "passwordCurrentMissing": "Enter your current password.",
+  "@passwordCurrentMissing": {
+    "description": "Error."
+  },
+  "passwordChange": "Change password",
+  "@passwordChange": {
+    "description": "Opens the change password form, and its title."
+  },
+  "passwordChanged": "Password changed. Your other devices were signed out.",
+  "@passwordChanged": {
+    "description": "After a change."
+  },
+  "securityTitle": "Security",
+  "@securityTitle": {
+    "description": "The security card on Account."
+  },
+  "devicesTitle": "Where you're signed in",
+  "@devicesTitle": {
+    "description": "The sessions list on Account."
+  },
+  "devicesThis": "This browser",
+  "@devicesThis": {
+    "description": "Chip on the session in use."
+  },
+  "devicesActive": "Active now",
+  "@devicesActive": {
+    "description": "Under the session in use."
+  },
+  "devicesLast": "Last active {date}",
+  "@devicesLast": {
+    "description": "Under another session.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "devicesUnknown": "Unknown device",
+  "@devicesUnknown": {
+    "description": "A session without a device name."
+  },
+  "devicesBrowser": "Web browser",
+  "@devicesBrowser": {
+    "description": "A session from a browser."
+  },
+  "devicesSignOutLabel": "Sign out {device}",
+  "@devicesSignOutLabel": {
+    "description": "What a screen reader says for a session's Sign out.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "devicesSignOutOthers": "Sign out other devices",
+  "@devicesSignOutOthers": {
+    "description": "Signs out every other session."
+  },
+  "devicesSignOutOneTitle": "Sign out {device}?",
+  "@devicesSignOutOneTitle": {
+    "description": "Confirm title.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "devicesSignOutOneBody": "It will need your password or a code to sign in again.",
+  "@devicesSignOutOneBody": {
+    "description": "Confirm body."
+  },
+  "devicesSignOutOthersTitle": "Sign out all other devices?",
+  "@devicesSignOutOthersTitle": {
+    "description": "Confirm title."
+  },
+  "devicesSignOutOthersBody": "Phones and browsers using this account, the TroSky app included, will need to sign in again. This browser stays signed in.",
+  "@devicesSignOutOthersBody": {
+    "description": "Confirm body."
+  },
+  "devicesSignedOut": "{count, plural, =1{1 device signed out} other{{count} devices signed out}}",
+  "@devicesSignedOut": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "devicesShowAll": "Show all {count}",
+  "@devicesShowAll": {
+    "description": "Shows the whole sessions list.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "idleTitle": "Are you still there?",
+  "@idleTitle": {
+    "description": "The idle warning."
+  },
+  "idleBody": "To protect your company's data, you'll be signed out in less than {minutes} minutes.",
+  "@idleBody": {
+    "description": "The idle warning.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "idleStay": "Stay signed in",
+  "@idleStay": {
+    "description": "Keeps the session."
   }
 }

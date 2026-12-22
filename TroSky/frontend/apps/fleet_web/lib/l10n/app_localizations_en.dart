@@ -866,4 +866,176 @@ class AppLocalizationsEn extends AppLocalizations {
   String accountRegistrationSince(String number, String date) {
     return 'Reg. $number · Partner since $date';
   }
+
+  @override
+  String get signInWithCode => 'Sign in with a code';
+
+  @override
+  String get signInForgot => 'Forgot password?';
+
+  @override
+  String get signInBack => 'Back to sign in';
+
+  @override
+  String signInIdle(int minutes) {
+    return 'You were signed out because this page wasn\'t used for $minutes minutes.';
+  }
+
+  @override
+  String get codeTitle => 'Sign in with a code';
+
+  @override
+  String get codeSubtitle =>
+      'We\'ll send a 6-digit code to the phone or email on your account.';
+
+  @override
+  String get codeSend => 'Send code';
+
+  @override
+  String codeSent(String target) {
+    return 'If $target has a TroSky account, a 6-digit code is on its way to its phone or email.';
+  }
+
+  @override
+  String get codeLabel => '6-digit code';
+
+  @override
+  String get codeResend => 'Send a new code';
+
+  @override
+  String get codeIdentifierMissing => 'Enter your phone number or email.';
+
+  @override
+  String get codeMissing => 'Enter the 6-digit code.';
+
+  @override
+  String get codeWrong =>
+      'That code is wrong or has expired. Check it, or send a new one.';
+
+  @override
+  String get codeTooMany => 'Too many wrong codes. Send a new one.';
+
+  @override
+  String get forgotTitle => 'Reset your password';
+
+  @override
+  String get forgotSave => 'Save new password';
+
+  @override
+  String get forgotDone => 'Your password is changed';
+
+  @override
+  String get forgotDoneBody =>
+      'Every device was signed out. Sign in with your new password.';
+
+  @override
+  String get passwordNew => 'New password';
+
+  @override
+  String get passwordCurrent => 'Current password';
+
+  @override
+  String get passwordConfirm => 'Repeat the new password';
+
+  @override
+  String get passwordRule =>
+      'At least 8 characters, with a capital letter, a small letter and a number.';
+
+  @override
+  String get passwordWeak =>
+      'Use at least 8 characters, with a capital letter, a small letter and a number.';
+
+  @override
+  String get passwordMismatch => 'The two new passwords don\'t match.';
+
+  @override
+  String get passwordSame =>
+      'Choose a password that\'s different from the current one.';
+
+  @override
+  String get passwordCurrentWrong => 'That isn\'t your current password.';
+
+  @override
+  String get passwordCurrentMissing => 'Enter your current password.';
+
+  @override
+  String get passwordChange => 'Change password';
+
+  @override
+  String get passwordChanged =>
+      'Password changed. Your other devices were signed out.';
+
+  @override
+  String get securityTitle => 'Security';
+
+  @override
+  String get devicesTitle => 'Where you\'re signed in';
+
+  @override
+  String get devicesThis => 'This browser';
+
+  @override
+  String get devicesActive => 'Active now';
+
+  @override
+  String devicesLast(String date) {
+    return 'Last active $date';
+  }
+
+  @override
+  String get devicesUnknown => 'Unknown device';
+
+  @override
+  String get devicesBrowser => 'Web browser';
+
+  @override
+  String devicesSignOutLabel(String device) {
+    return 'Sign out $device';
+  }
+
+  @override
+  String get devicesSignOutOthers => 'Sign out other devices';
+
+  @override
+  String devicesSignOutOneTitle(String device) {
+    return 'Sign out $device?';
+  }
+
+  @override
+  String get devicesSignOutOneBody =>
+      'It will need your password or a code to sign in again.';
+
+  @override
+  String get devicesSignOutOthersTitle => 'Sign out all other devices?';
+
+  @override
+  String get devicesSignOutOthersBody =>
+      'Phones and browsers using this account, the TroSky app included, will need to sign in again. This browser stays signed in.';
+
+  @override
+  String devicesSignedOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count devices signed out',
+      one: '1 device signed out',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String devicesShowAll(int count) {
+    return 'Show all $count';
+  }
+
+  @override
+  String get idleTitle => 'Are you still there?';
+
+  @override
+  String idleBody(int minutes) {
+    return 'To protect your company\'s data, you\'ll be signed out in less than $minutes minutes.';
+  }
+
+  @override
+  String get idleStay => 'Stay signed in';
 }

@@ -1569,6 +1569,288 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reg. {number} · Partner since {date}'**
   String accountRegistrationSince(String number, String date);
+
+  /// Link on F-01 to the code sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with a code'**
+  String get signInWithCode;
+
+  /// Link on F-01 to the password reset.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get signInForgot;
+
+  /// Link back to F-01.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to sign in'**
+  String get signInBack;
+
+  /// On F-01 after an idle sign-out.
+  ///
+  /// In en, this message translates to:
+  /// **'You were signed out because this page wasn\'t used for {minutes} minutes.'**
+  String signInIdle(int minutes);
+
+  /// Title of the code sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with a code'**
+  String get codeTitle;
+
+  /// Under the title of the code sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll send a 6-digit code to the phone or email on your account.'**
+  String get codeSubtitle;
+
+  /// Asks for a code.
+  ///
+  /// In en, this message translates to:
+  /// **'Send code'**
+  String get codeSend;
+
+  /// After asking for a code; the same whether or not there is an account.
+  ///
+  /// In en, this message translates to:
+  /// **'If {target} has a TroSky account, a 6-digit code is on its way to its phone or email.'**
+  String codeSent(String target);
+
+  /// The code field.
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit code'**
+  String get codeLabel;
+
+  /// Asks for another code.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a new code'**
+  String get codeResend;
+
+  /// Error: nothing typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your phone number or email.'**
+  String get codeIdentifierMissing;
+
+  /// Error: the code is not 6 digits.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code.'**
+  String get codeMissing;
+
+  /// Error: the code was refused.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is wrong or has expired. Check it, or send a new one.'**
+  String get codeWrong;
+
+  /// Error: the code's attempts are used up.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many wrong codes. Send a new one.'**
+  String get codeTooMany;
+
+  /// Title of the password reset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset your password'**
+  String get forgotTitle;
+
+  /// Sets the new password.
+  ///
+  /// In en, this message translates to:
+  /// **'Save new password'**
+  String get forgotSave;
+
+  /// After a reset.
+  ///
+  /// In en, this message translates to:
+  /// **'Your password is changed'**
+  String get forgotDone;
+
+  /// After a reset.
+  ///
+  /// In en, this message translates to:
+  /// **'Every device was signed out. Sign in with your new password.'**
+  String get forgotDoneBody;
+
+  /// The new password field.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get passwordNew;
+
+  /// The current password field.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password'**
+  String get passwordCurrent;
+
+  /// The confirmation field.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat the new password'**
+  String get passwordConfirm;
+
+  /// The password rule, under the field.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 8 characters, with a capital letter, a small letter and a number.'**
+  String get passwordRule;
+
+  /// Error: the password breaks the rule.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 8 characters, with a capital letter, a small letter and a number.'**
+  String get passwordWeak;
+
+  /// Error.
+  ///
+  /// In en, this message translates to:
+  /// **'The two new passwords don\'t match.'**
+  String get passwordMismatch;
+
+  /// Error.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a password that\'s different from the current one.'**
+  String get passwordSame;
+
+  /// Error.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t your current password.'**
+  String get passwordCurrentWrong;
+
+  /// Error.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your current password.'**
+  String get passwordCurrentMissing;
+
+  /// Opens the change password form, and its title.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get passwordChange;
+
+  /// After a change.
+  ///
+  /// In en, this message translates to:
+  /// **'Password changed. Your other devices were signed out.'**
+  String get passwordChanged;
+
+  /// The security card on Account.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get securityTitle;
+
+  /// The sessions list on Account.
+  ///
+  /// In en, this message translates to:
+  /// **'Where you\'re signed in'**
+  String get devicesTitle;
+
+  /// Chip on the session in use.
+  ///
+  /// In en, this message translates to:
+  /// **'This browser'**
+  String get devicesThis;
+
+  /// Under the session in use.
+  ///
+  /// In en, this message translates to:
+  /// **'Active now'**
+  String get devicesActive;
+
+  /// Under another session.
+  ///
+  /// In en, this message translates to:
+  /// **'Last active {date}'**
+  String devicesLast(String date);
+
+  /// A session without a device name.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown device'**
+  String get devicesUnknown;
+
+  /// A session from a browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Web browser'**
+  String get devicesBrowser;
+
+  /// What a screen reader says for a session's Sign out.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out {device}'**
+  String devicesSignOutLabel(String device);
+
+  /// Signs out every other session.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out other devices'**
+  String get devicesSignOutOthers;
+
+  /// Confirm title.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out {device}?'**
+  String devicesSignOutOneTitle(String device);
+
+  /// Confirm body.
+  ///
+  /// In en, this message translates to:
+  /// **'It will need your password or a code to sign in again.'**
+  String get devicesSignOutOneBody;
+
+  /// Confirm title.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out all other devices?'**
+  String get devicesSignOutOthersTitle;
+
+  /// Confirm body.
+  ///
+  /// In en, this message translates to:
+  /// **'Phones and browsers using this account, the TroSky app included, will need to sign in again. This browser stays signed in.'**
+  String get devicesSignOutOthersBody;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 device signed out} other{{count} devices signed out}}'**
+  String devicesSignedOut(int count);
+
+  /// Shows the whole sessions list.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count}'**
+  String devicesShowAll(int count);
+
+  /// The idle warning.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you still there?'**
+  String get idleTitle;
+
+  /// The idle warning.
+  ///
+  /// In en, this message translates to:
+  /// **'To protect your company\'s data, you\'ll be signed out in less than {minutes} minutes.'**
+  String idleBody(int minutes);
+
+  /// Keeps the session.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay signed in'**
+  String get idleStay;
 }
 
 class _AppLocalizationsDelegate

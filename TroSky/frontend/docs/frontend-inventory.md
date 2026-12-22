@@ -176,7 +176,7 @@ and its planned screens A-01 to A-14 were removed (`design-decisions.md`, 26).
 ### 5b. Fleet owner web (`fleet_web`)
 | ID | Screen | Endpoints | API |
 |---|---|---|---|
-| F-01 | Fleet owner login (sign up is in the mobile app). **Design: derived** (decision 35); built 15 Dec 2026 | `POST /auth/login` (accounts are made in the mobile app) | ✅ |
+| F-01 | Fleet owner login (sign up is in the mobile app). **Design: derived** (decision 35); built 15 Dec 2026; code sign-in, forgot password and idle sign-out 22 Dec 2026 (decision 70) | `POST /auth/login`, `/auth/resend-otp`, `/auth/otp-login`, `/auth/password/forgot`, `/auth/password/reset` (accounts are made in the mobile app) | ✅ |
 | F-02 | Company profile setup. **Design: derived** (decision 35); built 15 Dec 2026 | `POST/GET /fleet-owners/me` | ✅ |
 | F-03 | Fleets (create / list; rename not built yet). **Design: derived** (decision 35); built 15 Dec 2026 | `POST/GET/PATCH /fleets` | ✅ |
 | F-04 | Fleet dashboard (revenue, trips, ratings). **Design: derived** (decision 35); built 15 Dec 2026 | `GET /fleets/{id}/analytics` | ✅ |
@@ -187,7 +187,7 @@ and its planned screens A-01 to A-14 were removed (`design-decisions.md`, 26).
 | F-09 | Live fleet status. **Design: derived** (decision 35); built 15 Dec 2026 | `GET /fleets/{fleet_id}/live-trips` | ✅ (G8 done) |
 | F-10 | Fleet earnings. **Design: derived** from Figma V4 (decision 43; `design/F-10/derived/`); built 19 Dec 2026 with all-time totals by fleet | `GET /fleets`, `GET /fleets/{id}/analytics` per fleet | ⚠️ G41 (no daily or per-vehicle earnings) |
 | F-11 | Maintenance and alerts (vehicle papers). **Design: derived** from Figma V6 (decision 43; `design/F-11/derived/`); built 19 Dec 2026 | `GET /fleets/{id}/vehicles`, `GET /vehicles/{id}/documents` per vehicle | ⚠️ G41 (no mileage or service data) |
-| F-12 | Owner account. **Design: derived** from Figma V7 (decision 43; `design/F-12/derived/`); built 19 Dec 2026, read-only | `GET /fleet-owners/me`, `GET /users/me`, analytics per fleet | ✅ (editing the company: no endpoint) |
+| F-12 | Owner account. **Design: derived** from Figma V7 (decision 43; `design/F-12/derived/`); built 19 Dec 2026; password and devices 22 Dec 2026 (decision 70) | `POST /users/me/change-password`, `GET/DELETE /auth/sessions`, `GET /fleet-owners/me`, `GET /users/me`, analytics per fleet | ✅ (editing the company: no endpoint) |
 
 ---
 
@@ -230,6 +230,8 @@ Ranked by how badly each blocks the frontend. Most are small additions to router
 | G43 | `POST /drivers/me/documents` has no rate limit (the Ghana Card identity upload has one) | D-02 | `rate_limit("drivers:documents")`, about 10 an hour |
 | G44 | A document has one file, so a licence or Ghana Card is sent as two uploads of the same type (`licence-front.jpg`, `licence-back.jpg`) | D-02, admin Approvals | An optional `side` (front/back) on the upload and in `DriverDocumentResponse` |
 | G46 | `POST /drivers/me/documents` takes no `Idempotency-Key`: if a side is stored but the answer is lost, the retry stores it twice | D-02 | Accept `Idempotency-Key` on driver and vehicle document uploads (as G37) |
+| G70 | No two-step sign-in (authenticator app) for fleet owners, and no fresh code before a payout or a change of payout number | F-01, F-12 (decision 70) | TOTP setup and verify, `mfa_required` from `/auth/login`, a step-up code on `/wallet/withdrawals` and payout numbers |
+| G71 | Reloading the console signs the owner out: the refresh token is kept in memory because the only other place is script-readable storage | F-01 (decision 70) | For web clients, the refresh token in an `HttpOnly; Secure; SameSite=Strict` cookie scoped to `/auth/refresh` |
 | G45 | Approving or rejecting a document doesn't notify the driver | D-02 (the driver sees it only by opening Documents) | A push and inbox notification on review, linking to `/driver/documents` |
 | **G18** | **Sign up is phone → Send OTP only** (passwordless) with a "Continue with Email" option | Register requires phone + **Gmail** email + name + password, *then* the OTP | Decided 1 Oct 2026: keep the backend; see design-decisions.md, decision 6 |
 

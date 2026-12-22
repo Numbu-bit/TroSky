@@ -374,3 +374,23 @@ class FleetCell extends StatelessWidget {
             ),
   );
 }
+
+/// Something to know before going on, on a pale amber ground.
+class FleetNote extends StatelessWidget {
+  const FleetNote(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(TroskySpacing.s14),
+    decoration: BoxDecoration(
+      color: TroskyColors.amberA10,
+      borderRadius: BorderRadius.circular(TroskyRadii.r12),
+    ),
+    child: Text(
+      text,
+      style: TroskyTypography.body13Medium.copyWith(color: TroskyColors.ink),
+    ),
+  );
+}

@@ -7,6 +7,9 @@ abstract final class FleetLayout {
   /// A:Login, the sign-in column: `width: 420`. Dialogs use it too.
   static const double formWidth = 420;
 
+  /// The bright logo at A:Shell's height (28).
+  static const double sidebarLogoWidth = 28 * 611 / 277;
+
   /// Narrower than the sidebar and the widest table (A:Fleet's five
   /// columns), the sidebar becomes the D1 tab bar.
   static const double tabBarBelow = 900;

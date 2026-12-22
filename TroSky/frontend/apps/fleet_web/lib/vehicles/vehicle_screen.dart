@@ -52,7 +52,7 @@ class VehicleScreen extends ConsumerWidget {
             action: FleetStatusChip.approval(l10n, value.status),
           ),
           if (value.status != ApprovalStatus.approved)
-            _Note(text: l10n.vehicleNotApproved),
+            FleetNote(l10n.vehicleNotApproved),
           _Details(vehicle: value),
           _Documents(vehicleId: vehicleId),
           _SeatLayout(vehicle: value),
@@ -79,25 +79,6 @@ class VehicleScreen extends ConsumerWidget {
       ),
     };
   }
-}
-
-class _Note extends StatelessWidget {
-  const _Note({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(TroskySpacing.s14),
-    decoration: BoxDecoration(
-      color: TroskyColors.amberA10,
-      borderRadius: BorderRadius.circular(TroskyRadii.r12),
-    ),
-    child: Text(
-      text,
-      style: TroskyTypography.body13Medium.copyWith(color: TroskyColors.ink),
-    ),
-  );
 }
 
 class _Details extends StatelessWidget {

@@ -45,6 +45,7 @@ Future<({ProviderContainer container, FakeTelemetry telemetry})> pumpFleetApp(
   Size size = desktop,
   String? signInAs,
   double textScale = 1,
+  DateTime Function()? clock,
   List<Override> overrides = const [],
 }) async {
   tester.view
@@ -59,7 +60,7 @@ Future<({ProviderContainer container, FakeTelemetry telemetry})> pumpFleetApp(
       ...webSessionOverrides(),
       mockLatencyProvider.overrideWithValue(Duration.zero),
       // A fixed time, so "Today, 10:00" and the seeded trips don't move.
-      clockProvider.overrideWithValue(() => fixedNow),
+      clockProvider.overrideWithValue(clock ?? () => fixedNow),
       mockBackendProvider.overrideWith(
         (ref) => MockBackend(clock: () => fixedNow),
       ),

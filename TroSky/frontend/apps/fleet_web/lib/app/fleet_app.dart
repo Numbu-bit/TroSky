@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 import '../l10n/app_localizations.dart';
+import 'idle_sign_out.dart';
 import 'routes.dart';
 
 class FleetApp extends ConsumerWidget {
@@ -19,7 +20,7 @@ class FleetApp extends ConsumerWidget {
     routerConfig: ref.watch(routerProvider),
     builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
       value: TroskySystemUi.darkIcons,
-      child: child!,
+      child: IdleSignOut(child: child!),
     ),
   );
 }
