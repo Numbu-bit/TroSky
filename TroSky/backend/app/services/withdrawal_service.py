@@ -9,6 +9,7 @@ rather than leaving the requester's funds in limbo.
 
 from __future__ import annotations
 
+import hashlib
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -19,8 +20,10 @@ from app.core.config import Settings, get_settings
 from app.core.exceptions import (
     ConflictError,
     ForbiddenError,
+    IdempotencyConflictError,
     InvalidStateTransitionError,
     NotFoundError,
+    ValidationAppError,
     WalletFrozenError,
 )
 from app.core.logging import get_logger
@@ -29,6 +32,7 @@ from app.providers.payments.base import PaymentChannel
 from app.repositories.payment_repository import PaymentRepository
 from app.repositories.wallet_repository import WalletRepository
 from app.services.wallet_service import WalletService
+from app.utilities.phone import InvalidPhoneNumberError, normalize_phone_number
 
 logger = get_logger(__name__)
 
@@ -60,12 +64,39 @@ class WithdrawalService:
         amount: Decimal,
         channel: PaymentChannel,
         destination_phone_number: str,
+        idempotency_key: uuid.UUID | None = None,
     ) -> WithdrawalRequest:
+        """Ask for a payout. Sent again with the same ``idempotency_key``
+        (the answer was lost), it returns the first request instead of
+        filing a second one.
+
+        Requests still waiting for approval count against the balance, so
+        together they never ask for more than the wallet holds. They don't
+        hold the money: it can still pay for a ride until approval.
+        """
         if channel not in _WITHDRAWABLE_CHANNELS:
             raise ConflictError(
                 "Withdrawals must go to a mobile money channel.",
                 code="INVALID_WITHDRAWAL_CHANNEL",
             )
+        try:
+            number = normalize_phone_number(destination_phone_number)
+        except InvalidPhoneNumberError as exc:
+            raise ValidationAppError(
+                "Enter a valid mobile money number.",
+                details={"field": "destination_phone_number"},
+            ) from exc
+        # One request at a time per wallet, so two sent together see each other.
+        await WalletRepository(self._session).get_or_create_for_update(user_id)
+        request_hash = hashlib.sha256(f"{channel.value}:{amount:.2f}:{number}".encode()).hexdigest()
+        if idempotency_key is not None:
+            existing = await self._withdrawals.get_withdrawal_by_idempotency_key(
+                user_id, idempotency_key
+            )
+            if existing is not None:
+                if existing.idempotency_request_hash != request_hash:
+                    raise IdempotencyConflictError()
+                return existing
         await self._refuse_if_frozen(user_id)
         if amount < self._settings.MIN_WITHDRAWAL_AMOUNT_GHS:
             raise ConflictError(
@@ -79,12 +110,26 @@ class WithdrawalService:
                 code="WITHDRAWAL_EXCEEDS_BALANCE",
                 details={"balance": str(balance), "requested": str(amount)},
             )
+        waiting = await WalletRepository(self._session).withdrawals_awaiting_approval_total(user_id)
+        if amount > balance - waiting:
+            raise ConflictError(
+                f"You already asked to withdraw GHS {waiting:.2f}, which is waiting for approval. "
+                f"You can ask for up to GHS {max(balance - waiting, Decimal(0)):.2f} more.",
+                code="WITHDRAWAL_EXCEEDS_BALANCE",
+                details={
+                    "balance": str(balance),
+                    "requested": str(amount),
+                    "awaiting_approval": f"{waiting:.2f}",
+                },
+            )
 
         withdrawal = await self._withdrawals.create_withdrawal_request(
             user_id=user_id,
             amount=amount,
             channel=channel,
-            destination_phone_number=destination_phone_number,
+            destination_phone_number=number,
+            idempotency_key=idempotency_key,
+            idempotency_request_hash=request_hash,
         )
         logger.info("withdrawal_requested", withdrawal_id=str(withdrawal.id), amount=str(amount))
         return withdrawal

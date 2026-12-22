@@ -273,16 +273,31 @@ class PaymentRepository:
         amount: Decimal,
         channel: PaymentChannel,
         destination_phone_number: str,
+        idempotency_key: uuid.UUID | None = None,
+        idempotency_request_hash: str | None = None,
     ) -> WithdrawalRequest:
         withdrawal = WithdrawalRequest(
             user_id=user_id,
             amount=amount,
             channel=channel,
             destination_phone_number=destination_phone_number,
+            idempotency_key=idempotency_key,
+            idempotency_request_hash=idempotency_request_hash,
         )
         self._session.add(withdrawal)
         await self._session.flush()
         return withdrawal
+
+    async def get_withdrawal_by_idempotency_key(
+        self, user_id: uuid.UUID, idempotency_key: uuid.UUID
+    ) -> WithdrawalRequest | None:
+        result = await self._session.execute(
+            select(WithdrawalRequest).where(
+                WithdrawalRequest.user_id == user_id,
+                WithdrawalRequest.idempotency_key == idempotency_key,
+            )
+        )
+        return result.scalar_one_or_none()
 
     async def get_withdrawal_request_by_id(
         self, withdrawal_id: uuid.UUID

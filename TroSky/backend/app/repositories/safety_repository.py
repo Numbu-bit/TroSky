@@ -6,6 +6,7 @@ import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.safety import (
@@ -15,8 +16,13 @@ from app.models.safety import (
     IncidentType,
     SosAlert,
     SosAlertStatus,
+    SosReason,
 )
 from app.utilities.geo import latlng_to_wkt
+
+
+class AlreadySentError(Exception):
+    """This person already sent a report or alert with this idempotency key."""
 
 
 class IncidentRepository:
@@ -33,7 +39,10 @@ class IncidentRepository:
         description: str,
         latitude: float | None,
         longitude: float | None,
+        idempotency_key: uuid.UUID | None = None,
     ) -> Incident:
+        """Raises ``AlreadySentError`` when the same key got there first; the
+        caller's transaction stays usable."""
         incident = Incident(
             trip_id=trip_id,
             reported_by=reported_by,
@@ -43,10 +52,27 @@ class IncidentRepository:
             location=latlng_to_wkt(latitude, longitude)
             if latitude is not None and longitude is not None
             else None,
+            idempotency_key=idempotency_key,
         )
-        self._session.add(incident)
-        await self._session.flush()
+        try:
+            async with self._session.begin_nested():
+                self._session.add(incident)
+        except IntegrityError as exc:
+            if "uq_incidents_reporter_idempotency_key" in str(exc.orig):
+                raise AlreadySentError from exc
+            raise
         return incident
+
+    async def get_by_idempotency_key(
+        self, reported_by: uuid.UUID, idempotency_key: uuid.UUID
+    ) -> Incident | None:
+        """Locked, since a resend may correct the report."""
+        result = await self._session.execute(
+            select(Incident)
+            .where(Incident.reported_by == reported_by, Incident.idempotency_key == idempotency_key)
+            .with_for_update()
+        )
+        return result.scalar_one_or_none()
 
     async def get_by_id(self, incident_id: uuid.UUID) -> Incident | None:
         result = await self._session.execute(select(Incident).where(Incident.id == incident_id))
@@ -100,17 +126,53 @@ class SosAlertRepository:
         triggered_by: uuid.UUID,
         latitude: float | None,
         longitude: float | None,
+        reason: SosReason | None = None,
+        idempotency_key: uuid.UUID | None = None,
     ) -> SosAlert:
+        """Raises ``AlreadySentError`` when the same key got there first; the
+        caller's transaction stays usable."""
         alert = SosAlert(
             trip_id=trip_id,
             triggered_by=triggered_by,
             location=latlng_to_wkt(latitude, longitude)
             if latitude is not None and longitude is not None
             else None,
+            reason=reason,
+            idempotency_key=idempotency_key,
         )
-        self._session.add(alert)
-        await self._session.flush()
+        try:
+            async with self._session.begin_nested():
+                self._session.add(alert)
+        except IntegrityError as exc:
+            if "uq_sos_alerts_sender_idempotency_key" in str(exc.orig):
+                raise AlreadySentError from exc
+            raise
         return alert
+
+    async def get_by_idempotency_key(
+        self, triggered_by: uuid.UUID, idempotency_key: uuid.UUID
+    ) -> SosAlert | None:
+        """Locked, since a resend may add the position."""
+        result = await self._session.execute(
+            select(SosAlert)
+            .where(
+                SosAlert.triggered_by == triggered_by, SosAlert.idempotency_key == idempotency_key
+            )
+            .with_for_update()
+        )
+        return result.scalar_one_or_none()
+
+    async def latest_open_for(self, user_id: uuid.UUID) -> SosAlert | None:
+        result = await self._session.execute(
+            select(SosAlert)
+            .where(
+                SosAlert.triggered_by == user_id,
+                SosAlert.status.in_([SosAlertStatus.ACTIVE, SosAlertStatus.ACKNOWLEDGED]),
+            )
+            .order_by(SosAlert.created_at.desc(), SosAlert.id)
+            .limit(1)
+        )
+        return result.scalar_one_or_none()
 
     async def get_by_id(self, alert_id: uuid.UUID) -> SosAlert | None:
         result = await self._session.execute(select(SosAlert).where(SosAlert.id == alert_id))
