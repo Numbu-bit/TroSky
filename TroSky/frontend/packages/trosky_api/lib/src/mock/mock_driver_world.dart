@@ -391,7 +391,6 @@ class MockDriverWorld {
         _Passenger(
           this,
           name: request.passengerName,
-          phone: '+23324•••${1000 + _counter}',
           seat: seat,
           pickup: request.from,
           dropoff: request.to,
@@ -795,7 +794,6 @@ class MockDriverWorld {
         _Passenger(
           this,
           name: name,
-          phone: '+23324•••${4000 + _counter}',
           seat: seat,
           pickup: pickup,
           dropoff: dropoff,
@@ -816,7 +814,6 @@ class MockDriverWorld {
         _Passenger(
             this,
             name: name,
-            phone: '+23320•••${5000 + i}',
             seat: '${i + 1}',
             pickup: morning.from,
             dropoff: morning.to,
@@ -871,7 +868,6 @@ class MockDriverWorld {
           _Passenger(
               this,
               name: pastRiders[i],
-              phone: '+23320•••${5100 + i}',
               seat: '${i + 1}',
               pickup: trip.from,
               dropoff: trip.to,
@@ -1042,7 +1038,6 @@ class _Passenger {
   _Passenger(
     MockDriverWorld world, {
     required this.name,
-    required this.phone,
     required this.seat,
     required this.pickup,
     required this.dropoff,
@@ -1063,7 +1058,6 @@ class _Passenger {
   final String ticketId;
   final String seatId;
   final String name;
-  final String phone;
   final String seat;
   final String pickup;
   final String dropoff;
@@ -1086,13 +1080,13 @@ class _Passenger {
     seatId: seatId,
     seatLabel: seat,
     passengerFullName: name,
-    phoneNumber: phone,
+    bookingId: bookingId,
+    canCall: alightedAt == null,
     pickupStopName: pickup,
     dropoffStopName: dropoff,
     boarded: boardedAt != null,
     boardedAt: boardedAt,
     alightedAt: alightedAt,
-    bookingId: bookingId,
     canRate: alightedAt != null && !rated,
     cashAmount: cashAmount,
     cashStatus: cashStatus,

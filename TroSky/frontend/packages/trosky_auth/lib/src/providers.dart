@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_core/trosky_core.dart';
 
+import 'app_mode.dart';
 import 'token_manager.dart';
 import 'token_storage.dart';
 import 'user_cache.dart';
@@ -190,6 +191,18 @@ BookingRepository bookingRepository(Ref ref) =>
         ref.watch(mockBackendProvider),
         tokens: () => ref.read(tokenManagerProvider),
         latency: ref.watch(mockLatencyProvider),
+      ),
+    };
+
+/// Calls between a passenger and their driver through the app.
+@Riverpod(keepAlive: true)
+CallRepository callRepository(Ref ref) =>
+    switch (ref.watch(envProvider).apiMode) {
+      ApiMode.live => LiveCallRepository(ref.watch(apiClientProvider)),
+      ApiMode.mock => MockCallRepository(
+        latency: ref.watch(mockLatencyProvider),
+        callingAsDriver: () =>
+            ref.read(appModeControllerProvider).value == AppMode.driver,
       ),
     };
 

@@ -48,6 +48,8 @@ per-row below for that reason, not because it's excluded.
 | `POST /complaints/{id}/messages` | Only the person who filed it; 404 for everyone else, staff included (they write from `/admin/complaints/{id}/notes`). |
 | `GET /bookings/{id}/receipt` | Only the passenger who booked; 404 for everyone else. |
 | `POST /trips/{id}/incidents`, `/sos`, `GET /incidents/{id}`, `/sos/{id}` | `SafetyService._assert_trip_participant` — the trip's assigned driver or a passenger with an active booking on it; reads 404 for non-owners unless `incidents:manage`/`sos:review`. SOS trigger rate-limited (`sos:trigger`). |
+| `POST /calls`, `POST /calls/{id}/answer`, `/end`, `GET /calls/{id}` | `CallService`: the booking's passenger and the trip's current driver; 404 for anyone else, admins included. `calls:start` and `calls:act` limits per person. |
+| `GET /calls/current`, `WS /ws/calls` | The caller's own calls. The socket opens with a one-time ticket and rechecks the session. |
 | `GET /sos/active` | The caller's own open alert, or null. |
 | `POST /sos/{id}/resolved` | Only the person who raised the alert ("I'm safe now"); 404 for anyone else, `sos:review` included (admins use `/admin/sos-alerts/{id}/resolve`). |
 

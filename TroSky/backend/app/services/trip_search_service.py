@@ -83,7 +83,6 @@ class TripDetails:
     driver_profile: UserProfile | None
     driver_average_rating: Decimal | None
     driver_rating_count: int
-    driver_phone_number: str | None = None
     driver_verification_status: VerificationStatus = VerificationStatus.UNVERIFIED
 
 
@@ -133,7 +132,6 @@ class TripSearchService:
         summary = await self._summary(trip_id)
         profile = None
         average, count = None, 0
-        phone = None
         verification = VerificationStatus.UNVERIFIED
         if summary.driver_id is not None and summary.driver_user_id is not None:
             driver_user = await self._users.get_by_id(summary.driver_user_id)
@@ -141,12 +139,6 @@ class TripSearchService:
             average, count = await self._ratings.get_driver_average_rating(summary.driver_id)
             driver_row = await self._drivers.get_by_id(summary.driver_id)
             if driver_row is not None:
-                # A work number when the driver gave one, else the number
-                # they signed up with. The endpoint shows it only to a
-                # passenger booked on this trip.
-                phone = driver_row.phone_number or (
-                    driver_user.phone_number if driver_user is not None else None
-                )
                 verification = passenger_verification(
                     driver_row.status, driver_row.verification_status
                 )
@@ -155,7 +147,6 @@ class TripSearchService:
             profile,
             average,
             count,
-            driver_phone_number=phone,
             driver_verification_status=verification,
         )
 

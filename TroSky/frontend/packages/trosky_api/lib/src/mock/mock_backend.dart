@@ -1537,6 +1537,7 @@ class MockBackend {
           fullName: name,
           averageRating: rating,
           ratingCount: ratings,
+          canCall: true,
         ),
         ridersCount: booked,
         seatsTotal: trip.seats.length,

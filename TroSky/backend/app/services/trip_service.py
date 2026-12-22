@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Collection
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import ROUND_DOWN, Decimal
 
@@ -58,11 +58,6 @@ from app.services.alighting_service import AlightingService
 from app.services.cash_service import CashService
 from app.services.driver_availability_service import DriverAvailabilityService
 from app.services.notification_service import NotificationService
-from app.utilities.phone import (
-    InvalidPhoneNumberError,
-    mask_phone_number,
-    normalize_phone_number,
-)
 
 logger = get_logger(__name__)
 
@@ -499,16 +494,12 @@ class TripService:
         return driver.id
 
     async def get_manifest(self, trip_id: uuid.UUID, user_id: uuid.UUID) -> list[ManifestEntry]:
-        """The trip's passenger list, for its assigned driver only. Phone
-        numbers are masked: the driver sees enough to confirm a passenger,
-        not enough to call them."""
+        """The trip's passenger list, for its assigned driver only. It has no
+        phone numbers: the driver calls through the app (``CallService``)."""
         if await self._trips.get_by_id(trip_id) is None:
             raise NotFoundError("Trip not found.")
         await self._resolve_assigned_driver_id(trip_id, user_id)
-        return [
-            replace(entry, phone_number=mask_phone_number(_international(entry.phone_number)))
-            for entry in await self._views.list_manifest(trip_id)
-        ]
+        return await self._views.list_manifest(trip_id)
 
     async def get_receipts(self, trip_id: uuid.UUID, user_id: uuid.UUID) -> TripReceipts:
         """What the trip's passengers paid, seat by seat and by payment
@@ -923,12 +914,3 @@ class TripService:
             raise InvalidStateTransitionError(
                 f"Cannot transition a trip from '{current.value}' to '{target.value}'."
             )
-
-
-def _international(phone: str) -> str:
-    """``+233...`` form, so masking keeps the same digits whichever way the
-    number was typed at booking."""
-    try:
-        return normalize_phone_number(phone)
-    except InvalidPhoneNumberError:
-        return phone

@@ -69,6 +69,7 @@ switch and the topic's switch are both on**:
 | Trip cancelled | The trip was cancelled | `booking_id`, `trip_id` | `/bookings/{booking_id}` |
 | You're at {stop} | Got off; offers a ride on | `booking_id`, `stop_id`, `stop_name`, `action: "onward_trips"` | `/search?origin_stop_id={stop_id}&origin_stop_name={stop_name}` |
 | Your driver reported {an accident, a breakdown, a delay, ...} | The trip's driver reported an incident (not a passenger issue); to everyone booked and not yet off | `type: "trip_incident"`, `booking_id`, `trip_id`, `incident_id`, `incident_type` | `/bookings/{booking_id}` |
+| Missed call | The driver called and wasn't answered | `type: "missed_call"`, `booking_id` | `/bookings/{booking_id}` |
 
 All `booking_updates`, except "Your driver reported …", which is `safety` and so always sent.
 
@@ -82,6 +83,7 @@ The Search links carry each stop's name beside its id, percent-encoded (a space 
 | Passenger added to your trip | Someone who missed another vehicle was put on this trip, already paid | `trip_id`, `action: "passenger_added"` | `/driver/trips/{trip_id}` |
 | You're offline | Their phone was silent for `DRIVER_SILENT_OFFLINE_MINUTES` and a booking request went unanswered | `action: "taken_offline"` | null |
 | New trip assigned | A trip was given to them | `trip_id`, `action: "trip_assignment"` | `/driver/trips/{trip_id}` |
+| Missed call | A passenger called and wasn't answered | `type: "missed_call"`, `trip_id` | `/driver/trips/{trip_id}` |
 | Trip accepted for you / Trip taken off you | An admin answered for them | `trip_id`, `action: "trip_assignment"` | `/driver/trips/{trip_id}` |
 | Trip cancelled | A trip of theirs was cancelled | `trip_id`, `action: "trip_cancelled"` | `/driver/trips/{trip_id}` |
 | Your insurance expires soon | 30, 14, 7, 3, 1 days before | `action: "insurance_reminder"`, `expiry_date`, `day` (days before) | `/driver/insurance` |

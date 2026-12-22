@@ -220,7 +220,7 @@ _TripDriverResponse _$TripDriverResponseFromJson(Map<String, dynamic> json) =>
       avatarUrl: json['avatar_url'] as String?,
       averageRating: decimalOrNull(json['average_rating']),
       ratingCount: (json['rating_count'] as num).toInt(),
-      phoneNumber: json['phone_number'] as String?,
+      canCall: json['can_call'] as bool? ?? false,
       verificationStatus:
           $enumDecodeNullable(
             _$VerificationStatusEnumMap,
@@ -237,7 +237,7 @@ Map<String, dynamic> _$TripDriverResponseToJson(_TripDriverResponse instance) =>
       'avatar_url': ?instance.avatarUrl,
       'average_rating': ?instance.averageRating,
       'rating_count': instance.ratingCount,
-      'phone_number': ?instance.phoneNumber,
+      'can_call': instance.canCall,
       'verification_status':
           _$VerificationStatusEnumMap[instance.verificationStatus]!,
     };

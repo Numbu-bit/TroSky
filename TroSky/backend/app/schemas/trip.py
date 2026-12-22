@@ -136,18 +136,20 @@ class TripDriverResponse(ApiModel):
     avatar_url: str | None
     average_rating: Decimal | None = Field(default=None, description="1-5, null until rated.")
     rating_count: int
-    # Access-gated: non-null only when the caller has a confirmed/completed
-    # booking on this trip (see ``BookingRepository.user_has_boarding_booking``
-    # and the trip-detail endpoint). OpenAPI example stays ``null`` so the
-    # schema docs don't leak a shape that suggests broad exposure.
     phone_number: str | None = Field(
         default=None,
         description=(
-            "Driver's E.164 phone number: their work number if they gave one, else the "
-            "number they signed up with. Non-null only for callers with a "
-            "confirmed/completed booking on this trip; null otherwise."
+            "Always null: passengers call the driver through the app (`POST /calls`) and "
+            "never see their number. Kept for apps installed before that."
         ),
         examples=[None],
+    )
+    can_call: bool = Field(
+        default=False,
+        description=(
+            "Offer the caller a Call button: they have a paid booking on this trip and "
+            "calls are open for it now. Call with `POST /calls`."
+        ),
     )
     verification_status: VerificationStatus = Field(
         default=VerificationStatus.UNVERIFIED,
@@ -360,12 +362,21 @@ class ManifestEntryResponse(ApiModel):
     booking_passenger_id: uuid.UUID = Field(
         ..., description="Who to mark off: POST .../passengers/{booking_passenger_id}/alight."
     )
-    booking_id: uuid.UUID
+    booking_id: uuid.UUID = Field(
+        ..., description="Whom to call (POST /calls), and whose cash to answer for."
+    )
     booking_reference: str
     seat_id: uuid.UUID
     seat_label: str
     passenger_full_name: str
-    phone_number: str = Field(..., description="Masked, e.g. +23324•••4567.")
+    can_call: bool = Field(..., description="Offer the driver a Call button for them now.")
+    phone_number: str = Field(
+        default="•••",
+        description=(
+            "Always `•••`: the driver calls through the app (`POST /calls`) and never sees "
+            "a passenger's number. Kept for apps installed before that."
+        ),
+    )
     pickup_stop_name: str
     dropoff_stop_name: str
     boarded: bool

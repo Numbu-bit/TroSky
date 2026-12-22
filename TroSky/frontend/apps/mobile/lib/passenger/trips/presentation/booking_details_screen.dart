@@ -125,10 +125,7 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
   void _help(BookingDetails details) => context.pushNamed(
     AppRoute.tripHelp.name,
     pathParameters: {'bookingId': details.booking.id},
-    extra: TripHelpArgs(
-      booking: details.booking,
-      driverPhone: details.trip?.driver?.phoneNumber,
-    ),
+    extra: TripHelpArgs(booking: details.booking),
   );
 
   /// The receipt is being fetched: a second tap waits for the first.

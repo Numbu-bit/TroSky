@@ -30,6 +30,7 @@ celery_app = Celery(
         "app.workers.tasks.identity",
         "app.workers.tasks.accounts",
         "app.workers.tasks.website",
+        "app.workers.tasks.calls",
         # Phase 9+: "app.workers.tasks.notifications",
     ],
 )
@@ -87,6 +88,10 @@ celery_app.conf.beat_schedule = {
     "apply-trip-timeouts": {
         "task": "app.workers.tasks.trips.apply_trip_timeouts",
         "schedule": 60.0,  # seconds -- trips change status on their own
+    },
+    "settle-calls": {
+        "task": "app.workers.tasks.calls.settle_calls",
+        "schedule": 60.0,  # seconds -- unanswered calls, and ones past the limit
     },
     "detect-fraud": {
         "task": "app.workers.tasks.fraud.detect_fraud",

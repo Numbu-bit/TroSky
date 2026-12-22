@@ -17,6 +17,22 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <!-- Calls between a passenger and their driver (decision 91). The
+         microphone is asked for at the first call. CallService, with its
+         "microphone" type, keeps it while the person looks at another app
+         or the screen is off; it starts only while TroSky is open.
+         Bluetooth headsets: BLUETOOTH up to Android 11. From Android 12 a
+         headset would need one more prompt, so the phone's own speaker is
+         used. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+    <!-- Not needed to install the app: a phone without a microphone can
+         still book. -->
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <!-- firebase_messaging merges POST_NOTIFICATIONS (asked for at sign-in,
          Android 13+), WAKE_LOCK and ACCESS_NETWORK_STATE: booking, trip and
          safety alerts while the app is closed (app/push/, decision 44). -->
@@ -51,6 +67,10 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <service
+            android:name=".CallService"
+            android:exported="false"
+            android:foregroundServiceType="microphone"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

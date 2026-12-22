@@ -7,6 +7,9 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Calls between a passenger and their driver, through the app** ([docs/calls.md](docs/calls.md)): the
+  `/calls` endpoints, `WS /ws/calls`, migration `20261223_0060` and the settings `CALLS_PROVIDER`, `LIVEKIT_*`,
+  `CALL_RING_SECONDS`, `CALL_MAX_SECONDS` and `CALLS_OPEN_MINUTES_BEFORE`. Off until a LiveKit project is set.
 - **Cash.** `POST /bookings/{id}/pay` takes `{"channel": "cash"}`: the booking is `confirmed` at once and
   its payment stays `pending` until the driver has the money.
   - `POST /driver-trips/{trip_id}/bookings/{booking_id}/cash` with `{"received": true|false}` is the
@@ -47,6 +50,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 - `BookingResponse` has `payment_channel`, `payment_status` and `cash_amount`; the driver's passenger list has
   `booking_id`, `cash_amount` and `cash_status`; admin revenue has `discounts` and `owed_by_drivers`.
 - Migration `20261222_0050`.
+
+### Changed
+
+- **Passengers and drivers no longer get each other's phone numbers.** `TripDriverResponse.phone_number` is
+  always null and the manifest's is always `•••`; both stay only so that installed apps can read the
+  reply. New: `can_call` on both, and `booking_id` on the manifest.
 
 ### Security
 

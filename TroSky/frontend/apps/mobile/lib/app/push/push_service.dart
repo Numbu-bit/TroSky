@@ -6,6 +6,7 @@ import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 
+import '../../calls/application/call_listener.dart';
 import '../../passenger/notifications/application/notification_router.dart';
 import '../../passenger/notifications/application/notifications_providers.dart';
 import '../../passenger/tracking/domain/track_trip_args.dart';
@@ -173,9 +174,13 @@ final pushServiceProvider = Provider<PushService?>((ref) {
     devices: () => ref.read(deviceRepositoryProvider),
     ids: SharedPreferencesPushDeviceIdStore(SharedPreferencesAsync()),
     onOpen: (link) => openPushLink(ref, link),
-    onForeground: () => ref
-      ..invalidate(notificationsInboxProvider)
-      ..invalidate(unreadCountProvider),
+    onForeground: () {
+      ref
+        ..invalidate(notificationsInboxProvider)
+        ..invalidate(unreadCountProvider);
+      // It may be someone calling, with the line down.
+      unawaited(ref.read(callListenerProvider.notifier).refresh());
+    },
   );
   ref.onDispose(service.dispose);
   return service;
@@ -219,7 +224,14 @@ NotificationRoute? pushDestination(
 }
 
 /// Opens what a tapped push points at (see [pushDestination]).
+///
+/// The push for a call has nowhere to go: the call shows itself over the
+/// app ([CallHost]).
 void openPushLink(Ref ref, String? link) {
+  if (link == callPushLink) {
+    unawaited(ref.read(callListenerProvider.notifier).refresh());
+    return;
+  }
   final mode = ref.read(appModeControllerProvider).value;
   if (mode == null) return;
   if (ref.read(sessionControllerProvider).value is! SessionAuthenticated) {

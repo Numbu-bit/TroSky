@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:mobile/driver/application/request_alert.dart';
 import 'package:mobile/app/app_providers.dart';
 import 'package:mobile/app/trosky_mobile_app.dart';
+import 'package:mobile/calls/data/call_alert.dart';
 import 'package:mobile/driver/application/trip_actions.dart';
 import 'package:mobile/driver/application/trip_location_reporter.dart';
 import 'package:mobile/entry/onboarding/data/onboarding_store.dart';
@@ -291,6 +292,9 @@ class TestWorld {
   /// The booking-request ringtone (decision 46): what rang, as titles.
   final FakeRequestAlert requestAlert = FakeRequestAlert();
 
+  /// The ringtone of a call through the app.
+  final FakeCallAlert callAlert = FakeCallAlert();
+
   /// Location was asked about already, so Home doesn't explain it again.
   final InMemoryHomeStore home = InMemoryHomeStore(asked: true);
   final InMemorySearchHistoryStore searches = InMemorySearchHistoryStore();
@@ -348,6 +352,7 @@ Widget testApp({
       firstFrameShownProvider.overrideWith((ref) async {}),
       clockProvider.overrideWithValue(() => w.now),
       requestAlertProvider.overrideWithValue(w.requestAlert),
+      callAlertProvider.overrideWithValue(w.callAlert),
       tripActionStoreProvider.overrideWithValue(w.tripActions),
       locationServiceProvider.overrideWithValue(w.location),
       driverPositionSourceProvider.overrideWithValue(w.driverGps),
@@ -397,4 +402,26 @@ class FakeRequestAlert implements RequestAlert {
 
   @override
   Future<void> cancel() async => cancelled++;
+}
+
+/// Records an incoming call's ring instead of showing a notification.
+class FakeCallAlert implements CallAlert {
+  final List<String> rings = [];
+  bool ringing = false;
+
+  @override
+  Future<void> prepare() async {}
+
+  @override
+  Future<void> ring({
+    required String title,
+    required String body,
+    required Duration atMost,
+  }) async {
+    rings.add(title);
+    ringing = true;
+  }
+
+  @override
+  Future<void> stop() async => ringing = false;
 }

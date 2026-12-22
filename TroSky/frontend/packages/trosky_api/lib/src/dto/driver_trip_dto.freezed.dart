@@ -3539,10 +3539,11 @@ as String?,
 mixin _$ManifestEntryResponse {
 
  String get ticketId;/// Who to mark off with `.../passengers/{id}/alight`.
- String get bookingPassengerId; String get bookingReference; String get seatId; String get seatLabel; String get passengerFullName;/// Masked by the backend, e.g. +23324•••4567.
- String get phoneNumber; String get pickupStopName; String get dropoffStopName; bool get boarded; DateTime? get boardedAt;/// Null: still aboard (or not yet boarded).
- DateTime? get alightedAt;/// Null in a list the phone saved before the app knew it.
- String? get bookingId;/// Their ride is over and the driver hasn't rated them for it yet.
+ String get bookingPassengerId; String get bookingReference; String get seatId; String get seatLabel; String get passengerFullName;/// What the driver calls them by, through the app, and answers for their
+/// cash by. Null in a list the phone saved before the app knew it.
+ String? get bookingId;/// Whether the driver may call them now.
+ bool get canCall; String get pickupStopName; String get dropoffStopName; bool get boarded; DateTime? get boardedAt;/// Null: still aboard (or not yet boarded).
+ DateTime? get alightedAt;/// Their ride is over and the driver hasn't rated them for it yet.
  bool get canRate;/// What the whole booking owes in cash, not each seat; null when it was
 /// paid in the app.
 @JsonKey(fromJson: decimalStringOrNull) String? get cashAmount;@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) CashStatus? get cashStatus;
@@ -3558,12 +3559,12 @@ $ManifestEntryResponseCopyWith<ManifestEntryResponse> get copyWith => _$Manifest
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ManifestEntryResponse&&(identical(other.ticketId, ticketId) || other.ticketId == ticketId)&&(identical(other.bookingPassengerId, bookingPassengerId) || other.bookingPassengerId == bookingPassengerId)&&(identical(other.bookingReference, bookingReference) || other.bookingReference == bookingReference)&&(identical(other.seatId, seatId) || other.seatId == seatId)&&(identical(other.seatLabel, seatLabel) || other.seatLabel == seatLabel)&&(identical(other.passengerFullName, passengerFullName) || other.passengerFullName == passengerFullName)&&(identical(other.phoneNumber, phoneNumber) || other.phoneNumber == phoneNumber)&&(identical(other.pickupStopName, pickupStopName) || other.pickupStopName == pickupStopName)&&(identical(other.dropoffStopName, dropoffStopName) || other.dropoffStopName == dropoffStopName)&&(identical(other.boarded, boarded) || other.boarded == boarded)&&(identical(other.boardedAt, boardedAt) || other.boardedAt == boardedAt)&&(identical(other.alightedAt, alightedAt) || other.alightedAt == alightedAt)&&(identical(other.bookingId, bookingId) || other.bookingId == bookingId)&&(identical(other.canRate, canRate) || other.canRate == canRate)&&(identical(other.cashAmount, cashAmount) || other.cashAmount == cashAmount)&&(identical(other.cashStatus, cashStatus) || other.cashStatus == cashStatus));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ManifestEntryResponse&&(identical(other.ticketId, ticketId) || other.ticketId == ticketId)&&(identical(other.bookingPassengerId, bookingPassengerId) || other.bookingPassengerId == bookingPassengerId)&&(identical(other.bookingReference, bookingReference) || other.bookingReference == bookingReference)&&(identical(other.seatId, seatId) || other.seatId == seatId)&&(identical(other.seatLabel, seatLabel) || other.seatLabel == seatLabel)&&(identical(other.passengerFullName, passengerFullName) || other.passengerFullName == passengerFullName)&&(identical(other.bookingId, bookingId) || other.bookingId == bookingId)&&(identical(other.canCall, canCall) || other.canCall == canCall)&&(identical(other.pickupStopName, pickupStopName) || other.pickupStopName == pickupStopName)&&(identical(other.dropoffStopName, dropoffStopName) || other.dropoffStopName == dropoffStopName)&&(identical(other.boarded, boarded) || other.boarded == boarded)&&(identical(other.boardedAt, boardedAt) || other.boardedAt == boardedAt)&&(identical(other.alightedAt, alightedAt) || other.alightedAt == alightedAt)&&(identical(other.canRate, canRate) || other.canRate == canRate)&&(identical(other.cashAmount, cashAmount) || other.cashAmount == cashAmount)&&(identical(other.cashStatus, cashStatus) || other.cashStatus == cashStatus));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,ticketId,bookingPassengerId,bookingReference,seatId,seatLabel,passengerFullName,phoneNumber,pickupStopName,dropoffStopName,boarded,boardedAt,alightedAt,bookingId,canRate,cashAmount,cashStatus);
+int get hashCode => Object.hash(runtimeType,ticketId,bookingPassengerId,bookingReference,seatId,seatLabel,passengerFullName,bookingId,canCall,pickupStopName,dropoffStopName,boarded,boardedAt,alightedAt,canRate,cashAmount,cashStatus);
 
 
 
@@ -3574,7 +3575,7 @@ abstract mixin class $ManifestEntryResponseCopyWith<$Res>  {
   factory $ManifestEntryResponseCopyWith(ManifestEntryResponse value, $Res Function(ManifestEntryResponse) _then) = _$ManifestEntryResponseCopyWithImpl;
 @useResult
 $Res call({
- String ticketId, String bookingPassengerId, String bookingReference, String seatId, String seatLabel, String passengerFullName, String phoneNumber, String pickupStopName, String dropoffStopName, bool boarded, DateTime? boardedAt, DateTime? alightedAt, String? bookingId, bool canRate,@JsonKey(fromJson: decimalStringOrNull) String? cashAmount,@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) CashStatus? cashStatus
+ String ticketId, String bookingPassengerId, String bookingReference, String seatId, String seatLabel, String passengerFullName, String? bookingId, bool canCall, String pickupStopName, String dropoffStopName, bool boarded, DateTime? boardedAt, DateTime? alightedAt, bool canRate,@JsonKey(fromJson: decimalStringOrNull) String? cashAmount,@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) CashStatus? cashStatus
 });
 
 
@@ -3591,7 +3592,7 @@ class _$ManifestEntryResponseCopyWithImpl<$Res>
 
 /// Create a copy of ManifestEntryResponse
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? ticketId = null,Object? bookingPassengerId = null,Object? bookingReference = null,Object? seatId = null,Object? seatLabel = null,Object? passengerFullName = null,Object? phoneNumber = null,Object? pickupStopName = null,Object? dropoffStopName = null,Object? boarded = null,Object? boardedAt = freezed,Object? alightedAt = freezed,Object? bookingId = freezed,Object? canRate = null,Object? cashAmount = freezed,Object? cashStatus = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? ticketId = null,Object? bookingPassengerId = null,Object? bookingReference = null,Object? seatId = null,Object? seatLabel = null,Object? passengerFullName = null,Object? bookingId = freezed,Object? canCall = null,Object? pickupStopName = null,Object? dropoffStopName = null,Object? boarded = null,Object? boardedAt = freezed,Object? alightedAt = freezed,Object? canRate = null,Object? cashAmount = freezed,Object? cashStatus = freezed,}) {
   return _then(ManifestEntryResponse(
 ticketId: null == ticketId ? _self.ticketId : ticketId // ignore: cast_nullable_to_non_nullable
 as String,bookingPassengerId: null == bookingPassengerId ? _self.bookingPassengerId : bookingPassengerId // ignore: cast_nullable_to_non_nullable
@@ -3599,14 +3600,14 @@ as String,bookingReference: null == bookingReference ? _self.bookingReference : 
 as String,seatId: null == seatId ? _self.seatId : seatId // ignore: cast_nullable_to_non_nullable
 as String,seatLabel: null == seatLabel ? _self.seatLabel : seatLabel // ignore: cast_nullable_to_non_nullable
 as String,passengerFullName: null == passengerFullName ? _self.passengerFullName : passengerFullName // ignore: cast_nullable_to_non_nullable
-as String,phoneNumber: null == phoneNumber ? _self.phoneNumber : phoneNumber // ignore: cast_nullable_to_non_nullable
-as String,pickupStopName: null == pickupStopName ? _self.pickupStopName : pickupStopName // ignore: cast_nullable_to_non_nullable
+as String,bookingId: freezed == bookingId ? _self.bookingId : bookingId // ignore: cast_nullable_to_non_nullable
+as String?,canCall: null == canCall ? _self.canCall : canCall // ignore: cast_nullable_to_non_nullable
+as bool,pickupStopName: null == pickupStopName ? _self.pickupStopName : pickupStopName // ignore: cast_nullable_to_non_nullable
 as String,dropoffStopName: null == dropoffStopName ? _self.dropoffStopName : dropoffStopName // ignore: cast_nullable_to_non_nullable
 as String,boarded: null == boarded ? _self.boarded : boarded // ignore: cast_nullable_to_non_nullable
 as bool,boardedAt: freezed == boardedAt ? _self.boardedAt : boardedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,alightedAt: freezed == alightedAt ? _self.alightedAt : alightedAt // ignore: cast_nullable_to_non_nullable
-as DateTime?,bookingId: freezed == bookingId ? _self.bookingId : bookingId // ignore: cast_nullable_to_non_nullable
-as String?,canRate: null == canRate ? _self.canRate : canRate // ignore: cast_nullable_to_non_nullable
+as DateTime?,canRate: null == canRate ? _self.canRate : canRate // ignore: cast_nullable_to_non_nullable
 as bool,cashAmount: freezed == cashAmount ? _self.cashAmount : cashAmount // ignore: cast_nullable_to_non_nullable
 as String?,cashStatus: freezed == cashStatus ? _self.cashStatus : cashStatus // ignore: cast_nullable_to_non_nullable
 as CashStatus?,
@@ -3694,10 +3695,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String ticketId,  String bookingPassengerId,  String bookingReference,  String seatId,  String seatLabel,  String passengerFullName,  String phoneNumber,  String pickupStopName,  String dropoffStopName,  bool boarded,  DateTime? boardedAt,  DateTime? alightedAt,  String? bookingId,  bool canRate, @JsonKey(fromJson: decimalStringOrNull)  String? cashAmount, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)  CashStatus? cashStatus)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String ticketId,  String bookingPassengerId,  String bookingReference,  String seatId,  String seatLabel,  String passengerFullName,  String? bookingId,  bool canCall,  String pickupStopName,  String dropoffStopName,  bool boarded,  DateTime? boardedAt,  DateTime? alightedAt,  bool canRate, @JsonKey(fromJson: decimalStringOrNull)  String? cashAmount, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)  CashStatus? cashStatus)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ManifestEntryResponse() when $default != null:
-return $default(_that.ticketId,_that.bookingPassengerId,_that.bookingReference,_that.seatId,_that.seatLabel,_that.passengerFullName,_that.phoneNumber,_that.pickupStopName,_that.dropoffStopName,_that.boarded,_that.boardedAt,_that.alightedAt,_that.bookingId,_that.canRate,_that.cashAmount,_that.cashStatus);case _:
+return $default(_that.ticketId,_that.bookingPassengerId,_that.bookingReference,_that.seatId,_that.seatLabel,_that.passengerFullName,_that.bookingId,_that.canCall,_that.pickupStopName,_that.dropoffStopName,_that.boarded,_that.boardedAt,_that.alightedAt,_that.canRate,_that.cashAmount,_that.cashStatus);case _:
   return orElse();
 
 }
@@ -3715,10 +3716,10 @@ return $default(_that.ticketId,_that.bookingPassengerId,_that.bookingReference,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String ticketId,  String bookingPassengerId,  String bookingReference,  String seatId,  String seatLabel,  String passengerFullName,  String phoneNumber,  String pickupStopName,  String dropoffStopName,  bool boarded,  DateTime? boardedAt,  DateTime? alightedAt,  String? bookingId,  bool canRate, @JsonKey(fromJson: decimalStringOrNull)  String? cashAmount, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)  CashStatus? cashStatus)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String ticketId,  String bookingPassengerId,  String bookingReference,  String seatId,  String seatLabel,  String passengerFullName,  String? bookingId,  bool canCall,  String pickupStopName,  String dropoffStopName,  bool boarded,  DateTime? boardedAt,  DateTime? alightedAt,  bool canRate, @JsonKey(fromJson: decimalStringOrNull)  String? cashAmount, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)  CashStatus? cashStatus)  $default,) {final _that = this;
 switch (_that) {
 case _ManifestEntryResponse():
-return $default(_that.ticketId,_that.bookingPassengerId,_that.bookingReference,_that.seatId,_that.seatLabel,_that.passengerFullName,_that.phoneNumber,_that.pickupStopName,_that.dropoffStopName,_that.boarded,_that.boardedAt,_that.alightedAt,_that.bookingId,_that.canRate,_that.cashAmount,_that.cashStatus);case _:
+return $default(_that.ticketId,_that.bookingPassengerId,_that.bookingReference,_that.seatId,_that.seatLabel,_that.passengerFullName,_that.bookingId,_that.canCall,_that.pickupStopName,_that.dropoffStopName,_that.boarded,_that.boardedAt,_that.alightedAt,_that.canRate,_that.cashAmount,_that.cashStatus);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -3735,10 +3736,10 @@ return $default(_that.ticketId,_that.bookingPassengerId,_that.bookingReference,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String ticketId,  String bookingPassengerId,  String bookingReference,  String seatId,  String seatLabel,  String passengerFullName,  String phoneNumber,  String pickupStopName,  String dropoffStopName,  bool boarded,  DateTime? boardedAt,  DateTime? alightedAt,  String? bookingId,  bool canRate, @JsonKey(fromJson: decimalStringOrNull)  String? cashAmount, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)  CashStatus? cashStatus)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String ticketId,  String bookingPassengerId,  String bookingReference,  String seatId,  String seatLabel,  String passengerFullName,  String? bookingId,  bool canCall,  String pickupStopName,  String dropoffStopName,  bool boarded,  DateTime? boardedAt,  DateTime? alightedAt,  bool canRate, @JsonKey(fromJson: decimalStringOrNull)  String? cashAmount, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)  CashStatus? cashStatus)?  $default,) {final _that = this;
 switch (_that) {
 case _ManifestEntryResponse() when $default != null:
-return $default(_that.ticketId,_that.bookingPassengerId,_that.bookingReference,_that.seatId,_that.seatLabel,_that.passengerFullName,_that.phoneNumber,_that.pickupStopName,_that.dropoffStopName,_that.boarded,_that.boardedAt,_that.alightedAt,_that.bookingId,_that.canRate,_that.cashAmount,_that.cashStatus);case _:
+return $default(_that.ticketId,_that.bookingPassengerId,_that.bookingReference,_that.seatId,_that.seatLabel,_that.passengerFullName,_that.bookingId,_that.canCall,_that.pickupStopName,_that.dropoffStopName,_that.boarded,_that.boardedAt,_that.alightedAt,_that.canRate,_that.cashAmount,_that.cashStatus);case _:
   return null;
 
 }
@@ -3750,7 +3751,7 @@ return $default(_that.ticketId,_that.bookingPassengerId,_that.bookingReference,_
 @JsonSerializable()
 
 class _ManifestEntryResponse implements ManifestEntryResponse {
-  const _ManifestEntryResponse({required this.ticketId, required this.bookingPassengerId, required this.bookingReference, required this.seatId, required this.seatLabel, required this.passengerFullName, required this.phoneNumber, required this.pickupStopName, required this.dropoffStopName, required this.boarded, this.boardedAt, this.alightedAt, this.bookingId, this.canRate = false, @JsonKey(fromJson: decimalStringOrNull) this.cashAmount, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) this.cashStatus});
+  const _ManifestEntryResponse({required this.ticketId, required this.bookingPassengerId, required this.bookingReference, required this.seatId, required this.seatLabel, required this.passengerFullName, this.bookingId, this.canCall = false, required this.pickupStopName, required this.dropoffStopName, required this.boarded, this.boardedAt, this.alightedAt, this.canRate = false, @JsonKey(fromJson: decimalStringOrNull) this.cashAmount, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) this.cashStatus});
   factory _ManifestEntryResponse.fromJson(Map<String, dynamic> json) => _$ManifestEntryResponseFromJson(json);
 
 @override final  String ticketId;
@@ -3760,16 +3761,17 @@ class _ManifestEntryResponse implements ManifestEntryResponse {
 @override final  String seatId;
 @override final  String seatLabel;
 @override final  String passengerFullName;
-/// Masked by the backend, e.g. +23324•••4567.
-@override final  String phoneNumber;
+/// What the driver calls them by, through the app, and answers for their
+/// cash by. Null in a list the phone saved before the app knew it.
+@override final  String? bookingId;
+/// Whether the driver may call them now.
+@override@JsonKey() final  bool canCall;
 @override final  String pickupStopName;
 @override final  String dropoffStopName;
 @override final  bool boarded;
 @override final  DateTime? boardedAt;
 /// Null: still aboard (or not yet boarded).
 @override final  DateTime? alightedAt;
-/// Null in a list the phone saved before the app knew it.
-@override final  String? bookingId;
 /// Their ride is over and the driver hasn't rated them for it yet.
 @override@JsonKey() final  bool canRate;
 /// What the whole booking owes in cash, not each seat; null when it was
@@ -3790,12 +3792,12 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ManifestEntryResponse&&(identical(other.ticketId, ticketId) || other.ticketId == ticketId)&&(identical(other.bookingPassengerId, bookingPassengerId) || other.bookingPassengerId == bookingPassengerId)&&(identical(other.bookingReference, bookingReference) || other.bookingReference == bookingReference)&&(identical(other.seatId, seatId) || other.seatId == seatId)&&(identical(other.seatLabel, seatLabel) || other.seatLabel == seatLabel)&&(identical(other.passengerFullName, passengerFullName) || other.passengerFullName == passengerFullName)&&(identical(other.phoneNumber, phoneNumber) || other.phoneNumber == phoneNumber)&&(identical(other.pickupStopName, pickupStopName) || other.pickupStopName == pickupStopName)&&(identical(other.dropoffStopName, dropoffStopName) || other.dropoffStopName == dropoffStopName)&&(identical(other.boarded, boarded) || other.boarded == boarded)&&(identical(other.boardedAt, boardedAt) || other.boardedAt == boardedAt)&&(identical(other.alightedAt, alightedAt) || other.alightedAt == alightedAt)&&(identical(other.bookingId, bookingId) || other.bookingId == bookingId)&&(identical(other.canRate, canRate) || other.canRate == canRate)&&(identical(other.cashAmount, cashAmount) || other.cashAmount == cashAmount)&&(identical(other.cashStatus, cashStatus) || other.cashStatus == cashStatus));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ManifestEntryResponse&&(identical(other.ticketId, ticketId) || other.ticketId == ticketId)&&(identical(other.bookingPassengerId, bookingPassengerId) || other.bookingPassengerId == bookingPassengerId)&&(identical(other.bookingReference, bookingReference) || other.bookingReference == bookingReference)&&(identical(other.seatId, seatId) || other.seatId == seatId)&&(identical(other.seatLabel, seatLabel) || other.seatLabel == seatLabel)&&(identical(other.passengerFullName, passengerFullName) || other.passengerFullName == passengerFullName)&&(identical(other.bookingId, bookingId) || other.bookingId == bookingId)&&(identical(other.canCall, canCall) || other.canCall == canCall)&&(identical(other.pickupStopName, pickupStopName) || other.pickupStopName == pickupStopName)&&(identical(other.dropoffStopName, dropoffStopName) || other.dropoffStopName == dropoffStopName)&&(identical(other.boarded, boarded) || other.boarded == boarded)&&(identical(other.boardedAt, boardedAt) || other.boardedAt == boardedAt)&&(identical(other.alightedAt, alightedAt) || other.alightedAt == alightedAt)&&(identical(other.canRate, canRate) || other.canRate == canRate)&&(identical(other.cashAmount, cashAmount) || other.cashAmount == cashAmount)&&(identical(other.cashStatus, cashStatus) || other.cashStatus == cashStatus));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,ticketId,bookingPassengerId,bookingReference,seatId,seatLabel,passengerFullName,phoneNumber,pickupStopName,dropoffStopName,boarded,boardedAt,alightedAt,bookingId,canRate,cashAmount,cashStatus);
+int get hashCode => Object.hash(runtimeType,ticketId,bookingPassengerId,bookingReference,seatId,seatLabel,passengerFullName,bookingId,canCall,pickupStopName,dropoffStopName,boarded,boardedAt,alightedAt,canRate,cashAmount,cashStatus);
 
 
 
@@ -3806,7 +3808,7 @@ abstract mixin class _$ManifestEntryResponseCopyWith<$Res> implements $ManifestE
   factory _$ManifestEntryResponseCopyWith(_ManifestEntryResponse value, $Res Function(_ManifestEntryResponse) _then) = __$ManifestEntryResponseCopyWithImpl;
 @override @useResult
 $Res call({
- String ticketId, String bookingPassengerId, String bookingReference, String seatId, String seatLabel, String passengerFullName, String phoneNumber, String pickupStopName, String dropoffStopName, bool boarded, DateTime? boardedAt, DateTime? alightedAt, String? bookingId, bool canRate,@JsonKey(fromJson: decimalStringOrNull) String? cashAmount,@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) CashStatus? cashStatus
+ String ticketId, String bookingPassengerId, String bookingReference, String seatId, String seatLabel, String passengerFullName, String? bookingId, bool canCall, String pickupStopName, String dropoffStopName, bool boarded, DateTime? boardedAt, DateTime? alightedAt, bool canRate,@JsonKey(fromJson: decimalStringOrNull) String? cashAmount,@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) CashStatus? cashStatus
 });
 
 
@@ -3823,7 +3825,7 @@ class __$ManifestEntryResponseCopyWithImpl<$Res>
 
 /// Create a copy of ManifestEntryResponse
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? ticketId = null,Object? bookingPassengerId = null,Object? bookingReference = null,Object? seatId = null,Object? seatLabel = null,Object? passengerFullName = null,Object? phoneNumber = null,Object? pickupStopName = null,Object? dropoffStopName = null,Object? boarded = null,Object? boardedAt = freezed,Object? alightedAt = freezed,Object? bookingId = freezed,Object? canRate = null,Object? cashAmount = freezed,Object? cashStatus = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? ticketId = null,Object? bookingPassengerId = null,Object? bookingReference = null,Object? seatId = null,Object? seatLabel = null,Object? passengerFullName = null,Object? bookingId = freezed,Object? canCall = null,Object? pickupStopName = null,Object? dropoffStopName = null,Object? boarded = null,Object? boardedAt = freezed,Object? alightedAt = freezed,Object? canRate = null,Object? cashAmount = freezed,Object? cashStatus = freezed,}) {
   return _then(_ManifestEntryResponse(
 ticketId: null == ticketId ? _self.ticketId : ticketId // ignore: cast_nullable_to_non_nullable
 as String,bookingPassengerId: null == bookingPassengerId ? _self.bookingPassengerId : bookingPassengerId // ignore: cast_nullable_to_non_nullable
@@ -3831,14 +3833,14 @@ as String,bookingReference: null == bookingReference ? _self.bookingReference : 
 as String,seatId: null == seatId ? _self.seatId : seatId // ignore: cast_nullable_to_non_nullable
 as String,seatLabel: null == seatLabel ? _self.seatLabel : seatLabel // ignore: cast_nullable_to_non_nullable
 as String,passengerFullName: null == passengerFullName ? _self.passengerFullName : passengerFullName // ignore: cast_nullable_to_non_nullable
-as String,phoneNumber: null == phoneNumber ? _self.phoneNumber : phoneNumber // ignore: cast_nullable_to_non_nullable
-as String,pickupStopName: null == pickupStopName ? _self.pickupStopName : pickupStopName // ignore: cast_nullable_to_non_nullable
+as String,bookingId: freezed == bookingId ? _self.bookingId : bookingId // ignore: cast_nullable_to_non_nullable
+as String?,canCall: null == canCall ? _self.canCall : canCall // ignore: cast_nullable_to_non_nullable
+as bool,pickupStopName: null == pickupStopName ? _self.pickupStopName : pickupStopName // ignore: cast_nullable_to_non_nullable
 as String,dropoffStopName: null == dropoffStopName ? _self.dropoffStopName : dropoffStopName // ignore: cast_nullable_to_non_nullable
 as String,boarded: null == boarded ? _self.boarded : boarded // ignore: cast_nullable_to_non_nullable
 as bool,boardedAt: freezed == boardedAt ? _self.boardedAt : boardedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,alightedAt: freezed == alightedAt ? _self.alightedAt : alightedAt // ignore: cast_nullable_to_non_nullable
-as DateTime?,bookingId: freezed == bookingId ? _self.bookingId : bookingId // ignore: cast_nullable_to_non_nullable
-as String?,canRate: null == canRate ? _self.canRate : canRate // ignore: cast_nullable_to_non_nullable
+as DateTime?,canRate: null == canRate ? _self.canRate : canRate // ignore: cast_nullable_to_non_nullable
 as bool,cashAmount: freezed == cashAmount ? _self.cashAmount : cashAmount // ignore: cast_nullable_to_non_nullable
 as String?,cashStatus: freezed == cashStatus ? _self.cashStatus : cashStatus // ignore: cast_nullable_to_non_nullable
 as CashStatus?,

@@ -298,8 +298,12 @@ abstract class ManifestEntryResponse with _$ManifestEntryResponse {
     required String seatLabel,
     required String passengerFullName,
 
-    /// Masked by the backend, e.g. +23324•••4567.
-    required String phoneNumber,
+    /// What the driver calls them by, through the app, and answers for their
+    /// cash by. Null in a list the phone saved before the app knew it.
+    String? bookingId,
+
+    /// Whether the driver may call them now.
+    @Default(false) bool canCall,
     required String pickupStopName,
     required String dropoffStopName,
     required bool boarded,
@@ -307,9 +311,6 @@ abstract class ManifestEntryResponse with _$ManifestEntryResponse {
 
     /// Null: still aboard (or not yet boarded).
     DateTime? alightedAt,
-
-    /// Null in a list the phone saved before the app knew it.
-    String? bookingId,
 
     /// Their ride is over and the driver hasn't rated them for it yet.
     @Default(false) bool canRate,

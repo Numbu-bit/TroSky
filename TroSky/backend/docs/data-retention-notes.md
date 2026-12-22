@@ -79,3 +79,6 @@ path at all, soft or hard — they're append/status-transition-only.
   field encryption for any column, including PII (phone numbers, Ghana
   Card numbers). Worth an explicit decision (not a default) once the
   legal review above happens.
+- A purge job for `trip_calls` (who called whom about which booking, and
+  when; never the sound, which isn't recorded). Kept for complaints and
+  safety reports; how long is a decision for the owner.

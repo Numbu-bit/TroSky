@@ -244,21 +244,24 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a11y: driver call + message buttons expose semantic labels', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(400, 1600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+  testWidgets(
+    'the driver can be called, not texted: a text shows both numbers',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
 
-    final telemetry = RecordingTelemetry();
-    final service = MockTracking(const []);
-    await tester.pumpWidget(trackHost(service: service, telemetry: telemetry));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 150));
-    expect(find.bySemanticsLabel('Call driver'), findsOneWidget);
-    expect(find.bySemanticsLabel('Message driver'), findsOneWidget);
-  });
+      final telemetry = RecordingTelemetry();
+      final service = MockTracking(const []);
+      await tester.pumpWidget(
+        trackHost(service: service, telemetry: telemetry),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(find.bySemanticsLabel('Call driver'), findsOneWidget);
+      expect(find.byIcon(Icons.chat_bubble_outline), findsNothing);
+    },
+  );
 
   testWidgets('SOS button opens the placeholder sheet with Call 191', (
     tester,
@@ -292,7 +295,6 @@ void main() {
       TelemetryEvent('track_trip_share_tapped'),
       TelemetryEvent('track_trip_sos_tapped'),
       TelemetryEvent('track_trip_call_driver_tapped'),
-      TelemetryEvent('track_trip_message_driver_tapped'),
     ];
     for (final e in events) {
       expect(e.sanitised, e.params, reason: '${e.name} loses no field');

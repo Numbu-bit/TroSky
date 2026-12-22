@@ -126,7 +126,7 @@ class TestDriverTrips:
 
 
 class TestManifest:
-    async def test_lists_ticket_holders_in_pickup_order_with_masked_phones(
+    async def test_lists_ticket_holders_in_pickup_order_without_their_numbers(
         self, db_session: AsyncSession, make_user
     ) -> None:
         s = await build_trip_scenario(db_session, make_user, departure=DEPARTURE)
@@ -152,9 +152,8 @@ class TestManifest:
             from_legon.booking_reference,
         ]
         assert [e.seat_label for e in entries] == ["A1", "A2"]
-        # The passenger's own number when given, masked either way.
-        assert entries[1].phone_number == "+23324•••4567"
-        assert "•••" in entries[0].phone_number
+        assert [e.booking_id for e in entries] == [from_start.id, from_legon.id]
+        assert "4567" not in repr(entries)  # the driver calls through the app
         assert not any(e.boarded for e in entries)
 
     async def test_scanning_a_ticket_marks_the_passenger_boarded(

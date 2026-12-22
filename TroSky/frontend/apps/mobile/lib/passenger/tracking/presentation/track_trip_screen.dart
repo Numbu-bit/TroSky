@@ -20,6 +20,7 @@ import '../../../app/map_compass.dart';
 import '../../../app/money_text.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
+import '../../../calls/application/call_controller.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../home/application/home_providers.dart';
 import '../../home/presentation/widgets/osm_attribution.dart';
@@ -411,7 +412,6 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
                   onClose: () async => context.pop(),
                   onSos: () => _openSos(context),
                   onCall: _callDriver,
-                  onMessage: _messageDriver,
                 ),
               ],
             ),
@@ -658,22 +658,18 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
     );
   }
 
-  Future<void> _callDriver() async {
-    final phone = ref.read(_progressProvider).trip.driver?.phoneNumber;
-    if (phone == null) return;
+  Future<void> _callDriver() {
+    final progress = ref.read(_progressProvider);
     ref
         .read(telemetryProvider)
         .emit(TelemetryEvent('track_trip_call_driver_tapped'));
-    await launchUrl(Uri(scheme: 'tel', path: phone));
-  }
-
-  Future<void> _messageDriver() async {
-    final phone = ref.read(_progressProvider).trip.driver?.phoneNumber;
-    if (phone == null) return;
-    ref
-        .read(telemetryProvider)
-        .emit(TelemetryEvent('track_trip_message_driver_tapped'));
-    await launchUrl(Uri(scheme: 'sms', path: phone));
+    return ref
+        .read(callControllerProvider.notifier)
+        .start(
+          bookingId: progress.booking.id,
+          withDriver: true,
+          name: firstNameOf(progress.trip.driver?.fullName),
+        );
   }
 }
 
@@ -852,7 +848,6 @@ class _BottomCard extends StatelessWidget {
     required this.onClose,
     required this.onSos,
     required this.onCall,
-    required this.onMessage,
   });
 
   final TripDetailResponse trip;
@@ -869,7 +864,6 @@ class _BottomCard extends StatelessWidget {
   final Future<void> Function() onClose;
   final Future<void> Function() onSos;
   final Future<void> Function() onCall;
-  final Future<void> Function() onMessage;
 
   @override
   Widget build(BuildContext context) {
@@ -949,16 +943,11 @@ class _BottomCard extends StatelessWidget {
                 ),
                 _DarkIconButton(
                   icon: Icons.phone,
-                  background: TroskyColors.green,
-                  onPressed: driver?.phoneNumber == null ? null : onCall,
+                  background: driver?.canCall ?? false
+                      ? TroskyColors.green
+                      : TroskyColors.whiteA10,
+                  onPressed: driver?.canCall ?? false ? onCall : null,
                   semanticsLabel: l10n.tripDetailsCallDriver,
-                ),
-                const SizedBox(width: TroskySpacing.s8),
-                _DarkIconButton(
-                  icon: Icons.chat_bubble_outline,
-                  background: TroskyColors.whiteA10,
-                  onPressed: driver?.phoneNumber == null ? null : onMessage,
-                  semanticsLabel: l10n.tripDetailsMessageDriver,
                 ),
               ],
             ),

@@ -1507,11 +1507,10 @@ as int?,
 mixin _$TripDriverResponse {
 
  String get id; String? get fullName; String? get avatarUrl;/// 1-5, null until rated.
-@JsonKey(fromJson: decimalOrNull) double? get averageRating; int get ratingCount;/// E.164. Populated only when the caller has a confirmed/completed
-/// booking on this trip (backend gates it in the schema builder);
-/// null everywhere else. Bearer-like — never log, never render as
-/// visible text, never emit in telemetry.
- String? get phoneNumber;/// Defaults to [VerificationStatus.unverified] on an older backend
+@JsonKey(fromJson: decimalOrNull) double? get averageRating; int get ratingCount;/// Whether this passenger may call them through the app now: a paid
+/// booking, from shortly before departure until the trip is over. The
+/// backend sends nobody the driver's number.
+ bool get canCall;/// Defaults to [VerificationStatus.unverified] on an older backend
 /// that doesn't send the field.
 @JsonKey(unknownEnumValue: VerificationStatus.unverified) VerificationStatus get verificationStatus;
 /// Create a copy of TripDriverResponse
@@ -1526,12 +1525,12 @@ $TripDriverResponseCopyWith<TripDriverResponse> get copyWith => _$TripDriverResp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TripDriverResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.averageRating, averageRating) || other.averageRating == averageRating)&&(identical(other.ratingCount, ratingCount) || other.ratingCount == ratingCount)&&(identical(other.phoneNumber, phoneNumber) || other.phoneNumber == phoneNumber)&&(identical(other.verificationStatus, verificationStatus) || other.verificationStatus == verificationStatus));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TripDriverResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.averageRating, averageRating) || other.averageRating == averageRating)&&(identical(other.ratingCount, ratingCount) || other.ratingCount == ratingCount)&&(identical(other.canCall, canCall) || other.canCall == canCall)&&(identical(other.verificationStatus, verificationStatus) || other.verificationStatus == verificationStatus));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,fullName,avatarUrl,averageRating,ratingCount,phoneNumber,verificationStatus);
+int get hashCode => Object.hash(runtimeType,id,fullName,avatarUrl,averageRating,ratingCount,canCall,verificationStatus);
 
 
 
@@ -1542,7 +1541,7 @@ abstract mixin class $TripDriverResponseCopyWith<$Res>  {
   factory $TripDriverResponseCopyWith(TripDriverResponse value, $Res Function(TripDriverResponse) _then) = _$TripDriverResponseCopyWithImpl;
 @useResult
 $Res call({
- String id, String? fullName, String? avatarUrl,@JsonKey(fromJson: decimalOrNull) double? averageRating, int ratingCount, String? phoneNumber,@JsonKey(unknownEnumValue: VerificationStatus.unverified) VerificationStatus verificationStatus
+ String id, String? fullName, String? avatarUrl,@JsonKey(fromJson: decimalOrNull) double? averageRating, int ratingCount, bool canCall,@JsonKey(unknownEnumValue: VerificationStatus.unverified) VerificationStatus verificationStatus
 });
 
 
@@ -1559,15 +1558,15 @@ class _$TripDriverResponseCopyWithImpl<$Res>
 
 /// Create a copy of TripDriverResponse
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? fullName = freezed,Object? avatarUrl = freezed,Object? averageRating = freezed,Object? ratingCount = null,Object? phoneNumber = freezed,Object? verificationStatus = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? fullName = freezed,Object? avatarUrl = freezed,Object? averageRating = freezed,Object? ratingCount = null,Object? canCall = null,Object? verificationStatus = null,}) {
   return _then(TripDriverResponse(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,fullName: freezed == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
 as String?,avatarUrl: freezed == avatarUrl ? _self.avatarUrl : avatarUrl // ignore: cast_nullable_to_non_nullable
 as String?,averageRating: freezed == averageRating ? _self.averageRating : averageRating // ignore: cast_nullable_to_non_nullable
 as double?,ratingCount: null == ratingCount ? _self.ratingCount : ratingCount // ignore: cast_nullable_to_non_nullable
-as int,phoneNumber: freezed == phoneNumber ? _self.phoneNumber : phoneNumber // ignore: cast_nullable_to_non_nullable
-as String?,verificationStatus: null == verificationStatus ? _self.verificationStatus : verificationStatus // ignore: cast_nullable_to_non_nullable
+as int,canCall: null == canCall ? _self.canCall : canCall // ignore: cast_nullable_to_non_nullable
+as bool,verificationStatus: null == verificationStatus ? _self.verificationStatus : verificationStatus // ignore: cast_nullable_to_non_nullable
 as VerificationStatus,
   ));
 }
@@ -1653,10 +1652,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String? fullName,  String? avatarUrl, @JsonKey(fromJson: decimalOrNull)  double? averageRating,  int ratingCount,  String? phoneNumber, @JsonKey(unknownEnumValue: VerificationStatus.unverified)  VerificationStatus verificationStatus)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String? fullName,  String? avatarUrl, @JsonKey(fromJson: decimalOrNull)  double? averageRating,  int ratingCount,  bool canCall, @JsonKey(unknownEnumValue: VerificationStatus.unverified)  VerificationStatus verificationStatus)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TripDriverResponse() when $default != null:
-return $default(_that.id,_that.fullName,_that.avatarUrl,_that.averageRating,_that.ratingCount,_that.phoneNumber,_that.verificationStatus);case _:
+return $default(_that.id,_that.fullName,_that.avatarUrl,_that.averageRating,_that.ratingCount,_that.canCall,_that.verificationStatus);case _:
   return orElse();
 
 }
@@ -1674,10 +1673,10 @@ return $default(_that.id,_that.fullName,_that.avatarUrl,_that.averageRating,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String? fullName,  String? avatarUrl, @JsonKey(fromJson: decimalOrNull)  double? averageRating,  int ratingCount,  String? phoneNumber, @JsonKey(unknownEnumValue: VerificationStatus.unverified)  VerificationStatus verificationStatus)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String? fullName,  String? avatarUrl, @JsonKey(fromJson: decimalOrNull)  double? averageRating,  int ratingCount,  bool canCall, @JsonKey(unknownEnumValue: VerificationStatus.unverified)  VerificationStatus verificationStatus)  $default,) {final _that = this;
 switch (_that) {
 case _TripDriverResponse():
-return $default(_that.id,_that.fullName,_that.avatarUrl,_that.averageRating,_that.ratingCount,_that.phoneNumber,_that.verificationStatus);case _:
+return $default(_that.id,_that.fullName,_that.avatarUrl,_that.averageRating,_that.ratingCount,_that.canCall,_that.verificationStatus);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1694,10 +1693,10 @@ return $default(_that.id,_that.fullName,_that.avatarUrl,_that.averageRating,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String? fullName,  String? avatarUrl, @JsonKey(fromJson: decimalOrNull)  double? averageRating,  int ratingCount,  String? phoneNumber, @JsonKey(unknownEnumValue: VerificationStatus.unverified)  VerificationStatus verificationStatus)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String? fullName,  String? avatarUrl, @JsonKey(fromJson: decimalOrNull)  double? averageRating,  int ratingCount,  bool canCall, @JsonKey(unknownEnumValue: VerificationStatus.unverified)  VerificationStatus verificationStatus)?  $default,) {final _that = this;
 switch (_that) {
 case _TripDriverResponse() when $default != null:
-return $default(_that.id,_that.fullName,_that.avatarUrl,_that.averageRating,_that.ratingCount,_that.phoneNumber,_that.verificationStatus);case _:
+return $default(_that.id,_that.fullName,_that.avatarUrl,_that.averageRating,_that.ratingCount,_that.canCall,_that.verificationStatus);case _:
   return null;
 
 }
@@ -1709,7 +1708,7 @@ return $default(_that.id,_that.fullName,_that.avatarUrl,_that.averageRating,_tha
 @JsonSerializable()
 
 class _TripDriverResponse implements TripDriverResponse {
-  const _TripDriverResponse({required this.id, this.fullName, this.avatarUrl, @JsonKey(fromJson: decimalOrNull) this.averageRating, required this.ratingCount, this.phoneNumber, @JsonKey(unknownEnumValue: VerificationStatus.unverified) this.verificationStatus = VerificationStatus.unverified});
+  const _TripDriverResponse({required this.id, this.fullName, this.avatarUrl, @JsonKey(fromJson: decimalOrNull) this.averageRating, required this.ratingCount, this.canCall = false, @JsonKey(unknownEnumValue: VerificationStatus.unverified) this.verificationStatus = VerificationStatus.unverified});
   factory _TripDriverResponse.fromJson(Map<String, dynamic> json) => _$TripDriverResponseFromJson(json);
 
 @override final  String id;
@@ -1718,11 +1717,10 @@ class _TripDriverResponse implements TripDriverResponse {
 /// 1-5, null until rated.
 @override@JsonKey(fromJson: decimalOrNull) final  double? averageRating;
 @override final  int ratingCount;
-/// E.164. Populated only when the caller has a confirmed/completed
-/// booking on this trip (backend gates it in the schema builder);
-/// null everywhere else. Bearer-like — never log, never render as
-/// visible text, never emit in telemetry.
-@override final  String? phoneNumber;
+/// Whether this passenger may call them through the app now: a paid
+/// booking, from shortly before departure until the trip is over. The
+/// backend sends nobody the driver's number.
+@override@JsonKey() final  bool canCall;
 /// Defaults to [VerificationStatus.unverified] on an older backend
 /// that doesn't send the field.
 @override@JsonKey(unknownEnumValue: VerificationStatus.unverified) final  VerificationStatus verificationStatus;
@@ -1740,12 +1738,12 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TripDriverResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.averageRating, averageRating) || other.averageRating == averageRating)&&(identical(other.ratingCount, ratingCount) || other.ratingCount == ratingCount)&&(identical(other.phoneNumber, phoneNumber) || other.phoneNumber == phoneNumber)&&(identical(other.verificationStatus, verificationStatus) || other.verificationStatus == verificationStatus));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TripDriverResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.averageRating, averageRating) || other.averageRating == averageRating)&&(identical(other.ratingCount, ratingCount) || other.ratingCount == ratingCount)&&(identical(other.canCall, canCall) || other.canCall == canCall)&&(identical(other.verificationStatus, verificationStatus) || other.verificationStatus == verificationStatus));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,fullName,avatarUrl,averageRating,ratingCount,phoneNumber,verificationStatus);
+int get hashCode => Object.hash(runtimeType,id,fullName,avatarUrl,averageRating,ratingCount,canCall,verificationStatus);
 
 
 
@@ -1756,7 +1754,7 @@ abstract mixin class _$TripDriverResponseCopyWith<$Res> implements $TripDriverRe
   factory _$TripDriverResponseCopyWith(_TripDriverResponse value, $Res Function(_TripDriverResponse) _then) = __$TripDriverResponseCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String? fullName, String? avatarUrl,@JsonKey(fromJson: decimalOrNull) double? averageRating, int ratingCount, String? phoneNumber,@JsonKey(unknownEnumValue: VerificationStatus.unverified) VerificationStatus verificationStatus
+ String id, String? fullName, String? avatarUrl,@JsonKey(fromJson: decimalOrNull) double? averageRating, int ratingCount, bool canCall,@JsonKey(unknownEnumValue: VerificationStatus.unverified) VerificationStatus verificationStatus
 });
 
 
@@ -1773,15 +1771,15 @@ class __$TripDriverResponseCopyWithImpl<$Res>
 
 /// Create a copy of TripDriverResponse
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? fullName = freezed,Object? avatarUrl = freezed,Object? averageRating = freezed,Object? ratingCount = null,Object? phoneNumber = freezed,Object? verificationStatus = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? fullName = freezed,Object? avatarUrl = freezed,Object? averageRating = freezed,Object? ratingCount = null,Object? canCall = null,Object? verificationStatus = null,}) {
   return _then(_TripDriverResponse(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,fullName: freezed == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
 as String?,avatarUrl: freezed == avatarUrl ? _self.avatarUrl : avatarUrl // ignore: cast_nullable_to_non_nullable
 as String?,averageRating: freezed == averageRating ? _self.averageRating : averageRating // ignore: cast_nullable_to_non_nullable
 as double?,ratingCount: null == ratingCount ? _self.ratingCount : ratingCount // ignore: cast_nullable_to_non_nullable
-as int,phoneNumber: freezed == phoneNumber ? _self.phoneNumber : phoneNumber // ignore: cast_nullable_to_non_nullable
-as String?,verificationStatus: null == verificationStatus ? _self.verificationStatus : verificationStatus // ignore: cast_nullable_to_non_nullable
+as int,canCall: null == canCall ? _self.canCall : canCall // ignore: cast_nullable_to_non_nullable
+as bool,verificationStatus: null == verificationStatus ? _self.verificationStatus : verificationStatus // ignore: cast_nullable_to_non_nullable
 as VerificationStatus,
   ));
 }

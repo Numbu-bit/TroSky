@@ -11,6 +11,7 @@ import 'package:trosky_ui/trosky_ui.dart';
 
 import '../../app/routes.dart';
 import '../../app/telemetry.dart';
+import '../../calls/application/call_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../../passenger/home/application/home_providers.dart';
 import '../../passenger/home/data/location_service.dart';
@@ -307,6 +308,21 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
     }
   }
 
+  void _call(ManifestEntryResponse passenger) {
+    ref
+        .read(telemetryProvider)
+        .emit(TelemetryEvent('driver_call_passenger_tapped'));
+    unawaited(
+      ref
+          .read(callControllerProvider.notifier)
+          .start(
+            bookingId: passenger.bookingId!,
+            withDriver: false,
+            name: firstNameOf(passenger.passengerFullName),
+          ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -402,6 +418,7 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                               status == TripStatus.paused,
                           answeringCash: _cashFor,
                           onCash: _cash,
+                          onCall: _call,
                           onRetry: () => ref.invalidate(
                             driverManifestProvider(widget.tripId),
                           ),
@@ -672,6 +689,7 @@ class _Manifest extends StatelessWidget {
     required this.canAnswerCash,
     required this.answeringCash,
     required this.onCash,
+    required this.onCall,
     required this.onRetry,
   });
 
@@ -687,6 +705,7 @@ class _Manifest extends StatelessWidget {
   final bool canAnswerCash;
   final String? answeringCash;
   final void Function(ManifestEntryResponse, {required bool received}) onCash;
+  final ValueChanged<ManifestEntryResponse> onCall;
   final VoidCallback onRetry;
 
   @override
@@ -728,6 +747,9 @@ class _Manifest extends StatelessWidget {
                           .take(i)
                           .any((p) => p.bookingId == people[i].bookingId)
                   ? () => onRate(people[i])
+                  : null,
+              onCall: people[i].canCall && people[i].bookingId != null
+                  ? () => onCall(people[i])
                   : null,
             ),
             // Once a booking, under its first passenger: the amount is for
@@ -785,6 +807,7 @@ class _ManifestRow extends StatelessWidget {
     required this.onDropOff,
     required this.onNoShow,
     required this.onRate,
+    required this.onCall,
   });
 
   final ManifestEntryResponse passenger;
@@ -796,6 +819,9 @@ class _ManifestRow extends StatelessWidget {
 
   /// Null: nothing to rate.
   final VoidCallback? onRate;
+
+  /// Null while they can't be called.
+  final VoidCallback? onCall;
 
   @override
   Widget build(BuildContext context) {
@@ -858,6 +884,24 @@ class _ManifestRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: TroskySpacing.s6),
+          if (onCall case final call?)
+            Semantics(
+              button: true,
+              label: l10n.driverCallNamed(p.passengerFullName),
+              onTap: call,
+              excludeSemantics: true,
+              child: TroskyPressable(
+                onTap: call,
+                child: SizedBox.square(
+                  dimension: 48,
+                  child: Icon(
+                    Icons.phone,
+                    size: 20,
+                    color: TroskyColors.textGreen,
+                  ),
+                ),
+              ),
+            ),
           if (canDropOff && p.boarded && !off)
             _RowAction(
               label: l10n.driverDropOff,

@@ -85,6 +85,9 @@ DEFAULT_RULES: dict[str, RateLimitRule] = {
     "drivers:document_upload": RateLimitRule(
         "drivers:document_upload", limit=10, window_seconds=3600
     ),
+    # Ringing someone's phone: enough to try again, too few to pester.
+    "calls:start": RateLimitRule("calls:start", limit=8, window_seconds=600),
+    "calls:act": RateLimitRule("calls:act", limit=60, window_seconds=60),
     "sos:trigger": RateLimitRule("sos:trigger", limit=10, window_seconds=600),
     "tracking:location_publish": RateLimitRule(
         "tracking:location_publish", limit=30, window_seconds=60

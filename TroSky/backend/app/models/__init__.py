@@ -11,6 +11,7 @@ from app.models import (  # noqa: F401
     admin,
     analytics,
     bookings,
+    calls,
     demand,
     driver_actions,
     drivers,

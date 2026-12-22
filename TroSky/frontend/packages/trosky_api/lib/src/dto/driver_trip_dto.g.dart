@@ -319,7 +319,8 @@ _ManifestEntryResponse _$ManifestEntryResponseFromJson(
   seatId: json['seat_id'] as String,
   seatLabel: json['seat_label'] as String,
   passengerFullName: json['passenger_full_name'] as String,
-  phoneNumber: json['phone_number'] as String,
+  bookingId: json['booking_id'] as String?,
+  canCall: json['can_call'] as bool? ?? false,
   pickupStopName: json['pickup_stop_name'] as String,
   dropoffStopName: json['dropoff_stop_name'] as String,
   boarded: json['boarded'] as bool,
@@ -329,7 +330,6 @@ _ManifestEntryResponse _$ManifestEntryResponseFromJson(
   alightedAt: json['alighted_at'] == null
       ? null
       : DateTime.parse(json['alighted_at'] as String),
-  bookingId: json['booking_id'] as String?,
   canRate: json['can_rate'] as bool? ?? false,
   cashAmount: decimalStringOrNull(json['cash_amount']),
   cashStatus: $enumDecodeNullable(
@@ -348,13 +348,13 @@ Map<String, dynamic> _$ManifestEntryResponseToJson(
   'seat_id': instance.seatId,
   'seat_label': instance.seatLabel,
   'passenger_full_name': instance.passengerFullName,
-  'phone_number': instance.phoneNumber,
+  'booking_id': ?instance.bookingId,
+  'can_call': instance.canCall,
   'pickup_stop_name': instance.pickupStopName,
   'dropoff_stop_name': instance.dropoffStopName,
   'boarded': instance.boarded,
   'boarded_at': ?instance.boardedAt?.toIso8601String(),
   'alighted_at': ?instance.alightedAt?.toIso8601String(),
-  'booking_id': ?instance.bookingId,
   'can_rate': instance.canRate,
   'cash_amount': ?instance.cashAmount,
   'cash_status': ?_$CashStatusEnumMap[instance.cashStatus],

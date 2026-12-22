@@ -46,6 +46,8 @@ def deep_link_for(data: Mapping[str, Any]) -> str | None:
         return _search_link()
 
     # Drivers
+    if kind == "missed_call" and trip_id:
+        return f"/driver/trips/{trip_id}"
     if (
         action in ("booking_request", "trip_assignment", "trip_cancelled", "passenger_added")
         and trip_id

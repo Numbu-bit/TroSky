@@ -10,6 +10,7 @@ acted on — see ``TripService._resolve_assigned_driver_id``.
 from __future__ import annotations
 
 import uuid
+from dataclasses import asdict
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, Query, status
@@ -36,6 +37,7 @@ from app.api.trip_dependencies import (
     NoShowServiceDep,
     RatingServiceDep,
 )
+from app.api.v1.calls import CallServiceDep
 from app.api.v1.views import booking_responses
 from app.core.config import Settings
 from app.core.permissions import SystemRole, require_roles
@@ -490,15 +492,28 @@ async def get_boarding_code(
 
 @router.get("/{trip_id}/passengers", response_model=list[ManifestEntryResponse])
 async def list_trip_passengers(
-    trip_id: uuid.UUID, principal: CurrentPrincipal, trips: TripServiceDep
+    trip_id: uuid.UUID,
+    principal: CurrentPrincipal,
+    trips: TripServiceDep,
+    calls: CallServiceDep,
 ) -> list[ManifestEntryResponse]:
     """The trip's passenger manifest, in pickup order along the route. Only
     the trip's assigned driver may see it (403 otherwise). ``boarded``
     becomes true once the passenger's ticket is scanned with
-    ``POST /driver-trips/{trip_id}/tickets/validate``. Phone numbers are
-    masked."""
+    ``POST /driver-trips/{trip_id}/tickets/validate``. Passengers' phone
+    numbers are never sent: call one with ``POST /calls`` while ``can_call``
+    is true."""
     entries = await trips.get_manifest(trip_id, principal.user_id)
-    return [ManifestEntryResponse.model_validate(entry) for entry in entries]
+    callable_bookings = await calls.bookings_open_to_calls(trip_id)
+    return [
+        ManifestEntryResponse.model_validate(
+            {
+                **asdict(entry),
+                "can_call": entry.alighted_at is None and entry.booking_id in callable_bookings,
+            }
+        )
+        for entry in entries
+    ]
 
 
 @router.get("/{trip_id}/payments", response_model=TripPaymentsResponse)

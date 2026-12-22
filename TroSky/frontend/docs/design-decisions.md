@@ -1640,6 +1640,33 @@ passenger's Home has, and for passengers to be able to turn their maps too.
 7. **New:** `TroskyCompassButton` (my-location's disc) with lucide "navigation-2" in red; the string
    `mapFaceNorth`; the events `map_north_tapped` {map} and `driver_map_locate_tapped`.
 
+## 91. Calls through the app, without numbers (owner, 22 Dec 2026)
+**Status:** derived from live tracking (P-11) and the navy header, waiting for the owner's approval.
+
+The owner: "Call should go through the app without showing numbers." The backend now sends nobody the
+other person's number (backend/docs/calls.md).
+
+1. **Call driver** on live tracking and trip details, and a phone on each passenger in the driver's
+   manifest (new), ring the other person in TroSky. They work from two hours before departure until the
+   trip ends or the passenger gets off (`can_call`); on tracking the button is dimmed otherwise.
+2. **"Message driver" is gone.** It opened the phone's own SMS, which shows both numbers. Messages inside
+   the app would be a feature of their own.
+3. **Trip help, lost item:** no Call driver any more, as calls end with the trip. The passenger tells the
+   team, who ask the driver.
+4. **The call screen** has their initial, first name, "Your driver" or "Your passenger", the state and
+   "Your phone numbers stay private." Mute, End call and Speaker are 64 px versions of tracking's round
+   buttons. A driver starts on the loudspeaker.
+5. **"Use the app"**, or Android back, leaves the call going under a green bar at the top, so the map and
+   SOS stay within reach. Tapping the bar goes back.
+6. **It says why** a call didn't happen: busy, no answer, no connection, no microphone, too early.
+7. **Ringing** uses the phone's own ringtone. The notification says "Your driver is calling" and no name,
+   as it shows on a locked phone. With the app closed it needs push (Firebase). The app lock comes first.
+8. **Low data:** speech at 16 kbit/s, and the phone listens for calls only around a trip.
+9. **New icons** (Material, as the phone icon already was): `mic`, `mic_off`, `volume_up`, `call_end`. No new
+   colours or fonts.
+10. **New goldens:** `test/calls/goldens/call_*`. Tracking's and the driver's trip change.
+11. **Not yet:** Bluetooth headsets on Android 12 and later (one more permission), and iPhone's own
+    incoming-call screen.
 ## 95. Payout numbers confirmed by code, and pay on hold (22 Dec 2026)
 **Status:** derived from S-07 (code input), the trusted contact sheet and D9; waiting for the owner's approval.
 

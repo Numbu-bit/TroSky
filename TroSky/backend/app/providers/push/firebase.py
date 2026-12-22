@@ -9,6 +9,8 @@ itself is not safe to re-initialize under the same name).
 
 from __future__ import annotations
 
+import asyncio
+from datetime import timedelta
 from typing import Any, ClassVar
 
 import firebase_admin
@@ -17,7 +19,7 @@ from firebase_admin import credentials, messaging
 from app.core.config import Settings
 from app.core.exceptions import ProviderError
 from app.core.logging import get_logger
-from app.providers.push.base import PushSendResult
+from app.providers.push.base import PushSendResult, UrgentPush
 
 logger = get_logger(__name__)
 
@@ -47,18 +49,36 @@ class FirebasePushProvider:
         return firebase_admin.initialize_app(cred, name="trosky")
 
     async def send(
-        self, *, token: str, title: str, body: str, data: dict[str, Any]
+        self,
+        *,
+        token: str,
+        title: str,
+        body: str,
+        data: dict[str, Any],
+        urgent: UrgentPush | None = None,
     ) -> PushSendResult:
         message = messaging.Message(
             token=token,
             notification=messaging.Notification(title=title, body=body),
             data={k: str(v) for k, v in data.items()},
+            android=_android(urgent) if urgent is not None else None,
         )
         try:
-            message_id = messaging.send(message, app=self._app)
+            # The SDK blocks; on the event loop it would hold up every request.
+            message_id = await asyncio.to_thread(messaging.send, message, app=self._app)
         except messaging.UnregisteredError:
             return PushSendResult(success=False, error="Device token is no longer registered.")
         except firebase_admin.exceptions.FirebaseError as exc:
             logger.warning("firebase_push_send_failed", error=str(exc))
             return PushSendResult(success=False, error=str(exc))
         return PushSendResult(success=True, provider_message_id=message_id)
+
+
+def _android(urgent: UrgentPush) -> messaging.AndroidConfig:
+    return messaging.AndroidConfig(
+        priority="high",
+        ttl=timedelta(seconds=urgent.ttl_seconds),
+        notification=messaging.AndroidNotification(
+            channel_id=urgent.channel, tag=urgent.tag, priority="max", default_sound=True
+        ),
+    )

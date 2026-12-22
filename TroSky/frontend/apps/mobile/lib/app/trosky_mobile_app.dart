@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../calls/presentation/call_host.dart';
 import '../driver/presentation/widgets/trip_location_host.dart';
 import '../passenger/safety/application/safety_providers.dart';
 import '../passenger/trips/application/ticket_providers.dart';
@@ -147,7 +148,9 @@ class _TroskyMobileAppState extends ConsumerState<TroskyMobileApp> {
           child: AppLockGate(
             child: TroskyPrivacyCover(
               child: UpdateGate(
-                child: ServerWakeBar(child: TripLocationHost(child: child!)),
+                child: ServerWakeBar(
+                  child: CallHost(child: TripLocationHost(child: child!)),
+                ),
               ),
             ),
           ),

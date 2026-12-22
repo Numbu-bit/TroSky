@@ -195,7 +195,6 @@ void main() {
             seatId: 'seat-3',
             seatLabel: '3',
             passengerFullName: 'Ama Mensah',
-            phoneNumber: '',
             pickupStopName: 'Madina',
             dropoffStopName: 'Circle',
             boarded: true,

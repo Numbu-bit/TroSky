@@ -351,6 +351,17 @@ const Map<String, Set<String>> _telemetrySchema = {
   'safety_pref_warning_shown': {},
   'safety_pref_warning_confirmed': {},
 
+  // Calls through the app. Never a name, an id or what was said. `reason`
+  // is a CallEnd, `seconds` how long they talked.
+  'driver_call_passenger_tapped': {},
+  'call_started': {'to'},
+  'call_incoming_shown': {'from'},
+  'call_answered': {},
+  'call_connected': {},
+  'call_muted': {'on'},
+  'call_speaker': {'on'},
+  'call_over': {'reason', 'outgoing', 'seconds'},
+
   // Safety
   'rate_opened': {'from'},
   'rate_star_selected': {'stars'},
@@ -363,7 +374,6 @@ const Map<String, Set<String>> _telemetrySchema = {
   'trip_help_opened': {},
   'trip_help_submitted': {'topic'},
   'trip_help_failed': {'reason'},
-  'trip_help_call_driver': {},
   'my_reports_opened': {},
   'receipt_shared': {'format'},
   'report_reply_sent': {},
@@ -392,7 +402,6 @@ const Map<String, Set<String>> _telemetrySchema = {
   'track_trip_share_tapped': {},
   'track_trip_sos_tapped': {},
   'track_trip_call_driver_tapped': {},
-  'track_trip_message_driver_tapped': {},
 
   // Tickets
   'ticket_fetch_failed': {'reason'},
@@ -409,7 +418,6 @@ const Map<String, Set<String>> _telemetrySchema = {
   // Trips
   'trip_details_opened': {'from'},
   'trip_call_driver_tapped': {},
-  'trip_message_driver_tapped': {},
   'trip_track_tapped': {},
   'trip_cancel_tapped': {},
   'rate_banner_shown': {'booking_id_hash'},

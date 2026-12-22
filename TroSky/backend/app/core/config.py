@@ -60,6 +60,13 @@ class MapsProviderName(StrEnum):
     HERE = "here"
 
 
+class CallsProviderName(StrEnum):
+    # No service yet: nobody can call, and the apps show no call button.
+    NONE = "none"
+    SANDBOX = "sandbox"
+    LIVEKIT = "livekit"
+
+
 class Settings(BaseSettings):
     """Central, validated application settings.
 
@@ -252,6 +259,21 @@ class Settings(BaseSettings):
     # --- Maps / ETA ------------------------------------------------------
     MAPS_PROVIDER: MapsProviderName = MapsProviderName.LOCAL
     MAPS_API_KEY: SecretStr = SecretStr("")
+
+    # --- Calls between a passenger and their driver (app.services.call_service)
+    # They talk through the app over LiveKit; neither sees the other's number.
+    # LiveKit's address (wss://...) and API key pair, from its project page.
+    CALLS_PROVIDER: CallsProviderName = CallsProviderName.NONE
+    LIVEKIT_URL: str = ""
+    LIVEKIT_API_KEY: str = ""
+    LIVEKIT_API_SECRET: SecretStr = SecretStr("")
+    # How long a call rings, and how long one may last: LiveKit is paid by
+    # the minute, so a call nobody hangs up must end.
+    CALL_RING_SECONDS: int = Field(default=45, ge=15, le=120)
+    CALL_MAX_SECONDS: int = Field(default=600, ge=60, le=3600)
+    # Calls open this long before departure and close when the trip ends or
+    # the passenger gets off.
+    CALLS_OPEN_MINUTES_BEFORE: int = Field(default=120, ge=0, le=24 * 60)
 
     # --- CORS / hosts --------------------------------------------------
     CORS_ALLOWED_ORIGINS: str = "http://localhost:3000"
@@ -655,6 +677,19 @@ class Settings(BaseSettings):
         api_providers = (EmailProviderName.BREVO, EmailProviderName.RESEND)
         if self.EMAIL_PROVIDER in api_providers and not self.EMAIL_API_KEY.get_secret_value():
             raise ValueError(f"EMAIL_PROVIDER={self.EMAIL_PROVIDER} needs EMAIL_API_KEY.")
+        return self
+
+    @model_validator(mode="after")
+    def _livekit_keys_given(self) -> Settings:
+        """LiveKit without its address or keys would fail every call."""
+        if self.CALLS_PROVIDER != CallsProviderName.LIVEKIT:
+            return self
+        if not self.LIVEKIT_URL.startswith(("wss://", "ws://")):
+            raise ValueError("CALLS_PROVIDER=livekit needs LIVEKIT_URL, starting with wss://.")
+        if self.is_production and not self.LIVEKIT_URL.startswith("wss://"):
+            raise ValueError("LIVEKIT_URL must start with wss:// in production.")
+        if not self.LIVEKIT_API_KEY or not self.LIVEKIT_API_SECRET.get_secret_value():
+            raise ValueError("CALLS_PROVIDER=livekit needs LIVEKIT_API_KEY and LIVEKIT_API_SECRET.")
         return self
 
     @model_validator(mode="after")

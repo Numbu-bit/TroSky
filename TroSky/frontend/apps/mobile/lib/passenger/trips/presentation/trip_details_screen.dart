@@ -10,11 +10,11 @@ import 'package:intl/intl.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/app_language.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
+import '../../../calls/application/call_controller.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../search/presentation/trip_view.dart' show vehicleLabel;
 import '../../seats/application/seat_providers.dart';
@@ -249,7 +249,7 @@ class _Body extends StatelessWidget {
         const SizedBox(height: TroskySpacing.s14),
         _VehicleCard(trip: trip),
         const SizedBox(height: TroskySpacing.s14),
-        _DriverCard(trip: trip),
+        _DriverCard(trip: trip, bookingId: booking.id),
         const SizedBox(height: TroskySpacing.s14),
         _YourSeatsCard(booking: booking),
       ],
@@ -568,9 +568,10 @@ class _VehicleCard extends StatelessWidget {
 }
 
 class _DriverCard extends ConsumerWidget {
-  const _DriverCard({required this.trip});
+  const _DriverCard({required this.trip, required this.bookingId});
 
   final TripDetailResponse trip;
+  final String bookingId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -579,10 +580,6 @@ class _DriverCard extends ConsumerWidget {
     if (driver == null) return const SizedBox.shrink();
     final name = driver.fullName ?? '';
     final initial = name.isNotEmpty ? name.characters.first.toUpperCase() : '';
-    // Live phone, gated by the backend to callers with a confirmed /
-    // completed booking on this trip (null otherwise). Kept in a local
-    // so the render path never touches the field name twice.
-    final phone = driver.phoneNumber;
     return _Card(
       title: l10n.tripDetailsDriver,
       child: Row(
@@ -634,7 +631,7 @@ class _DriverCard extends ConsumerWidget {
               ],
             ),
           ),
-          if (phone == null)
+          if (!driver.canCall)
             Text(
               l10n.tripDetailsDriverContactUnavailable,
               style: TroskyTypography.body12Regular.copyWith(
@@ -642,50 +639,24 @@ class _DriverCard extends ConsumerWidget {
               ),
             )
           else
-            _DriverContactButtons(phone: phone),
+            _IconAction(
+              icon: Icons.phone,
+              label: l10n.tripDetailsCallDriver,
+              onTap: () {
+                ref
+                    .read(telemetryProvider)
+                    .emit(TelemetryEvent('trip_call_driver_tapped'));
+                return ref
+                    .read(callControllerProvider.notifier)
+                    .start(
+                      bookingId: bookingId,
+                      withDriver: true,
+                      name: firstNameOf(driver.fullName),
+                    );
+              },
+            ),
         ],
       ),
-    );
-  }
-}
-
-class _DriverContactButtons extends ConsumerWidget {
-  const _DriverContactButtons({required this.phone});
-
-  final String phone;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    Future<void> launchTel() async {
-      ref
-          .read(telemetryProvider)
-          .emit(TelemetryEvent('trip_call_driver_tapped'));
-      await launchUrl(Uri(scheme: 'tel', path: phone));
-    }
-
-    Future<void> launchSms() async {
-      ref
-          .read(telemetryProvider)
-          .emit(TelemetryEvent('trip_message_driver_tapped'));
-      await launchUrl(Uri(scheme: 'sms', path: phone));
-    }
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _IconAction(
-          icon: Icons.phone,
-          label: l10n.tripDetailsCallDriver,
-          onTap: launchTel,
-        ),
-        const SizedBox(width: TroskySpacing.s8),
-        _IconAction(
-          icon: Icons.chat_bubble_outline,
-          label: l10n.tripDetailsMessageDriver,
-          onTap: launchSms,
-        ),
-      ],
     );
   }
 }

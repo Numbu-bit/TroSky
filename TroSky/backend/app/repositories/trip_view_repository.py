@@ -30,7 +30,7 @@ from app.models.bookings import (
 )
 from app.models.drivers import Driver
 from app.models.feedback import PassengerRating
-from app.models.identity import User, UserProfile
+from app.models.identity import UserProfile
 from app.models.payments import Payment, PaymentStatus
 from app.models.routes import Route, RouteStop, Stop
 from app.models.tickets import Ticket, TicketStatus
@@ -103,9 +103,6 @@ class ManifestEntry:
     seat_id: uuid.UUID
     seat_label: str
     passenger_full_name: str
-    # The passenger's own number if one was given at booking, otherwise the
-    # number of the account that booked the seat.
-    phone_number: str
     pickup_stop_name: str
     dropoff_stop_name: str
     boarded: bool
@@ -408,9 +405,6 @@ class TripViewRepository:
                     BookingPassenger.seat_id,
                     VehicleSeat.seat_number,
                     BookingPassenger.full_name,
-                    func.coalesce(BookingPassenger.phone_number, User.phone_number).label(
-                        "phone_number"
-                    ),
                     _pickup.name.label("pickup_stop_name"),
                     _dropoff.name.label("dropoff_stop_name"),
                     Ticket.status,
@@ -427,7 +421,6 @@ class TripViewRepository:
                 .join(Booking, Booking.id == Ticket.booking_id)
                 .join(BookingPassenger, BookingPassenger.id == Ticket.booking_passenger_id)
                 .join(VehicleSeat, VehicleSeat.id == BookingPassenger.seat_id)
-                .join(User, User.id == Booking.passenger_id)
                 .join(Trip, Trip.id == Ticket.trip_id)
                 .join(Route, Route.id == Trip.route_id)
                 # A booking with no boarding stop rides from the route's start,
@@ -470,7 +463,6 @@ class TripViewRepository:
                 seat_id=row.seat_id,
                 seat_label=row.seat_number,
                 passenger_full_name=row.full_name,
-                phone_number=row.phone_number,
                 pickup_stop_name=row.pickup_stop_name,
                 dropoff_stop_name=row.dropoff_stop_name,
                 boarded=row.status == TicketStatus.VALIDATED,

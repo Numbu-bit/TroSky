@@ -2988,7 +2988,7 @@ abstract class AppLocalizations {
   /// **'Not rated yet'**
   String get tripDetailsDriverUnrated;
 
-  /// Shown in place of Call/Message when driver_phone is missing.
+  /// Shown in place of the call button while the driver can't be called.
   ///
   /// In en, this message translates to:
   /// **'Driver contact unavailable'**
@@ -2999,12 +2999,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Call driver'**
   String get tripDetailsCallDriver;
-
-  /// Semantics label on the message icon button.
-  ///
-  /// In en, this message translates to:
-  /// **'Message driver'**
-  String get tripDetailsMessageDriver;
 
   /// Primary CTA; step17/B wires the real screen.
   ///
@@ -4048,17 +4042,11 @@ abstract class AppLocalizations {
   /// **'Something else'**
   String get tripHelpOther;
 
-  /// Trip help, lost item, when the driver's number isn't known.
+  /// Trip help, lost item.
   ///
   /// In en, this message translates to:
   /// **'Tell us what you left behind and where you were sitting. We\'ll ask the driver.'**
   String get tripHelpLostItemBody;
-
-  /// Trip help, lost item, above Call driver.
-  ///
-  /// In en, this message translates to:
-  /// **'Calling the driver is the quickest way. If you can\'t reach them, tell us and we\'ll ask.'**
-  String get tripHelpLostItemCallBody;
 
   /// Trip help: hint of the description for a lost item.
   ///
@@ -9783,6 +9771,234 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You owe TroSky {amount} from cash trips. Pay it before you delete your account.'**
   String deleteAccountOwes(String amount);
+
+  /// Call screen, while this phone rings.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming call'**
+  String get callIncoming;
+
+  /// Call screen, before their phone rings.
+  ///
+  /// In en, this message translates to:
+  /// **'Calling…'**
+  String get callCalling;
+
+  /// Call screen, while their phone rings.
+  ///
+  /// In en, this message translates to:
+  /// **'Ringing…'**
+  String get callRinging;
+
+  /// Call screen, picked up but no sound yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get callConnecting;
+
+  /// Call screen, one of the two is offline for the moment.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection lost. Reconnecting…'**
+  String get callReconnecting;
+
+  /// Call screen, who the other person is.
+  ///
+  /// In en, this message translates to:
+  /// **'Your driver'**
+  String get callYourDriver;
+
+  /// Call screen, who the other person is.
+  ///
+  /// In en, this message translates to:
+  /// **'Your passenger'**
+  String get callYourPassenger;
+
+  /// Call screen, small text under the state.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone numbers stay private.'**
+  String get callNumbersHidden;
+
+  /// Call screen button.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get callAnswer;
+
+  /// Call screen button.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get callDecline;
+
+  /// Call screen button.
+  ///
+  /// In en, this message translates to:
+  /// **'End call'**
+  String get callHangUp;
+
+  /// Call screen toggle for the microphone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get callMute;
+
+  /// Call screen toggle for the loudspeaker.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaker'**
+  String get callSpeaker;
+
+  /// Call screen button that keeps the call going behind the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the app'**
+  String get callMinimise;
+
+  /// Call screen button after an unanswered or failed call.
+  ///
+  /// In en, this message translates to:
+  /// **'Call again'**
+  String get callAgain;
+
+  /// Call screen button after a call.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get callClose;
+
+  /// Call screen button when the microphone is blocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get callOpenSettings;
+
+  /// Call screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Call ended'**
+  String get callEnded;
+
+  /// Call screen, the other person declined.
+  ///
+  /// In en, this message translates to:
+  /// **'They can\'t talk right now.'**
+  String get callDeclined;
+
+  /// Call screen.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer.'**
+  String get callNoAnswer;
+
+  /// Call screen, the caller stopped ringing.
+  ///
+  /// In en, this message translates to:
+  /// **'They hung up.'**
+  String get callGaveUp;
+
+  /// Call screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Answered on your other phone.'**
+  String get callElsewhere;
+
+  /// Call screen.
+  ///
+  /// In en, this message translates to:
+  /// **'They\'re on another call. Try again shortly.'**
+  String get callBusy;
+
+  /// Call screen, too early or too late.
+  ///
+  /// In en, this message translates to:
+  /// **'You can call each other from shortly before departure until the trip ends.'**
+  String get callClosed;
+
+  /// Call screen, the server has no call service.
+  ///
+  /// In en, this message translates to:
+  /// **'Calls aren\'t available yet.'**
+  String get callUnavailable;
+
+  /// Call screen, microphone refused.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky needs the microphone for calls. Allow it in your phone\'s settings, then try again.'**
+  String get callNoMicrophone;
+
+  /// Call screen.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Check your internet and try again.'**
+  String get callOffline;
+
+  /// Call screen, rate limited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many calls in a short time. Try again in a few minutes.'**
+  String get callTooMany;
+
+  /// Call screen, the connection went.
+  ///
+  /// In en, this message translates to:
+  /// **'The call was cut off.'**
+  String get callLost;
+
+  /// Call screen.
+  ///
+  /// In en, this message translates to:
+  /// **'The call didn\'t go through. Try again.'**
+  String get callFailed;
+
+  /// Notification title. No names: it shows on a locked phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your driver is calling'**
+  String get callNotifyDriver;
+
+  /// Notification title. No names: it shows on a locked phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your passenger is calling'**
+  String get callNotifyPassenger;
+
+  /// Notification body for an incoming call.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to answer in TroSky.'**
+  String get callNotifyBody;
+
+  /// Notification title during a call.
+  ///
+  /// In en, this message translates to:
+  /// **'Call in progress'**
+  String get callNotifyOngoing;
+
+  /// Notification body during a call.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to return to it.'**
+  String get callNotifyReturn;
+
+  /// Bar at the top while a call goes on behind the app.
+  ///
+  /// In en, this message translates to:
+  /// **'On a call with {name}. Tap to return.'**
+  String callReturn(String name);
+
+  /// Bar at the top while this phone rings behind the app.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is calling. Tap to answer.'**
+  String callReturnIncoming(String name);
+
+  /// Screen reader label of the phone icon by a passenger.
+  ///
+  /// In en, this message translates to:
+  /// **'Call {name}'**
+  String driverCallNamed(String name);
 }
 
 class _AppLocalizationsDelegate

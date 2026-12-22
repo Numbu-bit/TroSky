@@ -854,6 +854,52 @@ final class BookingRepositoryProvider
 
 String _$bookingRepositoryHash() => r'2fdcac728430e45f48814f8cbae9a5c8c06874e1';
 
+/// Calls between a passenger and their driver through the app.
+
+@ProviderFor(callRepository)
+final callRepositoryProvider = CallRepositoryProvider._();
+
+/// Calls between a passenger and their driver through the app.
+
+final class CallRepositoryProvider
+    extends $FunctionalProvider<CallRepository, CallRepository, CallRepository>
+    with $Provider<CallRepository> {
+  /// Calls between a passenger and their driver through the app.
+  CallRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'callRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$callRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<CallRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  CallRepository create(Ref ref) {
+    return callRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(CallRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<CallRepository>(value),
+    );
+  }
+}
+
+String _$callRepositoryHash() => r'b1d4682d1851b91be5d164a47992a1dcec2955ec';
+
 /// Boarding tickets issued for confirmed bookings (one per seat).
 
 @ProviderFor(ticketRepository)
@@ -1108,4 +1154,4 @@ final class UserCacheProvider
   }
 }
 
-String _$userCacheHash() => r'62dce46d1549689b2471b6b318f2ebb288549003';
+String _$userCacheHash() => r'f04c166e6ea6e62821daee987f4f748a6fa85719';

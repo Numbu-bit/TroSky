@@ -188,41 +188,39 @@ void main() {
     expect(find.text('Circle'), findsAtLeastNWidgets(1));
   });
 
-  testWidgets(
-    'driver contact buttons absent when driver_phone is missing (always, today)',
-    (tester) async {
-      tester.view.physicalSize = const Size(400, 1600);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final repo = _FakeRouteRepository(
-        Ok(
-          _trip(
-            driver: TripDriverResponse(
-              id: 'd1',
-              fullName: 'Kwame Owusu',
-              avatarUrl: null,
-              averageRating: null,
-              ratingCount: 0,
-            ),
+  testWidgets('no call button while the driver cannot be called', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repo = _FakeRouteRepository(
+      Ok(
+        _trip(
+          driver: TripDriverResponse(
+            id: 'd1',
+            fullName: 'Kwame Owusu',
+            avatarUrl: null,
+            averageRating: null,
+            ratingCount: 0,
           ),
         ),
-      );
-      await tester.pumpWidget(
-        _host(
-          repo: repo,
-          telemetry: _RecordingTelemetry(),
-          args: TripDetailsArgs(
-            booking: _booking(),
-            source: TripDetailsSource.trips,
-          ),
+      ),
+    );
+    await tester.pumpWidget(
+      _host(
+        repo: repo,
+        telemetry: _RecordingTelemetry(),
+        args: TripDetailsArgs(
+          booking: _booking(),
+          source: TripDetailsSource.trips,
         ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.phone), findsNothing);
-      expect(find.byIcon(Icons.chat_bubble_outline), findsNothing);
-      expect(find.text('Driver contact unavailable'), findsOneWidget);
-    },
-  );
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.phone), findsNothing);
+    expect(find.text('Driver contact unavailable'), findsOneWidget);
+  });
 
   testWidgets('Track trip CTA shows coming-soon snackbar, does not navigate', (
     tester,
@@ -310,7 +308,7 @@ void main() {
   });
 
   TripDriverResponse driverFixture({
-    String? phone,
+    bool canCall = false,
     VerificationStatus verification = VerificationStatus.unverified,
   }) => TripDriverResponse(
     id: 'd1',
@@ -318,18 +316,18 @@ void main() {
     avatarUrl: null,
     averageRating: null,
     ratingCount: 0,
-    phoneNumber: phone,
+    canCall: canCall,
     verificationStatus: verification,
   );
 
-  testWidgets('driver phone present: renders Call + Message, no muted line', (
+  testWidgets('the driver is called through the app, never by number', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(400, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final repo = _FakeRouteRepository(
-      Ok(_trip(driver: driverFixture(phone: '+233244555666'))),
+      Ok(_trip(driver: driverFixture(canCall: true))),
     );
     await tester.pumpWidget(
       _host(
@@ -343,10 +341,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.phone), findsOneWidget);
-    expect(find.byIcon(Icons.chat_bubble_outline), findsOneWidget);
     expect(find.text('Driver contact unavailable'), findsNothing);
-    // The phone must never render as visible text.
-    expect(find.textContaining('+2332'), findsNothing);
+    // A text message would show both numbers.
+    expect(find.byIcon(Icons.chat_bubble_outline), findsNothing);
   });
 
   testWidgets('verification verified: brand-green pill + semantics', (

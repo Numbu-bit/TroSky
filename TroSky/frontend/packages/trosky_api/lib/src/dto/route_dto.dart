@@ -228,11 +228,10 @@ abstract class TripDriverResponse with _$TripDriverResponse {
     @JsonKey(fromJson: decimalOrNull) double? averageRating,
     required int ratingCount,
 
-    /// E.164. Populated only when the caller has a confirmed/completed
-    /// booking on this trip (backend gates it in the schema builder);
-    /// null everywhere else. Bearer-like — never log, never render as
-    /// visible text, never emit in telemetry.
-    String? phoneNumber,
+    /// Whether this passenger may call them through the app now: a paid
+    /// booking, from shortly before departure until the trip is over. The
+    /// backend sends nobody the driver's number.
+    @Default(false) bool canCall,
 
     /// Defaults to [VerificationStatus.unverified] on an older backend
     /// that doesn't send the field.

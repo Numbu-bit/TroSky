@@ -1760,9 +1760,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get tripDetailsCallDriver => 'Appeler le chauffeur';
 
   @override
-  String get tripDetailsMessageDriver => 'Écrire au chauffeur';
-
-  @override
   String get tripDetailsTrackTrip => 'Suivre le trajet';
 
   @override
@@ -2367,10 +2364,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get tripHelpLostItemBody =>
       'Dites-nous ce que vous avez oublié et où vous étiez assis. Nous demanderons au chauffeur.';
-
-  @override
-  String get tripHelpLostItemCallBody =>
-      'Le plus rapide est d’appeler le chauffeur. S’il ne répond pas, dites-le-nous et nous lui demanderons.';
 
   @override
   String get tripHelpLostItemHint =>
@@ -5943,5 +5936,130 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String deleteAccountOwes(String amount) {
     return 'Vous devez $amount à TroSky pour des trajets en espèces. Payez-les avant de supprimer votre compte.';
+  }
+
+  @override
+  String get callIncoming => 'Appel entrant';
+
+  @override
+  String get callCalling => 'Appel en cours…';
+
+  @override
+  String get callRinging => 'Ça sonne…';
+
+  @override
+  String get callConnecting => 'Connexion…';
+
+  @override
+  String get callReconnecting => 'Connexion perdue. Reconnexion…';
+
+  @override
+  String get callYourDriver => 'Votre chauffeur';
+
+  @override
+  String get callYourPassenger => 'Votre passager';
+
+  @override
+  String get callNumbersHidden => 'Vos numéros de téléphone restent privés.';
+
+  @override
+  String get callAnswer => 'Répondre';
+
+  @override
+  String get callDecline => 'Refuser';
+
+  @override
+  String get callHangUp => 'Raccrocher';
+
+  @override
+  String get callMute => 'Muet';
+
+  @override
+  String get callSpeaker => 'Haut-parleur';
+
+  @override
+  String get callMinimise => 'Utiliser l’appli';
+
+  @override
+  String get callAgain => 'Rappeler';
+
+  @override
+  String get callClose => 'Fermer';
+
+  @override
+  String get callOpenSettings => 'Ouvrir les réglages';
+
+  @override
+  String get callEnded => 'Appel terminé';
+
+  @override
+  String get callDeclined => 'Cette personne ne peut pas parler maintenant.';
+
+  @override
+  String get callNoAnswer => 'Pas de réponse.';
+
+  @override
+  String get callGaveUp => 'Cette personne a raccroché.';
+
+  @override
+  String get callElsewhere => 'Appel pris sur votre autre téléphone.';
+
+  @override
+  String get callBusy =>
+      'Cette personne est déjà en ligne. Réessayez dans un instant.';
+
+  @override
+  String get callClosed =>
+      'Vous pouvez vous appeler peu avant le départ et jusqu’à la fin du trajet.';
+
+  @override
+  String get callUnavailable => 'Les appels ne sont pas encore disponibles.';
+
+  @override
+  String get callNoMicrophone =>
+      'TroSky a besoin du micro pour les appels. Autorisez-le dans les réglages du téléphone, puis réessayez.';
+
+  @override
+  String get callOffline =>
+      'Pas de connexion. Vérifiez votre connexion internet et réessayez.';
+
+  @override
+  String get callTooMany =>
+      'Trop d’appels en peu de temps. Réessayez dans quelques minutes.';
+
+  @override
+  String get callLost => 'L’appel a été coupé.';
+
+  @override
+  String get callFailed => 'L’appel n’a pas abouti. Réessayez.';
+
+  @override
+  String get callNotifyDriver => 'Votre chauffeur vous appelle';
+
+  @override
+  String get callNotifyPassenger => 'Votre passager vous appelle';
+
+  @override
+  String get callNotifyBody => 'Touchez pour répondre dans TroSky.';
+
+  @override
+  String get callNotifyOngoing => 'Appel en cours';
+
+  @override
+  String get callNotifyReturn => 'Touchez pour y revenir.';
+
+  @override
+  String callReturn(String name) {
+    return 'En appel avec $name. Touchez pour revenir.';
+  }
+
+  @override
+  String callReturnIncoming(String name) {
+    return '$name vous appelle. Touchez pour répondre.';
+  }
+
+  @override
+  String driverCallNamed(String name) {
+    return 'Appeler $name';
   }
 }
