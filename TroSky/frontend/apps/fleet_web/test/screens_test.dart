@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:fleet_web/vehicles/document_picker.dart';
@@ -225,6 +226,17 @@ void main() {
         read: () async => Uint8List.fromList([1, 2, 3]),
       );
       await tapText(tester, 'Choose file');
+      expect(find.text('reg.pdf (1 KB)'), findsOneWidget);
+
+      // Another choice, a big photo being made smaller: the file before it
+      // is gone, so Upload can't send that one.
+      picker.preparing = Completer();
+      await tester.tap(find.text('Choose file'));
+      await tester.pump();
+      expect(find.text('Getting your photo ready…'), findsOneWidget);
+      expect(find.text('reg.pdf (1 KB)'), findsNothing);
+      picker.preparing!.complete();
+      await tester.pumpAndSettle();
       expect(find.text('reg.pdf (1 KB)'), findsOneWidget);
       await tapText(tester, 'Upload');
       expect(find.text('Vehicle registration'), findsOneWidget);

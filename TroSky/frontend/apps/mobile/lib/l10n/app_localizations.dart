@@ -8652,6 +8652,24 @@ abstract class AppLocalizations {
   /// **'Fares are shown for your group. Up to {max} seats in one booking.'**
   String passengersBody(int max);
 
+  /// Over the Reserve button when the seats are changed after reserving got no answer from the server.
+  ///
+  /// In en, this message translates to:
+  /// **'We don\'t know yet if your seats were reserved. Tap Reserve again to find out.'**
+  String get seatsUnanswered;
+
+  /// Snack bar when 'Pick seats for us' finds fewer than the group needs.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {count, plural, =1{1 seat is} other{{count} seats are}} free for your group of {group}.'**
+  String seatsTooFew(int count, int group);
+
+  /// P-14: the server doesn't take a rating before the trip is completed.
+  ///
+  /// In en, this message translates to:
+  /// **'This trip hasn\'t been closed yet. Try again in a few minutes.'**
+  String get rateNotYet;
+
   /// Link under the seat map: chooses seats, together if possible.
   ///
   /// In en, this message translates to:

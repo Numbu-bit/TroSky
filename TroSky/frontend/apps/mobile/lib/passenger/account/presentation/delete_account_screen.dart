@@ -223,18 +223,41 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
 /// Money or trips the person would lose sight of. The backend doesn't check
 /// for either (audit 01 #12), so the app says so before they confirm. When
 /// they can't be read, nothing is claimed.
-class _BeforeYouGo extends ConsumerWidget {
+class _BeforeYouGo extends ConsumerStatefulWidget {
   const _BeforeYouGo();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_BeforeYouGo> createState() => _BeforeYouGoState();
+}
+
+class _BeforeYouGoState extends ConsumerState<_BeforeYouGo> {
+  /// Asked again when the screen opens: a balance read an hour ago says
+  /// nothing about a refund since.
+  bool _asked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref
+        ..invalidate(walletBalanceProvider)
+        ..invalidate(tripsControllerProvider(TripsTab.upcoming));
+      setState(() => _asked = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_asked) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
-    final balance = switch (ref.watch(walletBalanceProvider).value) {
-      Ok(:final value) => value.balance,
+    final wallet = ref.watch(walletBalanceProvider);
+    final balance = switch (wallet.value) {
+      Ok(:final value) when !wallet.isLoading => value.balance,
       _ => null,
     };
-    final trips =
-        ref.watch(tripsControllerProvider(TripsTab.upcoming)).value?.total ?? 0;
+    final upcoming = ref.watch(tripsControllerProvider(TripsTab.upcoming));
+    final trips = upcoming.isLoading ? 0 : upcoming.value?.total ?? 0;
     final lines = [
       if (balance != null && (double.tryParse(balance) ?? 0) > 0)
         l10n.deleteAccountBalanceNote(formatCurrencyGhs(balance)),

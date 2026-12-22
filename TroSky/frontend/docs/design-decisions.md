@@ -1558,3 +1558,26 @@ Derived from Home's map (decisions 13 and 56) inside F-04's "On the road now" ca
 4. **Refresh** is the list's own (its timer and "Refresh"); no fleet WebSocket exists yet.
 5. **Mock data:** the second live vehicle moved to Osu, where its route ends, so the pins don't overlap.
 6. **Goldens:** changed: `f04_*`. Looking at the map is not tracked beyond `fleet_live_refreshed`.
+
+## 73. What the review of decisions 60 to 72 changed (22 Dec 2026)
+
+**Status:** derived, waiting for the owner's approval.
+
+1. **Group fares.** With more than one passenger, a search result shows what the whole group pays
+   (the server's fare is for one seat), as the count sheet says and the seat map adds up.
+2. **Reserve without an answer.** The seats may already be held, so the choice stays as it is until
+   the same request is answered; the line over the button says to tap Reserve again. Another choice
+   would hold a second set of seats.
+3. **"Pick 4 seats for us"** says so when fewer are free.
+4. **Rating a trip the server hasn't closed** says to try again in a few minutes, not that it was rated.
+5. **Leaving a help request or report while it is sent:** if it got no answer, it is sent again by
+   itself. `/complaints` takes no key, so a lost answer can file it twice; better than not at all.
+6. **A licence or Ghana Card with one side sent** still asks for the other. A driver on hold keeps
+   seeing so when a check fails. Earnings go back one year.
+7. **A withdrawal is refused when the phone can't say whether it has a screen lock**; without one it
+   still goes through (decision 69).
+8. **Wallet, transactions and inbox belong to one account**: the next person on the phone starts
+   empty. "Delete account" asks for the balance and trips again when it opens.
+9. **Fleet, "On the road now":** when a refresh fails the list stays, the pins turn grey and a line
+   says it may be out of date. A vehicle's Edit waits for its seats. A big photo shows "Getting your
+   photo ready…" and can't be mistaken for the file before it.

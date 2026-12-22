@@ -11,12 +11,14 @@ import 'csv_saver_stub.dart'
 /// mark so Excel reads the accents and the cedi sign.
 ///
 /// A value that a spreadsheet would run as a formula (it starts with =, +,
-/// - or @, or a control character) gets a leading apostrophe: names and
+/// - or @, spaces before it or not, or a control character) gets a leading apostrophe: names and
 /// makes are typed by people. A phone number (+233…) is text anyway.
 String toCsv(List<List<String>> rows) {
   String cell(String value) {
-    final safe = RegExp(r'^[=+\-@\t\r]').hasMatch(value) ? "'$value" : value;
-    return RegExp('[",\r\n]').hasMatch(safe)
+    final safe = RegExp(r'^(\s*[=+\-@]|[\t\r\n])').hasMatch(value)
+        ? "'$value"
+        : value;
+    return RegExp('[",;\r\n]').hasMatch(safe)
         ? '"${safe.replaceAll('"', '""')}"'
         : safe;
   }

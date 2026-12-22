@@ -670,6 +670,10 @@
   "@docTooLarge": {
     "description": "Error."
   },
+  "docPreparing": "Getting your photo ready…",
+  "@docPreparing": {
+    "description": "F-06, while a big photo is made smaller."
+  },
   "docUnreadable": "We couldn't read that file. Choose it again.",
   "@docUnreadable": {
     "description": "F-06 file couldn't be read."
@@ -1539,6 +1543,10 @@
   "mapShowAll": "Show all",
   "@mapShowAll": {
     "description": "Map button: every vehicle in view again."
+  },
+  "liveOutOfDate": "Couldn't refresh. This may be out of date.",
+  "@liveOutOfDate": {
+    "description": "F-04, over the map and list when the last refresh failed."
   },
   "mapSomeMissing": "{shown} of {total} vehicles sent a position. The rest are in the list.",
   "@mapSomeMissing": {

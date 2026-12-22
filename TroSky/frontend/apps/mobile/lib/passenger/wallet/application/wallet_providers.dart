@@ -3,6 +3,7 @@ import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 
+import '../../../app/signed_in_user.dart';
 import '../../shared/paged_list.dart';
 import '../domain/wallet_args.dart';
 
@@ -10,12 +11,14 @@ import '../domain/wallet_args.dart';
 /// between tabs doesn't re-fetch. Invalidate after add / update / delete.
 final paymentMethodsProvider =
     FutureProvider<Result<List<PaymentMethodResponse>>>((ref) async {
+      ref.watch(signedInUserIdProvider);
       return ref.read(paymentRepositoryProvider).methods();
     });
 
 /// Recent transactions for the home card: the last 5 (newest first).
 final recentTransactionsProvider =
     FutureProvider<Result<Paginated<WalletTransactionResponse>>>((ref) async {
+      ref.watch(signedInUserIdProvider);
       return ref.read(paymentRepositoryProvider).transactions(limit: 5);
     });
 
@@ -60,5 +63,6 @@ final expandedTransactionsProvider =
 final walletBalanceProvider = FutureProvider<Result<WalletResponse>>((
   ref,
 ) async {
+  ref.watch(signedInUserIdProvider);
   return ref.read(paymentRepositoryProvider).wallet();
 });

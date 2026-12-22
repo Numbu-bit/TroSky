@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fleet_web/app/routes.dart';
 import 'package:fleet_web/common/fleet_widgets.dart';
+import 'package:fleet_web/overview/fleet_map.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,6 +23,10 @@ class _Flaky extends MockFleetRepository {
   _Flaky(super.backend, {required super.tokens});
 
   final Set<String> failing = {};
+
+  @override
+  Future<Result<List<LiveTripResponse>>> liveTrips(String fleetId) async =>
+      failing.contains('live') ? _offline : super.liveTrips(fleetId);
   Completer<void>? hold;
   bool loseCreateAnswer = false;
 
@@ -123,6 +128,30 @@ void main() {
       find.text('Add a vehicle first, then assign drivers to it.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a live refresh that fails keeps the map and list, and says so', (
+    tester,
+  ) async {
+    final app = await _pump(tester);
+    expect(find.byType(FleetMap), findsOneWidget);
+    final plates = find.textContaining(RegExp(r'^G[RWET] ')).evaluate().length;
+    app.repo().failing.add('live');
+    await tapText(tester, 'Refresh');
+    expect(
+      find.text("Couldn't refresh. This may be out of date."),
+      findsOneWidget,
+    );
+    expect(tester.widget<FleetMap>(find.byType(FleetMap)).outOfDate, isTrue);
+    expect(
+      find.textContaining(RegExp(r'^G[RWET] ')).evaluate(),
+      hasLength(plates),
+    );
+    expect(find.byType(FleetLoadingRows), findsNothing);
+
+    app.repo().failing.clear();
+    await tapText(tester, 'Refresh');
+    expect(find.textContaining('out of date'), findsNothing);
   });
 
   testWidgets('error: the vehicle list offline, then Try again', (

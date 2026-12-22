@@ -37,14 +37,17 @@ export function useSelection<T>({
    */
   async function actOnEach(run: (row: T) => Promise<unknown>): Promise<number> {
     const failed: { row: T; error: unknown }[] = []
+    const done = new Set<string>()
     for (const row of chosen) {
       try {
         await run(row)
+        done.add(getId(row))
       } catch (error) {
         failed.push({ row, error })
       }
     }
-    setSelected(new Set(failed.map(({ row }) => getId(row))))
+    // Ticks made meanwhile stay.
+    setSelected((now) => new Set([...now].filter((id) => !done.has(id))))
     const first = failed[0]
     if (first) {
       toast.error(

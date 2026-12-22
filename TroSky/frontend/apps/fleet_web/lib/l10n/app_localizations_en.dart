@@ -506,6 +506,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get docTooLarge => 'The file must be 5 MB or smaller.';
 
   @override
+  String get docPreparing => 'Getting your photo ready…';
+
+  @override
   String get docUnreadable => 'We couldn\'t read that file. Choose it again.';
 
   @override
@@ -1129,6 +1132,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mapShowAll => 'Show all';
+
+  @override
+  String get liveOutOfDate => 'Couldn\'t refresh. This may be out of date.';
 
   @override
   String mapSomeMissing(int shown, int total) {

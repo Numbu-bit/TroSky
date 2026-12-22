@@ -123,6 +123,13 @@ DriverDocumentStanding standingOf(
   if (latest.any((d) => d.status == DocumentStatus.expired)) {
     return const DriverDocumentStanding(DriverDocumentState.expired);
   }
+  // The server checks the sides apart once it was told which is which: one
+  // that never arrived is still to be sent.
+  if (byName &&
+      latest.length < kind.sides.length &&
+      latest.any((d) => d.side != null)) {
+    return const DriverDocumentStanding(DriverDocumentState.missing);
+  }
   // A single approved PDF of both sides (an older upload) counts too.
   if ((!byName || latest.length == kind.sides.length) &&
       latest.every((d) => d.status == DocumentStatus.approved)) {

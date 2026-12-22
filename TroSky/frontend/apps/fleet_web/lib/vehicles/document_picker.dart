@@ -43,7 +43,9 @@ class PickedDocument {
 
 /// Opens the browser's file chooser; null when the owner cancels.
 abstract interface class DocumentPicker {
-  Future<PickedDocument?> pick();
+  /// [onPreparing] runs when a file was chosen that takes a moment to get
+  /// ready (a big photo).
+  Future<PickedDocument?> pick({void Function()? onPreparing});
 }
 
 @Riverpod(keepAlive: true)

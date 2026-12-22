@@ -555,3 +555,9 @@ FileComplaintRequest complaintFromIncident(ReportIncidentRequest report) =>
       },
       description: report.description,
     );
+
+/// Whether [result] never got an answer, so sending it again may work.
+bool gotNoAnswer(Result<Object> result) => switch (result) {
+  Err(failure: NetworkFailure() || TimeoutFailure()) => true,
+  _ => false,
+};

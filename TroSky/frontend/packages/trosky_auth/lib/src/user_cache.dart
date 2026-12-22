@@ -51,19 +51,29 @@ class SecureUserCache implements UserCache {
 
   @override
   Future<void> write(UserResponse user) async {
-    await _preferences.remove(legacyKey);
     try {
       await _storage.write(key: key, value: jsonEncode(user.toJson()));
+      await _preferences.remove(legacyKey);
     } on Object {
-      // Only a cache: signing in must not fail because it wasn't kept.
+      // Only a cache: signing in must not fail because it wasn't kept. But
+      // the person before must not come back in its place.
+      await clear();
     }
   }
 
   @override
   Future<void> clear() async {
-    // The old copy goes even when secure storage fails.
-    await _preferences.remove(legacyKey);
-    await _storage.delete(key: key);
+    // Each goes even when the other fails, and signing out goes on.
+    try {
+      await _preferences.remove(legacyKey);
+    } on Object {
+      // Storage unavailable.
+    }
+    try {
+      await _storage.delete(key: key);
+    } on Object {
+      // Storage unavailable.
+    }
   }
 }
 

@@ -40,8 +40,8 @@ final earningsShareProvider = Provider<Future<void> Function(ShareParams)>(
 );
 
 class _EarningsScreenState extends ConsumerState<EarningsScreen> {
-  /// How far back the arrows go, in weeks or months.
-  static const int _maxBack = 104;
+  /// How far back the arrows go: a year.
+  int get _maxBack => _kind == EarningsRangeKind.week ? 52 : 12;
 
   EarningsRangeKind _kind = EarningsRangeKind.week;
 

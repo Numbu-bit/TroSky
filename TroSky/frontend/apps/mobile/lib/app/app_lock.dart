@@ -98,7 +98,9 @@ class LocalAuthAuthenticator implements AppLockAuthenticator {
       // so a phone without a fingerprint can still use the lock.
       return await _auth.isDeviceSupported();
     } on PlatformException {
-      return false;
+      // The phone didn't say. The prompt will: taking it for "no lock"
+      // would let a withdrawal through unasked.
+      return true;
     } on MissingPluginException {
       return false;
     }

@@ -239,3 +239,10 @@ Notable changes to the TroSky admin dashboard, newest last. The dashboard as fir
   Approvals have no tick boxes on purpose: every application needs its documents looked at.
 - **"History" on each platform setting**: who changed it, when, why, from what to what. "Put back"
   sets the value from before a change, with a note in the audit log. It needs `audit_logs:view`.
+- **Safer on a busy day:** a colleague's complaint or flag can't be ticked, only taken over from its
+  own page. Each trip is looked at again just before it is cancelled, so one that has just left is
+  left alone. "Put back" stops when someone changed the setting meanwhile. The history of the SOS
+  contacts shows their numbers.
+- **Closing a complaint says that the passenger reads the note.**
+- **Idle sign-out:** `VITE_IDLE_SIGN_OUT_MINUTES` is 30 unless it is a number (5 at least; 0 is off),
+  and it also works in browsers that block storage.

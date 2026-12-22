@@ -27,6 +27,7 @@ class DriverPage<T> {
   const DriverPage({
     required this.items,
     required this.hasMore,
+    this.next,
     this.total = 0,
     this.loadingMore = false,
     this.moreFailure,
@@ -34,6 +35,9 @@ class DriverPage<T> {
 
   final List<T> items;
   final bool hasMore;
+
+  /// Where the next page starts; what it counts is the list's own business.
+  final int? next;
 
   /// How many there are on the server, loaded or not.
   final int total;
@@ -48,26 +52,17 @@ abstract class DriverPageNotifier<T>
     extends AsyncNotifier<Result<DriverPage<T>>> {
   static const int pageSize = 20;
 
-  /// Called when the list starts again from its first page.
-  void reset();
-
-  /// The next rows. Each call continues where the last one that succeeded
-  /// stopped.
-  Future<Result<({List<T> items, bool hasMore, int total})>> next();
+  /// The rows at [from], a page's [DriverPage.next]; null for the first
+  /// page. The place is kept in the list itself, so an answer that comes
+  /// after a refresh can't move the new list on.
+  Future<Result<DriverPage<T>>> next(int? from);
 
   Object idOf(T item);
 
   @override
   Future<Result<DriverPage<T>>> build() async {
     ref.watch(driverAccountProvider);
-    reset();
-    return (await next()).map(
-      (page) => DriverPage(
-        items: page.items,
-        hasMore: page.hasMore,
-        total: page.total,
-      ),
-    );
+    return next(null);
   }
 
   Future<void> loadMore() async {
@@ -80,13 +75,14 @@ abstract class DriverPageNotifier<T>
         DriverPage(
           items: page.items,
           hasMore: true,
+          next: page.next,
           total: page.total,
           loadingMore: true,
         ),
       ),
     );
     state = loading;
-    final more = await next();
+    final more = await next(page.next);
     // Refreshed or left meanwhile: these rows belong to the old list.
     if (!ref.mounted || !identical(state, loading)) return;
     state = AsyncData(
@@ -100,11 +96,13 @@ abstract class DriverPageNotifier<T>
               if (!page.items.any((seen) => idOf(seen) == idOf(item))) item,
           ],
           hasMore: value.hasMore,
+          next: value.next,
           total: value.total,
         ),
         Err(:final failure) => DriverPage(
           items: page.items,
           hasMore: true,
+          next: page.next,
           total: page.total,
           moreFailure: failure,
         ),
@@ -134,82 +132,79 @@ class DriverTripsListNotifier extends DriverPageNotifier<DriverTripSummary> {
 
   final DriverTripsList list;
 
-  /// Upcoming: the next row to read. Past: the row after the next one to
-  /// read, null before the total is known.
-  int _from = 0;
-  int? _before;
-
   /// The most calls one "Show more" makes when whole pages are skipped.
   static const int _maxCalls = 5;
-
-  @override
-  void reset() {
-    _from = 0;
-    _before = null;
-  }
 
   @override
   Object idOf(DriverTripSummary item) => item.tripId;
 
   @override
-  Future<Result<({List<DriverTripSummary> items, bool hasMore, int total})>>
-  next() => switch (list) {
-    DriverTripsList.upcoming => _upcoming(),
-    DriverTripsList.past => _past(),
-  };
+  Future<Result<DriverPage<DriverTripSummary>>> next(int? from) =>
+      switch (list) {
+        DriverTripsList.upcoming => _upcoming(from ?? 0),
+        DriverTripsList.past => _past(from),
+      };
 
-  Future<Result<({List<DriverTripSummary> items, bool hasMore, int total})>>
-  _upcoming() async {
+  /// [from] is the next row to read.
+  Future<Result<DriverPage<DriverTripSummary>>> _upcoming(int from) async {
+    var offset = from;
     final repo = ref.read(driverTripRepositoryProvider);
     final tomorrow = dayAfter(ref.read(clockProvider)());
     for (var call = 1; ; call++) {
       final result = await repo.myTrips(
         statuses: const [TripStatus.scheduled],
         limit: DriverPageNotifier.pageSize,
-        offset: _from,
+        offset: offset,
       );
       switch (result) {
         case Err(:final failure):
           return Err(failure);
         case Ok(:final value):
-          _from += value.items.length;
+          offset += value.items.length;
           final items = [
             for (final trip in value.items)
               if (!trip.scheduledDepartureAt.toLocal().isBefore(tomorrow)) trip,
           ];
-          final hasMore = value.items.isNotEmpty && _from < value.total;
+          final hasMore = value.items.isNotEmpty && offset < value.total;
           if (items.isNotEmpty || !hasMore || call == _maxCalls) {
-            return Ok((items: items, hasMore: hasMore, total: value.total));
+            return Ok(
+              DriverPage(
+                items: items,
+                hasMore: hasMore,
+                next: offset,
+                total: value.total,
+              ),
+            );
           }
       }
     }
   }
 
-  Future<Result<({List<DriverTripSummary> items, bool hasMore, int total})>>
-  _past() async {
+  /// [from] is the row after the next one to read.
+  Future<Result<DriverPage<DriverTripSummary>>> _past(int? from) async {
     const statuses = [TripStatus.completed, TripStatus.cancelled];
     final repo = ref.read(driverTripRepositoryProvider);
-    if (_before == null) {
+    var before = from;
+    if (before == null) {
       final count = await repo.myTrips(statuses: statuses, limit: 1);
       if (count case Err(:final failure)) return Err(failure);
-      _before = count.valueOrNull!.total;
+      before = count.valueOrNull!.total;
     }
-    final before = _before!;
-    if (before == 0) return const Ok((items: [], hasMore: false, total: 0));
+    if (before == 0) return const Ok(DriverPage(items: [], hasMore: false));
     final offset = math.max(0, before - DriverPageNotifier.pageSize);
     final result = await repo.myTrips(
       statuses: statuses,
       limit: before - offset,
       offset: offset,
     );
-    return result.map((page) {
-      _before = offset;
-      return (
+    return result.map(
+      (page) => DriverPage(
         items: page.items.reversed.toList(),
         hasMore: offset > 0,
+        next: offset,
         total: page.total,
-      );
-    });
+      ),
+    );
   }
 }
 
@@ -299,30 +294,26 @@ class EarningsRangeTripsNotifier
   EarningsRangeTripsNotifier(this.range);
 
   final EarningsRange range;
-  int _from = 0;
-
-  @override
-  void reset() => _from = 0;
 
   @override
   Object idOf(EarningsTripResponse item) => item.tripId;
 
   @override
-  Future<Result<({List<EarningsTripResponse> items, bool hasMore, int total})>>
-  next() async {
+  Future<Result<DriverPage<EarningsTripResponse>>> next(int? from) async {
     final result = await ref
         .read(driverTripRepositoryProvider)
         .earningsTrips(
           from: range.start,
           to: range.lastDay(ref.read(clockProvider)()),
           limit: DriverPageNotifier.pageSize,
-          offset: _from,
+          offset: from ?? 0,
         );
     return result.map((page) {
-      _from += page.items.length;
-      return (
+      final next = (from ?? 0) + page.items.length;
+      return DriverPage(
         items: page.items,
-        hasMore: page.items.isNotEmpty && _from < page.total,
+        hasMore: page.items.isNotEmpty && next < page.total,
+        next: next,
         total: page.total,
       );
     });
@@ -444,8 +435,10 @@ Uint8List statementCsv(EarningsRange range, List<EarningsTripResponse> trips) {
 /// A name of a stop is typed by staff: quoted, and never run as a formula
 /// by the spreadsheet that opens the file.
 String _csvCell(String value) {
-  final safe = RegExp(r'^[=+\-@\t\r]').hasMatch(value) ? "'$value" : value;
-  return RegExp('[",\r\n]').hasMatch(safe)
+  final safe = RegExp(r'^(\s*[=+\-@]|[\t\r\n])').hasMatch(value)
+      ? "'$value"
+      : value;
+  return RegExp('[",;\r\n]').hasMatch(safe)
       ? '"${safe.replaceAll('"', '""')}"'
       : safe;
 }

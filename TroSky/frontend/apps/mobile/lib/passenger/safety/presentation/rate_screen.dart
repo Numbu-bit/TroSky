@@ -82,7 +82,7 @@ class _RateScreenState extends ConsumerState<RateScreen> {
       case Ok():
         await _done(l10n.rateThanks);
       // Rated before, on another phone say: nothing left to do here.
-      case Err(failure: ConflictFailure()):
+      case Err(:final failure) when failure.code == 'ALREADY_RATED':
         await _done(l10n.rateAlready);
       case Err(:final failure):
         setState(() {
@@ -219,7 +219,10 @@ class _RateScreenState extends ConsumerState<RateScreen> {
               if (_failure != null) ...[
                 const SizedBox(height: TroskySpacing.s8),
                 Text(
-                  l10n.rateSubmitFailure,
+                  // The server closes the trip a little after it ends.
+                  _failure == 'BOOKING_NOT_COMPLETED'
+                      ? l10n.rateNotYet
+                      : l10n.rateSubmitFailure,
                   style: TroskyTypography.body14Regular.copyWith(
                     color: TroskyColors.red,
                   ),

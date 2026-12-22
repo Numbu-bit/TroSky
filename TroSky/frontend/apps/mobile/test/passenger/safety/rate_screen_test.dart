@@ -211,7 +211,7 @@ void main() {
     await tester.pumpWidget(
       _host(
         bookings: _FakeBookings()
-          ..failure = const ConflictFailure(code: 'already_rated', message: ''),
+          ..failure = const ConflictFailure(code: 'ALREADY_RATED', message: ''),
         tel: _Tel(),
         banners: banners,
       ),
@@ -223,5 +223,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text("You've already rated this trip."), findsOneWidget);
     expect(banners.ratedIds, ['b1']);
+  });
+
+  testWidgets('a trip not closed yet: says so, and can be rated later', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final banners = _FakeBanners();
+    await tester.pumpWidget(
+      _host(
+        bookings: _FakeBookings()
+          ..failure = const ConflictFailure(
+            code: 'BOOKING_NOT_COMPLETED',
+            message: '',
+          ),
+        tel: _Tel(),
+        banners: banners,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('5 stars'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Submit rating'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining("hasn't been closed yet"), findsOneWidget);
+    expect(find.byType(RateScreen), findsOneWidget);
+    expect(banners.ratedIds, isEmpty);
   });
 }

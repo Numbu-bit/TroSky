@@ -9,7 +9,7 @@ import 'document_picker.dart';
 /// The browser's own `<input type="file">`, so no plugin runs on the page.
 class BrowserDocumentPicker implements DocumentPicker {
   @override
-  Future<PickedDocument?> pick() {
+  Future<PickedDocument?> pick({void Function()? onPreparing}) {
     final done = Completer<PickedDocument?>();
     final input = web.HTMLInputElement()
       ..type = 'file'
@@ -24,6 +24,7 @@ class BrowserDocumentPicker implements DocumentPicker {
         if (file == null) return finish(null);
         final photo = file.type == 'image/jpeg' || file.type == 'image/png';
         if (photo && file.size > PickedDocument.maxBytes) {
+          onPreparing?.call();
           unawaited(shrinkPhoto(file).then(finish));
           return;
         }

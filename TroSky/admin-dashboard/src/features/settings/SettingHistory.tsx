@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { History, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 
@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/dialog'
 import { formatDateTime } from '@/lib/format'
 
-import { settingChanges, type SettingChange } from './setting-changes'
+import { sameValue, settingChanges, type SettingChange } from './setting-changes'
 
 const SHOWN = 20
 
@@ -34,6 +34,7 @@ export function SettingHistory({
   format: (value: unknown) => string
   onPutBack: (value: unknown, reason: string) => Promise<void>
 }) {
+  const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   const [undoing, setUndoing] = useState<SettingChange | null>(null)
   const history = useQuery({
@@ -56,12 +57,19 @@ export function SettingHistory({
     staleTime: 0,
   })
 
+  function change(next: boolean) {
+    setOpen(next)
+    // Someone else may have changed the value meanwhile. Not while it is
+    // open: a new value would close it.
+    if (!next) void queryClient.invalidateQueries({ queryKey: ['settings'], exact: true })
+  }
+
   return (
     <>
-      <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
+      <Button size="sm" variant="ghost" onClick={() => change(true)}>
         <History aria-hidden /> History
       </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={change}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{title}: history</DialogTitle>
@@ -93,7 +101,7 @@ export function SettingHistory({
                         <p className="text-xs text-muted-foreground">“{change.entry.reason}”</p>
                       ) : null}
                     </div>
-                    {JSON.stringify(change.from) === JSON.stringify(current) ? (
+                    {sameValue(change.from, current) ? (
                       <span className="shrink-0 text-xs text-muted-foreground">In use now</span>
                     ) : (
                       <Button

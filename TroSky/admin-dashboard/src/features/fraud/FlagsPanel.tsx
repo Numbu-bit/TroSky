@@ -129,7 +129,10 @@ export function FlagsPanel() {
     rows: flags.data?.items,
     getId: (flag: Flag) => flag.id,
     label: (flag) => flag.summary,
-    canSelect: (flag) => flag.status === 'open' || flag.status === 'investigating',
+    // A colleague's is taken over or closed from its own page, never by the way.
+    canSelect: (flag) =>
+      (flag.status === 'open' || flag.status === 'investigating') &&
+      (!flag.assigned_to || flag.assigned_to === me.id),
   })
   const [downloading, setDownloading] = useState(false)
 

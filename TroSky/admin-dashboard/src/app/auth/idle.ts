@@ -12,15 +12,20 @@ export const IDLE_LIMIT_MS = env.idleMinutes * 60_000
 /** How long before signing out the admin is asked whether they are there. */
 export const IDLE_WARNING_MS = 2 * 60_000
 
+/** The same time for this tab, for browsers that block storage. */
+let lastHere: number | null = null
+
 export function markActive(now = Date.now()): void {
   localStore.set(KEY, String(now))
+  lastHere = localStore.get(KEY) === String(now) ? null : now
 }
 
 /** Milliseconds left before signing out; null when there is nothing to count from. */
 export function idleTimeLeft(now = Date.now()): number | null {
   if (IDLE_LIMIT_MS === 0) return null
-  const last = Number(localStore.get(KEY) ?? Number.NaN)
-  if (!Number.isFinite(last)) return null
+  const stored = Number(localStore.get(KEY) ?? Number.NaN)
+  const last = Number.isFinite(stored) ? stored : lastHere
+  if (last === null) return null
   // A time ahead of the clock (it was set back) counts as just now.
   return Math.min(last, now) + IDLE_LIMIT_MS - now
 }

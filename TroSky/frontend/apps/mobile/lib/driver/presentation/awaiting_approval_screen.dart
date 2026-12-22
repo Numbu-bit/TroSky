@@ -69,6 +69,12 @@ class _AwaitingApprovalScreenState
     super.dispose();
   }
 
+  /// The last good answers. A check that fails (it runs by itself every
+  /// minute) keeps them, so a suspended driver isn't told to wait.
+  DriverResponse? _profile;
+  List<VehicleDocumentResponse>? _docs;
+  InsuranceStandingResponse? _insurance;
+
   void _reload() => ref
     ..invalidate(driverProfileProvider)
     ..invalidate(driverDocumentsProvider)
@@ -100,9 +106,10 @@ class _AwaitingApprovalScreenState
       }
     });
     final profile = ref.watch(driverProfileProvider);
-    final status = profile.value?.valueOrNull?.status;
+    final status = (_profile = profile.value?.valueOrNull ?? _profile)?.status;
     final failure = profile.value?.failureOrNull;
-    final docs = ref.watch(driverDocumentsProvider).value?.valueOrNull;
+    final docs = _docs =
+        ref.watch(driverDocumentsProvider).value?.valueOrNull ?? _docs;
     final sentBack =
         docs != null &&
         DriverDocumentKind.values.any(
@@ -112,7 +119,9 @@ class _AwaitingApprovalScreenState
     final onHold =
         status == ApprovalStatus.suspended || status == ApprovalStatus.expired;
     final insurance = onHold
-        ? ref.watch(driverInsuranceProvider).value?.valueOrNull
+        ? _insurance =
+              ref.watch(driverInsuranceProvider).value?.valueOrNull ??
+              _insurance
         : null;
     final uninsured = insurance?.status == InsuranceStatus.blocked;
     final insuranceSent =

@@ -159,6 +159,14 @@ void main() {
         hasLength(page.items.length),
       );
       expect(page.loadingMore, isFalse);
+
+      // The late answer didn't move the new list on: no page is skipped.
+      await container.read(provider.notifier).loadMore();
+      await container.read(provider.notifier).loadMore();
+      expect(
+        container.read(provider).value!.valueOrNull!.items.map((t) => t.tripId),
+        [for (var i = 1; i <= 45; i++) 'trip-$i'],
+      );
     });
   });
 

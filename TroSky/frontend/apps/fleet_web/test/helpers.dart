@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:fleet_web/app/fleet_app.dart';
@@ -32,8 +33,17 @@ class FakeTelemetry implements TelemetryService {
 class FakePicker implements DocumentPicker {
   PickedDocument? next;
 
+  /// Open while a big photo is made smaller.
+  Completer<void>? preparing;
+
   @override
-  Future<PickedDocument?> pick() async => next;
+  Future<PickedDocument?> pick({void Function()? onPreparing}) async {
+    if (preparing case final preparing?) {
+      onPreparing?.call();
+      await preparing.future;
+    }
+    return next;
+  }
 }
 
 /// 10:00 in Accra (UTC) on the day the fleet app was built.

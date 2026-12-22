@@ -260,12 +260,11 @@ class _LiveTrips extends ConsumerWidget {
     final trips = ref.watch(liveTripsProvider(fleetId));
     final now = ref.watch(clockProvider)();
     final placed = FleetMap.placed(trips.value ?? const []);
+    // A refresh that fails keeps the last list on screen and says so.
     final Widget body = switch (trips) {
-      AsyncData(value: final trips) when trips.isEmpty => FleetMessage(
-        title: l10n.liveEmpty,
-        body: l10n.liveEmptyBody,
-      ),
-      AsyncData(value: final trips) => FleetTable(
+      AsyncValue(hasValue: true, value: final trips!) when trips.isEmpty =>
+        FleetMessage(title: l10n.liveEmpty, body: l10n.liveEmptyBody),
+      AsyncValue(hasValue: true, value: final trips!) => FleetTable(
         columns: [
           l10n.colVehicle,
           l10n.colDriver,
@@ -297,8 +296,7 @@ class _LiveTrips extends ConsumerWidget {
             ],
         ],
       ),
-      // A refresh that fails keeps the last list on screen.
-      AsyncError(:final error) when !trips.hasValue => FleetMessage(
+      AsyncError(:final error) => FleetMessage(
         title: failureCopy(l10n, error),
         actionLabel: l10n.retry,
         onAction: () {
@@ -321,8 +319,24 @@ class _LiveTrips extends ConsumerWidget {
               onPressed: () => ref.invalidate(liveTripsProvider(fleetId)),
             ),
           ),
+          if (trips.hasError && trips.hasValue) ...[
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                l10n.liveOutOfDate,
+                style: TroskyTypography.body13SemiBold.copyWith(
+                  color: TroskyColors.amberTextDeep,
+                ),
+              ),
+            ),
+            const SizedBox(height: TroskySpacing.s12),
+          ],
           if (placed.isNotEmpty) ...[
-            FleetMap(key: ValueKey(fleetId), trips: placed),
+            FleetMap(
+              key: ValueKey(fleetId),
+              trips: placed,
+              outOfDate: trips.hasError,
+            ),
             if (placed.length < trips.value!.length)
               Padding(
                 padding: const EdgeInsets.only(top: TroskySpacing.s8),

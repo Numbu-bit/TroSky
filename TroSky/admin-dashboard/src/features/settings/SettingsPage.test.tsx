@@ -90,6 +90,23 @@ describe('Settings', () => {
     expect(platformState().audit[0]!.reason).toMatch(/^Put back from before /)
   })
 
+  it('does not put a value back over a newer change', async () => {
+    const { user } = renderApp('/settings', { as: ADMIN })
+    const box = card(await screen.findByLabelText('Approval target'))
+    await user.click(within(box).getByRole('button', { name: 'History' }))
+    const changes = await screen.findByRole('list', { name: 'Changes' })
+    await user.click(within(changes).getAllByRole('button', { name: 'Put back 72 hours' })[0]!)
+    const dialog = await screen.findByRole('alertdialog')
+    platformState().settings.set('approval_target_hours', {
+      value: 24,
+      updated_by: ADMIN.id,
+      updated_at: new Date().toISOString(),
+    })
+    await user.click(within(dialog).getByRole('button', { name: 'Put back' }))
+    expect(await screen.findByText(/It was just changed to 24 hours/)).toBeInTheDocument()
+    expect(platformState().settings.get('approval_target_hours')?.value).toBe(24)
+  })
+
   it('keeps the history from those who can’t read the audit log', async () => {
     renderApp('/settings', { as: staffWith('system_settings:manage') })
     await screen.findByLabelText('Approval target')

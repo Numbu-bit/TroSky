@@ -54,6 +54,11 @@ class _Status extends ServerStatus {
   void set(ServerState next) => state = next;
 }
 
+class _BrokenCache extends InMemoryUserCache {
+  @override
+  Future<void> clear() async => throw StateError('keystore');
+}
+
 void main() {
   late MockBackend backend;
   late InMemoryRefreshTokenStore store;
@@ -65,8 +70,15 @@ void main() {
     cache = InMemoryUserCache();
   });
 
-  ProviderContainer start({List<Object> extra = const []}) =>
-      appContainer(backend: backend, store: store, cache: cache, extra: extra);
+  ProviderContainer start({
+    UserCache? brokenCache,
+    List<Object> extra = const [],
+  }) => appContainer(
+    backend: backend,
+    store: store,
+    cache: brokenCache ?? cache,
+    extra: extra,
+  );
 
   Future<SessionState> session(ProviderContainer c) =>
       c.read(sessionControllerProvider.future);
@@ -367,6 +379,16 @@ void main() {
       isA<SessionUnauthenticated>(),
     );
     expect(store.token, isNull);
+  });
+
+  test('sign out goes through when the phone storage fails', () async {
+    final c = start(brokenCache: _BrokenCache());
+    await signInAsPassenger(c);
+    await controller(c).signOut();
+    expect(
+      c.read(sessionControllerProvider).value,
+      isA<SessionUnauthenticated>(),
+    );
   });
 
   test('sign out does not wait on a server that never answers', () async {

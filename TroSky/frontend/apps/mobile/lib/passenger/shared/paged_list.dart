@@ -6,6 +6,7 @@ import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../app/signed_in_user.dart';
 import '../../l10n/app_localizations.dart';
 
 /// A list the server gives a page at a time. A refresh reads as many rows
@@ -21,9 +22,13 @@ abstract class PagedNotifier<T> extends AsyncNotifier<Result<Paginated<T>>> {
 
   /// Rows asked for so far: the next page starts here.
   int _read = 0;
+  String? _account;
 
   @override
   Future<Result<Paginated<T>>> build() async {
+    final account = ref.watch(signedInUserIdProvider);
+    if (account != _account) _read = 0;
+    _account = account;
     final limit = math.min(math.max(_read, pageSize), maxPage);
     final result = await fetch(limit: limit, offset: 0);
     if (result case Ok(:final value)) _read = value.items.length;

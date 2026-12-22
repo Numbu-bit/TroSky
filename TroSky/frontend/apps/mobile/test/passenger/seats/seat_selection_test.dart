@@ -403,7 +403,10 @@ void main() {
     ) async {
       final world = morning();
       final bookings = RecordingBookings(
-        failures: const [NetworkFailure(), NetworkFailure()],
+        failures: const [
+          ServerFailure(code: 'INTERNAL', message: '', statusCode: 500),
+          ServerFailure(code: 'INTERNAL', message: '', statusCode: 500),
+        ],
       );
       await openSeats(
         tester,

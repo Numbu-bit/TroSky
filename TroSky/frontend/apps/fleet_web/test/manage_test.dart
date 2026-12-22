@@ -305,8 +305,10 @@ void main() {
     expect(
       toCsv([
         ['a,b', 'say "hi"', '=1+1', '-2', '@x', 'plain'],
+        [' =1', '\n=1', 'a;b'],
       ]),
-      '\uFEFF"a,b","say ""hi""",\'=1+1,\'-2,\'@x,plain\r\n',
+      '\uFEFF"a,b","say ""hi""",\'=1+1,\'-2,\'@x,plain\r\n'
+      '\' =1,"\'\n=1","a;b"\r\n',
     );
   });
 

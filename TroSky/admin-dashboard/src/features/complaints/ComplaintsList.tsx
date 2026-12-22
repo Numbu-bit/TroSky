@@ -111,7 +111,10 @@ export function ComplaintsList() {
     rows: complaints.data?.items,
     getId: (complaint: Complaint) => complaint.id,
     label: (complaint) => complaint.subject,
-    canSelect: (complaint) => OPEN_STATUSES.has(complaint.status),
+    // A colleague's is taken over from its own page, never by the way.
+    canSelect: (complaint) =>
+      OPEN_STATUSES.has(complaint.status) &&
+      (!complaint.assigned_to || complaint.assigned_to === me.id),
   })
   const [downloading, setDownloading] = useState(false)
 

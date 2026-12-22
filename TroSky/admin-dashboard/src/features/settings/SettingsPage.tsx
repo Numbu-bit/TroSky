@@ -19,6 +19,7 @@ import { Switch } from '@/components/ui/switch'
 import { formatDateTime } from '@/lib/format'
 import { isModuleEnabled } from '@/lib/modules'
 
+import { sameValue } from './setting-changes'
 import { SettingHistory } from './SettingHistory'
 
 type Setting = Schemas['SettingResponse']
@@ -121,7 +122,12 @@ function valueText(key: string, value: unknown): string {
     case 'cities':
       return (value as string[]).join(', ') || 'every city'
     case 'contacts':
-      return (value as Contact[]).map((contact) => contact.name).join(', ') || 'no contacts'
+      // The number is what gets called: a change to it alone must show.
+      return (
+        (value as Contact[])
+          .map((contact) => `${contact.name} (${contact.role}) ${contact.phone_number}`)
+          .join(', ') || 'no contacts'
+      )
   }
 }
 
@@ -256,6 +262,19 @@ function SettingEditor({ setting }: { setting: Setting }) {
         Object.values(fields)[0] ?? (error instanceof Error ? error.message : 'Could not save it.'),
       )
     }
+  }
+
+  /** An older value again, unless someone changed it since it was shown. */
+  async function putBack(value: unknown, reason: string) {
+    // Not through the cache: a new value there would close the dialog.
+    const latest = await unwrap(api.GET('/api/v1/admin/settings'))
+    const now = latest.find((item) => item.key === setting.key)
+    if (now && !sameValue(now.value, setting.value)) {
+      throw new Error(
+        `It was just changed to ${valueText(setting.key, now.value)}. Check it, then try again.`,
+      )
+    }
+    await persist(value, reason)
   }
 
   let editor: ReactNode
@@ -439,7 +458,7 @@ function SettingEditor({ setting }: { setting: Setting }) {
               title={definition.title}
               current={setting.overridden ? setting.value : null}
               format={(value) => valueText(setting.key, value)}
-              onPutBack={persist}
+              onPutBack={putBack}
             />
           ) : null}
         </div>

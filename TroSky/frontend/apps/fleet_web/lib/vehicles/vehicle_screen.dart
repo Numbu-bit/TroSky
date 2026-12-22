@@ -108,11 +108,15 @@ class _Details extends ConsumerWidget {
             trailing: FleetTextButton(
               label: l10n.edit,
               spoken: l10n.vehicleEditTitle(vehicle.registrationNumber),
-              onPressed: () => showEditVehicleDialog(
-                context,
-                vehicle: vehicle,
-                seats: layout.value?.totalSeats,
-              ),
+              // The form checks the capacity against the seats, so it
+              // waits for them (none is an answer too).
+              onPressed: layout.hasValue
+                  ? () => showEditVehicleDialog(
+                      context,
+                      vehicle: vehicle,
+                      seats: layout.value?.totalSeats,
+                    )
+                  : null,
             ),
           ),
           Wrap(

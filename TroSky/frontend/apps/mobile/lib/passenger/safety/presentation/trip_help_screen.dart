@@ -88,7 +88,11 @@ class _TripHelpScreenState extends ConsumerState<TripHelpScreen> {
       return;
     }
     final result = await safety.fileComplaint(request);
-    await outbox.ack(key);
+    if (!mounted && gotNoAnswer(result)) {
+      outbox.release(key); // Nobody saw it fail: the replay sends it.
+    } else {
+      await outbox.ack(key);
+    }
     telemetry.emit(switch (result) {
       Ok() => TelemetryEvent('trip_help_submitted', {'topic': topic.name}),
       Err(:final failure) => TelemetryEvent('trip_help_failed', {

@@ -94,11 +94,13 @@ const int fewSeats = 2;
 /// approaching / passed state of G21).
 ///
 /// A vehicle that hasn't set off says when it reaches the passenger's stop
-/// ("Reaches Madina ~07:32 · 350 m from you").
+/// ("Reaches Madina ~07:32 · 350 m from you"). The fare is for all
+/// [passengers], as the seat map will add it up.
 TroskyTripCard tripCard(
   AppLocalizations l10n,
   TripSearchResultResponse trip, {
   required bool bestMatch,
+  int passengers = 1,
   VoidCallback? onPressed,
 }) {
   final passed = trip.hasPassedPickup;
@@ -145,7 +147,10 @@ TroskyTripCard tripCard(
   TroskyTripFare? fare;
   if (seats > 0 && !passed) {
     final current = trip.fare?.current ?? trip.fareAmount;
-    final price = formatPrice(l10n, current);
+    // The server's fare is for one seat.
+    String forAll(String fare) =>
+        formatPrice(l10n, (double.parse(fare) * passengers).toStringAsFixed(2));
+    final price = forAll(current);
     // Sharing makes it cheaper than riding alone: the solo fare crossed
     // out and the saving, rounded to a whole percent. Not when they're
     // equal (nobody to share with yet).
@@ -155,7 +160,7 @@ TroskyTripCard tripCard(
       final saving = ((solo - shared) / solo * 100).round();
       fare = TroskyTripFare(
         price: price,
-        soloPrice: formatPrice(l10n, trip.fare!.solo),
+        soloPrice: forAll(trip.fare!.solo),
         saving: saving > 0 ? l10n.resultsSave(saving) : null,
       );
     } else {

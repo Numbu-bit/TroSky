@@ -36,6 +36,20 @@ void main() {
     expect((card.fare?.price, card.fare?.soloPrice), ('₵12', '₵38'));
   });
 
+  test('a group sees what the whole group pays', () {
+    final card = tripCard(
+      l10n,
+      liveTrip(
+        id: 't',
+        departs: DateTime(2026, 10, 1, 9),
+      ).copyWith(fare: fareOf('6.50', solo: '13.00')),
+      bestMatch: false,
+      passengers: 4,
+    );
+    expect((card.fare?.price, card.fare?.soloPrice), ('₵26', '₵52'));
+    expect(card.fare?.saving, 'Save 50%');
+  });
+
   test('solo equal to current: no crossed-out price, no saving pill', () {
     final card = tripCard(
       l10n,

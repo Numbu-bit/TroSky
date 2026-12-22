@@ -101,6 +101,39 @@ void main() {
     expect(reserveButton(tester).label, 'Reserve Seat 2');
   });
 
+  testWidgets('no answer to Reserve: the choice stays until the same request '
+      'is answered', (tester) async {
+    final world = morning();
+    final bookings = RecordingBookings(
+      failures: const [NetworkFailure(), NetworkFailure()],
+    );
+    final routes = await openLiveSeats(
+      tester,
+      world,
+      p7Seats(),
+      bookings: bookings,
+    );
+    await tapSeat(tester, '4');
+    await tester.tap(find.text('Reserve Seat 4'));
+    await tester.pumpAndSettle();
+
+    // The server did book it, so the map shows it as taken.
+    routes.seatMaps['t1'] = seatMap('t1', p7Seats(taken: {'4'}));
+    await nextRefresh(tester, world);
+    expect(reserveButton(tester).label, 'Reserve Seat 4');
+    await tester.ensureVisible(find.text('Pick a seat for me'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pick a seat for me'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining("don't know yet"), findsOneWidget);
+    expect(reserveButton(tester).label, 'Reserve Seat 4');
+
+    await tester.tap(find.text('Reserve Seat 4'));
+    await tester.pumpAndSettle();
+    expect(bookings.created, hasLength(2));
+    expect(bookings.created[1].$2, bookings.created[0].$2);
+  });
+
   testWidgets('the service fee is said beside the price', (tester) async {
     await openLiveSeats(tester, morning(), p7Seats());
     expect(find.textContaining('service fee'), findsNothing);

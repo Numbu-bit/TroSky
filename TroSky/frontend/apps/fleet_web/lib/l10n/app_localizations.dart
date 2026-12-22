@@ -982,6 +982,12 @@ abstract class AppLocalizations {
   /// **'The file must be 5 MB or smaller.'**
   String get docTooLarge;
 
+  /// F-06, while a big photo is made smaller.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting your photo ready…'**
+  String get docPreparing;
+
   /// F-06 file couldn't be read.
   ///
   /// In en, this message translates to:
@@ -2001,6 +2007,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show all'**
   String get mapShowAll;
+
+  /// F-04, over the map and list when the last refresh failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t refresh. This may be out of date.'**
+  String get liveOutOfDate;
 
   /// Under the map.
   ///

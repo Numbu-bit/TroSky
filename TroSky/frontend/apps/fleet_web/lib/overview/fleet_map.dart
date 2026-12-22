@@ -28,9 +28,12 @@ final fleetTilesProvider = Provider<TileProvider Function()>(
 /// The camera shows every vehicle until the owner moves the map; "Show all"
 /// goes back to that. The mouse wheel scrolls the page, not the map.
 class FleetMap extends ConsumerStatefulWidget {
-  const FleetMap({super.key, required this.trips});
+  const FleetMap({super.key, required this.trips, this.outOfDate = false});
 
   final List<LiveTripResponse> trips;
+
+  /// The last refresh failed: no pin may look as if it reports now.
+  final bool outOfDate;
 
   static final Uri osmCopyright = Uri.parse(
     'https://www.openstreetmap.org/copyright',
@@ -140,7 +143,7 @@ class _FleetMapState extends ConsumerState<FleetMap> {
                           height: _Pin.size.height,
                           child: _Pin(
                             plate: trip.vehicleRegistrationNumber ?? l10n.dash,
-                            stale: trip.isStale ?? false,
+                            stale: widget.outOfDate || (trip.isStale ?? false),
                             label: l10n.mapPin(
                               trip.vehicleRegistrationNumber ?? l10n.dash,
                               (trip.isStale ?? false)

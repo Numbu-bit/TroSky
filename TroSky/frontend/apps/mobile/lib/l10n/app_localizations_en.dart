@@ -5073,6 +5073,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get seatsUnanswered =>
+      'We don\'t know yet if your seats were reserved. Tap Reserve again to find out.';
+
+  @override
+  String seatsTooFew(int count, int group) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seats are',
+      one: '1 seat is',
+    );
+    return 'Only $_temp0 free for your group of $group.';
+  }
+
+  @override
+  String get rateNotYet =>
+      'This trip hasn\'t been closed yet. Try again in a few minutes.';
+
+  @override
   String seatsPickForMe(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

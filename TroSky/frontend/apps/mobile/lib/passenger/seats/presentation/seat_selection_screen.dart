@@ -77,6 +77,19 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
     ),
   );
 
+  /// Reserving got no answer, so these seats may already be held for this
+  /// passenger. Until the same request is answered, the choice and its key
+  /// stay: another choice would hold a second set of seats.
+  bool _unanswered = false;
+
+  bool _waitsForAnswer() {
+    if (_unanswered) {
+      // Beside the button, which a snack bar would cover.
+      setState(() => _error = AppLocalizations.of(context).seatsUnanswered);
+    }
+    return _unanswered;
+  }
+
   /// The last quote that arrived, shown while the next one loads.
   FareQuoteResponse? _lastQuote;
 
@@ -85,7 +98,7 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
     super.initState();
     _refresh = Timer.periodic(seatRefreshEvery, (_) => _refreshSeats());
     ref.listenManual(_seats, (_, next) {
-      if (_reserving || _paying) return;
+      if (_reserving || _paying || _unanswered) return;
       if (next.value case final map?) _dropTaken(map);
     });
   }
@@ -141,6 +154,7 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
   }
 
   void _toggle(TripSeatsResponse map, TripSeatResponse seat) {
+    if (_waitsForAnswer()) return;
     final l10n = AppLocalizations.of(context);
     if (_selected.contains(seat.id)) {
       setState(() {
@@ -173,6 +187,7 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
       };
 
   void _pickForMe(TripSeatsResponse map) {
+    if (_waitsForAnswer()) return;
     ref
         .read(telemetryProvider)
         .emit(
@@ -185,9 +200,17 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
       _idempotencyKey = null;
       _error = null;
     });
+    if (_selected.length < widget.args.passengers) {
+      _say(
+        AppLocalizations.of(
+          context,
+        ).seatsTooFew(_selected.length, widget.args.passengers),
+      );
+    }
   }
 
   Future<void> _nameRiders(List<TripSeatResponse> seats) async {
+    if (_waitsForAnswer()) return;
     final user = switch (ref.read(sessionControllerProvider).value) {
       SessionAuthenticated(:final user) => user,
       _ => null,
@@ -250,7 +273,13 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
         .read(bookingRepositoryProvider)
         .create(request, idempotencyKey: key);
     if (!mounted) return;
-    setState(() => _reserving = false);
+    setState(() {
+      _reserving = false;
+      _unanswered = switch (result) {
+        Err(failure: NetworkFailure() || TimeoutFailure()) => true,
+        _ => false,
+      };
+    });
     switch (result) {
       case Ok(:final value):
         await _openPayment(value, seats, quoted);
@@ -470,10 +499,13 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
           error: _error,
           tripClosed: _tripClosed,
           onRiders: _nameRiders,
-          onClear: () => setState(() {
-            _selected.clear();
-            _idempotencyKey = null;
-          }),
+          onClear: () {
+            if (_waitsForAnswer()) return;
+            setState(() {
+              _selected.clear();
+              _idempotencyKey = null;
+            });
+          },
           onReserve: () => _reserve(map),
           onBackToResults: () => context.pop(),
         ),

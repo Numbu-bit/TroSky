@@ -12,6 +12,8 @@ import 'package:mobile/driver/presentation/awaiting_approval_screen.dart';
 import 'package:mobile/driver/presentation/driver_documents_screen.dart';
 import 'package:mobile/driver/presentation/driver_home_screen.dart';
 import 'package:trosky_api/trosky_api.dart';
+import 'package:trosky_auth/trosky_auth.dart';
+import 'package:trosky_core/trosky_core.dart';
 
 import '../helpers/fakes.dart';
 import 'driver_screens_test.dart' show openDriverHome, settle;
@@ -219,6 +221,54 @@ void main() {
     );
     await _openApproval(tester);
     expect(find.text('Account on hold'), findsOneWidget);
+  });
+
+  testWidgets('on hold, then no connection at the next check: still says on '
+      'hold', (tester) async {
+    var offline = false;
+    final w = await openDriverHome(
+      tester,
+      overrides: [
+        driverProfileProvider.overrideWith((ref) async {
+          ref.watch(driverAccountProvider);
+          return offline
+              ? const Err(NetworkFailure())
+              : ref.read(driverRepositoryProvider).getMe();
+        }),
+      ],
+    );
+    w.backend.setDriverStatus(
+      MockBackend.driverPhone,
+      ApprovalStatus.suspended,
+    );
+    await _openApproval(tester);
+    offline = true;
+    await tester.pump(const Duration(minutes: 1));
+    await settle(tester);
+    expect(find.text('Account on hold'), findsOneWidget);
+    expect(find.textContaining('connection'), findsOneWidget);
+  });
+
+  test('a side the server knows of, without the other: still to be sent', () {
+    VehicleDocumentResponse front(DocumentStatus status) =>
+        _doc(DocumentType.driverLicense, status, side: DocumentSide.front);
+    for (final status in [DocumentStatus.pending, DocumentStatus.approved]) {
+      expect(
+        standingOf(DriverDocumentKind.licence, [front(status)]).state,
+        DriverDocumentState.missing,
+      );
+    }
+    expect(
+      standingOf(DriverDocumentKind.licence, [
+        front(DocumentStatus.pending),
+        _doc(
+          DocumentType.driverLicense,
+          DocumentStatus.pending,
+          side: DocumentSide.back,
+        ),
+      ]).state,
+      DriverDocumentState.pending,
+    );
   });
 
   testWidgets('waiting: checks by itself and opens Home once approved; fits '

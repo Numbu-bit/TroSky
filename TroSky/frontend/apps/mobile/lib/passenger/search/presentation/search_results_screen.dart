@@ -421,6 +421,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
       l10n,
       trip,
       bestMatch: identical(trip, view.bestMatch),
+      passengers: _search.passengers,
       onPressed: () => _open(trip),
     );
     // The backend sends vehicles that passed the stop last, so their block
@@ -578,6 +579,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
               l10n,
               trip,
               bestMatch: false,
+              passengers: _search.passengers,
               onPressed: () => _open(trip),
             ),
           ],
