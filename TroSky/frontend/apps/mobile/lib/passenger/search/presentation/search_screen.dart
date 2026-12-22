@@ -16,6 +16,7 @@ import '../../favourites/application/favourites_providers.dart';
 import '../../home/application/home_providers.dart';
 import '../application/search_providers.dart';
 import '../domain/journey.dart';
+import '../domain/known_place.dart';
 import '../search_prefill.dart';
 import 'search_results_screen.dart';
 import 'trip_view.dart';
@@ -776,19 +777,7 @@ class _StopResults extends ConsumerWidget {
     return ref
         .watch(stopSearchProvider(query))
         .when(
-          loading: () => Semantics(
-            label: l10n.searchStopsHeading,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final width in const [160.0, 120.0, 140.0])
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: TroskySpacing.s12),
-                    child: TroskySkeleton(width: width, height: 14),
-                  ),
-              ],
-            ),
-          ),
+          loading: () => const _StopsLoading(),
           error: (_, _) => Row(
             children: [
               Expanded(child: _Note(l10n.searchStopsError)),
@@ -800,7 +789,13 @@ class _StopResults extends ConsumerWidget {
             ],
           ),
           data: (stops) => stops.isEmpty
-              ? _Note(l10n.searchNoStops(query))
+              ? switch (findKnownPlace(query)) {
+                  final place? => _StopsNearPlace(
+                    place: place,
+                    onChosen: onChosen,
+                  ),
+                  null => _Note(l10n.searchNoStops(query)),
+                }
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -811,6 +806,78 @@ class _StopResults extends ConsumerWidget {
                         ),
                         title: stop.name,
                         detail: stop.city,
+                        onPressed: () =>
+                            onChosen(SearchStop(id: stop.id, name: stop.name)),
+                      ),
+                  ],
+                ),
+        );
+  }
+}
+
+class _StopsLoading extends StatelessWidget {
+  const _StopsLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Semantics(
+      label: l10n.searchStopsHeading,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final width in const [160.0, 120.0, 140.0])
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: TroskySpacing.s12),
+              child: TroskySkeleton(width: width, height: 14),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// No stop is called [place], but the app knows where it is: the closest
+/// stops, to ride from or to instead.
+class _StopsNearPlace extends ConsumerWidget {
+  const _StopsNearPlace({required this.place, required this.onChosen});
+
+  final KnownPlace place;
+  final ValueChanged<SearchStop> onChosen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return ref
+        .watch(stopsNearPlaceProvider(place))
+        .when(
+          loading: () => const _StopsLoading(),
+          error: (_, _) => Row(
+            children: [
+              Expanded(child: _Note(l10n.searchStopsError)),
+              TroskyTextLink(
+                prompt: '',
+                action: l10n.offlineRetry,
+                onPressed: () => ref.invalidate(stopsNearPlaceProvider(place)),
+              ),
+            ],
+          ),
+          data: (stops) => stops.isEmpty
+              ? _Note(l10n.searchPlaceNoStopsNear(place.name))
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Note(l10n.searchPlaceNearestStops(place.name)),
+                    for (final stop in stops)
+                      _ChoiceRow(
+                        icon: TroskyIcons.pinSmall(
+                          color: TroskyColors.textSecondary,
+                        ),
+                        title: stop.name,
+                        detail: l10n.searchStopDistanceFrom(
+                          formatDistance(l10n, stop.distanceM),
+                          place.name,
+                        ),
                         onPressed: () =>
                             onChosen(SearchStop(id: stop.id, name: stop.name)),
                       ),

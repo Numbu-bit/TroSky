@@ -53,6 +53,17 @@ class _FakeUser implements UserRepository {
 class _FakeRoutes implements RouteRepository {
   bool fail = false;
 
+  /// `GET /stops/nearby`'s answer.
+  List<NearbyStopResponse> near = const [];
+
+  @override
+  Future<Result<List<NearbyStopResponse>>> nearbyStops({
+    required double latitude,
+    required double longitude,
+    int? radiusM,
+    int? limit,
+  }) async => Ok(near);
+
   /// When set, searches wait on these, so a test can finish them out of order.
   Map<String, Completer<Result<List<StopResponse>>>>? held;
 
@@ -130,6 +141,34 @@ void main() {
       findsOneWidget,
     );
     expect(saveEnabled(tester), isFalse);
+  });
+
+  testWidgets('a known place without a stop: offers the nearest stops', (
+    tester,
+  ) async {
+    await openAddHome(tester);
+    routes.near = const [
+      NearbyStopResponse(
+        id: 's-kaneshie',
+        name: 'Accra Kaneshie',
+        latitude: 5.5558,
+        longitude: -0.2361,
+        distanceM: 10400,
+      ),
+    ];
+    await typeStop(tester, 'Old Barrier');
+    expect(
+      find.text("TroSky doesn't stop at Old Barrier yet. Nearest stops:"),
+      findsOneWidget,
+    );
+    expect(saveEnabled(tester), isFalse);
+
+    await tester.tap(find.widgetWithText(ListTile, 'Accra Kaneshie'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Nearest stops'), findsNothing);
+    await tester.tap(find.text('Save place'));
+    await tester.pumpAndSettle();
+    expect(user.added?.stopId, 's-kaneshie');
   });
 
   testWidgets('matches shown: asks to tap one; tapping it turns Save on', (

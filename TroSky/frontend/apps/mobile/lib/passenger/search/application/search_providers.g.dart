@@ -206,6 +206,101 @@ final class StopSearchFamily extends $Family
   String toString() => r'stopSearchProvider';
 }
 
+/// The stops closest to [place], nearest first, for a place TroSky doesn't
+/// stop at. Empty when none is within [placeStopsRadiusM].
+
+@ProviderFor(stopsNearPlace)
+final stopsNearPlaceProvider = StopsNearPlaceFamily._();
+
+/// The stops closest to [place], nearest first, for a place TroSky doesn't
+/// stop at. Empty when none is within [placeStopsRadiusM].
+
+final class StopsNearPlaceProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<NearbyStopResponse>>,
+          List<NearbyStopResponse>,
+          FutureOr<List<NearbyStopResponse>>
+        >
+    with
+        $FutureModifier<List<NearbyStopResponse>>,
+        $FutureProvider<List<NearbyStopResponse>> {
+  /// The stops closest to [place], nearest first, for a place TroSky doesn't
+  /// stop at. Empty when none is within [placeStopsRadiusM].
+  StopsNearPlaceProvider._({
+    required StopsNearPlaceFamily super.from,
+    required KnownPlace super.argument,
+  }) : super(
+         retry: noRetry,
+         name: r'stopsNearPlaceProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$stopsNearPlaceHash();
+
+  @override
+  String toString() {
+    return r'stopsNearPlaceProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<List<NearbyStopResponse>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<NearbyStopResponse>> create(Ref ref) {
+    final argument = this.argument as KnownPlace;
+    return stopsNearPlace(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is StopsNearPlaceProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$stopsNearPlaceHash() => r'cfc8709e4a52cff456f49afae69e38b7e8a111a2';
+
+/// The stops closest to [place], nearest first, for a place TroSky doesn't
+/// stop at. Empty when none is within [placeStopsRadiusM].
+
+final class StopsNearPlaceFamily extends $Family
+    with
+        $FunctionalFamilyOverride<
+          FutureOr<List<NearbyStopResponse>>,
+          KnownPlace
+        > {
+  StopsNearPlaceFamily._()
+    : super(
+        retry: noRetry,
+        name: r'stopsNearPlaceProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The stops closest to [place], nearest first, for a place TroSky doesn't
+  /// stop at. Empty when none is within [placeStopsRadiusM].
+
+  StopsNearPlaceProvider call(KnownPlace place) =>
+      StopsNearPlaceProvider._(argument: place, from: this);
+
+  @override
+  String toString() => r'stopsNearPlaceProvider';
+}
+
 /// Stops within walking distance of the passenger, to choose a pickup.
 
 @ProviderFor(nearbyStopList)

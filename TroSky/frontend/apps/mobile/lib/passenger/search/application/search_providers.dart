@@ -10,6 +10,7 @@ import '../../../app/app_providers.dart';
 import '../../home/application/home_providers.dart';
 import '../data/search_history_store.dart';
 import '../domain/journey.dart';
+import '../domain/known_place.dart';
 
 part 'search_providers.g.dart';
 
@@ -57,6 +58,28 @@ Future<List<StopResponse>> stopSearch(Ref ref, String query) async =>
       Ok(:final value) => value,
       Err(:final failure) => throw failure,
     };
+
+/// How far from a place without a stop the nearest ones are looked for: the
+/// most `GET /stops/nearby` allows.
+const int placeStopsRadiusM = 20000;
+
+/// The stops closest to [place], nearest first, for a place TroSky doesn't
+/// stop at. Empty when none is within [placeStopsRadiusM].
+@Riverpod(retry: noRetry)
+Future<List<NearbyStopResponse>> stopsNearPlace(
+  Ref ref,
+  KnownPlace place,
+) async => switch (await ref
+    .read(routeRepositoryProvider)
+    .nearbyStops(
+      latitude: place.latitude,
+      longitude: place.longitude,
+      radiusM: placeStopsRadiusM,
+      limit: 3,
+    )) {
+  Ok(:final value) => value,
+  Err(:final failure) => throw failure,
+};
 
 /// Stops within walking distance of the passenger, to choose a pickup.
 @Riverpod(retry: noRetry)

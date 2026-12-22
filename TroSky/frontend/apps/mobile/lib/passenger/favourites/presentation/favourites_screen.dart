@@ -27,6 +27,8 @@ import 'package:go_router/go_router.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../search/application/search_providers.dart';
+import '../../search/domain/known_place.dart';
 import '../../search/search_prefill.dart';
 import '../application/favourites_providers.dart';
 
@@ -633,6 +635,10 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
   /// What the last stop search found, so the sheet can say why Save is off.
   _StopSearch _search = _StopSearch.idle;
 
+  /// The place typed, when TroSky doesn't stop there and the list offers the
+  /// stops closest to it instead.
+  KnownPlace? _near;
+
   @override
   void dispose() {
     _label.dispose();
@@ -649,6 +655,7 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
     setState(() {
       if (_stop != null && q != _stop!.name) _stop = null;
       _search = q.trim().length < 2 ? _StopSearch.idle : _StopSearch.searching;
+      _near = null;
     });
     _debounce = Timer(const Duration(milliseconds: 250), () async {
       if (q.trim().length < 2) {
@@ -664,11 +671,17 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
           .searchStops(q.trim(), limit: 6);
       // A slower, older search must not overwrite a newer one.
       if (!mounted || _stopQuery.text != q) return;
+      final place = r.valueOrNull?.isEmpty ?? false ? findKnownPlace(q) : null;
+      final near = place == null ? null : await _stopsNear(place);
+      if (!mounted || _stopQuery.text != q) return;
       setState(() {
         switch (r) {
           case Ok(:final value):
-            _suggestions = value;
-            _search = value.isEmpty ? _StopSearch.noMatch : _StopSearch.found;
+            _near = near == null ? null : place;
+            _suggestions = near ?? value;
+            _search = _suggestions.isEmpty
+                ? _StopSearch.noMatch
+                : _StopSearch.found;
           case Err():
             _suggestions = const [];
             _search = _StopSearch.failed;
@@ -677,10 +690,36 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
     });
   }
 
+  /// The stops closest to [place], or null when there are none to offer.
+  Future<List<StopResponse>?> _stopsNear(KnownPlace place) async {
+    final r = await ref
+        .read(routeRepositoryProvider)
+        .nearbyStops(
+          latitude: place.latitude,
+          longitude: place.longitude,
+          radiusM: placeStopsRadiusM,
+          limit: 3,
+        );
+    final stops = r.valueOrNull ?? const [];
+    if (stops.isEmpty) return null;
+    return [
+      for (final s in stops)
+        StopResponse(
+          id: s.id,
+          name: s.name,
+          latitude: s.latitude,
+          longitude: s.longitude,
+        ),
+    ];
+  }
+
   /// Why Save is still off, under the stop field: no match, a failed search,
   /// or matches nobody has tapped yet.
   String? _stopHelp(AppLocalizations l10n) {
     if (_stop != null) return null;
+    if (_near case final place?) {
+      return l10n.searchPlaceNearestStops(place.name);
+    }
     return switch (_search) {
       _StopSearch.noMatch => l10n.favouritePlaceStopNoMatch(
         _stopQuery.text.trim(),
@@ -835,6 +874,7 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
                               _stopQuery.text = s.name;
                               _suggestions = const [];
                               _search = _StopSearch.idle;
+                              _near = null;
                             });
                             FocusScope.of(context).unfocus();
                           },

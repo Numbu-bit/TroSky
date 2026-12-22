@@ -11,6 +11,7 @@ import 'app/crash_reporting.dart';
 import 'app/crash_screen.dart';
 import 'app/push/push_service.dart';
 import 'app/trosky_mobile_app.dart';
+import 'passenger/search/domain/known_place.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,6 +19,7 @@ Future<void> main() async {
   // grey box (release builds), and errors go to crash reporting when the
   // build has a SENTRY_DSN.
   installCrashScreen();
+  registerKnownPlacesCredit();
   await runWithCrashReporting(appRunner: _start);
 }
 
