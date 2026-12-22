@@ -136,7 +136,6 @@ void main() {
       await tester.tap(find.text('Open'));
       await settle(tester);
       flaky.failure = const NetworkFailure();
-      await tester.ensureVisible(find.text('Start Trip'));
       await tester.tap(find.text('Start Trip'));
       await settle(tester);
     },
@@ -293,6 +292,8 @@ void main() {
 
   _goldenTest('D7: payment receipts', 'driver_receipts_390', (tester) async {
     await _trip(tester);
+    await tester.ensureVisible(find.text('Payment Receipts'));
+    await settle(tester);
     await tester.tap(find.text('Payment Receipts'));
     await settle(tester);
   });
