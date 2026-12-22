@@ -67,3 +67,18 @@ def test_unknown_events_reach_nobody() -> None:
     everyone = _admin(*Permission)
     assert not _sees(everyone, "something.new")
     assert not _sees(everyone, "")
+
+
+def test_second_approvals_reach_whoever_may_decide_them() -> None:
+    wallets = _admin(Permission.WALLET_ADJUST)
+    payouts = _admin(Permission.WITHDRAWALS_REVIEW)
+    settings = _admin(Permission.SYSTEM_SETTINGS_MANAGE)
+    for event_type in ("second_approval.requested", "second_approval.decided"):
+        assert _sees(wallets, event_type, kind="wallet_adjustment")
+        assert not _sees(wallets, event_type, kind="withdrawal")
+        assert _sees(payouts, event_type, kind="withdrawal")
+        assert not _sees(payouts, event_type, kind="money_settings")
+        assert _sees(settings, event_type, kind="money_settings")
+        assert not _sees(settings, event_type, kind="wallet_adjustment")
+    assert not _sees(_admin(*Permission), "second_approval.requested", kind="something")
+    assert not _sees(_admin(Permission.SOS_REVIEW), "second_approval.requested", kind="withdrawal")

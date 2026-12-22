@@ -345,6 +345,10 @@ class Settings(BaseSettings):
     PASSWORD_RESET_TOKEN_TTL_SECONDS: int = Field(default=1800, gt=0)
     LOGIN_MAX_FAILED_ATTEMPTS: int = Field(default=5, gt=0)
     LOGIN_LOCKOUT_SECONDS: int = Field(default=900, gt=0)
+    # A wallet adjustment or payout of this many cedis or more, and any
+    # change to fees or the drivers' share, waits for a second admin
+    # (app.services.second_approval_service).
+    SECOND_APPROVAL_FROM_AMOUNT: Decimal = Field(default=Decimal("1000.00"), gt=0)
     RATE_LIMIT_DEFAULT_PER_MINUTE: int = Field(default=60, gt=0)
     RATE_LIMIT_OVERRIDES: str = Field(
         default="",

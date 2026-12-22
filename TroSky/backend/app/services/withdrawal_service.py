@@ -114,11 +114,24 @@ class WithdrawalService:
         )
 
     async def approve(
-        self, withdrawal_id: uuid.UUID, *, reviewer_id: uuid.UUID, notes: str | None
+        self,
+        withdrawal_id: uuid.UUID,
+        *,
+        reviewer_id: uuid.UUID,
+        notes: str | None,
+        second_admin: bool = False,
     ) -> WithdrawalRequest:
+        """``second_admin``: a second admin approved it too, as a payout of
+        SECOND_APPROVAL_FROM_AMOUNT or more needs
+        (``app.services.second_approval_service``)."""
         withdrawal = await self._withdrawals.get_withdrawal_request_for_update(withdrawal_id)
         if withdrawal is None:
             raise NotFoundError("Withdrawal request not found.")
+        if withdrawal.amount >= self._settings.SECOND_APPROVAL_FROM_AMOUNT and not second_admin:
+            raise ConflictError(
+                "A payout this large needs a second admin's approval.",
+                code="SECOND_APPROVAL_REQUIRED",
+            )
         if withdrawal.status != WithdrawalStatus.PENDING:
             raise InvalidStateTransitionError(
                 f"Cannot approve a withdrawal request in status '{withdrawal.status.value}'."

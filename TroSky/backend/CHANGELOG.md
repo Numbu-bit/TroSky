@@ -5,6 +5,33 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Security
+
+- **Large money actions need a second admin.** A wallet adjustment or a payout of GH₵1,000 or more
+  (`SECOND_APPROVAL_FROM_AMOUNT`), and any change to `platform_fee_flat_per_seat`,
+  `platform_fee_percent` or `driver_earnings_share_percent`, isn't done when an admin asks for it:
+  the request answers **202** with a second approval (`kind` `wallet_adjustment`, `withdrawal` or
+  `money_settings`, `status` `pending`) and nothing changes until a different admin approves it.
+  - `GET /admin/second-approvals?status=&kind=` lists them, newest first, showing only the kinds the
+    admin may decide (`wallet:adjust`, `withdrawals:review`, `system_settings:manage`);
+    `GET /admin/second-approvals/{id}` shows one.
+  - `POST /admin/second-approvals/{id}/approve` carries it out (the wallet adjusted, the payout
+    approved and its wallet debited, or the settings saved). The admin who asked gets 403
+    `SECOND_ADMIN_REQUIRED`; nobody may approve money for their own wallet or payout (403
+    `OWN_WALLET`, `OWN_WITHDRAWAL`); a request already decided gives 409 `SECOND_APPROVAL_DECIDED`.
+  - `POST /admin/second-approvals/{id}/reject` stops it: `cancelled` when the admin who asked does
+    it, `rejected` when another does.
+  - A payout's first approval is still `POST /admin/withdrawals/{id}/approve` (202, the payout stays
+    `pending`); a different admin sending the same request approves it. Rejecting the payout
+    cancels the approval it waited for. `WithdrawalService.approve` refuses a large payout without
+    a second admin (409 `SECOND_APPROVAL_REQUIRED`), whatever calls it.
+  - A settings change with a fee or the drivers' share in it is checked at once (422 if invalid) and
+    waits whole: nothing in it, other settings included, is saved before it is approved.
+  - A resend of a wallet adjustment with the same `Idempotency-Key` returns the same request.
+  - The admin stream has a `money` topic: `second_approval.requested` and `second_approval.decided`
+    reach admins who may decide that kind.
+  - Migration `20261222_0033` adds the `second_approvals` table.
+
 ### Fixed
 
 - **A driver's booking requests no longer stop when they turn "Bookings & trips" off.** Booking
