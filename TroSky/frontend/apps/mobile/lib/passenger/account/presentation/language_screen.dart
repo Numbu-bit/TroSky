@@ -34,12 +34,7 @@ class _LanguageScreenState extends ConsumerState<LanguageScreen> {
       value: TroskySystemUi.darkIcons,
       child: Scaffold(
         backgroundColor: TroskyColors.background,
-        appBar: AppBar(
-          title: Text(l10n.languageTitle),
-          backgroundColor: TroskyColors.surface,
-          foregroundColor: TroskyColors.ink,
-          elevation: 0,
-        ),
+        appBar: AppBar(title: Text(l10n.languageTitle)),
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(TroskySpacing.s16),

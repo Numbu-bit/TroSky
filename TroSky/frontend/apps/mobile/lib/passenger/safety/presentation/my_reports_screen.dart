@@ -311,12 +311,7 @@ class _Page extends StatelessWidget {
     value: TroskySystemUi.darkIcons,
     child: Scaffold(
       backgroundColor: TroskyColors.background,
-      appBar: AppBar(
-        title: Text(title),
-        backgroundColor: TroskyColors.surface,
-        foregroundColor: TroskyColors.ink,
-        elevation: 0,
-      ),
+      appBar: AppBar(title: Text(title)),
       body: SafeArea(
         child: Column(
           children: [

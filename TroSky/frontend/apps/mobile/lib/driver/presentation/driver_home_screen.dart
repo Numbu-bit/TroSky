@@ -202,7 +202,7 @@ class _Header extends ConsumerWidget {
               children: [
                 Text(
                   l10n.driverDashboard,
-                  style: TroskyTypography.body11Regular.copyWith(
+                  style: TroskyTypography.body12Regular.copyWith(
                     color: TroskyColors.whiteA50,
                   ),
                 ),
@@ -378,7 +378,7 @@ class _OnlineButton extends StatelessWidget {
                 const SizedBox(width: TroskySpacing.s6),
                 Text(
                   l10n.driverDropOffFirst,
-                  style: TroskyTypography.body10SemiBold.copyWith(
+                  style: TroskyTypography.body11SemiBold.copyWith(
                     color: TroskyColors.whiteA85,
                   ),
                 ),
@@ -568,7 +568,7 @@ class _TripBanner extends StatelessWidget {
                     ),
                     child: Text(
                       l10n.driverOpenTrip,
-                      style: TroskyTypography.body10Bold.copyWith(
+                      style: TroskyTypography.body11Bold.copyWith(
                         color: TroskyColors.white,
                       ),
                     ),
@@ -639,7 +639,7 @@ class _BoardingCard extends StatelessWidget {
                       ),
                       Text(
                         l10n.driverQrBoardingHint,
-                        style: TroskyTypography.body11Regular.copyWith(
+                        style: TroskyTypography.body12Regular.copyWith(
                           color: TroskyColors.textSecondary,
                         ),
                       ),
@@ -734,7 +734,7 @@ class _RequestsBanner extends ConsumerWidget {
                       ),
                       child: Text(
                         l10n.driverRespond,
-                        style: TroskyTypography.body10Bold.copyWith(
+                        style: TroskyTypography.body11Bold.copyWith(
                           color: TroskyColors.ink,
                         ),
                       ),

@@ -427,7 +427,7 @@ class _PlaceRow extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: TroskyTypography.body10Regular.copyWith(
+                  style: TroskyTypography.body11Regular.copyWith(
                     color: TroskyColors.textSecondary,
                   ),
                 ),
@@ -502,7 +502,7 @@ class _DaysRow extends StatelessWidget {
               selectedColor: TroskyColors.navy,
               minHeight: 44,
               radius: TroskyRadii.r12,
-              textStyle: TroskyTypography.body11Bold,
+              textStyle: TroskyTypography.body12Bold,
               fill: true,
               onTap: () => onToggle(day),
             ),
@@ -547,8 +547,7 @@ class _ToggleChip extends StatelessWidget {
       label: semanticsLabel ?? text,
       onTap: onTap,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onTap,
         // A 48 px touch target around the drawn chip.
         child: ConstrainedBox(
@@ -657,7 +656,7 @@ class _SlotGroup extends StatelessWidget {
               ),
               child: Text(
                 selected,
-                style: TroskyTypography.body11Bold.copyWith(color: accent),
+                style: TroskyTypography.body12Bold.copyWith(color: accent),
               ),
             ),
           ],
@@ -673,7 +672,7 @@ class _SlotGroup extends StatelessWidget {
                 selectedColor: accent,
                 minHeight: 0,
                 radius: TroskyRadii.r10,
-                textStyle: TroskyTypography.body11SemiBold,
+                textStyle: TroskyTypography.body12SemiBold,
                 semanticsLabel: '$title, $t',
                 onTap: () => onSelect(t),
               ),
@@ -733,8 +732,7 @@ class _PlanCard extends StatelessWidget {
         ].join(', '),
         onTap: onTap,
         excludeSemantics: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+        child: TroskyPressable(
           onTap: onTap,
           child: AnimatedContainer(
             duration: MediaQuery.disableAnimationsOf(context)
@@ -807,7 +805,7 @@ class _PlanCard extends StatelessWidget {
                               ),
                               child: Text(
                                 l10n.subscribeBestValue,
-                                style: TroskyTypography.body9Bold.copyWith(
+                                style: TroskyTypography.body11Bold.copyWith(
                                   color: TroskyColors.white,
                                 ),
                               ),
@@ -817,7 +815,7 @@ class _PlanCard extends StatelessWidget {
                       const SizedBox(height: 1),
                       Text(
                         trips,
-                        style: TroskyTypography.body11Regular.copyWith(
+                        style: TroskyTypography.body12Regular.copyWith(
                           color: TroskyColors.textSecondary,
                         ),
                       ),
@@ -843,7 +841,7 @@ class _PlanCard extends StatelessWidget {
                     if (saving != null)
                       Text(
                         saving,
-                        style: TroskyTypography.body11Bold.copyWith(
+                        style: TroskyTypography.body12Bold.copyWith(
                           color: TroskyColors.amberTextDeep,
                         ),
                       ),
@@ -902,7 +900,7 @@ class _SavingsCard extends StatelessWidget {
                 ),
                 Text(
                   l10n.subscribeSavingsVs,
-                  style: TroskyTypography.body11Regular.copyWith(
+                  style: TroskyTypography.body12Regular.copyWith(
                     color: TroskyColors.textSecondary,
                   ),
                 ),

@@ -1586,3 +1586,7 @@ Derived from Home's map (decisions 13 and 56) inside F-04's "On the road now" ca
     the advice, before and after they confirm: withdraw it, ask the team when it is under the
     smallest withdrawal, or wait for the payout. An accepted trip can't be declined in the app, so
     the driver is sent to the team.
+
+## 80 to 84
+Sizes, touch areas, shared states and the Material theme (22 Dec 2026) are in
+[design-decisions-80-84.md](design-decisions-80-84.md).

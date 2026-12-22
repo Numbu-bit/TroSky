@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../tokens/trosky_colors.dart';
 import '../tokens/trosky_typography.dart';
+import 'pressable.dart';
 
 /// "Skip" in the top-right corner of onboarding: Inter 13/500.
 ///
@@ -34,8 +35,7 @@ class SkipText extends StatelessWidget {
       enabled: onPressed != null,
       label: label,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onPressed,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),

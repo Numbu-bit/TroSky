@@ -11,6 +11,7 @@ import '../tokens/trosky_opacity.dart';
 import '../tokens/trosky_radii.dart';
 import '../tokens/trosky_shadows.dart';
 import '../tokens/trosky_typography.dart';
+import 'pressable.dart';
 
 /// A vehicle on the map, in the style riders know from Bolt and Uber: a
 /// white-rimmed disc with the bus glyph that lifts off the map with a soft
@@ -328,8 +329,7 @@ class _MapButton extends StatelessWidget {
       label: semanticsLabel,
       onTap: onPressed,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onPressed,
         child: SizedBox.square(
           dimension: touchSize,

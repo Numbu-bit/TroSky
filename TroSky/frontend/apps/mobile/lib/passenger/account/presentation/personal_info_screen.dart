@@ -130,12 +130,7 @@ class _PersonalInfoScreenState extends ConsumerState<PersonalInfoScreen> {
         value: TroskySystemUi.darkIcons,
         child: Scaffold(
           backgroundColor: TroskyColors.background,
-          appBar: AppBar(
-            title: Text(l10n.piiTitle),
-            backgroundColor: TroskyColors.surface,
-            foregroundColor: TroskyColors.ink,
-            elevation: 0,
-          ),
+          appBar: AppBar(title: Text(l10n.piiTitle)),
           body: SafeArea(
             child: ListView(
               padding: const EdgeInsets.all(TroskySpacing.s16),
@@ -144,10 +139,7 @@ class _PersonalInfoScreenState extends ConsumerState<PersonalInfoScreen> {
                   controller: _name,
                   maxLength: 100,
                   onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    labelText: l10n.piiNameLabel,
-                    border: const OutlineInputBorder(),
-                  ),
+                  decoration: InputDecoration(labelText: l10n.piiNameLabel),
                 ),
                 const SizedBox(height: TroskySpacing.s12),
                 _ReadOnlyRow(

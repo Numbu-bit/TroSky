@@ -108,8 +108,13 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
       MediaQuery.viewPaddingOf(context).top,
     );
     // Status bar, the title row (P13: 20/800 beside the Export button's
-    // height) and 20 px under it.
-    final headerHeight = top + TroskySpacing.s8 + 36 + TroskySpacing.s20;
+    // height; taller with large text) and 20 px under it.
+    final titleHeight = math.max(
+      36.0,
+      MediaQuery.textScalerOf(context).scale(30),
+    );
+    final headerHeight =
+        top + TroskySpacing.s8 + titleHeight + TroskySpacing.s20;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: TroskySystemUi.lightIcons,
       child: Scaffold(
@@ -134,7 +139,7 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
                 ),
                 alignment: Alignment.topLeft,
                 child: SizedBox(
-                  height: 36,
+                  height: titleHeight,
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: Semantics(
@@ -268,11 +273,11 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
     if (page.hasError && loaded == null && !page.isLoading) {
       final error = page.error;
       return [
-        _Message(
-          text: error is AppFailure
+        TroskyStateBlock(
+          title: error is AppFailure
               ? failureMessage(context, error)
               : l10n.errorGeneric,
-          action: l10n.offlineRetry,
+          actionLabel: l10n.offlineRetry,
           onAction: () => ref.invalidate(_page),
         ),
       ];
@@ -293,11 +298,11 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
     }
     if (loaded.bookings.isEmpty) {
       return [
-        _Message(
-          text: _tab == TripsTab.upcoming
+        TroskyStateBlock(
+          title: _tab == TripsTab.upcoming
               ? l10n.tripsEmptyUpcoming
               : l10n.tripsEmptyPast,
-          action: l10n.tripsFindRide,
+          actionLabel: l10n.tripsFindRide,
           onAction: () => context.pushNamed(AppRoute.search.name),
         ),
       ];
@@ -363,49 +368,6 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
       tone: chip.tag,
       struck: chip.struck,
       onPressed: () => _open(booking),
-    );
-  }
-}
-
-/// A message in place of the rows, with one action.
-class _Message extends StatelessWidget {
-  const _Message({
-    required this.text,
-    required this.action,
-    required this.onAction,
-  });
-
-  final String text;
-  final String action;
-  final VoidCallback onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: TroskySpacing.s10,
-        vertical: TroskySpacing.s32,
-      ),
-      child: Column(
-        children: [
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              text,
-              textAlign: TextAlign.center,
-              style: TroskyTypography.heading15Bold.copyWith(
-                color: TroskyColors.textPrimary,
-              ),
-            ),
-          ),
-          const SizedBox(height: TroskySpacing.s16),
-          TroskyButton(
-            label: action,
-            variant: TroskyButtonVariant.outline,
-            onPressed: onAction,
-          ),
-        ],
-      ),
     );
   }
 }

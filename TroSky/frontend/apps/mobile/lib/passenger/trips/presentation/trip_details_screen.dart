@@ -66,9 +66,10 @@ class _TripDetailsScreenState extends ConsumerState<TripDetailsScreen> {
             Expanded(
               child: tripAsync.when(
                 loading: () => const _LoadingBody(),
-                error: (error, _) => _ErrorBody(
-                  message: _messageFor(l10n, error),
-                  onRetry: () =>
+                error: (error, _) => TroskyStateView(
+                  title: _messageFor(l10n, error),
+                  actionLabel: l10n.ticketRetry,
+                  onAction: () =>
                       ref.invalidate(tripDetailsProvider(booking.tripId)),
                 ),
                 data: (trip) => _Body(booking: booking, trip: trip),
@@ -121,11 +122,9 @@ class _Header extends StatelessWidget {
               Semantics(
                 button: true,
                 label: MaterialLocalizations.of(context).backButtonTooltip,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
+                child: TroskyPressable(
                   onTap: () => Navigator.of(context).maybePop(),
-                  child: const Padding(
-                    padding: EdgeInsets.all(TroskySpacing.s8),
+                  child: const TroskyTapArea(
                     child: Icon(
                       Icons.chevron_left,
                       color: TroskyColors.white,
@@ -203,66 +202,30 @@ class _LoadingBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(TroskySpacing.s20),
-      children: const [
-        _Skeleton(height: 96),
-        SizedBox(height: TroskySpacing.s14),
-        _Skeleton(height: 120),
-        SizedBox(height: TroskySpacing.s14),
-        _Skeleton(height: 72),
-      ],
-    );
-  }
-}
-
-class _Skeleton extends StatelessWidget {
-  const _Skeleton({required this.height});
-
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: height,
-      decoration: BoxDecoration(
-        color: TroskyColors.border,
-        borderRadius: BorderRadius.circular(TroskyRadii.r20),
-      ),
-    );
-  }
-}
-
-class _ErrorBody extends StatelessWidget {
-  const _ErrorBody({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(TroskySpacing.s24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TroskyTypography.body14Regular.copyWith(
-                color: TroskyColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: TroskySpacing.s12),
-            TroskyButton(
-              label: l10n.ticketRetry,
-              variant: TroskyButtonVariant.outline,
-              onPressed: onRetry,
-            ),
-          ],
-        ),
+    return Semantics(
+      container: true,
+      label: AppLocalizations.of(context).driverLoading,
+      child: ListView(
+        padding: const EdgeInsets.all(TroskySpacing.s20),
+        children: const [
+          TroskySkeleton(
+            width: double.infinity,
+            height: 96,
+            radius: TroskyRadii.r20,
+          ),
+          SizedBox(height: TroskySpacing.s14),
+          TroskySkeleton(
+            width: double.infinity,
+            height: 120,
+            radius: TroskyRadii.r20,
+          ),
+          SizedBox(height: TroskySpacing.s14),
+          TroskySkeleton(
+            width: double.infinity,
+            height: 72,
+            radius: TroskyRadii.r20,
+          ),
+        ],
       ),
     );
   }
@@ -744,8 +707,7 @@ class _IconAction extends StatelessWidget {
       label: label,
       onTap: onTap,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onTap,
         child: Container(
           width: 48,

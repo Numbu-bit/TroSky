@@ -1,0 +1,85 @@
+# Design decisions 80 to 84: contrast, sizes and shared states (22 Dec 2026)
+
+The continuation of `design-decisions.md` for the design and accessibility part of the 20 Dec audit,
+kept in its own file because several changes landed that night.
+
+## 80. Darker text and button colours
+In its own change, waiting for the owner.
+
+## 81. Text people can read, buttons they can hit (audit 12, 22 Dec 2026)
+The design is drawn on a 312 px wide screen and used 1:1 (decision 2), so its 9 to 11 px text is
+small on a real phone. Sizes only; no new styles.
+
+1. **Text one step up:** captions in 11 px become 12 px; labels, tags and the tab bar in 9 and
+   10 px become 11 px. Headings, prices and body text of 12 px and more don't change. Seat
+   numbers are 14 px (they were 11).
+2. **48 px touch areas:** filter pills, favourite route chips, "Clear" on the seat panel, "Show
+   all" on search results and the back buttons on the ticket and trip details keep their drawing
+   and gain touch room (`TroskyTapArea`). Upcoming/Past and "Show vehicles that passed" are a few
+   pixels taller.
+3. **Text at twice the size** (Android's largest): the seat screen scrolls as a whole and puts the
+   saving under the price; a trip row puts its price and status under the route; the Trips title
+   and the earnings chart grow with their text. Up to 1.5 times the layouts are as before.
+4. **Left as they are:** the numbers on map pins and seats (part of the drawing) and the
+   OpenStreetMap credit on the maps, a 16 px link.
+5. **Kill switch:** none; layout only.
+
+## 82. One look for loading, empty and failed (audit 12, 22 Dec 2026)
+Each screen drew its own: a spinner here, a grey line there, "Retry" as a link or a button. They
+now share four pieces from `trosky_ui` (`state_view.dart`); use these for new screens.
+
+| Piece | Where |
+|---|---|
+| `TroskyStateView` | a whole screen or tab: title, optional message, icon tile and one button |
+| `TroskyStateBlock` | the same, inside a screen that already scrolls (Trips) |
+| `TroskyInlineError` | one card or section that failed: the message and Retry on a row |
+| `TroskyLoadingBlocks` | grey blocks in place of a page spinner, read out once as "Loading" |
+
+1. **Moved over:** Trips, trip details, ticket, seats, wallet, favourites, notifications, devices,
+   trusted contacts, Ghana Card, Profile and the driver cards. Spinners stay inside buttons and
+   small controls, where something the person tapped is working.
+2. **Retry is an outline button** on a full screen. Notifications now says what went wrong; it
+   showed only the word Retry.
+3. **Screen readers** hear the message when it appears.
+4. **Icons** are ones we already had; trusted contacts uses the Profile person in the status tile.
+5. **Not moved:** the fleet console's own rows and messages, which are being changed separately.
+6. **Kill switch:** none; layout only.
+
+## 83. No more stock Material look (audit 12, 22 Dec 2026)
+About sixteen screens used Material's own bars, fields and dialogs. `TroskyTheme` now styles those
+widgets once, so screens don't have to; every value is an existing token.
+
+| Widget | Look |
+|---|---|
+| App bar | white, heading18Bold in ink, the design's back arrow, a hairline below, no tint on scroll |
+| Text button | body14Bold in green, 48 px |
+| Outlined button | `TroskyButton`'s outline: 1.5 px border, 14 px corners. No fill, as it is also used on the dark SOS screen |
+| Text field | outlined, 12 px corners (some were underlined) |
+| Dialog | white, 20 px corners, heading18Bold title, body14 text |
+| Bottom sheet | white, 24 px top corners |
+| Tabs | body14Bold in green with a green line |
+| Message (snack bar) | ink with white text and an amber action |
+| Floating button | green, 16 px corners (Favourites' stays navy) |
+
+1. **Don't restyle these in a screen.** The repeated app bar and border settings are removed.
+2. **Messages stay docked** at the bottom: a floating one covers "Reserve Seat".
+3. **Icons are not changed.** About 60 Material icons remain beside our lucide ones, mostly in the
+   profile menus. Swapping them means choosing new icons, which needs the owner (G80).
+4. **Kill switch:** none; `TroskyTheme` only.
+
+## 84. The app answers a touch (audit 12, 22 Dec 2026)
+The design draws no pressed or loading motion, so cards and rows felt dead under the finger.
+
+1. **Pressed:** cards, rows, pills and icon buttons dim to 70 % at once and fade back in 0.2 s
+   (`TroskyPressable`, in place of a bare GestureDetector). Rows built on `InkWell` are shaded
+   lightly when pressed, and on hover in the fleet console (hard to see on navy and green: a
+   follow-up). Buttons keep their own pressed look.
+2. **Skeletons** fade between full and half strength on the design's 2 s pulse. This replaces
+   "no shimmer"; it is one opacity per block.
+3. **Haptics:** a light tick for choosing a seat; a bump when the driver accepts, a payment goes
+   through or a passenger is boarded; a stronger one when a scan or ticket is refused. New requests
+   already vibrate the driver's phone.
+4. **Reduce motion:** skeletons stay still and nothing fades.
+5. **In tests,** `pumpAndSettle` never returns while a skeleton is showing. Pump a fixed time, or
+   turn on reduce motion as `fleet_web/test/states_test.dart` does.
+6. **Kill switch:** none; revert this change alone.

@@ -458,7 +458,7 @@ class _Header extends StatelessWidget {
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TroskyTypography.body11Regular.copyWith(
+                    style: TroskyTypography.body12Regular.copyWith(
                       color: TroskyColors.whiteA50,
                     ),
                   ),
@@ -576,7 +576,7 @@ class _Manifest extends StatelessWidget {
             padding: const EdgeInsets.only(left: TroskySpacing.s2),
             child: Text(
               l10n.driverManifestSaved(clockTime(context, at)),
-              style: TroskyTypography.body11Regular.copyWith(
+              style: TroskyTypography.body12Regular.copyWith(
                 color: TroskyColors.amberTextDeep,
               ),
             ),
@@ -657,7 +657,7 @@ class _ManifestRow extends StatelessWidget {
                   ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TroskyTypography.body10RegularH140.copyWith(
+                  style: TroskyTypography.body12Regular.copyWith(
                     color: TroskyColors.textSecondary,
                   ),
                 ),

@@ -761,7 +761,7 @@ class _LocationCard extends StatelessWidget {
                   if (subtitle != null)
                     Text(
                       subtitle,
-                      style: TroskyTypography.body10Regular.copyWith(
+                      style: TroskyTypography.body11Regular.copyWith(
                         color: TroskyColors.textSecondary,
                       ),
                     ),
@@ -810,7 +810,7 @@ class _AboardNote extends StatelessWidget {
                 ),
                 Text(
                   l10n.driverIncidentAboardHint,
-                  style: TroskyTypography.body11Regular.copyWith(
+                  style: TroskyTypography.body12Regular.copyWith(
                     color: TroskyColors.amberTextMid,
                   ),
                 ),

@@ -48,7 +48,8 @@ abstract final class TroskyIcons {
       _icon(_arrowRight, color, 10, 10);
 
   /// Ticket on a Trip History row (P13), 20 px.
-  static Widget ticket({required Color color}) => _icon(_ticket, color, 20, 20);
+  static Widget ticket({required Color color, double size = 20}) =>
+      _icon(_ticket, color, size, size);
 
   // P-16's icons that the Figma Make code doesn't draw come from lucide.dev
   // (lucide_icons_flutter): the Figma icons are inline SVGs from no set, in

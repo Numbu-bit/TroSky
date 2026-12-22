@@ -210,7 +210,7 @@ class _Brand extends StatelessWidget {
                 const SizedBox(height: TroskySpacing.s2),
                 Text(
                   l10n.consoleLabel.toUpperCase(),
-                  style: TroskyTypography.body10RegularLs6.copyWith(
+                  style: TroskyTypography.body11Regular.copyWith(
                     // A:Shell's 35 % white is under 4.5:1 on navy.
                     color: TroskyColors.whiteA70,
                   ),
@@ -456,7 +456,7 @@ class FleetPicker extends ConsumerWidget {
                   children: [
                     Text(
                       l10n.fleetLabel.toUpperCase(),
-                      style: TroskyTypography.body10RegularLs6.copyWith(
+                      style: TroskyTypography.body11Regular.copyWith(
                         color: muted,
                       ),
                     ),

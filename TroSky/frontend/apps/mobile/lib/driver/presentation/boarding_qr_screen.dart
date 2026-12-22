@@ -118,8 +118,10 @@ class _BoardingQrScreenState extends ConsumerState<BoardingQrScreen> {
     switch (result) {
       case Ok():
         ref.invalidate(driverManifestProvider(widget.tripId));
+        unawaited(HapticFeedback.mediumImpact());
         _say(l10n.driverTicketBoarded);
       case Err(:final failure):
+        unawaited(HapticFeedback.heavyImpact());
         _say(
           failure.code == 'TICKET_VALIDATION_FAILED'
               ? l10n.driverTicketNotValid
@@ -279,7 +281,7 @@ class _Header extends StatelessWidget {
                     ' · ${clockTime(context, trip.scheduledDepartureAt)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TroskyTypography.body11Regular.copyWith(
+                    style: TroskyTypography.body12Regular.copyWith(
                       color: TroskyColors.whiteA50,
                     ),
                   ),
@@ -310,7 +312,7 @@ class _Header extends StatelessWidget {
                   const SizedBox(height: TroskySpacing.s1),
                   Text(
                     l10n.driverOnBoardCaps,
-                    style: TroskyTypography.body9Regular.copyWith(
+                    style: TroskyTypography.body11Regular.copyWith(
                       color: TroskyColors.whiteA50,
                     ),
                   ),
@@ -428,7 +430,7 @@ class _CodePanel extends StatelessWidget {
           Text(
             l10n.driverScanToBoardHint,
             textAlign: TextAlign.center,
-            style: TroskyTypography.body10Regular.copyWith(
+            style: TroskyTypography.body11Regular.copyWith(
               color: TroskyColors.textMuted,
             ),
           ),
@@ -477,7 +479,7 @@ class _Counts extends StatelessWidget {
               const SizedBox(height: TroskySpacing.s3),
               Text(
                 label,
-                style: TroskyTypography.body9Regular.copyWith(
+                style: TroskyTypography.body11Regular.copyWith(
                   color: TroskyColors.whiteA40,
                 ),
               ),
@@ -520,7 +522,7 @@ class _RecentlyBoarded extends StatelessWidget {
       children: [
         Text(
           l10n.driverRecentlyBoarded,
-          style: TroskyTypography.body10BoldLs7.copyWith(
+          style: TroskyTypography.body11BoldLs6.copyWith(
             color: TroskyColors.whiteA35,
           ),
         ),
@@ -528,7 +530,7 @@ class _RecentlyBoarded extends StatelessWidget {
         if (failure != null)
           DriverCardError(failure: failure, onRetry: onRetry, dark: true)
         else if (manifest == null)
-          const DriverCardLoading()
+          const DriverCardLoading(dark: true)
         else if (recent.isEmpty)
           Text(
             l10n.driverNobodyBoardedYet,
@@ -589,7 +591,7 @@ class _RecentlyBoarded extends StatelessWidget {
                           l10n.driverBoardedAt(
                             clockTime(context, p.boardedAt!),
                           ),
-                          style: TroskyTypography.body10Regular.copyWith(
+                          style: TroskyTypography.body11Regular.copyWith(
                             color: TroskyColors.whiteA45,
                           ),
                         ),

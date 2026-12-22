@@ -432,7 +432,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         _Heading(l10n.searchFavouritesHeading),
         Wrap(
           spacing: TroskySpacing.s8,
-          runSpacing: TroskySpacing.s8,
+          // The chips carry 6 px of touch area above and below.
           children: [
             for (final route in favourites)
               TroskyRouteChip(
@@ -666,8 +666,7 @@ class _ChoiceRow extends StatelessWidget {
       label: [title, ?detail].join(', '),
       onTap: onPressed,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onPressed,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),
@@ -881,7 +880,8 @@ class PillBar extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(
           horizontal: TroskySpacing.s16,
-          vertical: TroskySpacing.s10,
+          // The pills carry 8 px of touch area above and below themselves.
+          vertical: TroskySpacing.s2,
         ),
         child: Row(
           children: [

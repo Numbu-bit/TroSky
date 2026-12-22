@@ -8,6 +8,7 @@ import '../tokens/trosky_radii.dart';
 import '../tokens/trosky_shadows.dart';
 import '../tokens/trosky_spacing.dart';
 import '../tokens/trosky_typography.dart';
+import 'pressable.dart';
 
 /// The P4 phone box as a text field: 54 px, white, 1.5 px border, radius
 /// 14, the input shadow, 16 px side padding.
@@ -359,8 +360,7 @@ class TroskyTextLink extends StatelessWidget {
       enabled: onPressed != null,
       label: prompt.isEmpty ? action : '$prompt $action',
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onPressed,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),

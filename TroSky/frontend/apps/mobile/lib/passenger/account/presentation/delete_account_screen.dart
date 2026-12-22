@@ -114,12 +114,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
       value: TroskySystemUi.darkIcons,
       child: Scaffold(
         backgroundColor: TroskyColors.background,
-        appBar: AppBar(
-          title: Text(l10n.deleteAccountTitle),
-          backgroundColor: TroskyColors.surface,
-          foregroundColor: TroskyColors.ink,
-          elevation: 0,
-        ),
+        appBar: AppBar(title: Text(l10n.deleteAccountTitle)),
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(TroskySpacing.s16),
@@ -165,7 +160,6 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   labelText: l10n.deleteAccountConfirmLabel,
-                  border: const OutlineInputBorder(),
                 ),
                 autocorrect: false,
                 textCapitalization: TextCapitalization.characters,
@@ -177,7 +171,6 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   labelText: l10n.deleteAccountPasswordLabel,
-                  border: const OutlineInputBorder(),
                 ),
               ),
               if (_failure case final failure?) ...[

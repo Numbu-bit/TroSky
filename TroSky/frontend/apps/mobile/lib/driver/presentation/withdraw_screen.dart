@@ -340,7 +340,7 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
                           ),
                           child: Text(
                             l10n.driverWithdrawNote,
-                            style: TroskyTypography.body11Regular.copyWith(
+                            style: TroskyTypography.body12Regular.copyWith(
                               color: TroskyColors.textSecondary,
                             ),
                           ),
@@ -529,7 +529,7 @@ class _MiniStat extends StatelessWidget {
           ),
           Text(
             label,
-            style: TroskyTypography.body10Regular.copyWith(
+            style: TroskyTypography.body11Regular.copyWith(
               color: TroskyColors.navyA60,
             ),
           ),
@@ -621,7 +621,7 @@ class _AmountField extends StatelessWidget {
                 ),
                 child: Text(
                   l10n.driverWithdrawMax,
-                  style: TroskyTypography.body11SemiBold,
+                  style: TroskyTypography.body12SemiBold,
                 ),
               ),
             ],
@@ -780,7 +780,7 @@ class _NumberCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: TroskySpacing.s10),
+          const SizedBox(height: TroskySpacing.s16),
           TextField(
             controller: controller,
             onChanged: (_) => onChanged(),
@@ -916,7 +916,7 @@ class _HistoryRow extends StatelessWidget {
                   ),
                   Text(
                     when,
-                    style: TroskyTypography.body11Regular.copyWith(
+                    style: TroskyTypography.body12Regular.copyWith(
                       color: TroskyColors.textSecondary,
                     ),
                   ),
@@ -934,7 +934,7 @@ class _HistoryRow extends StatelessWidget {
                 ),
                 Text(
                   status,
-                  style: TroskyTypography.body10Regular.copyWith(color: color),
+                  style: TroskyTypography.body11Regular.copyWith(color: color),
                 ),
               ],
             ),

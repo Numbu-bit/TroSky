@@ -439,13 +439,13 @@ class _RatingsCard extends ConsumerWidget {
                       const SizedBox(height: TroskySpacing.s2),
                       Text(
                         l10n.driverProfileOverall,
-                        style: TroskyTypography.body11Regular.copyWith(
+                        style: TroskyTypography.body12Regular.copyWith(
                           color: TroskyColors.textSecondary,
                         ),
                       ),
                       Text(
                         l10n.driverProfileRatingCount(rating.ratingCount),
-                        style: TroskyTypography.body11Regular.copyWith(
+                        style: TroskyTypography.body12Regular.copyWith(
                           color: TroskyColors.textSecondary,
                         ),
                       ),

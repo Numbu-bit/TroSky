@@ -483,7 +483,7 @@ class _Place extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TroskyTypography.body10SemiBold.copyWith(
+              style: TroskyTypography.body11SemiBold.copyWith(
                 color: TroskyColors.textSecondary,
               ),
             ),

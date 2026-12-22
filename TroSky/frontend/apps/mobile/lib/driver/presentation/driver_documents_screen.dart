@@ -73,12 +73,7 @@ Widget _secureScaffold(String title, Widget body) => TroskySecureScreen(
     value: TroskySystemUi.darkIcons,
     child: Scaffold(
       backgroundColor: TroskyColors.background,
-      appBar: AppBar(
-        title: Text(title),
-        backgroundColor: TroskyColors.surface,
-        foregroundColor: TroskyColors.ink,
-        elevation: 0,
-      ),
+      appBar: AppBar(title: Text(title)),
       body: SafeArea(child: body),
     ),
   ),

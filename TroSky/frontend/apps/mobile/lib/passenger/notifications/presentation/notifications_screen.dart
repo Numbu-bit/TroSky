@@ -19,6 +19,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/push/notifications_off_card.dart';
 import '../../../app/open_routes.dart';
 import '../../../app/telemetry.dart';
+import '../../../entry/auth/presentation/failure_messages.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../tracking/domain/track_trip_args.dart' show tripTrackingEnabled;
 import '../../shared/paged_list.dart';
@@ -58,9 +59,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           backgroundColor: TroskyColors.background,
           appBar: AppBar(
             title: Text(l10n.notifTitle),
-            backgroundColor: TroskyColors.surface,
-            foregroundColor: TroskyColors.ink,
-            elevation: 0,
             bottom: TabBar(
               onTap: (i) {
                 ref
@@ -133,16 +131,28 @@ class _InboxTab extends ConsumerWidget {
     return RefreshIndicator(
       onRefresh: () async => ref.invalidate(notificationsInboxProvider),
       child: asyncList.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => _CenteredRetry(
-          onRetry: () => ref.invalidate(notificationsInboxProvider),
+        loading: () => TroskyLoadingBlocks(
+          label: l10n.driverLoading,
+          count: 5,
+          itemHeight: 64,
+          padding: const EdgeInsets.all(TroskySpacing.s12),
+        ),
+        error: (error, _) => TroskyStateView(
+          title: error is AppFailure
+              ? failureMessage(context, error)
+              : l10n.errorGeneric,
+          actionLabel: l10n.offlineRetry,
+          onAction: () => ref.invalidate(notificationsInboxProvider),
         ),
         data: (result) => switch (result) {
-          Err() => _CenteredRetry(
-            onRetry: () => ref.invalidate(notificationsInboxProvider),
+          Err(:final failure) => TroskyStateView(
+            title: failureMessage(context, failure),
+            actionLabel: l10n.offlineRetry,
+            onAction: () => ref.invalidate(notificationsInboxProvider),
           ),
-          Ok(:final value) when value.items.isEmpty => _EmptyInbox(
-            label: l10n.notifEmpty,
+          Ok(:final value) when value.items.isEmpty => TroskyStateView(
+            icon: TroskyIcons.bell(color: TroskyColors.navySlate, size: 36),
+            title: l10n.notifEmpty,
           ),
           Ok(:final value) => ListView.separated(
             padding: const EdgeInsets.all(TroskySpacing.s12),
@@ -363,47 +373,6 @@ String relativeTime(AppLocalizations l10n, DateTime at, {DateTime? now}) {
 
 String _relative(AppLocalizations l10n, DateTime at) => relativeTime(l10n, at);
 
-class _EmptyInbox extends StatelessWidget {
-  const _EmptyInbox({required this.label});
-  final String label;
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      // ListView so RefreshIndicator still works on empty state.
-      children: [
-        const SizedBox(height: 120),
-        const Center(
-          child: Icon(
-            Icons.inbox_outlined,
-            size: 48,
-            color: TroskyColors.textSecondary,
-          ),
-        ),
-        const SizedBox(height: TroskySpacing.s12),
-        Center(
-          child: Text(
-            label,
-            style: TroskyTypography.body14Regular.copyWith(
-              color: TroskyColors.textSecondary,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _CenteredRetry extends StatelessWidget {
-  const _CenteredRetry({required this.onRetry});
-  final VoidCallback onRetry;
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: TextButton(onPressed: onRetry, child: const Text('Retry')),
-    );
-  }
-}
-
 class _PreferencesTab extends ConsumerWidget {
   const _PreferencesTab();
 
@@ -413,13 +382,24 @@ class _PreferencesTab extends ConsumerWidget {
     final async = ref.watch(notificationPreferencesProvider);
     final driver = ref.watch(appModeControllerProvider).value == AppMode.driver;
     return async.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (_, _) => _CenteredRetry(
-        onRetry: () => ref.invalidate(notificationPreferencesProvider),
+      loading: () => TroskyLoadingBlocks(
+        label: l10n.driverLoading,
+        count: 5,
+        itemHeight: 64,
+        padding: const EdgeInsets.all(TroskySpacing.s12),
+      ),
+      error: (error, _) => TroskyStateView(
+        title: error is AppFailure
+            ? failureMessage(context, error)
+            : l10n.errorGeneric,
+        actionLabel: l10n.offlineRetry,
+        onAction: () => ref.invalidate(notificationPreferencesProvider),
       ),
       data: (result) => switch (result) {
-        Err() => _CenteredRetry(
-          onRetry: () => ref.invalidate(notificationPreferencesProvider),
+        Err(:final failure) => TroskyStateView(
+          title: failureMessage(context, failure),
+          actionLabel: l10n.offlineRetry,
+          onAction: () => ref.invalidate(notificationPreferencesProvider),
         ),
         Ok(:final value) => ListView(
           padding: const EdgeInsets.all(TroskySpacing.s12),

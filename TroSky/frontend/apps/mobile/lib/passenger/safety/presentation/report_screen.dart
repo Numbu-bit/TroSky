@@ -132,12 +132,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
       value: TroskySystemUi.darkIcons,
       child: Scaffold(
         backgroundColor: TroskyColors.background,
-        appBar: AppBar(
-          title: Text(l10n.reportTitle),
-          backgroundColor: TroskyColors.surface,
-          foregroundColor: TroskyColors.ink,
-          elevation: 0,
-        ),
+        appBar: AppBar(title: Text(l10n.reportTitle)),
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(TroskySpacing.s16),
@@ -194,7 +189,6 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                 maxLength: 500,
                 decoration: InputDecoration(
                   hintText: l10n.reportDescriptionHint,
-                  border: const OutlineInputBorder(),
                 ),
                 onChanged: (_) => setState(() {}),
               ),

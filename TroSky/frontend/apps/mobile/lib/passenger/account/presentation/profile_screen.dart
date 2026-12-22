@@ -106,7 +106,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         // No SafeArea on top: the navy header runs up behind the status
         // bar, as on the driver Profile, and pads itself below it.
         body: user == null
-            ? const Center(child: CircularProgressIndicator())
+            ? SafeArea(
+                child: TroskyLoadingBlocks(
+                  label: l10n.driverLoading,
+                  count: 4,
+                  itemHeight: 56,
+                  padding: const EdgeInsets.all(TroskySpacing.s14),
+                ),
+              )
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -555,7 +562,7 @@ class _CardPill extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TroskyTypography.body10Bold.copyWith(color: color),
+              style: TroskyTypography.body11Bold.copyWith(color: color),
             ),
           ),
         ],
@@ -591,8 +598,7 @@ class _VerifyCard extends StatelessWidget {
       label: '$title. $subtitle',
       excludeSemantics: true,
       onTap: onTap,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: TroskyPressable(
         onTap: onTap,
         child: CustomPaint(
           foregroundPainter: const _DashedAmberBorder(),
@@ -627,7 +633,7 @@ class _VerifyCard extends StatelessWidget {
                       ),
                       Text(
                         subtitle,
-                        style: TroskyTypography.body11Regular.copyWith(
+                        style: TroskyTypography.body12Regular.copyWith(
                           color: TroskyColors.textSecondary,
                         ),
                       ),

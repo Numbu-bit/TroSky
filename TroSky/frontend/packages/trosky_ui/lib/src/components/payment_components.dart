@@ -222,7 +222,7 @@ class TroskyPayMethodOption extends StatelessWidget {
                             ),
                             Text(
                               detail,
-                              style: TroskyTypography.body11Regular.copyWith(
+                              style: TroskyTypography.body12Regular.copyWith(
                                 color: TroskyColors.textSecondary,
                               ),
                             ),
@@ -232,7 +232,7 @@ class TroskyPayMethodOption extends StatelessWidget {
                       if (note case final note?)
                         Text(
                           note,
-                          style: TroskyTypography.body11Medium.copyWith(
+                          style: TroskyTypography.body12Medium.copyWith(
                             color: TroskyColors.redDark,
                           ),
                         ),

@@ -112,10 +112,21 @@ class _TrustedContactsScreenState extends ConsumerState<TrustedContactsScreen> {
       _ => null,
     };
     final Widget body = switch (contacts.value) {
-      null when contacts.isLoading => const Center(
-        child: CircularProgressIndicator(),
+      null when contacts.isLoading => TroskyLoadingBlocks(
+        label: l10n.driverLoading,
+        count: 3,
+        itemHeight: 72,
+        padding: const EdgeInsets.all(TroskySpacing.s14),
       ),
-      Ok(:final value) when value.isEmpty => _Empty(onAdd: _add),
+      Ok(:final value) when value.isEmpty => TroskyStateView(
+        icon: TroskyIcons.userRound(color: TroskyColors.navySlate, size: 36),
+        title: l10n.trustedContactsEmptyTitle,
+        message: l10n.trustedContactsEmptyBody,
+        actionKey: const Key('trustedContactsAddEmpty'),
+        actionLabel: l10n.trustedContactsAdd,
+        actionVariant: TroskyButtonVariant.primary,
+        onAction: _add,
+      ),
       Ok(:final value) => ListView(
         padding: const EdgeInsets.all(TroskySpacing.s14),
         children: [
@@ -153,39 +164,17 @@ class _TrustedContactsScreenState extends ConsumerState<TrustedContactsScreen> {
           ),
         ],
       ),
-      _ => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(TroskySpacing.s24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                l10n.trustedContactsLoadFailed,
-                textAlign: TextAlign.center,
-                style: TroskyTypography.body14Regular.copyWith(
-                  color: TroskyColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: TroskySpacing.s12),
-              TextButton(
-                onPressed: () => ref.invalidate(trustedContactsProvider),
-                child: Text(l10n.ghanaCardRetry),
-              ),
-            ],
-          ),
-        ),
+      _ => TroskyStateView(
+        title: l10n.trustedContactsLoadFailed,
+        actionLabel: l10n.ghanaCardRetry,
+        onAction: () => ref.invalidate(trustedContactsProvider),
       ),
     };
     return AnnotatedRegion(
       value: TroskySystemUi.darkIcons,
       child: Scaffold(
         backgroundColor: TroskyColors.background,
-        appBar: AppBar(
-          title: Text(l10n.trustedContactsTitle),
-          backgroundColor: TroskyColors.surface,
-          foregroundColor: TroskyColors.ink,
-          elevation: 0,
-        ),
+        appBar: AppBar(title: Text(l10n.trustedContactsTitle)),
         floatingActionButton: list != null && list.isNotEmpty
             ? FloatingActionButton.extended(
                 key: const Key('trustedContactsAdd'),
@@ -205,50 +194,6 @@ class _TrustedContactsScreenState extends ConsumerState<TrustedContactsScreen> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _Empty extends StatelessWidget {
-  const _Empty({required this.onAdd});
-  final VoidCallback onAdd;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return ListView(
-      padding: const EdgeInsets.all(TroskySpacing.s24),
-      children: [
-        const SizedBox(height: TroskySpacing.s24),
-        const Icon(
-          Icons.people_outline,
-          size: 56,
-          color: TroskyColors.navySlate,
-        ),
-        const SizedBox(height: TroskySpacing.s16),
-        Text(
-          l10n.trustedContactsEmptyTitle,
-          textAlign: TextAlign.center,
-          style: TroskyTypography.heading20ExtraBold.copyWith(
-            color: TroskyColors.textPrimary,
-          ),
-        ),
-        const SizedBox(height: TroskySpacing.s8),
-        Text(
-          l10n.trustedContactsEmptyBody,
-          textAlign: TextAlign.center,
-          style: TroskyTypography.body14Regular.copyWith(
-            color: TroskyColors.textSecondary,
-          ),
-        ),
-        const SizedBox(height: TroskySpacing.s24),
-        TroskyButton(
-          key: const Key('trustedContactsAddEmpty'),
-          label: l10n.trustedContactsAdd,
-          variant: TroskyButtonVariant.primary,
-          onPressed: onAdd,
-        ),
-      ],
     );
   }
 }

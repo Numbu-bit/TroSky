@@ -380,10 +380,12 @@ class TroskyTag extends StatelessWidget {
         children: [
           TroskyIcons.arrowUp(color: TroskyColors.blue),
           const SizedBox(width: TroskySpacing.s6),
-          Text(
-            label.toUpperCase(),
-            style: TroskyTypography.body11BoldLs5.copyWith(
-              color: TroskyColors.blue,
+          Flexible(
+            child: Text(
+              label.toUpperCase(),
+              style: TroskyTypography.body11BoldLs5.copyWith(
+                color: TroskyColors.blue,
+              ),
             ),
           ),
         ],

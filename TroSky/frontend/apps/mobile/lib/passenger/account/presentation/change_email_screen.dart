@@ -258,12 +258,7 @@ class _ChangeEmailRequestScreenState
         value: TroskySystemUi.darkIcons,
         child: Scaffold(
           backgroundColor: TroskyColors.background,
-          appBar: AppBar(
-            title: Text(l10n.changeEmailRequestTitle),
-            backgroundColor: TroskyColors.surface,
-            foregroundColor: TroskyColors.ink,
-            elevation: 0,
-          ),
+          appBar: AppBar(title: Text(l10n.changeEmailRequestTitle)),
           body: SafeArea(
             child: ListView(
               padding: const EdgeInsets.all(TroskySpacing.s16),
@@ -291,7 +286,6 @@ class _ChangeEmailRequestScreenState
                   decoration: InputDecoration(
                     labelText: l10n.changeEmailNewLabel,
                     errorText: _emailError,
-                    border: const OutlineInputBorder(),
                   ),
                 ),
                 const SizedBox(height: TroskySpacing.s12),
@@ -505,12 +499,7 @@ class _ChangeEmailVerifyScreenState
         value: TroskySystemUi.darkIcons,
         child: Scaffold(
           backgroundColor: TroskyColors.background,
-          appBar: AppBar(
-            title: Text(l10n.changeEmailVerifyTitle),
-            backgroundColor: TroskyColors.surface,
-            foregroundColor: TroskyColors.ink,
-            elevation: 0,
-          ),
+          appBar: AppBar(title: Text(l10n.changeEmailVerifyTitle)),
           body: SafeArea(
             child: ListView(
               padding: const EdgeInsets.all(TroskySpacing.s16),
@@ -539,7 +528,6 @@ class _ChangeEmailVerifyScreenState
                     labelText: l10n.changeEmailVerifyCodeLabel,
                     helperText: l10n.changeEmailVerifyPasteHint,
                     errorText: _inlineError,
-                    border: const OutlineInputBorder(),
                   ),
                 ),
                 const SizedBox(height: TroskySpacing.s12),
@@ -643,7 +631,6 @@ class _ObscuredField extends StatelessWidget {
       decoration: InputDecoration(
         labelText: labelText,
         errorText: errorText,
-        border: const OutlineInputBorder(),
         suffixIcon: Semantics(
           button: true,
           label: obscured ? showSemantics : hideSemantics,
