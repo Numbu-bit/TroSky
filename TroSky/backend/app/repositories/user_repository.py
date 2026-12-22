@@ -11,7 +11,7 @@ import uuid
 from collections.abc import Collection
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -25,6 +25,10 @@ from app.models.identity import (
     UserProfile,
     UserRole,
 )
+
+# How an erased account's number starts: the column can't be empty, and holds
+# 20 characters. Nobody can sign in with it or be called on it.
+ERASED_PHONE_PREFIX = "deleted-"
 
 
 class DuplicateUserError(Exception):
@@ -219,6 +223,37 @@ class UserRepository:
         user.deleted_at = datetime.now(UTC)
         user.is_active = False
         await self._session.flush()
+
+    async def deleted_with_details(
+        self, *, erase_before: datetime | None, limit: int
+    ) -> list[uuid.UUID]:
+        """Deleted accounts that still have a photo stored, or, deleted by
+        ``erase_before``, still say whose they were."""
+        waiting: list[ColumnElement[bool]] = [UserProfile.avatar_storage_key.is_not(None)]
+        if erase_before is not None:
+            waiting.append(
+                and_(
+                    User.deleted_at <= erase_before,
+                    User.phone_number.not_like(f"{ERASED_PHONE_PREFIX}%"),
+                )
+            )
+        rows = await self._session.scalars(
+            select(User.id)
+            .outerjoin(UserProfile, UserProfile.user_id == User.id)
+            .where(User.deleted_at.is_not(None), or_(*waiting))
+            .order_by(User.deleted_at)
+            .limit(limit)
+        )
+        return list(rows.all())
+
+    async def lock_deleted(self, user_id: uuid.UUID) -> User | None:
+        result = await self._session.execute(
+            select(User)
+            .options(selectinload(User.profile))
+            .where(User.id == user_id, User.deleted_at.is_not(None))
+            .with_for_update(of=User)
+        )
+        return result.scalar_one_or_none()
 
     # ------------------------------------------------------------------
     # Admin user management

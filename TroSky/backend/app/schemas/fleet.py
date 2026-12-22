@@ -62,10 +62,15 @@ class VehicleCreateRequest(RequestModel):
 
 
 class VehicleUpdateRequest(RequestModel):
+    """Only the fields sent change. ``null`` (or an empty text) empties make,
+    model or year. A new seat count sends an approved vehicle back for
+    review. ``is_active: false`` switches it off: no new trips or bookings."""
+
     make: str | None = Field(default=None, max_length=100)
     model: str | None = Field(default=None, max_length=100)
     year: int | None = Field(default=None, ge=1970, le=2100)
     capacity: int | None = Field(default=None, gt=0, le=200)
+    is_active: bool | None = None
 
 
 class VehicleResponse(ApiModel):
@@ -78,6 +83,7 @@ class VehicleResponse(ApiModel):
     year: int | None
     capacity: int
     status: ApprovalStatus
+    is_active: bool = Field(..., description="False: switched off by the owner.")
     created_at: datetime
 
 

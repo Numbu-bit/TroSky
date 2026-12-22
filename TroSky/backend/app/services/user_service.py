@@ -49,6 +49,7 @@ from app.schemas.user import (
     NotificationPreferencesUpdateRequest,
     UserProfileUpdateRequest,
 )
+from app.services.account_closure import AccountClosure
 from app.services.document_service import store_uploaded_document
 from app.services.driver_account_closure import DriverAccountClosure
 from app.utilities.geo import wkb_to_latlng
@@ -102,14 +103,18 @@ class UserService:
             raise NotFoundError("User not found.")
         if not await verify_password_async(password, user.password_hash):
             raise InvalidCredentialsError("Incorrect password.")
-        # A driver first: refused while earnings or passengers are waiting on
+        closure = AccountClosure(self._session)
+        await closure.refuse_if_bookings_are_open(user_id)
+        # A driver: refused while earnings or passengers are waiting on
         # them, otherwise their work stops (driver_account_closure.py).
         await DriverAccountClosure(self._session).close(user_id)
+        await closure.refuse_if_money_is_waiting(user_id)
         await self._sessions.revoke_all_sessions_for_user(user_id, reason="account_deleted")
         # Their phones get no more pushes for this account.
         await self._devices.deactivate_all_for_user(user_id)
-        # Where someone lives and works is not kept once they leave.
-        await self._places.delete_all_for_user(user_id)
+        # Who to call, what they pay with, where they live and work: not kept
+        # once they leave.
+        await closure.forget_saved_details(user)
         # Nor is their Ghana Card, which may verify another account now. The
         # worker deletes the photos and the requests within the hour
         # (app/workers/tasks/identity.py).

@@ -3,8 +3,10 @@
 ``make seed-demo`` (``python -m scripts.seed_demo_data``). Adds, on top of
 the reference data:
 
-* ten Accra stops with real coordinates and six routes stopping at them;
-* a demo fleet owner with twelve approved vehicles (seat layouts included),
+* ten Accra stops, plus the nine on the road to Kasoa from
+  ``scripts/data/accra_places.csv``, and eight routes stopping at them
+  (Kaneshie -> Kasoa and back included);
+* a demo fleet owner with sixteen approved vehicles (seat layouts included),
   two per route, and an approved driver for each -- three of them demo
   logins, the rest "pool" drivers so every trip has a driver;
 * a trip every 30 minutes, 05:30-21:00 Ghana time, from now until seven
@@ -55,7 +57,6 @@ from app.repositories.booking_repository import BookingRepository
 from app.repositories.driver_repository import DriverRepository
 from app.repositories.notification_repository import NotificationRepository
 from app.repositories.route_geometry import RouteGeometryRepository
-from app.repositories.route_repository import StopRepository
 from app.repositories.vehicle_repository import VehicleRepository
 from app.schemas.booking import BookingCreateRequest, PassengerInput
 from app.schemas.driver import DriverRegisterRequest
@@ -74,6 +75,8 @@ from app.services.fleet_service import FleetService
 from app.services.rating_service import RatingService
 from app.services.route_service import RouteService
 from app.services.wallet_service import WalletService
+from app.utilities.geo import haversine_distance_km, wkb_to_latlng
+from scripts.import_stops import import_places, load_places
 from scripts.seed_reference_data import ensure_roles, seed_reference_data
 
 logger = get_logger(__name__)
@@ -90,19 +93,44 @@ DEV_ADMIN_PHONE = "+233200000000"  # scripts.seed_dev_data's administrator
 DEMO_INBOX_MARK = "inbox-2026-11"
 
 # (code, name, latitude, longitude). Codes match scripts.seed_dev_data where
-# the stop already exists there, so the two seeds share stops.
+# the stop already exists there, so the two seeds share stops. Positions as
+# in scripts/data/accra_places.csv (see its README for the sources); "Tema
+# Station" is the main station at Community 1.
 STOPS = [
-    ("ACC-MAD", "Accra Madina", 5.6687, -0.1664),
-    ("ACC-CIR", "Accra Circle", 5.5713, -0.2051),
+    ("ACC-MAD", "Accra Madina", 5.67668, -0.17164),
+    ("ACC-CIR", "Accra Circle", 5.57014, -0.21399),
     ("ACC-LEG", "Accra Legon", 5.6510, -0.1830),
     ("ACC-OSU", "Accra Osu", 5.5565, -0.1800),
     ("ACC-ACH", "Accra Achimota", 5.6135, -0.2290),
-    ("TEM-STN", "Tema Station", 5.6667, -0.0167),
-    ("ACC-KAN", "Accra Kaneshie", 5.5558, -0.2361),
+    ("TEM-STN", "Tema Station", 5.64498, 0.00185),
+    ("ACC-KAN", "Accra Kaneshie", 5.56437, -0.23619),
     ("ACC-LPZ", "Accra Lapaz", 5.6062, -0.2507),
-    ("ACC-AIR", "Accra Airport Junction", 5.6052, -0.1718),
+    ("ACC-AIR", "Accra Airport Junction", 5.62237, -0.17949),
     ("ACC-37", "Accra 37 Station", 5.5875, -0.1830),
 ]
+# Where earlier versions of this seed put these stops, one to three
+# kilometres off. A stop still there is moved to its position above; one
+# an admin has moved since is left alone.
+OLD_POSITIONS = {
+    "ACC-MAD": (5.6687, -0.1664),
+    "ACC-CIR": (5.5713, -0.2051),
+    "TEM-STN": (5.6667, -0.0167),
+    "ACC-KAN": (5.5558, -0.2361),
+    "ACC-AIR": (5.6052, -0.1718),
+}
+# Stops added from scripts/data/accra_places.csv (scripts.import_stops), in
+# order from Kaneshie: the road to Kasoa.
+KASOA_ROAD = (
+    "GA-ODORKOR",
+    "GA-MALLAM",
+    "GA-WEIJAJUNCTION",
+    "GA-OLDBARRIER",
+    "GA-BORTIANOR",
+    "GA-TUBA",
+    "GA-GALILEA",
+    "GA-AMANFRO",
+    "CR-KASOA",
+)
 
 
 @dataclass(frozen=True)
@@ -164,6 +192,24 @@ ROUTES = [
         Decimal("9.00"),
         (VehicleType.SHUTTLE, "Mercedes-Benz", "Sprinter", 20),
     ),
+    # The fare is a test-server value: the owner sets the real one. Sixty
+    # minutes, so each of the two vehicles is back for its next departure.
+    RouteSpec(
+        "Kaneshie → Kasoa",
+        ("ACC-KAN", *KASOA_ROAD),
+        25,
+        60,
+        Decimal("12.00"),
+        (VehicleType.MINIBUS, "Toyota", "Hiace", 15),
+    ),
+    RouteSpec(
+        "Kasoa → Kaneshie",
+        (*reversed(KASOA_ROAD), "ACC-KAN"),
+        25,
+        60,
+        Decimal("12.00"),
+        (VehicleType.MINIBUS, "Toyota", "Hiace", 15),
+    ),
 ]
 
 # (local phone, name). The three demo drivers drive the first vehicle of
@@ -224,13 +270,16 @@ async def ensure_account(
 
 
 async def ensure_stops(session: AsyncSession) -> dict[str, uuid.UUID]:
-    stops = StopRepository(session)
+    """The stops in STOPS and KASOA_ROAD, by code. Created through
+    RouteService, so each has its website address; a stop still where an
+    earlier seed misplaced it is moved, which re-measures its routes."""
+    service = RouteService(session)
     ids: dict[str, uuid.UUID] = {}
     for code, name, latitude, longitude in STOPS:
         found = await session.execute(select(Stop).where(Stop.code == code))
         stop = found.scalar_one_or_none()
         if stop is None:
-            stop = await stops.create(
+            stop = await service.create_stop(
                 name=name,
                 code=code,
                 latitude=latitude,
@@ -239,8 +288,27 @@ async def ensure_stops(session: AsyncSession) -> dict[str, uuid.UUID]:
                 city="Tema" if code.startswith("TEM") else "Accra",
                 region="Greater Accra",
             )
+        elif code in OLD_POSITIONS and _within_m(stop, OLD_POSITIONS[code], MOVE_WITHIN_M):
+            await service.update_stop(stop.id, latitude=latitude, longitude=longitude)
         ids[code] = stop.id
+    # The road to Kasoa, and other spellings for the stops above ("Kwame
+    # Nkrumah Circle"), which the list has under the names used here.
+    places = load_places()
+    named = [place.code for place in places if place.already_on_server is not None]
+    await import_places(session, places, codes=[*KASOA_ROAD, *named])
+    found_road = await session.execute(select(Stop.code, Stop.id).where(Stop.code.in_(KASOA_ROAD)))
+    ids.update({code: stop_id for code, stop_id in found_road.tuples() if code is not None})
     return ids
+
+
+MOVE_WITHIN_M = 50
+
+
+def _within_m(stop: Stop, position: tuple[float, float], metres: float) -> bool:
+    latlng = wkb_to_latlng(stop.location)
+    if latlng is None:
+        return False
+    return haversine_distance_km(*latlng, *position) * 1000 <= metres
 
 
 async def ensure_routes(session: AsyncSession, stop_ids: dict[str, uuid.UUID]) -> dict[str, Route]:

@@ -914,6 +914,12 @@ abstract class AppLocalizations {
   /// **'My location'**
   String get homeMyLocation;
 
+  /// Screen reader label for the compass shown on a turned map.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the map to face north'**
+  String get mapFaceNorth;
+
   /// Text on the red SOS map button.
   ///
   /// In en, this message translates to:

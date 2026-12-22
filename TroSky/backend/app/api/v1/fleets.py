@@ -14,6 +14,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
 
+from app.api.auth_dependencies import get_current_principal
 from app.api.dependencies import (
     AnalyticsServiceDep,
     CurrentPrincipal,
@@ -101,7 +102,7 @@ async def list_my_fleets(
 @router.get(
     "/fleets/driver-lookup",
     response_model=DriverLookupResponse,
-    dependencies=[Depends(rate_limit("fleets:driver_lookup"))],
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("fleets:driver_lookup"))],
 )
 async def lookup_driver(
     fleets: FleetServiceDep,

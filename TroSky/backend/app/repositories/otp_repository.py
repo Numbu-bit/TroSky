@@ -44,9 +44,11 @@ class OtpRepository:
         await self._session.flush()
         return challenge
 
-    async def get_latest_active_challenge(
+    async def lock_latest_active_challenge(
         self, target: str, purpose: OtpPurpose
     ) -> OtpChallenge | None:
+        """The code to check, locked until the transaction ends: tries sent
+        at once take turns, so each one counts and a code works only once."""
         stmt = (
             select(OtpChallenge)
             .where(
@@ -56,6 +58,8 @@ class OtpRepository:
                 OtpChallenge.expires_at > datetime.now(UTC),
             )
             .order_by(OtpChallenge.created_at.desc())
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         result = await self._session.execute(stmt)
         return result.scalars().first()

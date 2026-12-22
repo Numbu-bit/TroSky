@@ -164,7 +164,7 @@ def _seats_taken() -> Any:
 def _summary_columns() -> tuple[Any, ...]:
     layout_seats = (
         select(VehicleSeatLayout.total_seats)
-        .where(VehicleSeatLayout.vehicle_id == Vehicle.id)
+        .where(VehicleSeatLayout.vehicle_id == Vehicle.id, VehicleSeatLayout.retired_at.is_(None))
         .correlate(Vehicle)
         .scalar_subquery()
     )

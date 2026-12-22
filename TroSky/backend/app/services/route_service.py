@@ -71,6 +71,7 @@ class RouteService:
         address: str | None,
         city: str | None,
         region: str | None,
+        other_names: Sequence[str] = (),
     ) -> Stop:
         return await self._stops.create(
             name=name,
@@ -82,6 +83,7 @@ class RouteService:
             region=region,
             # Its page address on the public website, kept through renames.
             slug=await allocate_stop_slug(WebsiteRepository(self._session), name, city),
+            other_names=other_names,
         )
 
     async def get_stop(self, stop_id: uuid.UUID) -> Stop:
@@ -93,13 +95,18 @@ class RouteService:
     async def find_stop(self, stop_id: uuid.UUID) -> Stop | None:
         return await self._stops.get_by_id(stop_id)
 
-    async def list_stops(self, *, limit: int, offset: int) -> tuple[list[Stop], int]:
-        return await self._stops.list_all(limit=limit, offset=offset)
+    async def list_stops(
+        self, *, limit: int, offset: int, served_only: bool = False
+    ) -> tuple[list[Stop], int]:
+        return await self._stops.list_all(limit=limit, offset=offset, served_only=served_only)
 
-    async def search_stops(self, query: str, *, limit: int) -> list[Stop]:
-        """Name search -- the passenger's way to choose a pickup by hand
-        instead of accepting the one resolved from their location."""
-        return await self._stops.search_by_name(query.strip(), limit=limit)
+    async def search_stops(
+        self, query: str, *, limit: int, served_only: bool = False
+    ) -> list[Stop]:
+        """Name search, other spellings included -- the passenger's way to
+        choose a pickup by hand instead of accepting the one resolved from
+        their location. ``served_only``: stops an active route uses."""
+        return await self._stops.search_by_name(query.strip(), limit=limit, served_only=served_only)
 
     async def find_nearby_stops(
         self,
@@ -108,12 +115,14 @@ class RouteService:
         longitude: float,
         radius_m: int | None = None,
         limit: int | None = None,
+        served_only: bool = False,
     ) -> list[tuple[Stop, float]]:
         return await self._stops.find_nearby(
             latitude=latitude,
             longitude=longitude,
             radius_m=radius_m or self._settings.PICKUP_MAX_WALK_METERS,
             limit=limit or self._settings.PICKUP_NEARBY_LIMIT,
+            served_only=served_only,
         )
 
     async def pickup_candidates(
@@ -224,6 +233,7 @@ class RouteService:
         address: str | None = None,
         city: str | None = None,
         region: str | None = None,
+        other_names: Sequence[str] | None = None,
     ) -> Stop:
         """Change the given fields. Moving the stop re-measures how far along
         each active route every stop is, so partial fares stay right."""
@@ -239,6 +249,8 @@ class RouteService:
         ):
             if value is not None:
                 setattr(stop, field, value)
+        if other_names is not None:
+            stop.other_names = list(other_names)
         moved = latitude is not None and longitude is not None
         if latitude is not None and longitude is not None:
             stop.location = latlng_to_wkt(latitude, longitude)

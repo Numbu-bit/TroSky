@@ -8,6 +8,7 @@ from collections.abc import Sequence
 
 from fastapi import APIRouter, Depends, File, UploadFile, status
 
+from app.api.auth_dependencies import get_current_principal
 from app.api.dependencies import (
     AuthServiceDep,
     CurrentPrincipal,
@@ -110,7 +111,14 @@ async def delete_me(
 ) -> MessageResponse:
     """Soft-deletes the account (data-minimization/retention rules apply
     server-side; see docs/data-retention-notes.md, Phase 11). Every session
-    ends and the account's phones get no more pushes.
+    ends and the account's phones get no more pushes. Emergency contacts,
+    saved mobile money numbers and favourites are deleted at once, the
+    profile photo within the hour.
+
+    Refused with 409 ``ACCOUNT_HAS_BOOKINGS`` (``details.
+    booking_references``) while a booking's trip isn't over or a refund is on
+    its way, and 409 ``ACCOUNT_HAS_BALANCE`` while the wallet has money in it
+    or a withdrawal is not paid out yet.
 
     A driver's account is refused with 409 ``DRIVER_HAS_BALANCE`` while their
     wallet has money in it or a withdrawal is not paid out yet, and 409
@@ -162,7 +170,7 @@ async def update_notification_preferences(
 @router.post(
     "/me/change-password",
     response_model=MessageResponse,
-    dependencies=[Depends(rate_limit("account:change_password"))],
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("account:change_password"))],
 )
 async def change_password(
     body: ChangePasswordRequest, principal: CurrentPrincipal, auth: AuthServiceDep
@@ -183,7 +191,7 @@ async def change_password(
 @router.post(
     "/me/change-email",
     response_model=EmailChangeStartedResponse,
-    dependencies=[Depends(rate_limit("account:change_email"))],
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("account:change_email"))],
 )
 async def change_email(
     body: ChangeEmailRequest, principal: CurrentPrincipal, auth: AuthServiceDep
@@ -209,7 +217,10 @@ async def change_email(
 @router.post(
     "/me/change-email/confirm",
     response_model=UserResponse,
-    dependencies=[Depends(rate_limit("account:change_email_confirm"))],
+    dependencies=[
+        Depends(get_current_principal),
+        Depends(rate_limit("account:change_email_confirm")),
+    ],
 )
 async def confirm_email_change(
     body: ChangeEmailConfirmRequest,

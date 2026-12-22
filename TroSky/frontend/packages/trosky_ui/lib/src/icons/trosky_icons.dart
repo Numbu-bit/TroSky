@@ -168,6 +168,10 @@ abstract final class TroskyIcons {
   static Widget logOut({required Color color, double size = 18}) =>
       _lucide(LucideIcons.logOut, color, size);
 
+  /// The needle of the map's compass: lucide "navigation-2", 18 px.
+  static Widget compassNeedle({required Color color, double size = 18}) =>
+      _lucide(LucideIcons.navigation2, color, size);
+
   static Widget _lucide(IconData icon, Color color, double size) =>
       ExcludeSemantics(
         child: Icon(icon, color: color, size: size),

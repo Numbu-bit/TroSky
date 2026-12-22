@@ -7,6 +7,15 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Security
 
+- **Request limits on signed-in routes count per person.** Most counted per IP address, as the limiter
+  ran before the caller was known. Phones on one mobile network share addresses, so a busy hour could
+  stop a driver's GPS pings, ticket scans or a passenger's SOS because of strangers. A test now fails if a
+  new route gets this wrong.
+- **Sign-in codes are harder to guess.** Wrong tries sent at once each count, so five tries is five; a
+  code works once even when sent twice together; and codes are compared in constant time.
+- **At most 10 codes in 24 hours** per phone number or email and purpose (`OTP_MAX_PER_DAY`), then 429
+  with the wait in `details.cooldown_seconds`. A code that couldn't be sent doesn't count. This caps both
+  guessing and what texts can cost.
 - **Large money actions need a second admin.** A wallet adjustment or a payout of GH₵1,000 or more
   (`SECOND_APPROVAL_FROM_AMOUNT`), and any change to `platform_fee_flat_per_seat`,
   `platform_fee_percent` or `driver_earnings_share_percent`, isn't done when an admin asks for it:
@@ -50,9 +59,55 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   Refreshing a token isn't activity. A client can send `X-Last-Activity` (when the person last clicked
   or typed, epoch milliseconds or ISO 8601) so its background polling doesn't keep the session alive;
   without it every request counts. Passengers', drivers' and fleet owners' sessions are unchanged.
+- **Deleting an account doesn't lose money or a seat.** For everyone, not only drivers,
+  `DELETE /users/me` answers 409 `ACCOUNT_HAS_BOOKINGS` (`details.booking_references`) while a booking's
+  trip isn't over or a refund is on its way, and 409 `ACCOUNT_HAS_BALANCE` while the wallet has money in
+  it or a withdrawal isn't paid out yet. Drivers keep `DRIVER_HAS_BALANCE` and `DRIVER_ON_TRIP`.
+- **A deleted account's saved details go with it (G77).** Emergency contacts, saved mobile money numbers
+  and favourites at once; the profile photo within the hour (`erase_deleted_accounts`, also for accounts
+  deleted before). With `ACCOUNT_ERASE_AFTER_DAYS` set, the name, phone number, email, birth date and
+  gender are erased that many days after the deletion. **It is unset by default**, because erasing can't
+  be undone and the owner has to choose the period. Trips, payments and safety records stay.
 
 ### Fixed
 
+- **Replacing a vehicle's seat map no longer fails once it was booked.** `PUT
+  /vehicles/{id}/seat-layout` answered 500 for a vehicle with any booking, as bookings point at
+  its seats. Now it answers 409 `SEAT_LAYOUT_IN_USE` (`details.trip_ids`) while passengers hold seats
+  on trips not over yet, and otherwise keeps the old map, retired, so past bookings and tickets keep
+  their seats. Migration `20261222_0034` adds `vehicle_seat_layouts.retired_at`; one current map per
+  vehicle is kept by a partial unique index.
+- **Documents up to 10 MB upload again.** The 5 MB limit on every request came before the 10 MB
+  document limit. `POST /drivers/me/documents` and `POST /vehicles/{id}/documents` now take a file of
+  `MAX_UPLOAD_SIZE_BYTES`, and `POST /incidents/{id}/photo` one of `INCIDENT_PHOTO_MAX_SIZE_BYTES`
+  (8 MB), each with room for the form around it. Every other path keeps `MAX_REQUEST_BODY_BYTES`.
+- **Switching a fleet or vehicle off now does something.** `PATCH /fleets/{id}` with `is_active:
+  false` did nothing, and vehicles had no such switch. Now `PATCH /vehicles/{id}` takes `is_active`
+  too (migration `20261222_0034` adds `vehicles.is_active`, true for every vehicle), and
+  `VehicleResponse` shows it. A vehicle switched off, or in a fleet switched off, takes no new trips
+  or bookings (409 `VEHICLE_OUT_OF_SERVICE`), its trips leave trip search, and bookings being moved
+  don't go to it. Trips it already has and their bookings are kept.
+- **A new seat count sends an approved vehicle back for review.** `PATCH /vehicles/{id}` with a
+  different `capacity` makes an approved vehicle `pending` again (with the change in its history,
+  and the approval queue told). It is refused while passengers hold seats on trips not over yet (409
+  `VEHICLE_SEATS_IN_USE`) and below the seat map's size (409 `SEAT_LAYOUT_EXCEEDS_CAPACITY`).
+- **Make, model and year can be emptied.** `null`, or an empty text, now clears them; fields not
+  sent are kept.
+- **A request sent again after a lost answer no longer counts twice.** `POST /wallet/withdrawals`,
+  `POST /sos`, `POST /trips/{id}/sos` and `POST /trips/{id}/incidents` accept `Idempotency-Key`, and the
+  database keeps one row per person and key, even when two tries arrive together.
+  - Withdrawals: the resend returns the first request; the same key with another amount, network or
+    number gets 409.
+  - SOS: the resend returns the first alert and nobody is texted twice. It is never refused, and a
+    position the first try lacked is added.
+  - Incidents: the resend returns the first report. Edits made in between are saved until the team has
+    started on it (the app keeps one key while the person edits).
+  Without the header everything works as before. Migration `20261222_0035`.
+- **Withdrawal requests waiting for approval count against the balance.** Several could together ask for
+  more than the wallet held; now 409 `WITHDRAWAL_EXCEEDS_BALANCE` with `details.awaiting_approval`. They
+  still don't hold the money: it can pay for a ride until approval.
+- **A withdrawal needs a real phone number** (422 otherwise), stored as `+233...`, and requests are
+  limited to 10 an hour per person (`wallet:withdraw`).
 - **A driver's booking requests no longer stop when they turn "Bookings & trips" off.** Booking
   requests, trips assigned to a driver (or answered for them by the operations team) and trips
   cancelled for them now have their own topic, `driver_jobs`, which no switch turns off: it always
@@ -92,6 +147,35 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Stops from Kaneshie to Kasoa, found by other spellings, and only where trips run.** The
+  passenger app searched for Kasoa, Old Barrier or Bortianor and found nothing: staging had ten demo
+  stops.
+  - `scripts/data/accra_places.csv`: 190 trotro places around Accra, Tema and Kasoa, positions from
+    a 2015 World Bank trotro survey (CC BY 4.0) and OpenStreetMap (© OpenStreetMap contributors,
+    ODbL); credits and how far to trust them in `scripts/data/README.md`.
+    `python -m scripts.import_stops --codes GA-ODORKOR,CR-KASOA` (or `--all`, `--dry-run`) adds them
+    through `RouteService.create_stop`, so each gets its website address. It skips codes in use and
+    places with a stop within 20 m.
+  - Stops have `other_names` (up to ten, 2 to 100 characters each), set by
+    `POST`/`PATCH /admin/stops` and returned on every stop. `GET /stops?q=` matches them too
+    ("Kwame Nkrumah Circle" finds Circle), and treats `%` and `_` as plain characters.
+  - `GET /stops`, `GET /stops?q=` and `GET /stops/nearby` leave out stops no active route uses,
+    for passengers and visitors. Admins and staff still get every active stop, to build routes
+    through new ones. An expired token gets the passenger view rather than 401.
+  - The demo seed adds the nine stops on the road to Kasoa and two routes, **Kaneshie → Kasoa** and
+    **Kasoa → Kaneshie** (25 km, 60 minutes, two Toyota Hiace each, every 30 minutes). The GH₵12.00
+    fare is a test-server value: the owner sets the real one.
+  - The demo seed moves five misplaced stops: Airport Junction (2.1 km off), Madina, Circle,
+    Kaneshie (about 1 km) and Tema Station (now the main station at Community 1, 3.2 km away). It
+    moves only stops still where the old seed put them, and the move re-measures their routes.
+  - `scripts/render-start.sh` runs the demo seed when any demo route runs low on trips or has none,
+    so the new routes get their timetable at the next start.
+  - Migration `20261222_0036` adds `stops.other_names`.
+
+- **`GET /sos/active`**: the caller's own SOS that is still open, or null, so the app can offer "I'm
+  safe now" after they left the screen that sent it.
+- **`reason` on an SOS** (`driver_danger`, `accident`, `medical`, `other`), optional, returned with the
+  alert, the admin answers included.
 - **Drivers can't be approved without their papers.** `POST /admin/drivers/{id}/approve` answers 409
   `DRIVER_DOCUMENTS_INCOMPLETE` unless the driver has an approved licence, Ghana Card and profile
   photo, each still in date. `details.documents` lists every one that isn't, as `{document_type, side,

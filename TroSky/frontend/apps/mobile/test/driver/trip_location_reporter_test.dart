@@ -210,6 +210,26 @@ void main() {
     );
   });
 
+  test("the driver's map gets the trip's fixes, but no made-up or very rough "
+      'ones', () async {
+    final s = _Setup(refuseFake: true);
+    addTearDown(s.container.dispose);
+    await s.start();
+    MapFix? shown() => s.container.read(driverMapFixProvider);
+
+    s.gps.fix(mocked: true);
+    await s.settle();
+    s.gps.fix(accuracy: TripLocationReporter.worstAccuracyMeters + 1);
+    await s.settle();
+    expect(shown(), isNull);
+
+    s.gps.fix();
+    await s.settle();
+    expect(shown()?.position.latitude, 5.6698);
+    expect(shown()?.position.longitude, -0.1667);
+    expect(shown()?.at, _now);
+  });
+
   test('fixes faster than the server takes them wait; the newest goes '
       'next', () async {
     final s = _Setup();

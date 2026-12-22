@@ -15,7 +15,7 @@ import '../../l10n/app_localizations.dart';
 import '../application/booking_requests.dart';
 import '../application/driver_providers.dart';
 import 'widgets/decline_sheet.dart';
-import 'widgets/driver_map.dart';
+import 'widgets/driver_map_panel.dart';
 import 'widgets/driver_widgets.dart';
 
 /// Incoming request (Figma D2, D-13): a passenger asked for seats on one
@@ -145,6 +145,15 @@ class _RideRequestScreenState extends ConsumerState<RideRequestScreen> {
       value: TroskySystemUi.lightIcons,
       child: Scaffold(
         backgroundColor: TroskyColors.background,
+        bottomNavigationBar: current == null
+            ? null
+            : _Answers(
+                busy: _answering != null,
+                answering: _answering == current.request.bookingId,
+                onAccept: () => _accept(current.request),
+                onDecline: () => _decline(current.request),
+                l10n: l10n,
+              ),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -174,10 +183,6 @@ class _RideRequestScreenState extends ConsumerState<RideRequestScreen> {
                   pending: pending,
                   trip: trip,
                   waiting: open!.length - 1,
-                  busy: _answering != null,
-                  answering: _answering == pending.request.bookingId,
-                  onAccept: () => _accept(pending.request),
-                  onDecline: () => _decline(pending.request),
                   l10n: l10n,
                 ),
               },
@@ -260,10 +265,6 @@ class _RequestBody extends StatelessWidget {
     required this.pending,
     required this.trip,
     required this.waiting,
-    required this.busy,
-    required this.answering,
-    required this.onAccept,
-    required this.onDecline,
     required this.l10n,
   });
 
@@ -272,10 +273,6 @@ class _RequestBody extends StatelessWidget {
 
   /// Other requests behind this one.
   final int waiting;
-  final bool busy;
-  final bool answering;
-  final VoidCallback onAccept;
-  final VoidCallback onDecline;
   final AppLocalizations l10n;
 
   @override
@@ -293,163 +290,185 @@ class _RequestBody extends StatelessWidget {
       if (r.durationMinutes case final minutes?)
         l10n.driverDurationMin(minutes),
     ].join(' · ');
-    return ListView(
-      padding: EdgeInsets.zero,
-      children: [
-        const DriverMap(height: 200),
-        Padding(
-          padding: const EdgeInsets.all(TroskySpacing.s14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              DriverCard(
-                shadow: TroskyShadows.incomingRequestCard,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: TroskySpacing.s18,
-                  vertical: TroskySpacing.s16,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.only(bottom: TroskySpacing.s14),
-                      decoration: BoxDecoration(
-                        border: Border(
-                          bottom: BorderSide(color: TroskyColors.border),
-                        ),
+    return DriverMapPanel(
+      // The usual request shows whole without dragging.
+      minRestHeight: 320,
+      child: Padding(
+        padding: const EdgeInsets.all(TroskySpacing.s14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DriverCard(
+              shadow: TroskyShadows.incomingRequestCard,
+              padding: const EdgeInsets.symmetric(
+                horizontal: TroskySpacing.s18,
+                vertical: TroskySpacing.s16,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.only(bottom: TroskySpacing.s14),
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(color: TroskyColors.border),
                       ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _Label(l10n.driverRoute),
-                                Text(
-                                  l10n.driverRouteArrow(from, to),
-                                  style: TroskyTypography.heading18ExtraBold
-                                      .copyWith(
-                                        color: TroskyColors.textPrimary,
-                                      ),
-                                ),
-                                const SizedBox(height: TroskySpacing.s2),
-                                Text(
-                                  details,
-                                  style: TroskyTypography.body12Regular
-                                      .copyWith(
-                                        color: TroskyColors.textSecondary,
-                                      ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: TroskySpacing.s10),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _Label(l10n.driverEstimatedEarning),
+                              _Label(l10n.driverRoute),
                               Text(
-                                cedis(r.driverEarning),
-                                style: TroskyTypography.heading24ExtraBold
-                                    .copyWith(color: TroskyColors.textGreen),
+                                l10n.driverRouteArrow(from, to),
+                                style: TroskyTypography.heading18ExtraBold
+                                    .copyWith(color: TroskyColors.textPrimary),
+                              ),
+                              const SizedBox(height: TroskySpacing.s2),
+                              Text(
+                                details,
+                                style: TroskyTypography.body12Regular.copyWith(
+                                  color: TroskyColors.textSecondary,
+                                ),
                               ),
                             ],
                           ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: TroskySpacing.s14),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            r.passengerName == null
-                                ? l10n.driverRequestSeats(r.passengerCount)
-                                : l10n.driverRequestSeatsFor(
-                                    r.passengerCount,
-                                    r.passengerName!,
-                                  ),
-                            style: TroskyTypography.heading13SemiBold.copyWith(
-                              color: TroskyColors.textPrimary,
+                        ),
+                        const SizedBox(width: TroskySpacing.s10),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            _Label(l10n.driverEstimatedEarning),
+                            Text(
+                              cedis(r.driverEarning),
+                              style: TroskyTypography.heading24ExtraBold
+                                  .copyWith(color: TroskyColors.textGreen),
                             ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: TroskySpacing.s14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          r.passengerName == null
+                              ? l10n.driverRequestSeats(r.passengerCount)
+                              : l10n.driverRequestSeatsFor(
+                                  r.passengerCount,
+                                  r.passengerName!,
+                                ),
+                          style: TroskyTypography.heading13SemiBold.copyWith(
+                            color: TroskyColors.textPrimary,
                           ),
                         ),
-                        if (trip case final trip?)
+                      ),
+                      if (trip case final trip?)
+                        TroskyChip(
+                          label: l10n.driverSeatsOf(
+                            trip.seatsBooked,
+                            trip.seatsTotal,
+                          ),
+                          color: TroskyChipColor.green,
+                        ),
+                    ],
+                  ),
+                  if (r.seatNumbers.isNotEmpty) ...[
+                    const SizedBox(height: TroskySpacing.s8),
+                    Wrap(
+                      spacing: TroskySpacing.s6,
+                      runSpacing: TroskySpacing.s6,
+                      children: [
+                        for (final seat in r.seatNumbers)
                           TroskyChip(
-                            label: l10n.driverSeatsOf(
-                              trip.seatsBooked,
-                              trip.seatsTotal,
-                            ),
-                            color: TroskyChipColor.green,
+                            label: l10n.driverSeatLabel(seat),
+                            color: TroskyChipColor.amber,
                           ),
                       ],
                     ),
-                    if (r.seatNumbers.isNotEmpty) ...[
-                      const SizedBox(height: TroskySpacing.s8),
-                      Wrap(
-                        spacing: TroskySpacing.s6,
-                        runSpacing: TroskySpacing.s6,
-                        children: [
-                          for (final seat in r.seatNumbers)
-                            TroskyChip(
-                              label: l10n.driverSeatLabel(seat),
-                              color: TroskyChipColor.amber,
-                            ),
-                        ],
-                      ),
-                    ],
-                    if (r.attempt > 1) ...[
-                      const SizedBox(height: TroskySpacing.s10),
-                      Text(
-                        l10n.driverRequestMoved,
-                        style: TroskyTypography.body12Regular.copyWith(
-                          color: TroskyColors.textLink,
-                        ),
-                      ),
-                    ],
                   ],
-                ),
-              ),
-              const SizedBox(height: TroskySpacing.s12),
-              Row(
-                children: [
-                  Expanded(
-                    child: _AnswerButton(
-                      label: l10n.driverDecline,
-                      filled: false,
-                      busy: false,
-                      onPressed: busy ? null : onDecline,
+                  if (r.attempt > 1) ...[
+                    const SizedBox(height: TroskySpacing.s10),
+                    Text(
+                      l10n.driverRequestMoved,
+                      style: TroskyTypography.body12Regular.copyWith(
+                        color: TroskyColors.textLink,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: TroskySpacing.s10),
-                  Expanded(
-                    flex: 2,
-                    child: _AnswerButton(
-                      label: l10n.driverAcceptRequest,
-                      filled: true,
-                      busy: answering,
-                      onPressed: busy ? null : onAccept,
-                    ),
-                  ),
+                  ],
                 ],
               ),
-              if (waiting > 0) ...[
-                const SizedBox(height: TroskySpacing.s12),
-                Text(
-                  l10n.driverMoreRequests(waiting),
-                  textAlign: TextAlign.center,
-                  style: TroskyTypography.body12Regular.copyWith(
-                    color: TroskyColors.textSecondary,
-                  ),
+            ),
+            if (waiting > 0) ...[
+              const SizedBox(height: TroskySpacing.s12),
+              Text(
+                l10n.driverMoreRequests(waiting),
+                textAlign: TextAlign.center,
+                style: TroskyTypography.body12Regular.copyWith(
+                  color: TroskyColors.textSecondary,
                 ),
-              ],
+              ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Accept and Decline, at the bottom of the screen however long the request:
+/// the seconds count down. In the Scaffold's bottom bar, so messages show
+/// above them.
+class _Answers extends StatelessWidget {
+  const _Answers({
+    required this.busy,
+    required this.answering,
+    required this.onAccept,
+    required this.onDecline,
+    required this.l10n,
+  });
+  final bool busy;
+  final bool answering;
+  final VoidCallback onAccept;
+  final VoidCallback onDecline;
+  final AppLocalizations l10n;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(
+      TroskySpacing.s14,
+      TroskySpacing.s12,
+      TroskySpacing.s14,
+      TroskySpacing.s14 + MediaQuery.paddingOf(context).bottom,
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: _AnswerButton(
+            label: l10n.driverDecline,
+            filled: false,
+            busy: false,
+            onPressed: busy ? null : onDecline,
+          ),
+        ),
+        const SizedBox(width: TroskySpacing.s10),
+        Expanded(
+          flex: 2,
+          child: _AnswerButton(
+            label: l10n.driverAcceptRequest,
+            filled: true,
+            busy: answering,
+            onPressed: busy ? null : onAccept,
           ),
         ),
       ],
-    );
-  }
+    ),
+  );
 }
 
 class _Label extends StatelessWidget {

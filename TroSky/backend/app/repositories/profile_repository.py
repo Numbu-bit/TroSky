@@ -74,6 +74,12 @@ class EmergencyContactRepository:
                 setattr(contact, key, value)
         await self._session.flush()
 
+    async def delete_all_for_user(self, user_id: uuid.UUID) -> None:
+        """For good, those removed earlier included."""
+        await self._session.execute(
+            delete(EmergencyContact).where(EmergencyContact.user_id == user_id)
+        )
+
     async def soft_delete(self, contact: EmergencyContact) -> None:
         contact.deleted_at = datetime.now(UTC)
         await self._session.flush()
@@ -172,6 +178,9 @@ class FavouriteRouteView:
 class FavouriteRouteRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
+
+    async def delete_all_for_user(self, user_id: uuid.UUID) -> None:
+        await self._session.execute(delete(FavouriteRoute).where(FavouriteRoute.user_id == user_id))
 
     async def list_for_user(
         self, user_id: uuid.UUID, *, favourite_id: uuid.UUID | None = None

@@ -8,8 +8,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, time
+from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query, Request
 
 from app.api.dependencies import (
     DbSession,
@@ -18,10 +19,12 @@ from app.api.dependencies import (
     RouteServiceDep,
     StorageProviderDep,
     TripServiceDep,
+    get_optional_principal,
 )
 from app.api.trip_dependencies import TripSearchServiceDep
 from app.api.v1.views import avatar_url
-from app.core.exceptions import ValidationAppError
+from app.core.exceptions import ForbiddenError, UnauthorizedError, ValidationAppError
+from app.core.permissions import Principal
 from app.models.routes import Stop
 from app.models.vehicles import VehicleType
 from app.repositories.booking_repository import BookingRepository
@@ -46,10 +49,31 @@ from app.schemas.trip import (
 )
 from app.services.fare_quote_service import FareQuote
 from app.services.seat_zones import seat_zones, selectable_seats
+from app.services.session_limits import is_team
 from app.services.trip_search_service import SearchSort, TripOffer
 from app.utilities.geo import wkb_to_latlng
 
 router = APIRouter()
+
+
+async def _caller(request: Request, db: DbSession) -> Principal | None:
+    """Who is asking, if a usable token came with the request. Stop search
+    never fails over a token: an expired or refused one gets the view
+    without signing in."""
+    try:
+        return await get_optional_principal(request, db)
+    except (UnauthorizedError, ForbiddenError):
+        return None
+
+
+StopCaller = Annotated[Principal | None, Depends(_caller)]
+
+
+def _served_only(principal: Principal | None) -> bool:
+    """Passengers and visitors see only stops an active route uses: a stop
+    with no trips would only give them an empty result. The operations team
+    sees every stop, to build routes through new ones."""
+    return principal is None or not is_team(principal.roles)
 
 
 def _stop_response(stop: Stop) -> StopResponse:
@@ -65,6 +89,7 @@ def _stop_response(stop: Stop) -> StopResponse:
         latitude=latitude,
         longitude=longitude,
         slug=stop.slug,
+        other_names=list(stop.other_names or []),
     )
 
 
@@ -83,22 +108,31 @@ def _require_both(latitude: float | None, longitude: float | None) -> bool:
 async def list_stops(
     service: RouteServiceDep,
     pagination: Pagination,
+    principal: StopCaller,
     q: str | None = Query(
         default=None,
         min_length=2,
         max_length=100,
-        description="Search stops by name: how a passenger picks a pickup by hand.",
+        description=(
+            "Search stops by name or another spelling of it (``other_names``): how a "
+            "passenger picks a pickup by hand."
+        ),
     ),
 ) -> PaginatedResponse[StopResponse]:
+    """Stops by name. Passengers and visitors get only stops an active route
+    uses; admins and staff get every active stop."""
+    served_only = _served_only(principal)
     if q is not None:
-        found = await service.search_stops(q, limit=pagination.limit)
+        found = await service.search_stops(q, limit=pagination.limit, served_only=served_only)
         return PaginatedResponse(
             items=[_stop_response(s) for s in found],
             total=len(found),
             limit=pagination.limit,
             offset=0,
         )
-    stops, total = await service.list_stops(limit=pagination.limit, offset=pagination.offset)
+    stops, total = await service.list_stops(
+        limit=pagination.limit, offset=pagination.offset, served_only=served_only
+    )
     return PaginatedResponse(
         items=[_stop_response(s) for s in stops],
         total=total,
@@ -110,6 +144,7 @@ async def list_stops(
 @router.get("/stops/nearby", response_model=list[NearbyStopResponse])
 async def list_nearby_stops(
     service: RouteServiceDep,
+    principal: StopCaller,
     latitude: float = Query(..., ge=-90, le=90),
     longitude: float = Query(..., ge=-180, le=180),
     radius_m: int | None = Query(
@@ -125,10 +160,15 @@ async def list_nearby_stops(
     The app calls this with the device's GPS position to show a default
     pickup point the moment it opens. An empty list is a normal answer
     here (the passenger is simply far from any stop), and the app should
-    then offer name search via ``GET /stops?q=``.
+    then offer name search via ``GET /stops?q=``. Like ``GET /stops``, it
+    leaves out stops no active route uses, except for admins and staff.
     """
     nearby = await service.find_nearby_stops(
-        latitude=latitude, longitude=longitude, radius_m=radius_m, limit=limit
+        latitude=latitude,
+        longitude=longitude,
+        radius_m=radius_m,
+        limit=limit,
+        served_only=_served_only(principal),
     )
     return [
         NearbyStopResponse(**_stop_response(stop).model_dump(), distance_m=round(distance, 1))

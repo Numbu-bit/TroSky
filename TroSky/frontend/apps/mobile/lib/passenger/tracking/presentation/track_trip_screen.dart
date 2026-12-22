@@ -16,6 +16,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../app/app_language.dart';
 import '../../../app/app_providers.dart';
 import '../../../app/feature_flag_providers.dart';
+import '../../../app/map_compass.dart';
 import '../../../app/money_text.dart';
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
@@ -190,6 +191,9 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
     if (!_framed) _frame();
   }
 
+  /// Clear of the status chip and the bottom card, with room for a pin.
+  static const EdgeInsets _clear = EdgeInsets.fromLTRB(60, 120, 60, 340);
+
   /// Shows the bus and the stop it is heading for.
   void _frame() {
     final bus = _busPosition;
@@ -205,8 +209,7 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
     _map.fitCamera(
       CameraFit.bounds(
         bounds: LatLngBounds.fromPoints([bus, stop]),
-        // Clear of the status chip and the bottom card, with room for a pin.
-        padding: const EdgeInsets.fromLTRB(60, 120, 60, 340),
+        padding: _clear,
         maxZoom: 16,
       ),
     );
@@ -267,6 +270,9 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
                   minZoom: 5,
                   maxZoom: 18,
                   backgroundColor: TroskyColors.background,
+                  interactionOptions: const InteractionOptions(
+                    flags: mapGestures,
+                  ),
                   onMapReady: () {
                     _mapReady = true;
                     if (!_framed) _frame();
@@ -298,6 +304,8 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
                     ],
                   ),
                   MarkerLayer(
+                    // Upright on a turned map.
+                    rotate: true,
                     markers: [
                       if (!progress.pickedUp)
                         if (journey.pickup case final pickup?)
@@ -369,9 +377,20 @@ class _TrackTripScreenState extends ConsumerState<TrackTripScreen>
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       const Flexible(child: OsmAttribution()),
-                      TroskyMyLocationButton(
-                        semanticsLabel: l10n.trackTripRecenter,
-                        onPressed: bus == null ? null : _recentre,
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          MapCompass(
+                            controller: _map,
+                            map: 'tracking',
+                            // The middle of what [_frame] keeps clear.
+                            pivot: Offset(0, (_clear.top - _clear.bottom) / 2),
+                          ),
+                          TroskyMyLocationButton(
+                            semanticsLabel: l10n.trackTripRecenter,
+                            onPressed: bus == null ? null : _recentre,
+                          ),
+                        ],
                       ),
                     ],
                   ),

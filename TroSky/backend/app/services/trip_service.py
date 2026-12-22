@@ -429,6 +429,11 @@ class TripService:
             raise NotFoundError("Vehicle not found.")
         if vehicle.status != ApprovalStatus.APPROVED:
             raise ForbiddenError("Only an approved vehicle may be assigned to a trip.")
+        if not await self._vehicles.in_service(vehicle.id):
+            raise ConflictError(
+                "This vehicle is switched off by its owner, so it takes no new trips or bookings.",
+                code="VEHICLE_OUT_OF_SERVICE",
+            )
 
         existing = await self._trips.get_active_vehicle_assignment(trip_id)
         if existing is not None:
