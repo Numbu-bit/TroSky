@@ -17,6 +17,7 @@ import '../fleet/edit_fleet_dialog.dart';
 import '../fleet/fleet_page.dart';
 import '../fleet/fleet_providers.dart';
 import '../l10n/app_localizations.dart';
+import 'fleet_map.dart';
 
 /// F-04 and F-09 (derived from A:Overview and A:Fleet): the fleet's
 /// totals, and its trips on the road, refreshed every
@@ -258,6 +259,7 @@ class _LiveTrips extends ConsumerWidget {
     });
     final trips = ref.watch(liveTripsProvider(fleetId));
     final now = ref.watch(clockProvider)();
+    final placed = FleetMap.placed(trips.value ?? const []);
     final Widget body = switch (trips) {
       AsyncData(value: final trips) when trips.isEmpty => FleetMessage(
         title: l10n.liveEmpty,
@@ -319,6 +321,20 @@ class _LiveTrips extends ConsumerWidget {
               onPressed: () => ref.invalidate(liveTripsProvider(fleetId)),
             ),
           ),
+          if (placed.isNotEmpty) ...[
+            FleetMap(key: ValueKey(fleetId), trips: placed),
+            if (placed.length < trips.value!.length)
+              Padding(
+                padding: const EdgeInsets.only(top: TroskySpacing.s8),
+                child: Text(
+                  l10n.mapSomeMissing(placed.length, trips.value!.length),
+                  style: TroskyTypography.body12Regular.copyWith(
+                    color: TroskyColors.textSecondary,
+                  ),
+                ),
+              ),
+            const SizedBox(height: TroskySpacing.s16),
+          ],
           body,
         ],
       ),

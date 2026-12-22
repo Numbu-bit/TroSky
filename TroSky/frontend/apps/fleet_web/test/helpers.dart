@@ -1,9 +1,13 @@
+import 'dart:convert';
+
 import 'package:fleet_web/app/fleet_app.dart';
 import 'package:fleet_web/app/providers.dart';
 import 'package:fleet_web/app/telemetry.dart';
 import 'package:fleet_web/app/web_session.dart';
+import 'package:fleet_web/overview/fleet_map.dart';
 import 'package:fleet_web/vehicles/document_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -64,6 +68,7 @@ Future<({ProviderContainer container, FakeTelemetry telemetry})> pumpFleetApp(
       mockBackendProvider.overrideWith(
         (ref) => MockBackend(clock: () => fixedNow),
       ),
+      fleetTilesProvider.overrideWithValue(FlatTileProvider.new),
       telemetryProvider.overrideWithValue(telemetry),
       ...overrides,
     ],
@@ -103,3 +108,17 @@ final dialogField = find.descendant(
   of: find.byType(Dialog),
   matching: find.byType(TextField),
 );
+
+/// Map tiles in one flat colour: no network in tests.
+class FlatTileProvider extends TileProvider {
+  static final MemoryImage _tile = MemoryImage(
+    base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP49P4lAAWhAstl'
+      '7N0JAAAAAElFTkSuQmCC',
+    ),
+  );
+
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
+      _tile;
+}

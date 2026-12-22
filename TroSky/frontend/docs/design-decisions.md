@@ -1515,3 +1515,17 @@ icons.
 10. **Goldens:** changed: `f04_*`, `f05_*`, `f06_*`, `f07_*`, `f08_*`, `f10_*`, `f12_*`. New:
     `f03_edit_fleet`, `f05_edit_vehicle`, `f05_search_none`; copy them to `design/F-03/derived/` and
     `design/F-05/derived/` for the owner to approve.
+
+## 72. Fleet console: the vehicles on a map (audit 06, 22 Dec 2026)
+Derived from Home's map (decisions 13 and 56) inside F-04's "On the road now" card, above the list.
+
+1. **What it shows.** Each vehicle of `GET /fleets/{id}/live-trips` that sent a position: a disc with the
+   bus and its registration number. Green while its phone reports, grey ("No signal") once the
+   backend calls it stale. Vehicles without a position stay in the list and the card says how many.
+2. **The camera** fits every vehicle, and does so again at each refresh until the owner moves the map.
+   "Show all" goes back. The mouse wheel scrolls the page, not the map; + and − zoom.
+3. **Same tiles** as the apps: `MAP_TILE_URL`, muted, with the OpenStreetMap credit. The console's
+   Content-Security-Policy already allows the tile host. OSM's public tiles are for testing only.
+4. **Refresh** is the list's own (its timer and "Refresh"); no fleet WebSocket exists yet.
+5. **Mock data:** the second live vehicle moved to Osu, where its route ends, so the pins don't overlap.
+6. **Goldens:** changed: `f04_*`. Looking at the map is not tracked beyond `fleet_live_refreshed`.

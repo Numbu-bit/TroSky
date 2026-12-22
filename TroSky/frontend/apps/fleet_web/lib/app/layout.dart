@@ -28,6 +28,9 @@ abstract final class FleetLayout {
   /// A list's search and status sit side by side from here.
   static const double filterRowFrom = 560;
 
+  /// The map on Overview.
+  static const double mapHeight = 320;
+
   /// V4 and V6 (`VehicleOwnerDesigns.tsx`): a fleet's colour dot,
   /// `width: 8, height: 8`.
   static const double dot = 8;

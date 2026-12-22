@@ -1977,6 +1977,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Average rating'**
   String get exportRating;
+
+  /// What a screen reader says for a vehicle on the map.
+  ///
+  /// In en, this message translates to:
+  /// **'{plate}, {status}, last seen {time}'**
+  String mapPin(String plate, String status, String time);
+
+  /// Map button.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get mapZoomIn;
+
+  /// Map button.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get mapZoomOut;
+
+  /// Map button: every vehicle in view again.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get mapShowAll;
+
+  /// Under the map.
+  ///
+  /// In en, this message translates to:
+  /// **'{shown} of {total} vehicles sent a position. The rest are in the list.'**
+  String mapSomeMissing(int shown, int total);
 }
 
 class _AppLocalizationsDelegate

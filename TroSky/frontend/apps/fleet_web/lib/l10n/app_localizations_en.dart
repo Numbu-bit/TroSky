@@ -1115,4 +1115,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exportRating => 'Average rating';
+
+  @override
+  String mapPin(String plate, String status, String time) {
+    return '$plate, $status, last seen $time';
+  }
+
+  @override
+  String get mapZoomIn => 'Zoom in';
+
+  @override
+  String get mapZoomOut => 'Zoom out';
+
+  @override
+  String get mapShowAll => 'Show all';
+
+  @override
+  String mapSomeMissing(int shown, int total) {
+    return '$shown of $total vehicles sent a position. The rest are in the list.';
+  }
 }

@@ -184,7 +184,7 @@ and its planned screens A-01 to A-14 were removed (`design-decisions.md`, 26).
 | F-06 | Vehicle documents. **Design: derived** (decision 35); built 15 Dec 2026 | `/vehicles/{id}/documents` | ✅ |
 | F-07 | Seat layout editor. **Design: derived** (decision 35); built 15 Dec 2026 | `PUT/GET /vehicles/{id}/seat-layout` | ✅ |
 | F-08 | Assign / unassign driver. **Design: derived** (decision 35); built 15 Dec 2026 | `GET /fleets/driver-lookup?phone=` for the `driver_id`, `GET /fleets/{fleet_id}/drivers`, then `/vehicles/{id}/assign-driver` | ✅ (G10 done) |
-| F-09 | Live fleet status. **Design: derived** (decision 35); built 15 Dec 2026 | `GET /fleets/{fleet_id}/live-trips` | ✅ (G8 done) |
+| F-09 | Live fleet status, as a list and on a map (decision 72). **Design: derived** (decision 35); built 15 Dec 2026 | `GET /fleets/{fleet_id}/live-trips` | ✅ (G8 done) |
 | F-10 | Fleet earnings. **Design: derived** from Figma V4 (decision 43; `design/F-10/derived/`); built 19 Dec 2026 with all-time totals by fleet | `GET /fleets`, `GET /fleets/{id}/analytics` per fleet | ⚠️ G41 (no daily or per-vehicle earnings) |
 | F-11 | Maintenance and alerts (vehicle papers). **Design: derived** from Figma V6 (decision 43; `design/F-11/derived/`); built 19 Dec 2026 | `GET /fleets/{id}/vehicles`, `GET /vehicles/{id}/documents` per vehicle | ⚠️ G41 (no mileage or service data) |
 | F-12 | Owner account. **Design: derived** from Figma V7 (decision 43; `design/F-12/derived/`); built 19 Dec 2026; password and devices 22 Dec 2026 (decision 70) | `POST /users/me/change-password`, `GET/DELETE /auth/sessions`, `GET /fleet-owners/me`, `GET /users/me`, analytics per fleet | ✅ (editing the company: no endpoint) |

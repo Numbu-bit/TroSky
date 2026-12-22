@@ -1512,5 +1512,44 @@
   "exportRating": "Average rating",
   "@exportRating": {
     "description": "CSV column."
+  },
+  "mapPin": "{plate}, {status}, last seen {time}",
+  "@mapPin": {
+    "description": "What a screen reader says for a vehicle on the map.",
+    "placeholders": {
+      "plate": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "mapZoomIn": "Zoom in",
+  "@mapZoomIn": {
+    "description": "Map button."
+  },
+  "mapZoomOut": "Zoom out",
+  "@mapZoomOut": {
+    "description": "Map button."
+  },
+  "mapShowAll": "Show all",
+  "@mapShowAll": {
+    "description": "Map button: every vehicle in view again."
+  },
+  "mapSomeMissing": "{shown} of {total} vehicles sent a position. The rest are in the list.",
+  "@mapSomeMissing": {
+    "description": "Under the map.",
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
   }
 }
