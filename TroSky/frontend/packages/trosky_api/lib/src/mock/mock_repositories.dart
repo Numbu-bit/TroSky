@@ -641,23 +641,50 @@ class MockBookingRepository implements BookingRepository {
     (token) => _backend.cancelBooking(token, bookingId, reason: reason),
   );
 
-  // Step 19: rate + getRating. Mock mode returns NOT_IMPLEMENTED so the
-  // Rate UI shows an offline-style friendly line. Live is the target.
+  /// Ratings by booking id: one each, as on the backend.
+  final Map<String, RatingResponse> _ratings = {};
+
   @override
   Future<Result<RatingResponse>> rate(
     String bookingId,
     RateBookingRequest request,
-  ) async => const Err(
-    UnknownFailure(
-      code: 'NOT_IMPLEMENTED',
-      message: 'Rating a trip is not yet available in mock mode.',
-    ),
-  );
+  ) async {
+    if (_ratings.containsKey(bookingId)) {
+      return const Err(
+        ConflictFailure(
+          code: 'ALREADY_RATED',
+          message: 'This booking has already been rated.',
+        ),
+      );
+    }
+    final booking = await get(bookingId);
+    return booking.map(
+      (booking) => _ratings[bookingId] = RatingResponse(
+        id: 'rating-$bookingId',
+        bookingId: bookingId,
+        tripId: booking.tripId,
+        score: request.score,
+        comment: request.comment,
+        safety: request.safety,
+        cleanliness: request.cleanliness,
+        professionalism: request.professionalism,
+        timeliness: request.timeliness,
+        createdAt: DateTime.now(),
+      ),
+    );
+  }
 
   @override
-  Future<Result<RatingResponse>> getRating(String bookingId) async => const Err(
-    UnknownFailure(code: 'NOT_FOUND', message: 'No rating in mock mode.'),
-  );
+  Future<Result<RatingResponse>> getRating(String bookingId) async =>
+      switch (_ratings[bookingId]) {
+        final rating? => Ok(rating),
+        null => const Err(
+          NotFoundFailure(
+            code: 'NOT_FOUND',
+            message: 'This booking has not been rated.',
+          ),
+        ),
+      };
 
   // Step 21/close-stubs-C: booking share links. Mock mode returns
   // NOT_IMPLEMENTED so widget tests supply their own fakes.
@@ -947,15 +974,49 @@ class MockSafetyRepository implements SafetyRepository {
     FileComplaintRequest request,
   ) async {
     if (latency > Duration.zero) await Future<void>.delayed(latency);
-    return Ok(
-      ComplaintResponse(
-        id: 'mock-complaint-${DateTime.now().microsecondsSinceEpoch}',
-        category: request.category,
-        status: 'open',
-        createdAt: DateTime.now().toUtc(),
-      ),
+    final filed = ComplaintResponse(
+      id: 'mock-complaint-${DateTime.now().microsecondsSinceEpoch}',
+      category: request.category,
+      status: ComplaintStatus.open,
+      subject: request.subject,
+      description: request.description,
+      bookingId: request.bookingId,
+      createdAt: DateTime.now().toUtc(),
+    );
+    _complaints.insert(0, filed);
+    return Ok(filed);
+  }
+
+  /// What was reported in this run of the app, newest first.
+  final List<ComplaintResponse> _complaints = [];
+
+  @override
+  Future<Result<Paginated<ComplaintResponse>>> complaints({
+    int limit = 20,
+    int offset = 0,
+  }) async => Ok(
+    Paginated(
+      items: _complaints.skip(offset).take(limit).toList(),
+      total: _complaints.length,
+      limit: limit,
+      offset: offset,
+    ),
+  );
+
+  @override
+  Future<Result<ComplaintResponse>> complaint(String complaintId) async {
+    for (final c in _complaints) {
+      if (c.id == complaintId) return Ok(c);
+    }
+    return const Err(
+      UnknownFailure(code: 'NOT_FOUND', message: 'Complaint not found.'),
     );
   }
+
+  @override
+  Future<Result<List<ComplaintMessageResponse>>> complaintMessages(
+    String complaintId,
+  ) async => const Ok([]);
 
   @override
   Future<Result<IncidentResponse>> uploadIncidentPhoto(

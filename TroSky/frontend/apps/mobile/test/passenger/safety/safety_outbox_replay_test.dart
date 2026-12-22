@@ -107,7 +107,7 @@ class _Safety implements SafetyRepository {
     ComplaintResponse(
       id: 'c',
       category: request.category,
-      status: 'open',
+      status: ComplaintStatus.open,
       createdAt: _now,
     ),
   );

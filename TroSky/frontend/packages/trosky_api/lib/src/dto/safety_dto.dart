@@ -166,6 +166,11 @@ abstract class FileComplaintRequest with _$FileComplaintRequest {
       _$FileComplaintRequestFromJson(json);
 }
 
+/// `ComplaintStatus` (backend/app/models/feedback.py). A status added
+/// later reads as [open].
+@JsonEnum(fieldRename: FieldRename.snake)
+enum ComplaintStatus { open, inReview, resolved, dismissed }
+
 /// `ComplaintResponse`: the fields the app reads.
 @freezed
 abstract class ComplaintResponse with _$ComplaintResponse {
@@ -173,10 +178,32 @@ abstract class ComplaintResponse with _$ComplaintResponse {
     required String id,
     @JsonKey(unknownEnumValue: ComplaintCategory.other)
     required ComplaintCategory category,
-    required String status,
+    @JsonKey(unknownEnumValue: ComplaintStatus.open)
+    required ComplaintStatus status,
+    @Default('') String subject,
+    @Default('') String description,
+    String? bookingId,
+
+    /// What support wrote when it closed the report.
+    String? resolutionNotes,
+    DateTime? resolvedAt,
     required DateTime createdAt,
   }) = _ComplaintResponse;
 
   factory ComplaintResponse.fromJson(Map<String, dynamic> json) =>
       _$ComplaintResponseFromJson(json);
+}
+
+/// `ComplaintMessageResponse`: a message from TroSky support about a
+/// complaint.
+@freezed
+abstract class ComplaintMessageResponse with _$ComplaintMessageResponse {
+  const factory ComplaintMessageResponse({
+    required String id,
+    required String body,
+    required DateTime createdAt,
+  }) = _ComplaintMessageResponse;
+
+  factory ComplaintMessageResponse.fromJson(Map<String, dynamic> json) =>
+      _$ComplaintMessageResponseFromJson(json);
 }

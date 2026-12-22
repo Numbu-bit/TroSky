@@ -15,7 +15,10 @@ import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 
 class _FakeSafety implements SafetyRepository {
-  final complaints = <FileComplaintRequest>[];
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
+  final filed = <FileComplaintRequest>[];
   Result<ComplaintResponse>? complaintAnswer;
   final reports = <(String, ReportIncidentRequest)>[];
 
@@ -69,13 +72,13 @@ class _FakeSafety implements SafetyRepository {
   Future<Result<ComplaintResponse>> fileComplaint(
     FileComplaintRequest request,
   ) async {
-    complaints.add(request);
+    filed.add(request);
     return complaintAnswer ??
         Ok(
           ComplaintResponse(
             id: 'c1',
             category: request.category,
-            status: 'open',
+            status: ComplaintStatus.open,
             createdAt: DateTime.utc(2026, 12, 21),
           ),
         );
@@ -193,7 +196,7 @@ void main() {
     await fillIn(tester);
 
     expect(safety.reports, isEmpty);
-    final complaint = safety.complaints.single;
+    final complaint = safety.filed.single;
     expect(complaint.category, ComplaintCategory.vehicleCondition);
     expect(complaint.subject, 'Breakdown');
     expect(

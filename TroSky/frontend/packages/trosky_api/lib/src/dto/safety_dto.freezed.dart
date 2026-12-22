@@ -1939,7 +1939,8 @@ as String,
 /// @nodoc
 mixin _$ComplaintResponse {
 
- String get id;@JsonKey(unknownEnumValue: ComplaintCategory.other) ComplaintCategory get category; String get status; DateTime get createdAt;
+ String get id;@JsonKey(unknownEnumValue: ComplaintCategory.other) ComplaintCategory get category;@JsonKey(unknownEnumValue: ComplaintStatus.open) ComplaintStatus get status; String get subject; String get description; String? get bookingId;/// What support wrote when it closed the report.
+ String? get resolutionNotes; DateTime? get resolvedAt; DateTime get createdAt;
 /// Create a copy of ComplaintResponse
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1952,12 +1953,12 @@ $ComplaintResponseCopyWith<ComplaintResponse> get copyWith => _$ComplaintRespons
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ComplaintResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.category, category) || other.category == category)&&(identical(other.status, status) || other.status == status)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ComplaintResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.category, category) || other.category == category)&&(identical(other.status, status) || other.status == status)&&(identical(other.subject, subject) || other.subject == subject)&&(identical(other.description, description) || other.description == description)&&(identical(other.bookingId, bookingId) || other.bookingId == bookingId)&&(identical(other.resolutionNotes, resolutionNotes) || other.resolutionNotes == resolutionNotes)&&(identical(other.resolvedAt, resolvedAt) || other.resolvedAt == resolvedAt)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,category,status,createdAt);
+int get hashCode => Object.hash(runtimeType,id,category,status,subject,description,bookingId,resolutionNotes,resolvedAt,createdAt);
 
 
 
@@ -1968,7 +1969,7 @@ abstract mixin class $ComplaintResponseCopyWith<$Res>  {
   factory $ComplaintResponseCopyWith(ComplaintResponse value, $Res Function(ComplaintResponse) _then) = _$ComplaintResponseCopyWithImpl;
 @useResult
 $Res call({
- String id,@JsonKey(unknownEnumValue: ComplaintCategory.other) ComplaintCategory category, String status, DateTime createdAt
+ String id,@JsonKey(unknownEnumValue: ComplaintCategory.other) ComplaintCategory category,@JsonKey(unknownEnumValue: ComplaintStatus.open) ComplaintStatus status, String subject, String description, String? bookingId, String? resolutionNotes, DateTime? resolvedAt, DateTime createdAt
 });
 
 
@@ -1985,12 +1986,17 @@ class _$ComplaintResponseCopyWithImpl<$Res>
 
 /// Create a copy of ComplaintResponse
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? category = null,Object? status = null,Object? createdAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? category = null,Object? status = null,Object? subject = null,Object? description = null,Object? bookingId = freezed,Object? resolutionNotes = freezed,Object? resolvedAt = freezed,Object? createdAt = null,}) {
   return _then(ComplaintResponse(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
 as ComplaintCategory,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
-as String,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as ComplaintStatus,subject: null == subject ? _self.subject : subject // ignore: cast_nullable_to_non_nullable
+as String,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
+as String,bookingId: freezed == bookingId ? _self.bookingId : bookingId // ignore: cast_nullable_to_non_nullable
+as String?,resolutionNotes: freezed == resolutionNotes ? _self.resolutionNotes : resolutionNotes // ignore: cast_nullable_to_non_nullable
+as String?,resolvedAt: freezed == resolvedAt ? _self.resolvedAt : resolvedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,
   ));
 }
@@ -2076,10 +2082,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id, @JsonKey(unknownEnumValue: ComplaintCategory.other)  ComplaintCategory category,  String status,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id, @JsonKey(unknownEnumValue: ComplaintCategory.other)  ComplaintCategory category, @JsonKey(unknownEnumValue: ComplaintStatus.open)  ComplaintStatus status,  String subject,  String description,  String? bookingId,  String? resolutionNotes,  DateTime? resolvedAt,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ComplaintResponse() when $default != null:
-return $default(_that.id,_that.category,_that.status,_that.createdAt);case _:
+return $default(_that.id,_that.category,_that.status,_that.subject,_that.description,_that.bookingId,_that.resolutionNotes,_that.resolvedAt,_that.createdAt);case _:
   return orElse();
 
 }
@@ -2097,10 +2103,10 @@ return $default(_that.id,_that.category,_that.status,_that.createdAt);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id, @JsonKey(unknownEnumValue: ComplaintCategory.other)  ComplaintCategory category,  String status,  DateTime createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id, @JsonKey(unknownEnumValue: ComplaintCategory.other)  ComplaintCategory category, @JsonKey(unknownEnumValue: ComplaintStatus.open)  ComplaintStatus status,  String subject,  String description,  String? bookingId,  String? resolutionNotes,  DateTime? resolvedAt,  DateTime createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _ComplaintResponse():
-return $default(_that.id,_that.category,_that.status,_that.createdAt);case _:
+return $default(_that.id,_that.category,_that.status,_that.subject,_that.description,_that.bookingId,_that.resolutionNotes,_that.resolvedAt,_that.createdAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2117,10 +2123,10 @@ return $default(_that.id,_that.category,_that.status,_that.createdAt);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id, @JsonKey(unknownEnumValue: ComplaintCategory.other)  ComplaintCategory category,  String status,  DateTime createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id, @JsonKey(unknownEnumValue: ComplaintCategory.other)  ComplaintCategory category, @JsonKey(unknownEnumValue: ComplaintStatus.open)  ComplaintStatus status,  String subject,  String description,  String? bookingId,  String? resolutionNotes,  DateTime? resolvedAt,  DateTime createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _ComplaintResponse() when $default != null:
-return $default(_that.id,_that.category,_that.status,_that.createdAt);case _:
+return $default(_that.id,_that.category,_that.status,_that.subject,_that.description,_that.bookingId,_that.resolutionNotes,_that.resolvedAt,_that.createdAt);case _:
   return null;
 
 }
@@ -2132,12 +2138,18 @@ return $default(_that.id,_that.category,_that.status,_that.createdAt);case _:
 @JsonSerializable()
 
 class _ComplaintResponse implements ComplaintResponse {
-  const _ComplaintResponse({required this.id, @JsonKey(unknownEnumValue: ComplaintCategory.other) required this.category, required this.status, required this.createdAt});
+  const _ComplaintResponse({required this.id, @JsonKey(unknownEnumValue: ComplaintCategory.other) required this.category, @JsonKey(unknownEnumValue: ComplaintStatus.open) required this.status, this.subject = '', this.description = '', this.bookingId, this.resolutionNotes, this.resolvedAt, required this.createdAt});
   factory _ComplaintResponse.fromJson(Map<String, dynamic> json) => _$ComplaintResponseFromJson(json);
 
 @override final  String id;
 @override@JsonKey(unknownEnumValue: ComplaintCategory.other) final  ComplaintCategory category;
-@override final  String status;
+@override@JsonKey(unknownEnumValue: ComplaintStatus.open) final  ComplaintStatus status;
+@override@JsonKey() final  String subject;
+@override@JsonKey() final  String description;
+@override final  String? bookingId;
+/// What support wrote when it closed the report.
+@override final  String? resolutionNotes;
+@override final  DateTime? resolvedAt;
 @override final  DateTime createdAt;
 
 /// Create a copy of ComplaintResponse
@@ -2153,12 +2165,12 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ComplaintResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.category, category) || other.category == category)&&(identical(other.status, status) || other.status == status)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ComplaintResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.category, category) || other.category == category)&&(identical(other.status, status) || other.status == status)&&(identical(other.subject, subject) || other.subject == subject)&&(identical(other.description, description) || other.description == description)&&(identical(other.bookingId, bookingId) || other.bookingId == bookingId)&&(identical(other.resolutionNotes, resolutionNotes) || other.resolutionNotes == resolutionNotes)&&(identical(other.resolvedAt, resolvedAt) || other.resolvedAt == resolvedAt)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,category,status,createdAt);
+int get hashCode => Object.hash(runtimeType,id,category,status,subject,description,bookingId,resolutionNotes,resolvedAt,createdAt);
 
 
 
@@ -2169,7 +2181,7 @@ abstract mixin class _$ComplaintResponseCopyWith<$Res> implements $ComplaintResp
   factory _$ComplaintResponseCopyWith(_ComplaintResponse value, $Res Function(_ComplaintResponse) _then) = __$ComplaintResponseCopyWithImpl;
 @override @useResult
 $Res call({
- String id,@JsonKey(unknownEnumValue: ComplaintCategory.other) ComplaintCategory category, String status, DateTime createdAt
+ String id,@JsonKey(unknownEnumValue: ComplaintCategory.other) ComplaintCategory category,@JsonKey(unknownEnumValue: ComplaintStatus.open) ComplaintStatus status, String subject, String description, String? bookingId, String? resolutionNotes, DateTime? resolvedAt, DateTime createdAt
 });
 
 
@@ -2186,11 +2198,277 @@ class __$ComplaintResponseCopyWithImpl<$Res>
 
 /// Create a copy of ComplaintResponse
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? category = null,Object? status = null,Object? createdAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? category = null,Object? status = null,Object? subject = null,Object? description = null,Object? bookingId = freezed,Object? resolutionNotes = freezed,Object? resolvedAt = freezed,Object? createdAt = null,}) {
   return _then(_ComplaintResponse(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
 as ComplaintCategory,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as ComplaintStatus,subject: null == subject ? _self.subject : subject // ignore: cast_nullable_to_non_nullable
+as String,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
+as String,bookingId: freezed == bookingId ? _self.bookingId : bookingId // ignore: cast_nullable_to_non_nullable
+as String?,resolutionNotes: freezed == resolutionNotes ? _self.resolutionNotes : resolutionNotes // ignore: cast_nullable_to_non_nullable
+as String?,resolvedAt: freezed == resolvedAt ? _self.resolvedAt : resolvedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as DateTime,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$ComplaintMessageResponse {
+
+ String get id; String get body; DateTime get createdAt;
+/// Create a copy of ComplaintMessageResponse
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ComplaintMessageResponseCopyWith<ComplaintMessageResponse> get copyWith => _$ComplaintMessageResponseCopyWithImpl<ComplaintMessageResponse>(this as ComplaintMessageResponse, _$identity);
+
+  /// Serializes this ComplaintMessageResponse to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ComplaintMessageResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.body, body) || other.body == body)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,id,body,createdAt);
+
+
+
+}
+
+/// @nodoc
+abstract mixin class $ComplaintMessageResponseCopyWith<$Res>  {
+  factory $ComplaintMessageResponseCopyWith(ComplaintMessageResponse value, $Res Function(ComplaintMessageResponse) _then) = _$ComplaintMessageResponseCopyWithImpl;
+@useResult
+$Res call({
+ String id, String body, DateTime createdAt
+});
+
+
+
+
+}
+/// @nodoc
+class _$ComplaintMessageResponseCopyWithImpl<$Res>
+    implements $ComplaintMessageResponseCopyWith<$Res> {
+  _$ComplaintMessageResponseCopyWithImpl(this._self, this._then);
+
+  final ComplaintMessageResponse _self;
+  final $Res Function(ComplaintMessageResponse) _then;
+
+/// Create a copy of ComplaintMessageResponse
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? body = null,Object? createdAt = null,}) {
+  return _then(ComplaintMessageResponse(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,body: null == body ? _self.body : body // ignore: cast_nullable_to_non_nullable
+as String,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as DateTime,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [ComplaintMessageResponse].
+extension ComplaintMessageResponsePatterns on ComplaintMessageResponse {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ComplaintMessageResponse value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ComplaintMessageResponse() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ComplaintMessageResponse value)  $default,){
+final _that = this;
+switch (_that) {
+case _ComplaintMessageResponse():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ComplaintMessageResponse value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ComplaintMessageResponse() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String body,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ComplaintMessageResponse() when $default != null:
+return $default(_that.id,_that.body,_that.createdAt);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String body,  DateTime createdAt)  $default,) {final _that = this;
+switch (_that) {
+case _ComplaintMessageResponse():
+return $default(_that.id,_that.body,_that.createdAt);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String body,  DateTime createdAt)?  $default,) {final _that = this;
+switch (_that) {
+case _ComplaintMessageResponse() when $default != null:
+return $default(_that.id,_that.body,_that.createdAt);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _ComplaintMessageResponse implements ComplaintMessageResponse {
+  const _ComplaintMessageResponse({required this.id, required this.body, required this.createdAt});
+  factory _ComplaintMessageResponse.fromJson(Map<String, dynamic> json) => _$ComplaintMessageResponseFromJson(json);
+
+@override final  String id;
+@override final  String body;
+@override final  DateTime createdAt;
+
+/// Create a copy of ComplaintMessageResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ComplaintMessageResponseCopyWith<_ComplaintMessageResponse> get copyWith => __$ComplaintMessageResponseCopyWithImpl<_ComplaintMessageResponse>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$ComplaintMessageResponseToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ComplaintMessageResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.body, body) || other.body == body)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,id,body,createdAt);
+
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ComplaintMessageResponseCopyWith<$Res> implements $ComplaintMessageResponseCopyWith<$Res> {
+  factory _$ComplaintMessageResponseCopyWith(_ComplaintMessageResponse value, $Res Function(_ComplaintMessageResponse) _then) = __$ComplaintMessageResponseCopyWithImpl;
+@override @useResult
+$Res call({
+ String id, String body, DateTime createdAt
+});
+
+
+
+
+}
+/// @nodoc
+class __$ComplaintMessageResponseCopyWithImpl<$Res>
+    implements _$ComplaintMessageResponseCopyWith<$Res> {
+  __$ComplaintMessageResponseCopyWithImpl(this._self, this._then);
+
+  final _ComplaintMessageResponse _self;
+  final $Res Function(_ComplaintMessageResponse) _then;
+
+/// Create a copy of ComplaintMessageResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? body = null,Object? createdAt = null,}) {
+  return _then(_ComplaintMessageResponse(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,body: null == body ? _self.body : body // ignore: cast_nullable_to_non_nullable
 as String,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,
   ));
