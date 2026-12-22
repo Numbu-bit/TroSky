@@ -212,12 +212,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         value: TroskySystemUi.darkIcons,
         child: Scaffold(
           backgroundColor: TroskyColors.background,
-          appBar: AppBar(
-            title: Text(l10n.changePasswordTitle),
-            backgroundColor: TroskyColors.surface,
-            foregroundColor: TroskyColors.ink,
-            elevation: 0,
-          ),
+          appBar: AppBar(title: Text(l10n.changePasswordTitle)),
           body: SafeArea(
             child: ListView(
               padding: const EdgeInsets.all(TroskySpacing.s16),
@@ -333,7 +328,6 @@ class _PasswordField extends StatelessWidget {
         labelText: labelText,
         helperText: helperText,
         errorText: errorText,
-        border: const OutlineInputBorder(),
         suffixIcon: Semantics(
           button: true,
           label: obscured ? showSemantics : hideSemantics,

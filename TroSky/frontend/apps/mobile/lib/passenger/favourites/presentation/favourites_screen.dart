@@ -137,12 +137,7 @@ class _FavouritesScreenState extends ConsumerState<FavouritesScreen> {
       value: TroskySystemUi.darkIcons,
       child: Scaffold(
         backgroundColor: TroskyColors.background,
-        appBar: AppBar(
-          title: Text(l10n.favouritesTitle),
-          backgroundColor: TroskyColors.surface,
-          foregroundColor: TroskyColors.ink,
-          elevation: 0,
-        ),
+        appBar: AppBar(title: Text(l10n.favouritesTitle)),
         floatingActionButton: FloatingActionButton(
           tooltip: l10n.favouritePlaceAddFabTooltip,
           onPressed: () => _addPlace(),
@@ -787,7 +782,6 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
               maxLength: 60,
               decoration: InputDecoration(
                 labelText: l10n.favouritePlaceLabelLabel,
-                border: const OutlineInputBorder(),
                 hintText: _defaultLabel(l10n),
               ),
               onChanged: (_) => setState(() {}),
@@ -797,7 +791,6 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
               controller: _stopQuery,
               decoration: InputDecoration(
                 labelText: l10n.favouritePlaceStopLabel,
-                border: const OutlineInputBorder(),
                 prefixIcon: const Icon(Icons.place_outlined),
                 helperText: _stopHelp(l10n),
                 helperMaxLines: 3,

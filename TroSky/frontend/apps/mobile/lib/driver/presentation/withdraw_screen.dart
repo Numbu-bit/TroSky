@@ -780,7 +780,7 @@ class _NumberCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: TroskySpacing.s10),
+          const SizedBox(height: TroskySpacing.s16),
           TextField(
             controller: controller,
             onChanged: (_) => onChanged(),

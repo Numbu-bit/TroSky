@@ -119,12 +119,7 @@ class _RateScreenState extends ConsumerState<RateScreen> {
       value: TroskySystemUi.darkIcons,
       child: Scaffold(
         backgroundColor: TroskyColors.background,
-        appBar: AppBar(
-          title: Text(l10n.rateTitle),
-          backgroundColor: TroskyColors.surface,
-          foregroundColor: TroskyColors.ink,
-          elevation: 0,
-        ),
+        appBar: AppBar(title: Text(l10n.rateTitle)),
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(TroskySpacing.s16),
@@ -211,10 +206,7 @@ class _RateScreenState extends ConsumerState<RateScreen> {
                 controller: _comment,
                 maxLength: 280,
                 maxLines: 3,
-                decoration: InputDecoration(
-                  hintText: l10n.rateCommentHint,
-                  border: const OutlineInputBorder(),
-                ),
+                decoration: InputDecoration(hintText: l10n.rateCommentHint),
               ),
               if (_failure != null) ...[
                 const SizedBox(height: TroskySpacing.s8),

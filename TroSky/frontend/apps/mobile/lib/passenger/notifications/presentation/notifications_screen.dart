@@ -58,9 +58,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           backgroundColor: TroskyColors.background,
           appBar: AppBar(
             title: Text(l10n.notifTitle),
-            backgroundColor: TroskyColors.surface,
-            foregroundColor: TroskyColors.ink,
-            elevation: 0,
             bottom: TabBar(
               onTap: (i) {
                 ref

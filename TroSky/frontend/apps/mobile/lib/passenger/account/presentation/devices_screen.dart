@@ -218,12 +218,7 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
       value: TroskySystemUi.darkIcons,
       child: Scaffold(
         backgroundColor: TroskyColors.background,
-        appBar: AppBar(
-          title: Text(l10n.devicesTitle),
-          backgroundColor: TroskyColors.surface,
-          foregroundColor: TroskyColors.ink,
-          elevation: 0,
-        ),
+        appBar: AppBar(title: Text(l10n.devicesTitle)),
         body: SafeArea(
           child: Column(
             children: [

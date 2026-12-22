@@ -84,12 +84,7 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
       value: TroskySystemUi.darkIcons,
       child: Scaffold(
         backgroundColor: TroskyColors.background,
-        appBar: AppBar(
-          title: Text(l10n.aboutTitle),
-          backgroundColor: TroskyColors.surface,
-          foregroundColor: TroskyColors.ink,
-          elevation: 0,
-        ),
+        appBar: AppBar(title: Text(l10n.aboutTitle)),
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(TroskySpacing.s16),

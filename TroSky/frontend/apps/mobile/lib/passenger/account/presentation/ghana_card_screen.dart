@@ -217,12 +217,7 @@ class _GhanaCardScreenState extends ConsumerState<GhanaCardScreen> {
         value: TroskySystemUi.darkIcons,
         child: Scaffold(
           backgroundColor: TroskyColors.background,
-          appBar: AppBar(
-            title: Text(l10n.ghanaCardTitle),
-            backgroundColor: TroskyColors.surface,
-            foregroundColor: TroskyColors.ink,
-            elevation: 0,
-          ),
+          appBar: AppBar(title: Text(l10n.ghanaCardTitle)),
           body: SafeArea(
             child: Column(
               children: [

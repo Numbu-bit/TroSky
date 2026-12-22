@@ -174,12 +174,7 @@ class _TrustedContactsScreenState extends ConsumerState<TrustedContactsScreen> {
       value: TroskySystemUi.darkIcons,
       child: Scaffold(
         backgroundColor: TroskyColors.background,
-        appBar: AppBar(
-          title: Text(l10n.trustedContactsTitle),
-          backgroundColor: TroskyColors.surface,
-          foregroundColor: TroskyColors.ink,
-          elevation: 0,
-        ),
+        appBar: AppBar(title: Text(l10n.trustedContactsTitle)),
         floatingActionButton: list != null && list.isNotEmpty
             ? FloatingActionButton.extended(
                 key: const Key('trustedContactsAdd'),

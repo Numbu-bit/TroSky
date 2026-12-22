@@ -44,3 +44,25 @@ now share four pieces from `trosky_ui` (`state_view.dart`); use these for new sc
 4. **Icons** are ones we already had; trusted contacts uses the Profile person in the status tile.
 5. **Not moved:** the fleet console's own rows and messages, which are being changed separately.
 6. **Kill switch:** none; layout only.
+
+## 83. No more stock Material look (audit 12, 22 Dec 2026)
+About sixteen screens used Material's own bars, fields and dialogs. `TroskyTheme` now styles those
+widgets once, so screens don't have to; every value is an existing token.
+
+| Widget | Look |
+|---|---|
+| App bar | white, heading18Bold in ink, the design's back arrow, a hairline below, no tint on scroll |
+| Text button | body14Bold in green, 48 px |
+| Outlined button | `TroskyButton`'s outline: 1.5 px border, 14 px corners. No fill, as it is also used on the dark SOS screen |
+| Text field | outlined, 12 px corners (some were underlined) |
+| Dialog | white, 20 px corners, heading18Bold title, body14 text |
+| Bottom sheet | white, 24 px top corners |
+| Tabs | body14Bold in green with a green line |
+| Message (snack bar) | ink with white text and an amber action |
+| Floating button | green, 16 px corners |
+
+1. **Don't restyle these in a screen.** The repeated app bar and border settings are removed.
+2. **Messages stay docked** at the bottom: a floating one covers "Reserve Seat".
+3. **Icons are not changed.** About 60 Material icons remain beside our lucide ones, mostly in the
+   profile menus. Swapping them means choosing new icons, which needs the owner (G80).
+4. **Kill switch:** none; `TroskyTheme` only.

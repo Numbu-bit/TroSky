@@ -294,7 +294,7 @@ class _TopUpScreenState extends ConsumerState<TopUpScreen> {
                     ),
                 ],
               ),
-              const SizedBox(height: TroskySpacing.s12),
+              const SizedBox(height: TroskySpacing.s16),
               TextField(
                 controller: _amount,
                 readOnly: _amountLocked,
