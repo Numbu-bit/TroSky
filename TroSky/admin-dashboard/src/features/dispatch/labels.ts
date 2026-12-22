@@ -8,6 +8,7 @@ import {
   PlayCircle,
   ScanLine,
   TimerOff,
+  UserX,
   ThumbsDown,
   ThumbsUp,
   type LucideIcon,
@@ -29,6 +30,7 @@ export const ACTION_KINDS: Record<ActionKind, { label: string; tone: Tone; icon:
   booking_unanswered: { label: 'Left a booking unanswered', tone: 'warning', icon: TimerOff },
   ticket_scanned: { label: 'Scanned a ticket', tone: 'neutral', icon: ScanLine },
   passenger_alighted: { label: 'Marked a passenger off', tone: 'neutral', icon: LogOut },
+  passenger_no_show: { label: 'Passenger wasn’t there', tone: 'warning', icon: UserX },
 }
 
 export const ACTED_AS: Record<ActedAs, string> = {

@@ -193,7 +193,7 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   - Migration `20261222_0037` adds the kind and `website_enquiries.account_type`.
 
 - **No-shows.** `POST /driver-trips/{trip_id}/passengers/{booking_passenger_id}/no-show` (and the same under
-  `/admin/dispatch/trips/…`, `trips:manage`): the vehicle came and the passenger wasn't there. 409
+  `/admin/trips/…`, `trips:manage`): the vehicle came and the passenger wasn't there. 409
   `TRIP_NOT_ON_THE_ROAD`, `NOT_AT_PICKUP_YET`, `PASSENGER_BOARDED`, `BOOKING_NOT_PAID`. There is no refund:
   once everyone on the booking is marked, it moves with the same ticket and price to the next vehicle on the
   same stretch that has room and reaches the pickup at least `NO_SHOW_MIN_GAP_MINUTES` (10) later, and the

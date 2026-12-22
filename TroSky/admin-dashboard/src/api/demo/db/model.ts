@@ -182,6 +182,9 @@ export interface BookingRec {
   created_at: Iso
   expires_at: Iso | null
   passengers: BookingPassengerRec[]
+  /** Times they weren't there when the vehicle came. */
+  no_show_count?: number
+  awaiting_next_vehicle?: boolean
 }
 
 export interface PaymentRec {

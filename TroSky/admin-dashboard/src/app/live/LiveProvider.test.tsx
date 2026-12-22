@@ -178,6 +178,8 @@ describe("passengers' actions", () => {
     ['incident.reported', 'incidents'],
     ['rating.created', 'driver-ratings'],
     ['passenger.alighted', 'bookings'],
+    ['passenger.no_show', 'bookings'],
+    ['booking.awaiting_next_vehicle', 'bookings'],
   ])('%s refreshes %s', async (type, root) => {
     tokenStore.set({ access_token: 'a1', refresh_token: 'r1' })
     const client = new QueryClient()

@@ -17214,6 +17214,65 @@
      }
     }
    }
+  },
+  "/api/v1/admin/trips/{trip_id}/passengers/{booking_passenger_id}/no-show": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Mark Passenger No Show",
+    "description": "Mark for the driver that this passenger wasn't there. They are moved\nto the next vehicle on the same stretch, not refunded.",
+    "operationId": "mark_passenger_no_show_api_v1_admin_trips__trip_id__passengers__booking_passenger_id__no_show_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "trip_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Trip Id"
+      }
+     },
+     {
+      "name": "booking_passenger_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Booking Passenger Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NoShowResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -20928,6 +20987,18 @@
       ],
       "title": "Alighting Stop Name",
       "description": "Where this booking gets off: its destination stop, or the route's end."
+     },
+     "no_show_count": {
+      "type": "integer",
+      "title": "No Show Count",
+      "description": "Times the vehicle came and nobody was there. Above 0, the booking isn't refunded when cancelled; it was moved to the next vehicle, or ended (cancelled).",
+      "default": 0
+     },
+     "awaiting_next_vehicle": {
+      "type": "boolean",
+      "title": "Awaiting Next Vehicle",
+      "description": "Missed its vehicle; ``trip`` is the one missed until a next one has room.",
+      "default": false
      }
     },
     "type": "object",
@@ -23101,7 +23172,8 @@
      "booking_declined",
      "booking_unanswered",
      "ticket_scanned",
-     "passenger_alighted"
+     "passenger_alighted",
+     "passenger_no_show"
     ],
     "title": "DriverActionKind"
    },
@@ -37384,6 +37456,43 @@
      "body"
     ],
     "title": "ComplaintReplyRequest"
+   },
+   "NoShowResponse": {
+    "properties": {
+     "booking_passenger_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Booking Passenger Id"
+     },
+     "booking_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Booking Id"
+     },
+     "booking_status": {
+      "$ref": "#/components/schemas/BookingStatus",
+      "description": "cancelled: that was their last chance and the ticket ended."
+     },
+     "moved_to_next_vehicle": {
+      "type": "boolean",
+      "title": "Moved To Next Vehicle",
+      "description": "They ride on another vehicle now. No refund either way."
+     },
+     "awaiting_next_vehicle": {
+      "type": "boolean",
+      "title": "Awaiting Next Vehicle",
+      "description": "They will be put on the next vehicle with room."
+     }
+    },
+    "type": "object",
+    "required": [
+     "booking_passenger_id",
+     "booking_id",
+     "booking_status",
+     "moved_to_next_vehicle",
+     "awaiting_next_vehicle"
+    ],
+    "title": "NoShowResponse"
    }
   },
   "securitySchemes": {

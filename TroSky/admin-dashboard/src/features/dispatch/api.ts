@@ -131,3 +131,14 @@ export function useMarkOff() {
     ),
   )
 }
+
+/** The vehicle came and the passenger wasn't there: no refund, they move on. */
+export function useMarkNoShow() {
+  return useDispatchMutation(({ tripId, passengerId }: { tripId: string; passengerId: string }) =>
+    unwrap(
+      api.POST('/api/v1/admin/trips/{trip_id}/passengers/{booking_passenger_id}/no-show', {
+        params: { path: { trip_id: tripId, booking_passenger_id: passengerId } },
+      }),
+    ),
+  )
+}

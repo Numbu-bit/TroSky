@@ -453,5 +453,7 @@ export function booking(record: BookingRec): Schemas['BookingResponse'] {
     },
     boarding_stop_name: routeStopList[record.origin_index]?.name ?? null,
     alighting_stop_name: routeStopList[record.destination_index]?.name ?? null,
+    no_show_count: record.no_show_count ?? 0,
+    awaiting_next_vehicle: record.awaiting_next_vehicle ?? false,
   }
 }

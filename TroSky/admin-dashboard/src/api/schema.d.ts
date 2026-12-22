@@ -5185,6 +5185,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/trips/{trip_id}/passengers/{booking_passenger_id}/no-show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Passenger No Show
+         * @description Mark for the driver that this passenger wasn't there. They are moved
+         *     to the next vehicle on the same stretch, not refunded.
+         */
+        post: operations["mark_passenger_no_show_api_v1_admin_trips__trip_id__passengers__booking_passenger_id__no_show_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6578,6 +6599,18 @@ export interface components {
              * @description Where this booking gets off: its destination stop, or the route's end.
              */
             alighting_stop_name?: string | null;
+            /**
+             * No Show Count
+             * @description Times the vehicle came and nobody was there. Above 0, the booking isn't refunded when cancelled; it was moved to the next vehicle, or ended (cancelled).
+             * @default 0
+             */
+            no_show_count: number;
+            /**
+             * Awaiting Next Vehicle
+             * @description Missed its vehicle; ``trip`` is the one missed until a next one has room.
+             * @default false
+             */
+            awaiting_next_vehicle: boolean;
         };
         /**
          * BookingStatus
@@ -7457,7 +7490,7 @@ export interface components {
          * DriverActionKind
          * @enum {string}
          */
-        DriverActionKind: "trip_accepted" | "trip_declined" | "trip_started" | "trip_paused" | "trip_resumed" | "trip_ended" | "booking_accepted" | "booking_declined" | "booking_unanswered" | "ticket_scanned" | "passenger_alighted";
+        DriverActionKind: "trip_accepted" | "trip_declined" | "trip_started" | "trip_paused" | "trip_resumed" | "trip_ended" | "booking_accepted" | "booking_declined" | "booking_unanswered" | "ticket_scanned" | "passenger_alighted" | "passenger_no_show";
         /** DriverActionResponse */
         DriverActionResponse: {
             /**
@@ -12806,6 +12839,31 @@ export interface components {
         ComplaintReplyRequest: {
             /** Body */
             body: string;
+        };
+        /** NoShowResponse */
+        NoShowResponse: {
+            /**
+             * Booking Passenger Id
+             * Format: uuid
+             */
+            booking_passenger_id: string;
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            /** @description cancelled: that was their last chance and the ticket ended. */
+            booking_status: components["schemas"]["BookingStatus"];
+            /**
+             * Moved To Next Vehicle
+             * @description They ride on another vehicle now. No refund either way.
+             */
+            moved_to_next_vehicle: boolean;
+            /**
+             * Awaiting Next Vehicle
+             * @description They will be put on the next vehicle with room.
+             */
+            awaiting_next_vehicle: boolean;
         };
     };
     responses: never;
@@ -21836,6 +21894,38 @@ export interface operations {
                 };
                 content: {
                     "application/pdf": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_passenger_no_show_api_v1_admin_trips__trip_id__passengers__booking_passenger_id__no_show_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+                booking_passenger_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoShowResponse"];
                 };
             };
             /** @description Validation Error */

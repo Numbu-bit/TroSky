@@ -1,4 +1,4 @@
-import { ArrowRight, Ban, Eye, LogOut } from 'lucide-react'
+import { ArrowRight, Ban, Eye, LogOut, UserX } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
@@ -18,7 +18,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useDriverActions, useMarkOff } from '@/features/dispatch/api'
+import { useDriverActions, useMarkNoShow, useMarkOff } from '@/features/dispatch/api'
 import { ACTION_KINDS } from '@/features/dispatch/labels'
 import { BOOKING_STATUS, CHANNEL_LABELS, PAYMENT_STATUS } from '@/features/shared/money'
 import { tripStatusTone } from '@/features/trips/status'
@@ -78,6 +78,9 @@ function cancelConsequence(booking: Booking): string {
   if (booking.status === 'awaiting_acceptance') {
     return 'No driver has accepted it yet and nothing was paid: it is cancelled at once.'
   }
+  if (trip === 'scheduled' && booking.status === 'confirmed' && booking.no_show_count) {
+    return 'They already missed a vehicle, so it is cancelled at once without a refund.'
+  }
   if (trip === 'scheduled') {
     return booking.status === 'confirmed'
       ? `It is cancelled at once, and a refund of ${formatMoney(booking.total_amount)} goes to the refund queue for approval.`
@@ -89,6 +92,7 @@ function cancelConsequence(booking: Booking): string {
 function Passengers({ booking, onTheRoad }: { booking: Booking; onTheRoad: boolean }) {
   const { can } = useSession()
   const markOff = useMarkOff()
+  const markNoShow = useMarkNoShow()
   const actions = useDriverActions(
     { trip: booking.trip_id, kind: 'passenger_alighted' },
     1,
@@ -115,19 +119,45 @@ function Passengers({ booking, onTheRoad }: { booking: Booking; onTheRoad: boole
           {off.has(passenger.id) ? (
             <StatusBadge tone="neutral" icon={LogOut} label="Got off" />
           ) : canMark ? (
-            <ConfirmButton
-              size="sm"
-              variant="outline"
-              icon={LogOut}
-              label="Got off"
-              title={`Mark ${passenger.full_name} off the bus?`}
-              description="Their seat is free for the rest of the trip, so another passenger can book it."
-              confirmLabel="Mark off"
-              onConfirm={async () => {
-                await markOff.mutateAsync({ tripId: booking.trip_id, passengerId: passenger.id })
-                toast.success(`${passenger.full_name} is marked off. The seat is free again.`)
-              }}
-            />
+            <>
+              <ConfirmButton
+                size="sm"
+                variant="outline"
+                icon={UserX}
+                label="Not there"
+                title={`${passenger.full_name} wasn’t there?`}
+                description="Only if the vehicle came and they didn’t board. There is no refund: they move to the next vehicle on the same route, and the app tells them which one."
+                confirmLabel="Not there"
+                onConfirm={async () => {
+                  const result = await markNoShow.mutateAsync({
+                    tripId: booking.trip_id,
+                    passengerId: passenger.id,
+                  })
+                  toast.success(
+                    result.moved_to_next_vehicle
+                      ? `${passenger.full_name} is moved to the next vehicle.`
+                      : result.awaiting_next_vehicle
+                        ? `${passenger.full_name} goes on the next vehicle with a free seat.`
+                        : result.booking_status === 'cancelled'
+                          ? `${passenger.full_name} has missed their last vehicle. The ticket has ended.`
+                          : `${passenger.full_name}’s seat is free. The others ride on.`,
+                  )
+                }}
+              />
+              <ConfirmButton
+                size="sm"
+                variant="outline"
+                icon={LogOut}
+                label="Got off"
+                title={`Mark ${passenger.full_name} off the bus?`}
+                description="Their seat is free for the rest of the trip, so another passenger can book it."
+                confirmLabel="Mark off"
+                onConfirm={async () => {
+                  await markOff.mutateAsync({ tripId: booking.trip_id, passengerId: passenger.id })
+                  toast.success(`${passenger.full_name} is marked off. The seat is free again.`)
+                }}
+              />
+            </>
           ) : null}
         </li>
       ))}
@@ -167,6 +197,17 @@ function BookingBody({ booking }: { booking: Booking }) {
             {formatDateTime(trip.scheduled_departure_at)}
             {trip.vehicle_registration_number ? ` · ${trip.vehicle_registration_number}` : ''}
           </p>
+          {booking.no_show_count ? (
+            <p className="text-sm text-muted-foreground">
+              Missed{' '}
+              {booking.no_show_count === 1 ? 'a vehicle' : `${booking.no_show_count} vehicles`}.{' '}
+              {booking.awaiting_next_vehicle
+                ? 'This is the one they missed: they wait for the next with a free seat.'
+                : booking.status === 'cancelled'
+                  ? 'The ticket ended without a refund.'
+                  : 'They ride on this one now.'}
+            </p>
+          ) : null}
           {can('trips:manage', 'trips:monitor_live') ? (
             <Link to={`/trips/${booking.trip_id}`} className="link-inline text-sm">
               View trip

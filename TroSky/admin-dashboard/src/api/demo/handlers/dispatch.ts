@@ -466,6 +466,48 @@ export const dispatchHandlers = [
     },
   ),
 
+  // The demo has them wait for the next vehicle; the backend finds one.
+  endpoint.post(
+    '/admin/trips/:tripId/passengers/:passengerId/no-show',
+    ['trips:manage'],
+    ({ params, admin }): Schemas['NoShowResponse'] | Response => {
+      const trip = index().trips.get(params.tripId!)
+      const booking = getDb().bookings.find(
+        (candidate) =>
+          candidate.trip_id === params.tripId &&
+          candidate.passengers.some((p) => p.id === params.passengerId),
+      )
+      const passenger = booking?.passengers.find((p) => p.id === params.passengerId)
+      if (!trip || !booking || !passenger) return notFound('Passenger not found on this trip.')
+      if (!['in_progress', 'paused'].includes(trip.status)) {
+        return conflict('TRIP_NOT_ON_THE_ROAD', 'The trip is not on the road.')
+      }
+      if (passenger.boarded_at) {
+        return conflict('PASSENGER_BOARDED', 'This passenger is on board.')
+      }
+      booking.no_show_count = 1
+      booking.awaiting_next_vehicle = true
+      log({
+        driver_id: trip.driver_id,
+        trip_id: trip.id,
+        booking_id: booking.id,
+        kind: 'passenger_no_show',
+        acted_as: 'admin',
+        actor_id: admin.id,
+        reason: null,
+        details: { passenger_ids: [passenger.id] },
+      })
+      touch()
+      return {
+        booking_passenger_id: passenger.id,
+        booking_id: booking.id,
+        booking_status: booking.status,
+        moved_to_next_vehicle: false,
+        awaiting_next_vehicle: true,
+      }
+    },
+  ),
+
   endpoint.get('/admin/driver-actions', ['trips:manage', 'trips:monitor_live'], ({ url }) => {
     const driverId = url.searchParams.get('driver_id')
     const tripId = url.searchParams.get('trip_id')
