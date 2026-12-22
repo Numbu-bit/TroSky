@@ -60,9 +60,12 @@ export function PartnerForm() {
   return (
     <>
       <form method="post" noValidate onSubmit={submit} aria-labelledby="partner-form-title" className={formClass}>
-        <h2 id="partner-form-title" className="text-xl font-bold text-(--heading)">
+        <h2 id="partner-form-title" className="type-h3 text-(--heading)">
           Tell us about your vehicles
         </h2>
+        <p className="mt-2 text-[16px] leading-7 text-(--muted)">
+          The TroSky team uses your details to contact you about setting up your vehicles.
+        </p>
         <div className="mt-6 grid gap-5 sm:grid-cols-2">
           <Field
             name="full_name"
