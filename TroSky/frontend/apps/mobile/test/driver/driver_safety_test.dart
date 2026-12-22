@@ -1,5 +1,6 @@
 // The driver's SOS and the incident report's photo (decision 66).
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import 'package:mobile/driver/application/safety_retry.dart';
 import 'package:mobile/driver/presentation/active_trip_screen.dart';
 import 'package:mobile/driver/presentation/incident_report_screen.dart';
 import 'package:mobile/driver/presentation/widgets/driver_sos_button.dart';
+import 'package:mobile/l10n/app_localizations.dart';
 import 'package:mobile/passenger/account/application/photo_picker.dart';
 import 'package:mobile/passenger/safety/application/safety_providers.dart';
 import 'package:mobile/passenger/safety/data/safety_outbox.dart';
@@ -41,6 +43,28 @@ class FakeIncidentPicker implements PhotoPicker {
 class FakeDriverSafety implements SafetyRepository {
   AppFailure? reportFailure;
   AppFailure? photoFailure;
+  AppFailure? sosFailure;
+  Future<void>? holdReport;
+  Future<void>? holdPhoto;
+  int alerts = 0;
+
+  final alert = SosAlertResponse(
+    id: 's',
+    triggeredBy: 'driver',
+    status: SosAlertStatus.active,
+    createdAt: DateTime.utc(2026, 12, 22),
+  );
+
+  @override
+  Future<Result<SosAlertResponse>> triggerSos(
+    TriggerSosRequest request, {
+    required String idempotencyKey,
+  }) async {
+    if (sosFailure case final failure?) return Err(failure);
+    alerts++;
+    return Ok(alert);
+  }
+
   final reports = <ReportIncidentRequest>[];
   final photos = <String>[];
 
@@ -50,6 +74,7 @@ class FakeDriverSafety implements SafetyRepository {
     ReportIncidentRequest request, {
     required String idempotencyKey,
   }) async {
+    await holdReport;
     if (reportFailure case final failure?) return Err(failure);
     reports.add(request);
     return Ok(_incident(tripId, request.incidentType));
@@ -62,6 +87,7 @@ class FakeDriverSafety implements SafetyRepository {
     required String filename,
     required String contentType,
   }) async {
+    await holdPhoto;
     if (photoFailure case final failure?) return Err(failure);
     photos.add('$incidentId:$filename');
     return Ok(_incident('t', IncidentType.breakdown));
@@ -88,6 +114,23 @@ MemorySafetyOutbox outboxOf(WidgetTester tester) =>
           tester.element(find.byType(TroskyMobileApp)),
         ).read(safetyOutboxProvider)
         as MemorySafetyOutbox;
+
+/// Opens the SOS screen from Home and holds the button until it fires.
+Future<void> holdSos(WidgetTester tester) async {
+  await tester.tap(find.byType(DriverSosButton));
+  await settle(tester);
+  final hold = await tester.startGesture(
+    tester.getCenter(
+      find.descendant(of: find.byType(SosScreen), matching: find.text('SOS')),
+    ),
+  );
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 3100));
+  await hold.up();
+  // No location service answers in tests: the alert goes without it.
+  await tester.pump(const Duration(seconds: 5));
+  await settle(tester);
+}
 
 /// Opens the incident report on the driver's trip, filled in with a photo.
 Future<void> openFilledReport(WidgetTester tester) async {
@@ -142,7 +185,65 @@ void main() {
       final screen = tester.widget<SosScreen>(find.byType(SosScreen));
       expect(screen.args.driver, isTrue);
       expect(screen.args.tripId, isNull);
-      expect(find.text('My driver'), findsNothing);
+      expect(find.text("I'm being threatened"), findsOneWidget);
+      expect(find.text('Driver danger'), findsNothing);
+    });
+
+    testWidgets('held for three seconds: sent, with what happens next in the '
+        "driver's words", (tester) async {
+      final safety = FakeDriverSafety();
+      await openDriverHome(
+        tester,
+        overrides: [sosOn, safetyRepositoryProvider.overrideWithValue(safety)],
+      );
+      await holdSos(tester);
+      expect(safety.alerts, 1);
+      final l10n = AppLocalizations.of(tester.element(find.byType(SosScreen)));
+      expect(find.text(l10n.sosDriverSentTitle), findsOneWidget);
+      expect(find.text(l10n.sosDriverSentBody), findsOneWidget);
+    });
+
+    testWidgets('failed, then sent by itself: the screen says so and offers no '
+        'Retry', (tester) async {
+      final safety = FakeDriverSafety()..sosFailure = const NetworkFailure();
+      await openDriverHome(
+        tester,
+        overrides: [sosOn, safetyRepositoryProvider.overrideWithValue(safety)],
+      );
+      await holdSos(tester);
+      final l10n = AppLocalizations.of(tester.element(find.byType(SosScreen)));
+      expect(find.text(l10n.sosRetry), findsOneWidget);
+
+      final outbox = outboxOf(tester);
+      outbox.deliver(outbox.entries.keys.single, safety.alert);
+      await settle(tester);
+      expect(find.text(l10n.sosDriverSentTitle), findsOneWidget);
+      expect(find.text(l10n.sosRetry), findsNothing);
+    });
+
+    testWidgets('Retry while it is being sent by itself waits for that answer '
+        'instead of raising a second alert', (tester) async {
+      final safety = FakeDriverSafety()..sosFailure = const NetworkFailure();
+      await openDriverHome(
+        tester,
+        overrides: [sosOn, safetyRepositoryProvider.overrideWithValue(safety)],
+      );
+      await holdSos(tester);
+      safety
+        ..sosFailure = null
+        ..alerts = 0;
+      final outbox = outboxOf(tester);
+      final sending = Completer<Result<Object>>();
+      outbox.underWay = sending.future;
+      final l10n = AppLocalizations.of(tester.element(find.byType(SosScreen)));
+      await tester.tap(find.text(l10n.sosRetry));
+      await tester.pump(const Duration(seconds: 5));
+      await settle(tester);
+      expect(safety.alerts, 0);
+      sending.complete(Ok(safety.alert));
+      await settle(tester);
+      expect(find.text(l10n.sosDriverSentTitle), findsOneWidget);
+      expect(safety.alerts, 0);
     });
 
     testWidgets('during a trip: Home and the trip both name the trip', (
@@ -219,16 +320,72 @@ void main() {
       expect(find.byType(IncidentReportScreen), findsNothing);
     });
 
-    testWidgets("that fails: says the report is in, and sends only the photo "
-        'again', (tester) async {
+    testWidgets('without a connection: waits on the phone after the report is '
+        'in', (tester) async {
       safety.photoFailure = const NetworkFailure();
       await openDriverHome(tester, overrides: overrides);
       await openFilledReport(tester);
-      expect(find.text('Send photo again'), findsOneWidget);
+      expect(find.byType(IncidentReportScreen), findsNothing);
+      expect(
+        find.textContaining('Report sent. The photo is saved'),
+        findsWidgets,
+      );
+      expect(
+        outboxOf(tester).entries.values.single.kind,
+        SafetyOutboxKind.incidentPhoto,
+      );
+    });
+
+    testWidgets('left while the report is being filed: the photo is kept', (
+      tester,
+    ) async {
+      final hold = Completer<void>();
+      safety.holdReport = hold.future;
+      await openDriverHome(tester, overrides: overrides);
+      await openFilledReport(tester);
+      final outbox = outboxOf(tester);
+      Navigator.of(tester.element(find.byType(IncidentReportScreen))).pop();
+      await settle(tester);
+      hold.complete();
+      await settle(tester);
+      expect(safety.photos, isEmpty);
+      final left = outbox.entries.values.single;
+      expect(left.kind, SafetyOutboxKind.incidentPhoto);
+      expect(left.payload, {'incident_id': 'incident-1'});
+      expect(left.photo, isNotNull);
+    });
+
+    testWidgets('left while the photo is being sent: kept until it is in', (
+      tester,
+    ) async {
+      final hold = Completer<void>();
+      safety.holdPhoto = hold.future;
+      await openDriverHome(tester, overrides: overrides);
+      await openFilledReport(tester);
+      final outbox = outboxOf(tester);
+      Navigator.of(tester.element(find.byType(IncidentReportScreen))).pop();
+      await settle(tester);
+      expect(outbox.entries, hasLength(1));
+      hold.complete();
+      await settle(tester);
+      expect(safety.photos, hasLength(1));
+      expect(outbox.entries, isEmpty);
+    });
+
+    testWidgets("refused: says so, and sends another one without filing the "
+        'report again', (tester) async {
+      safety.photoFailure = const ValidationFailure(
+        code: 'FILE_VALIDATION_ERROR',
+        message: 'Not a photo.',
+      );
+      await openDriverHome(tester, overrides: overrides);
+      await openFilledReport(tester);
+      expect(find.text('Choose another photo'), findsOneWidget);
       expect(find.text('Submit Report'), findsNothing);
+      expect(outboxOf(tester).entries, isEmpty);
 
       safety.photoFailure = null;
-      await tester.tap(find.text('Send photo again'));
+      await tester.tap(find.text('Choose another photo'));
       await settle(tester);
       expect(safety.reports, hasLength(1));
       expect(safety.photos, hasLength(1));
@@ -241,7 +398,7 @@ void main() {
       await openDriverHome(tester, overrides: overrides);
       await openFilledReport(tester);
       expect(find.byType(IncidentReportScreen), findsNothing);
-      expect(find.textContaining('No connection.'), findsWidgets);
+      expect(find.textContaining("couldn't send it yet"), findsWidgets);
       final outbox = outboxOf(tester);
       final entry = outbox.entries.values.single;
       expect(entry.kind, SafetyOutboxKind.incident);

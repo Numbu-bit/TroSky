@@ -2,6 +2,7 @@
 // behind (audit P0, 20 Dec 2026): it used to keep entries forever and
 // never send them.
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -272,6 +273,147 @@ void main() {
       outbox.replay(safety, now: _now),
     ]);
     expect(safety.sent, ['sos:key-1']);
+  });
+
+  group('SOS and reports (decision 66 review)', () {
+    SafetyOutboxEntry incident(String id, {bool photo = false}) =>
+        SafetyOutboxEntry(
+          id: id,
+          kind: photo
+              ? SafetyOutboxKind.incidentPhoto
+              : SafetyOutboxKind.incident,
+          tripId: 'trip-$id',
+          payload: photo ? {'incident_id': id} : report().toJson(),
+          enqueuedAt: _now.subtract(const Duration(minutes: 5)),
+          photo: photo
+              ? UploadPhoto(
+                  bytes: Uint8List.fromList([1]),
+                  filename: 'p.jpg',
+                  contentType: 'image/jpeg',
+                )
+              : null,
+        );
+
+    test("an SOS doesn't wait behind an older report", () async {
+      await queued(incident('r'));
+      await queued(sos('key-1'));
+      final safety = _Safety();
+      final stuck = Completer<void>();
+      safety.whileSending = () async {
+        if (safety.sent.last.startsWith('incident')) await stuck.future;
+      };
+      final replay = outbox.replay(safety, now: _now);
+      while ((await outbox.pending()).any((e) => e.id == 'key-1')) {
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+      }
+      expect(safety.sent, contains('sos:key-1'));
+      stuck.complete();
+      await replay;
+    });
+
+    test('photos go after reports, however old', () async {
+      await queued(incident('p', photo: true));
+      await queued(incident('r'));
+      final safety = _Safety();
+      await outbox.replay(safety, now: _now);
+      expect(safety.sent, ['incident:trip-r', 'photo:p:p.jpg:1']);
+    });
+
+    test('an SOS sent from the screen while a replay runs is not sent again '
+        'from the list the replay read', () async {
+      await queued(sos('key-1', age: const Duration(minutes: 2)));
+      await queued(sos('key-2'));
+      final safety = _Safety();
+      safety.whileSending = () async {
+        safety.whileSending = null;
+        // The screen's Retry of key-2, start to finish.
+        await outbox.enqueue(sos('key-2'));
+        await outbox.ack('key-2');
+      };
+      await outbox.replay(safety, now: _now);
+      expect(safety.sent, ['sos:key-1']);
+    });
+
+    test('a replay says what it is sending and what got through', () async {
+      await queued(sos('key-1'));
+      final safety = _Safety();
+      Object? under;
+      safety.whileSending = () async {
+        await null;
+        under = outbox.sending('key-1');
+      };
+      final delivered = <Object>[];
+      final sub = outbox.delivered.listen(delivered.add);
+      await outbox.replay(safety, now: _now);
+      expect(under, isNotNull);
+      expect(outbox.sending('key-1'), isNull);
+      expect(delivered, hasLength(1));
+      await sub.cancel();
+    });
+
+    test('a failing report is tried less often by the timer; opening the app '
+        'tries at once', () async {
+      await queued(incident('r'));
+      final safety = _Safety()..failure = const NetworkFailure();
+      Future<int> at(int seconds, {bool timed = true}) async {
+        safety.sent.clear();
+        await outbox.replay(
+          safety,
+          now: _now.add(Duration(seconds: seconds)),
+          timed: timed,
+        );
+        return safety.sent.length;
+      }
+
+      expect(await at(0), 1);
+      expect(await at(20), 0);
+      expect(await at(30), 1);
+      expect(await at(60), 0);
+      expect(await at(61, timed: false), 1);
+    });
+
+    test('an SOS is tried every time', () async {
+      await queued(sos('key-1'));
+      final safety = _Safety()..failure = const NetworkFailure();
+      for (var i = 0; i < 3; i++) {
+        await outbox.replay(safety, now: _now, timed: true);
+      }
+      expect(safety.sent, hasLength(3));
+    });
+
+    test("the server's Retry-After holds even when the app opens", () async {
+      await queued(incident('r'));
+      final safety = _Safety()
+        ..failure = const RateLimitedFailure(
+          code: 'RATE_LIMITED',
+          message: '',
+          retryAfter: Duration(minutes: 3),
+        );
+      await outbox.replay(safety, now: _now);
+      await outbox.replay(safety, now: _now.add(const Duration(minutes: 2)));
+      expect(safety.sent, hasLength(1));
+      await outbox.replay(safety, now: _now.add(const Duration(minutes: 3)));
+      expect(safety.sent, hasLength(2));
+    });
+
+    test("one person's entries are never sent as the next person's", () async {
+      String? account = 'ama';
+      final owned = SafetyOutbox(
+        secureStorage: FakeSecureStorage(),
+        account: () => account,
+      );
+      await owned.enqueue(sos('key-1'));
+      owned.release('key-1');
+      final safety = _Safety();
+      // The session was over when the app started: nobody is signed in.
+      account = null;
+      await owned.replay(safety, now: _now);
+      expect(await owned.pending(), hasLength(1));
+      account = 'kofi';
+      await owned.replay(safety, now: _now);
+      expect(safety.sent, isEmpty);
+      expect(await owned.pending(), isEmpty);
+    });
   });
 
   test('sign-out empties it', () async {

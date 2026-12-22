@@ -8,6 +8,7 @@ import 'package:mobile/app/feature_flag_providers.dart';
 import 'package:mobile/app/trosky_mobile_app.dart';
 import 'package:mobile/driver/presentation/active_trip_screen.dart';
 import 'package:mobile/driver/presentation/incident_report_screen.dart';
+import 'package:mobile/driver/presentation/widgets/driver_sos_button.dart';
 import 'package:mobile/driver/presentation/withdraw_screen.dart';
 import 'package:mobile/passenger/account/application/photo_picker.dart';
 import 'package:trosky_api/trosky_api.dart';
@@ -17,7 +18,7 @@ import 'package:trosky_ui/trosky_ui.dart';
 
 import 'driver_money_requests_test.dart' show push;
 import 'driver_safety_test.dart'
-    show FakeDriverSafety, FakeIncidentPicker, openFilledReport;
+    show holdSos, FakeDriverSafety, FakeIncidentPicker, openFilledReport;
 import 'driver_screens_test.dart' show goOnline, openDriverHome, settle;
 import 'trip_actions_test.dart' show flaky, flakyTrips;
 
@@ -262,13 +263,52 @@ void main() {
         overrides: [
           photoPickerProvider.overrideWithValue(FakeIncidentPicker()),
           safetyRepositoryProvider.overrideWithValue(
-            FakeDriverSafety()..photoFailure = const NetworkFailure(),
+            FakeDriverSafety()
+              ..photoFailure = const ValidationFailure(
+                code: 'FILE_VALIDATION_ERROR',
+                message: '',
+              ),
           ),
         ],
       );
       await openFilledReport(tester);
     },
   );
+
+  _goldenTest('SOS: hold to send (decision 66)', 'driver_sos_hold_390', (
+    tester,
+  ) async {
+    await openDriverHome(
+      tester,
+      size: _frame,
+      now: _now,
+      overrides: [sosEnabledProvider.overrideWithValue(true)],
+    );
+    await tester.tap(find.byType(DriverSosButton));
+    await settle(tester);
+  });
+
+  for (final (name, failure) in [
+    ('sent', null),
+    ('failed', const NetworkFailure()),
+  ]) {
+    _goldenTest('SOS: $name (decision 66)', 'driver_sos_${name}_390', (
+      tester,
+    ) async {
+      await openDriverHome(
+        tester,
+        size: _frame,
+        now: _now,
+        overrides: [
+          sosEnabledProvider.overrideWithValue(true),
+          safetyRepositoryProvider.overrideWithValue(
+            FakeDriverSafety()..sosFailure = failure,
+          ),
+        ],
+      );
+      await holdSos(tester);
+    });
+  }
 
   _goldenTest(
     'D1: Home with SOS on the map (decision 66)',

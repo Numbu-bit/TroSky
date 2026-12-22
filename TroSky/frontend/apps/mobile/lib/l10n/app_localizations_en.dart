@@ -3343,7 +3343,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get driverIncidentWaiting =>
-      'No connection. Your report is saved and will be sent when you\'re back online.';
+      'We couldn\'t send it yet. Your report is saved on this phone and will go by itself.';
 
   @override
   String get driverIncidentPhotoLeftTitle => 'Report sent';
@@ -3358,6 +3358,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get driverIncidentPhotoRetry => 'Send photo again';
+
+  @override
+  String get driverIncidentPhotoWaiting =>
+      'Report sent. The photo is saved on this phone and will go by itself.';
+
+  @override
+  String get driverIncidentPhotoRefused =>
+      'Operations have your report, but they can\'t use this photo. Choose another one, or finish without it.';
+
+  @override
+  String get driverIncidentPhotoReplace => 'Choose another photo';
 
   @override
   String get driverIncidentPhotoSkip => 'Finish without photo';

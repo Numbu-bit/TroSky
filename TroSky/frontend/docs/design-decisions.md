@@ -894,9 +894,9 @@ the app; a driver can't be approved without them.
    the paper, with the admin's reason; "In review" otherwise until every side is approved.
 4. **Ways in:** Profile ("Upload or update documents") and Waiting for approval, which leads with
    "Upload your documents" while a required paper is missing or sent back.
-5. **Security.** Both pages block screenshots (TroskySecureScreen). Photos are re-encoded without EXIF
-   (the shared photo picker), JPEG/PNG only, checked by signature. A retry after a dropped connection
-   sends only the sides that didn't arrive. The picker deletes image_picker's cached copy once read, so
+5. **Security.** Both pages block screenshots (TroskySecureScreen). Photos are sent without their metadata
+   (GPS position, camera, date; removed by the shared photo picker since decision 66), JPEG/PNG only, checked by signature. A retry after a dropped connection
+   sends only the sides that didn't arrive. The picker deletes image_picker's cached copies once read (all of them since decision 66), so
    no ID photo stays on the phone. Server error text (byte counts, extensions) is never shown; the
    driver gets plain words by error code.
 6. **Backend gaps** G42 (approve without papers), G43 (no upload rate limit), G44 (no front/back side),
@@ -1268,6 +1268,30 @@ a connection.
   arrives, not at which it happened; and it refuses Complete on a trip it paused by itself after
   20 quiet minutes. The driver then sees the refusal, taps Resume, then Complete.
 - **Golden:** `driver_trip_waiting_390.png`.
+
+## 66. Driver SOS and incident photos (audit P1, 22 Dec 2026)
+
+**Status: derived, waiting for the owner's approval.** From the passenger SOS (Figma P10) and Report
+incident (Figma D8).
+
+- **SOS button**, behind `SOS_ENABLED`, on Driver Home's map and in the active trip's header. It opens
+  the existing hold-to-send screen with the trip's id and wording for a driver. The alert waits at most
+  5 seconds for the phone's position, then goes without it.
+- **Photo:** Report incident takes one photo, from the camera or the gallery (4 MB at most). The report is filed first.
+  The photo is saved on the phone before the driver can leave the screen, so a lost connection or a
+  closed app doesn't lose it. A photo the server refuses can be taken again without filing the report twice.
+- **Without a connection** alerts, reports and photos wait in the encrypted safety outbox, tried again
+  while the app is open. An alert never waits behind a report or a photo. An alert the outbox is already
+  sending is not sent again by "Retry". After a server error the pause grows from 30 s to 8 min, and
+  `Retry-After` is honoured.
+- **Whose they are:** each entry carries its account. Another account never sends them.
+- **Privacy:** GPS position, camera and date are removed from every photo the shared picker returns, and
+  the picker's copies are deleted from the phone's cache.
+- **Known limit, for the backend (G66):** the server can't recognise a repeat, so an answer lost on the
+  way back can still raise an alert or file a report twice. A photo sent again replaces the first.
+- **Goldens:** `driver_home_sos_390`, `driver_trip_sos_390`, `driver_sos_hold_390`,
+  `driver_sos_sent_390`, `driver_sos_failed_390`, `driver_incident_photo_left_390`,
+  `driver_incident_390`, `driver_trip_390`, `driver_trip_waiting_390`.
 
 ## 70. Fleet console: ways back in, account security, idle sign-out, the logo (audit 06, 22 Dec 2026)
 All from endpoints the backend already has. Derived from F-01, F-08's dialog and F-12's cards;

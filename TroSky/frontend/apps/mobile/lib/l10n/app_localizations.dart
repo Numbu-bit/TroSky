@@ -5820,10 +5820,10 @@ abstract class AppLocalizations {
   /// **'Photo of the scene (optional)'**
   String get driverIncidentPhoto;
 
-  /// Driver incident report made without a connection.
+  /// Driver incident report that could not be sent yet (no connection, or the server is busy).
   ///
   /// In en, this message translates to:
-  /// **'No connection. Your report is saved and will be sent when you\'re back online.'**
+  /// **'We couldn\'t send it yet. Your report is saved on this phone and will go by itself.'**
   String get driverIncidentWaiting;
 
   /// Driver incident report: filed, only its photo is left.
@@ -5849,6 +5849,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Send photo again'**
   String get driverIncidentPhotoRetry;
+
+  /// Driver incident report: filed, and its photo waits for a connection.
+  ///
+  /// In en, this message translates to:
+  /// **'Report sent. The photo is saved on this phone and will go by itself.'**
+  String get driverIncidentPhotoWaiting;
+
+  /// Driver incident report: the server refused the photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Operations have your report, but they can\'t use this photo. Choose another one, or finish without it.'**
+  String get driverIncidentPhotoRefused;
+
+  /// Driver incident report: picks another photo after a refusal.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another photo'**
+  String get driverIncidentPhotoReplace;
 
   /// Driver incident report: leaves without the photo.
   ///

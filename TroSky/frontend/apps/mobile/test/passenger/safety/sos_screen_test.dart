@@ -101,7 +101,11 @@ class _NoopOutbox extends SafetyOutbox {
   @override
   Future<List<SafetyOutboxEntry>> pending() async => [];
   @override
-  Future<void> replay(SafetyRepository repository, {DateTime? now}) async {}
+  Future<void> replay(
+    SafetyRepository repository, {
+    DateTime? now,
+    bool timed = false,
+  }) async {}
 }
 
 Widget _host({

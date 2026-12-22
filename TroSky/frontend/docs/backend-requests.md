@@ -459,3 +459,10 @@ Whichever path the backend ships, the frontend must be able to use it without an
 1. **When it happened.** `start`, `pause`, `resume`, `end` and `alight` stamp the time the request arrives. Please accept an optional `occurred_at` (not in the future, not older than 12 hours). For a late drop-off, `alight` also picks the stop nearest the vehicle's newest position, which can be the wrong stop: with `occurred_at` it can use the position from that time.
 2. **Complete on a paused trip.** The autopilot pauses a trip after `TRIP_AUTO_PAUSE_MINUTES` without a newer position, and `PAUSED` to `COMPLETED` is refused. A driver who completed the trip in a dead zone then has to resume it first. Please allow the driver's own `end` from `PAUSED`.
 3. **A repeated Start.** If the reply to `start` is lost and the autopilot pauses the trip before the app repeats it, the repeat restarts the trip and overwrites `actual_departure_at`. Please treat `start` on a trip that has already started as done.
+
+### G66 — Safety requests can't be recognised as repeats (decision 66)
+
+**Needed by:** SOS and Report incident, for passengers and drivers. The app keeps them without a connection and sends them again.
+
+1. Accept `Idempotency-Key` on `POST /trips/{id}/sos`, `POST /sos` and `POST /trips/{id}/incidents`, the way `/wallet/topups` does (same key and body returns the first answer). Today an answer lost on the way back means the repeat raises a second alert or files a second report. (A repeated photo replaces the first, so that route is fine.) The app already sends one key per alert and report; the server ignores it.
+2. A field for the reason a person picks on the SOS screen. The app shows the choices, but the server has nowhere to keep the answer.

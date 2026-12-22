@@ -24,6 +24,9 @@ import '../domain/safety_args.dart';
 
 const Duration _holdDuration = Duration(seconds: 3);
 
+/// The longest an alert waits for the position.
+const Duration _coordsLimit = Duration(seconds: 5);
+
 /// Seam for tests: fetches the user's current coordinates if the
 /// platform already granted permission. Returns (null, null) when
 /// permission is missing or the lookup fails.
@@ -75,9 +78,19 @@ class _SosScreenState extends ConsumerState<SosScreen>
   SosReason _reason = SosReason.other;
   String? _idempotencyKey;
 
+  /// Whether the alert last queued carried the position.
+  bool _queuedWithCoords = false;
+  StreamSubscription<({String id, Object value})>? _delivered;
+
   @override
   void initState() {
     super.initState();
+    // A failed alert is sent again by itself: show it when it gets through,
+    // so nobody taps Retry and alerts their contacts twice.
+    _delivered = ref.read(safetyOutboxProvider).delivered.listen((sent) {
+      if (sent.id != _idempotencyKey) return;
+      if (sent.value case final SosAlertResponse alert) _showSent(alert);
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref
           .read(telemetryProvider)
@@ -95,6 +108,7 @@ class _SosScreenState extends ConsumerState<SosScreen>
 
   @override
   void dispose() {
+    unawaited(_delivered?.cancel());
     _hold.dispose();
     super.dispose();
   }
@@ -121,17 +135,74 @@ class _SosScreenState extends ConsumerState<SosScreen>
     _hold.animateBack(0, duration: const Duration(milliseconds: 150));
   }
 
+  void _showSent(SosAlertResponse alert) {
+    if (!mounted || _sent != null) return;
+    ref
+        .read(telemetryProvider)
+        .emit(
+          TelemetryEvent('sos_sent', {
+            'category': sosReasonName(_reason),
+            // `has_coords` would match the telemetry sanitiser's banned
+            // substring "coord" and be stripped; `location_attached`
+            // conveys the same bool and reaches analytics intact.
+            'location_attached': _queuedWithCoords,
+          }),
+        );
+    setState(() {
+      _sent = alert;
+      _coordsAttached = _queuedWithCoords;
+      _submitting = false;
+      _failure = null;
+    });
+  }
+
+  void _showFailed(AppFailure failure) {
+    if (!mounted || _sent != null) return;
+    ref
+        .read(telemetryProvider)
+        .emit(TelemetryEvent('sos_send_failed', {'reason': failure.code}));
+    setState(() {
+      _submitting = false;
+      _failure = failure.code;
+    });
+  }
+
   Future<void> _submit() async {
+    if (_submitting || _sent != null) return;
     setState(() {
       _submitting = true;
       _failure = null;
     });
     HapticFeedback.heavyImpact();
-    final (lat, lng) = await widget.coordsProbe();
-    if (!mounted) return;
+    // Whatever the phone's location service does, the alert goes out.
+    final (lat, lng) = await widget.coordsProbe().timeout(
+      _coordsLimit,
+      onTimeout: () => (null, null),
+    );
+    // Sent by itself while the position was read: already on screen.
+    if (!mounted || _sent != null) return;
     final key = _idempotencyKey ??= uuidV4();
     final request = TriggerSosRequest(latitude: lat, longitude: lng);
     final outbox = ref.read(safetyOutboxProvider);
+    // The outbox is sending this alert right now: wait for its answer.
+    if (outbox.sending(key) case final sending?) {
+      Result<Object>? answer;
+      try {
+        answer = await sending;
+      } on Object {
+        answer = null; // Couldn't be rebuilt: send it from here.
+      }
+      switch (answer) {
+        case Ok(value: final SosAlertResponse alert):
+          return _showSent(alert);
+        case Err(:final failure):
+          return _showFailed(failure);
+        case _:
+          break;
+      }
+      if (!mounted) return;
+    }
+    _queuedWithCoords = lat != null && lng != null;
     await outbox.enqueue(
       SafetyOutboxEntry(
         id: key,
@@ -158,33 +229,11 @@ class _SosScreenState extends ConsumerState<SosScreen>
     } else {
       outbox.release(key);
     }
-    if (!mounted) return;
     switch (result) {
       case Ok(:final value):
-        ref
-            .read(telemetryProvider)
-            .emit(
-              TelemetryEvent('sos_sent', {
-                'category': sosReasonName(_reason),
-                // `has_coords` would match the telemetry sanitiser's banned
-                // substring "coord" and be stripped; `location_attached`
-                // conveys the same bool and reaches analytics intact.
-                'location_attached': lat != null && lng != null,
-              }),
-            );
-        setState(() {
-          _sent = value;
-          _coordsAttached = lat != null && lng != null;
-          _submitting = false;
-        });
+        _showSent(value);
       case Err(:final failure):
-        ref
-            .read(telemetryProvider)
-            .emit(TelemetryEvent('sos_send_failed', {'reason': failure.code}));
-        setState(() {
-          _submitting = false;
-          _failure = failure.code;
-        });
+        _showFailed(failure);
     }
   }
 

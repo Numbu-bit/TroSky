@@ -160,6 +160,25 @@ class MemorySafetyOutbox extends SafetyOutbox {
   final Map<String, SafetyOutboxEntry> entries = {};
   int replays = 0;
 
+  final _sent = StreamController<({String id, Object value})>.broadcast(
+    sync: true,
+  );
+
+  @override
+  Stream<({String id, Object value})> get delivered => _sent.stream;
+
+  /// A send a replay has under way, if a test sets one.
+  Future<Result<Object>>? underWay;
+
+  @override
+  Future<Result<Object>>? sending(String id) => underWay;
+
+  /// As if a replay had got [id] through.
+  void deliver(String id, Object value) {
+    entries.remove(id);
+    _sent.add((id: id, value: value));
+  }
+
   @override
   Future<void> enqueue(SafetyOutboxEntry entry) async =>
       entries[entry.id] = entry;
@@ -174,8 +193,11 @@ class MemorySafetyOutbox extends SafetyOutbox {
   Future<void> clear() async => entries.clear();
 
   @override
-  Future<void> replay(SafetyRepository repository, {DateTime? now}) async =>
-      replays++;
+  Future<void> replay(
+    SafetyRepository repository, {
+    DateTime? now,
+    bool timed = false,
+  }) async => replays++;
 }
 
 /// Map tiles in one flat colour (OpenStreetMap's land), from memory: tests

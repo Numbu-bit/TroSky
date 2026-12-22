@@ -56,6 +56,11 @@ const List<IncidentType> driverIncidentTypes = [
   IncidentType.roadHazard,
 ];
 
+/// The largest photo sent. Picked photos are scaled to well under it; only
+/// one the phone couldn't scale comes back bigger, too big to wait on the
+/// phone or to go over mobile data.
+const int maxIncidentPhotoBytes = 4 * 1024 * 1024;
+
 enum _Location { finding, found, unavailable }
 
 class _IncidentReportScreenState extends ConsumerState<IncidentReportScreen> {
@@ -69,12 +74,15 @@ class _IncidentReportScreenState extends ConsumerState<IncidentReportScreen> {
   UploadPhoto? _photo;
   String? _photoError;
 
-  /// Set once the report is filed but its photo didn't go through: only
-  /// the photo is left to send.
-  String? _filedId;
+  /// Set once the report is filed: only its photo is left to send.
+  ({SafetyOutboxEntry report, String id})? _filed;
+
+  /// The server won't take this photo, so sending it again is no use.
+  bool _photoRefused = false;
 
   /// One key per report, kept across retries.
   final String _key = uuidV4();
+  String get _photoKey => '$_key-photo';
 
   @override
   void initState() {
@@ -138,16 +146,15 @@ class _IncidentReportScreenState extends ConsumerState<IncidentReportScreen> {
     );
     final outbox = ref.read(safetyOutboxProvider);
     // Kept first, so the report survives the app being killed mid-send.
-    await outbox.enqueue(
-      SafetyOutboxEntry(
-        id: _key,
-        kind: SafetyOutboxKind.incident,
-        tripId: widget.tripId,
-        payload: request.toJson(),
-        enqueuedAt: DateTime.now().toUtc(),
-        photo: photo,
-      ),
+    final report = SafetyOutboxEntry(
+      id: _key,
+      kind: SafetyOutboxKind.incident,
+      tripId: widget.tripId,
+      payload: request.toJson(),
+      enqueuedAt: DateTime.now().toUtc(),
+      photo: photo,
     );
+    await outbox.enqueue(report);
     final result = await ref
         .read(safetyRepositoryProvider)
         .reportIncident(widget.tripId, request, idempotencyKey: _key);
@@ -156,15 +163,23 @@ class _IncidentReportScreenState extends ConsumerState<IncidentReportScreen> {
     final waiting =
         failure != null &&
         isConnectionFailure(failure) &&
-        await _isKept(outbox);
+        await _isKept(outbox, _key);
     // Settled before the mounted check: a report that went through must
-    // not be sent again because the driver left the screen.
+    // not be sent again because the driver left the screen, and its photo
+    // must be on the phone before the report's own entry goes.
+    final filed = result.valueOrNull;
+    if (filed != null && photo != null) {
+      await outbox.enqueue(SafetyOutbox.incidentPhotoEntry(report, filed.id));
+    }
     if (waiting) {
       outbox.release(_key);
     } else {
       await outbox.ack(_key);
     }
-    if (!mounted) return;
+    if (!mounted) {
+      outbox.release(_photoKey); // The outbox sends it from here on.
+      return;
+    }
     ref
         .read(telemetryProvider)
         .emit(
@@ -177,8 +192,8 @@ class _IncidentReportScreenState extends ConsumerState<IncidentReportScreen> {
             'reason': ?failure?.code,
           }),
         );
-    if (result.valueOrNull case final incident? when photo != null) {
-      _filedId = incident.id;
+    if (filed != null && photo != null) {
+      _filed = (report: report, id: filed.id);
       return _sendPhoto();
     }
     setState(() => _sending = false);
@@ -189,44 +204,95 @@ class _IncidentReportScreenState extends ConsumerState<IncidentReportScreen> {
     }
   }
 
-  Future<bool> _isKept(SafetyOutbox outbox) async {
+  Future<bool> _isKept(SafetyOutbox outbox, String id) async {
     try {
       final entries = await outbox.pending().timeout(
         const Duration(seconds: 2),
       );
-      return entries.any((entry) => entry.id == _key);
+      return entries.any((entry) => entry.id == id);
     } on Object {
       return false;
     }
   }
 
-  /// Sends the photo of a report already filed. A failure keeps the
-  /// screen: Try again, or leave without the photo.
+  /// Sends the photo of a report already filed. Without a connection it
+  /// waits on the phone and goes by itself, like the report. The screen
+  /// stays only when the server refuses the photo, or the phone can't keep
+  /// it.
   Future<void> _sendPhoto() async {
     final l10n = AppLocalizations.of(context);
-    final photo = _photo;
-    if (photo == null) return _leave(l10n.driverIncidentSent);
-    setState(() => _sending = true);
+    final filed = _filed!;
+    final photo = _photo!;
+    setState(() {
+      _sending = true;
+      _photoRefused = false;
+    });
+    final outbox = ref.read(safetyOutboxProvider);
     final result = await ref
         .read(safetyRepositoryProvider)
         .uploadIncidentPhoto(
-          _filedId!,
+          filed.id,
           bytes: photo.bytes,
           filename: photo.filename,
           contentType: photo.contentType,
         );
-    if (!mounted) return;
-    setState(() => _sending = false);
     final failure = result.failureOrNull;
+    final refused = failure != null && !SafetyOutbox.worthRetrying(failure);
+    final waiting =
+        failure != null && !refused && await _isKept(outbox, _photoKey);
+    // Settled before the mounted check, like the report.
+    if (failure == null || refused) {
+      await outbox.ack(_photoKey);
+    } else {
+      outbox.release(_photoKey);
+    }
+    if (!mounted) return;
+    setState(() {
+      _sending = false;
+      _photoRefused = refused;
+    });
     ref
         .read(telemetryProvider)
         .emit(
           TelemetryEvent('driver_incident_photo_sent', {
             'ok': failure == null,
+            'waiting': waiting,
             'reason': ?failure?.code,
           }),
         );
-    if (failure == null) _leave(l10n.driverIncidentSent);
+    if (failure == null || waiting) {
+      _leave(
+        waiting ? l10n.driverIncidentPhotoWaiting : l10n.driverIncidentSent,
+      );
+    }
+  }
+
+  /// The server refused the photo: pick another one and send that.
+  Future<void> _replacePhoto() async {
+    final before = _photo;
+    await _pickPhoto(camera: false);
+    final photo = _photo;
+    final filed = _filed;
+    if (!mounted || filed == null || photo == null) return;
+    if (identical(photo, before)) return;
+    setState(() => _sending = true);
+    final outbox = ref.read(safetyOutboxProvider);
+    await outbox.enqueue(
+      SafetyOutboxEntry(
+        id: _photoKey,
+        kind: SafetyOutboxKind.incidentPhoto,
+        payload: {'incident_id': filed.id},
+        enqueuedAt: filed.report.enqueuedAt,
+        photo: photo,
+      ),
+    );
+    if (!mounted) return outbox.release(_photoKey);
+    await _sendPhoto();
+  }
+
+  void _skipPhoto() {
+    unawaited(ref.read(safetyOutboxProvider).ack(_photoKey));
+    _leave(AppLocalizations.of(context).driverIncidentSent);
   }
 
   void _say(String message) => ScaffoldMessenger.of(context)
@@ -244,7 +310,10 @@ class _IncidentReportScreenState extends ConsumerState<IncidentReportScreen> {
         .read(photoPickerProvider)
         .pick(camera: camera, stem: 'incident');
     if (!mounted) return;
-    if (result.photo case final photo?) {
+    final photo = result.photo;
+    if (photo != null && photo.bytes.length > maxIncidentPhotoBytes) {
+      setState(() => _photoError = l10n.ghanaCardPhotoFailed);
+    } else if (photo != null) {
       ref
           .read(telemetryProvider)
           .emit(
@@ -283,12 +352,14 @@ class _IncidentReportScreenState extends ConsumerState<IncidentReportScreen> {
           children: [
             const _Header(),
             const DriverOfflineBanner(),
-            if (_filedId != null)
+            if (_filed != null)
               Expanded(
                 child: _PhotoLeft(
                   sending: _sending,
-                  onRetry: _sendPhoto,
-                  onSkip: () => _leave(l10n.driverIncidentSent),
+                  refused: _photoRefused,
+                  error: _photoError,
+                  onRetry: _photoRefused ? _replacePhoto : _sendPhoto,
+                  onSkip: _skipPhoto,
                 ),
               )
             else
@@ -387,11 +458,17 @@ class _IncidentReportScreenState extends ConsumerState<IncidentReportScreen> {
 class _PhotoLeft extends StatelessWidget {
   const _PhotoLeft({
     required this.sending,
+    required this.refused,
+    required this.error,
     required this.onRetry,
     required this.onSkip,
   });
 
   final bool sending;
+
+  /// The server won't take this photo: offer another one instead.
+  final bool refused;
+  final String? error;
   final VoidCallback onRetry;
   final VoidCallback onSkip;
 
@@ -410,14 +487,27 @@ class _PhotoLeft extends StatelessWidget {
               Text(
                 sending
                     ? l10n.driverIncidentPhotoSending
+                    : refused
+                    ? l10n.driverIncidentPhotoRefused
                     : l10n.driverIncidentPhotoLeftBody,
                 style: TroskyTypography.body13Regular.copyWith(
                   color: TroskyColors.textSecondary,
                 ),
               ),
+              if (error case final error?) ...[
+                const SizedBox(height: TroskySpacing.s6),
+                Text(
+                  error,
+                  style: TroskyTypography.body12Regular.copyWith(
+                    color: TroskyColors.red,
+                  ),
+                ),
+              ],
               const SizedBox(height: TroskySpacing.s16),
               TroskyButton(
-                label: l10n.driverIncidentPhotoRetry,
+                label: refused
+                    ? l10n.driverIncidentPhotoReplace
+                    : l10n.driverIncidentPhotoRetry,
                 variant: TroskyButtonVariant.primary,
                 loading: sending,
                 onPressed: sending ? null : onRetry,

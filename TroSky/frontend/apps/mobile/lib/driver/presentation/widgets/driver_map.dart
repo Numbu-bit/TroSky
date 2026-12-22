@@ -108,7 +108,11 @@ class _DriverMapState extends ConsumerState<DriverMap> {
               child: Center(child: overlay),
             ),
           if (widget.corner case final corner?)
-            Positioned(right: 10, bottom: TroskySpacing.s12, child: corner),
+            Positioned(
+              right: TroskySpacing.s10,
+              bottom: TroskySpacing.s12,
+              child: corner,
+            ),
         ],
       ),
     );
