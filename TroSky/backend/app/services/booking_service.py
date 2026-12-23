@@ -633,14 +633,20 @@ class BookingService:
         trip_not_started = trip is not None and trip.status == TripStatus.SCHEDULED
         was_paid = await self._is_paid(booking)
         # One moved here because nobody was there for its first vehicle was
-        # not refunded then, and cancelling now doesn't change that.
+        # not refunded then, and cancelling now doesn't change that, not even
+        # in the minutes they get after the last move.
         refund_eligible = was_paid and trip_not_started and not booking.no_show_count
 
         # MVP cancellation policy: auto-approve while the trip hasn't
         # started; anything after boarding/departure needs admin review --
         # except a booking no driver has accepted yet, which has cost nobody
-        # anything.
-        auto_decide = trip_not_started or booking.status == BookingStatus.AWAITING_ACCEPTANCE
+        # anything, and one that missed its last vehicle and is asked to
+        # cancel.
+        auto_decide = (
+            trip_not_started
+            or booking.status == BookingStatus.AWAITING_ACCEPTANCE
+            or booking.no_show_cancel_by is not None
+        )
         now = datetime.now(UTC)
         await self._bookings.create_cancellation_request(
             booking_id=booking.id,
@@ -781,6 +787,15 @@ class BookingService:
         booking = await self._bookings.get_for_update(request.booking_id)
         if booking is None:
             raise NotFoundError("Booking not found.")
+        if approve and booking.status in {
+            BookingStatus.CANCELLED,
+            BookingStatus.EXPIRED,
+            BookingStatus.REFUND_PENDING,
+            BookingStatus.REFUNDED,
+        }:
+            raise InvalidStateTransitionError(
+                f"This booking is already '{booking.status.value}': turn the request down."
+            )
 
         now = datetime.now(UTC)
         # A rejected request keeps the booking exactly as it was — the

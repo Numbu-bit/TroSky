@@ -328,3 +328,8 @@ Needs the backend's two-step sign-in (PR #235) on the server it talks to.
 ## 2026-12-23 - Drivers keep 75%
 
 - **Demo mode uses the new driver share,** 75% of the fare (80% before).
+
+## 2026-12-23 - Three moves after a missed vehicle
+
+- **A booking is moved to a next vehicle up to three times.** After that the passenger has five minutes to
+  cancel, then the system does. The booking says so and until when, and staff can cancel it at once.

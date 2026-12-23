@@ -520,14 +520,15 @@ class BookingRepository:
         )
         return list(result.scalars().all())
 
-    async def list_waiting_for_next_vehicle(self, *, limit: int) -> list[uuid.UUID]:
-        """Paid bookings that missed their vehicle and wait for the next, the
-        longest wait first. Not locked: the caller locks each, then re-reads
-        it."""
+    async def list_missed(self, *, now: datetime, limit: int) -> list[uuid.UUID]:
+        """Bookings that missed their vehicle, the longest wait first: those
+        waiting for the next one, and those with no moves left whose time to
+        cancel is over. Not locked: the caller locks each, then re-reads it."""
         result = await self._session.execute(
             select(Booking.id)
             .where(
                 Booking.next_vehicle_since.is_not(None),
+                or_(Booking.no_show_cancel_by.is_(None), Booking.no_show_cancel_by <= now),
                 Booking.status == BookingStatus.CONFIRMED,
             )
             .order_by(Booking.next_vehicle_since)

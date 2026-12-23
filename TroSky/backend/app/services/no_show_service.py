@@ -10,10 +10,13 @@ moves to the next vehicle on the same stretch.
   ``NO_SHOW_MIN_GAP_MINUTES`` from now. It stays paid, at the price paid,
   and the passenger is told which vehicle it is.
 * With no such vehicle yet, it waits (``Booking.next_vehicle_since``) and
-  ``find_next_vehicles`` keeps looking. After ``NO_SHOW_WAIT_HOURS`` the
+  ``find_next_vehicle`` keeps looking. After ``NO_SHOW_WAIT_HOURS`` the
   operations team is asked to decide about the money: TroSky could not offer
   the ride.
-* Miss number ``NO_SHOW_MAX_MISSES`` ends the ticket, without a refund.
+* A booking is moved ``NO_SHOW_MAX_MOVES`` times at most. Miss the last one
+  too and the passenger has ``NO_SHOW_CANCEL_MINUTES`` to cancel
+  (``Booking.no_show_cancel_by``); then ``find_next_vehicle`` does it for
+  them. No refund either way.
 * When only some of a group missed it, the others ride on and the booking
   stays with them; the missing passengers lose their seats. A booking to be
   paid in cash then owes only the others' part (``CashService``).
@@ -27,6 +30,7 @@ as before.
 from __future__ import annotations
 
 import uuid
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 
 from redis.asyncio import Redis
@@ -101,8 +105,9 @@ class NoShowService:
         as_admin: bool,
     ) -> Booking:
         """This passenger wasn't there. Returns their booking as it is now:
-        moved to the next vehicle, waiting for one, ended, or (some of the
-        group are aboard, or not marked yet) still on this trip."""
+        moved to the next vehicle, waiting for one, out of moves with a few
+        minutes to cancel, or (some of the group are aboard, or not marked
+        yet) still on this trip."""
         passenger = await self._bookings.get_passenger(booking_passenger_id)
         booking = (
             await self._bookings.get_for_update(passenger.booking_id)
@@ -175,34 +180,37 @@ class NoShowService:
         if there:
             return booking  # the others are aboard, or not looked for yet
         booking.no_show_count += 1
-        limit = self._settings.NO_SHOW_MAX_MISSES
-        if limit and booking.no_show_count >= limit:
-            await self._end(booking, trip, actor_id=actor_id)
-            return booking
         booking.next_vehicle_since = now
         await self._session.flush()
-        # Asked to cancel already: the team decides first, as the job waits.
-        deciding = await self._bookings.has_pending_cancellation(booking.id)
-        if deciding or not await self._move(booking, trip):
-            await self._tell_waiting(booking, trip)
+        if await self._bookings.has_pending_cancellation(booking.id):
+            await self._tell_deciding(booking)  # so does ``find_next_vehicle``
+        elif self._out_of_moves(booking):
+            await self._ask_to_cancel(booking, now)
+        elif not await self._move(booking, trip):
+            await self._tell_waiting(booking)
         return booking
 
     async def find_next_vehicles(self, *, batch_size: int = 500) -> dict[str, int]:
-        """Look again for each booking waiting for a next vehicle."""
-        counts = {"moved": 0, "given_up": 0}
+        """``find_next_vehicle`` for each booking that may need it."""
+        counts = Counter(moved=0, given_up=0)
         for booking_id in await self.waiting_bookings(limit=batch_size):
             outcome = await self.find_next_vehicle(booking_id)
             if outcome is not None:
                 counts[outcome] += 1
-        return counts
+        return dict(counts)
 
     async def waiting_bookings(self, *, limit: int = 500) -> list[uuid.UUID]:
-        return list(await self._bookings.list_waiting_for_next_vehicle(limit=limit))
+        return await self._bookings.list_missed(now=datetime.now(UTC), limit=limit)
+
+    def _out_of_moves(self, booking: Booking) -> bool:
+        return booking.no_show_count > self._settings.NO_SHOW_MAX_MOVES
 
     async def find_next_vehicle(self, booking_id: uuid.UUID) -> str | None:
         """Look again for one waiting booking: ``moved``, ``given_up``, or
-        None when it goes on waiting."""
+        None when it goes on waiting. With no moves left it is ``asked`` to
+        cancel, and ``cancelled`` once the time for that is over."""
         booking = await self._bookings.get_for_update(booking_id)
+        now = datetime.now(UTC)
         if (
             booking is None
             or booking.next_vehicle_since is None
@@ -210,12 +218,20 @@ class NoShowService:
             or await self._bookings.has_pending_cancellation(booking_id)
         ):
             return None  # it changed meanwhile, or the team is deciding
+        if booking.no_show_cancel_by is not None:
+            if booking.no_show_cancel_by > now:
+                return None
+            await self._end(booking)
+            return "cancelled"
+        if self._out_of_moves(booking):  # the team turned their request down
+            await self._ask_to_cancel(booking, now)
+            return "asked"
         trip = await self._trips.get_by_id(booking.trip_id)
         if trip is None:
             return None
         if await self._move(booking, trip):
             return "moved"
-        waited = datetime.now(UTC) - booking.next_vehicle_since
+        waited = now - booking.next_vehicle_since
         if waited > timedelta(hours=self._settings.NO_SHOW_WAIT_HOURS):
             await self._give_up(booking)
             return "given_up"
@@ -311,6 +327,7 @@ class NoShowService:
         self, booking: Booking, missed: Trip, trip: Trip, boards_at: uuid.UUID
     ) -> None:
         booking.next_vehicle_since = None
+        booking.no_show_cancel_by = None
         for passenger in await self._bookings.list_passengers(booking.id):
             passenger.no_show_at = None
             passenger.no_show_by = None
@@ -331,10 +348,9 @@ class NoShowService:
             if trip.status == TripStatus.IN_PROGRESS
             else f"leaving on {trip.scheduled_departure_at:%d %b at %H:%M}"
         )
-        limit = self._settings.NO_SHOW_MAX_MISSES
         last_chance = (
-            " If you miss this one too, your ticket ends."
-            if limit and booking.no_show_count + 1 >= limit
+            " This is the last time we can move it."
+            if booking.no_show_count >= self._settings.NO_SHOW_MAX_MOVES
             else ""
         )
         await self._notifications.notify(
@@ -386,7 +402,20 @@ class NoShowService:
             return "There's nothing more to pay."
         return f"Pay its driver GHS {due:.2f} in cash."
 
-    async def _tell_waiting(self, booking: Booking, trip: Trip) -> None:
+    async def _tell_deciding(self, booking: Booking) -> None:
+        await self._notifications.notify(
+            booking.passenger_id,
+            topic=NotificationTopic.BOOKING_UPDATES,
+            title="You missed your vehicle",
+            body=(
+                f"You weren't there when it came for booking {booking.booking_reference}. "
+                "You asked to cancel it, and our team is still deciding. We'll tell you."
+            ),
+            data={"booking_id": str(booking.id), "action": "awaiting_next_vehicle"},
+        )
+        announce(self._session, "booking.awaiting_next_vehicle", booking_id=booking.id)
+
+    async def _tell_waiting(self, booking: Booking) -> None:
         await self._notifications.notify(
             booking.passenger_id,
             topic=NotificationTopic.BOOKING_UPDATES,
@@ -400,24 +429,46 @@ class NoShowService:
         )
         announce(self._session, "booking.awaiting_next_vehicle", booking_id=booking.id)
 
-    async def _end(self, booking: Booking, trip: Trip, *, actor_id: uuid.UUID) -> None:
+    async def _ask_to_cancel(self, booking: Booking, now: datetime) -> None:
+        minutes = self._settings.NO_SHOW_CANCEL_MINUTES
+        booking.no_show_cancel_by = now + timedelta(minutes=minutes)
+        await self._session.flush()
+        await self._notifications.notify(
+            booking.passenger_id,
+            topic=NotificationTopic.BOOKING_UPDATES,
+            title="Cancel your booking",
+            body=(
+                f"You missed the last vehicle we could move booking {booking.booking_reference} "
+                f"to. Please cancel it by {booking.no_show_cancel_by:%H:%M}, or we cancel it for "
+                f"you. {await self._no_money_back(booking)}"
+            ),
+            data={"booking_id": str(booking.id), "action": "cancel_by"},
+        )
+        logger.info("no_show_booking_out_of_moves", booking_id=str(booking.id))
+
+    async def _no_money_back(self, booking: Booking) -> str:
+        due = await self._cash.due(booking.id)
+        return "There is no refund." if due is None else "There is nothing to pay."
+
+    async def _end(self, booking: Booking) -> None:
+        money = await self._no_money_back(booking)
         await self._bookings.release_reservations_for_booking(
             booking.id, new_status=ReservationStatus.RELEASED
         )
         await self._bookings.set_status(
             booking,
             new_status=BookingStatus.CANCELLED,
-            changed_by=actor_id,
-            reason=f"Missed the vehicle {booking.no_show_count} time(s): the ticket ended",
+            changed_by=None,
+            reason=f"Missed {booking.no_show_count} vehicle(s) and didn't cancel in time",
         )
         await self._cash.cancel(booking)
         await self._notifications.notify(
             booking.passenger_id,
             topic=NotificationTopic.BOOKING_UPDATES,
-            title="Your ticket has ended",
+            title="Your booking was cancelled",
             body=(
                 f"You weren't there when the vehicle came for booking "
-                f"{booking.booking_reference}, so the ticket has ended and there is no refund. "
+                f"{booking.booking_reference}, and there are no moves left. {money} "
                 "If this is wrong, tell us from the booking."
             ),
             data={"booking_id": str(booking.id), "action": "ticket_ended"},
@@ -426,7 +477,7 @@ class NoShowService:
             self._session,
             "booking.ended_after_no_show",
             booking_id=booking.id,
-            trip_id=trip.id,
+            trip_id=booking.trip_id,
             misses=booking.no_show_count,
         )
         logger.info("no_show_booking_ended", booking_id=str(booking.id))

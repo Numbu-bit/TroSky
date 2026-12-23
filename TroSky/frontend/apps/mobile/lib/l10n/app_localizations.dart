@@ -9013,7 +9013,7 @@ abstract class AppLocalizations {
   /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
-  /// **'Only if you came to {stop} and waited. Their seat is free from now on. They get no refund: TroSky puts them on the next vehicle.'**
+  /// **'Only if you came to {stop} and waited. Their seat is free from now on. They get no refund. If they have moves left, TroSky puts them on the next vehicle.'**
   String driverNoShowBody(String stop);
 
   /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
@@ -9184,6 +9184,24 @@ abstract class AppLocalizations {
   /// **'You weren\'t there when your vehicle came. We\'ll put you on the next one with a free seat and tell you which. You pay its driver.'**
   String get bookingMissedWaitingCash;
 
+  /// Decision 97: no moves left, a few minutes to cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'You missed the last vehicle we could move you to. Cancel by {time}, or we\'ll cancel the booking for you. There is no refund.'**
+  String bookingMissedLast(String time);
+
+  /// The same for a booking to be paid in cash (decisions 97 and 99).
+  ///
+  /// In en, this message translates to:
+  /// **'You missed the last vehicle we could move you to. Cancel by {time}, or we\'ll cancel the booking for you. There\'s nothing to pay.'**
+  String bookingMissedLastCash(String time);
+
+  /// Chip on a booking with no moves left (decision 97).
+  ///
+  /// In en, this message translates to:
+  /// **'Missed'**
+  String get bookingStatusMissed;
+
   /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
@@ -9201,6 +9219,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You weren\'t there when your vehicle came, so there is no refund.'**
   String get bookingMissedEnded;
+
+  /// The same for a booking to be paid in cash (decisions 97 and 99).
+  ///
+  /// In en, this message translates to:
+  /// **'You weren\'t there when your vehicle came. There\'s nothing to pay.'**
+  String get bookingMissedEndedCash;
 
   /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///

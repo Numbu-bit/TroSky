@@ -161,8 +161,9 @@ async def test_nobody_came_so_the_next_driver_collects(
 
 async def test_the_last_miss_leaves_nothing_due(db_session: AsyncSession, make_user) -> None:
     scenario, booking, payment = await _group(db_session, make_user, seats=1)
-    once = get_settings().model_copy(update={"NO_SHOW_MAX_MISSES": 1})
-    await _miss(db_session, scenario, booking, 0, once)
+    none = get_settings().model_copy(update={"NO_SHOW_MAX_MOVES": 0, "NO_SHOW_CANCEL_MINUTES": 0})
+    await _miss(db_session, scenario, booking, 0, none)
+    assert await NoShowService(db_session).find_next_vehicle(booking.id) == "cancelled"
     assert booking.status == BookingStatus.CANCELLED
     assert payment.status == PaymentStatus.CANCELLED
     await TripService(db_session).end_trip(scenario.trip_id, scenario.driver_user_id)

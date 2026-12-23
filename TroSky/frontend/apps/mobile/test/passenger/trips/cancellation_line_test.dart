@@ -62,6 +62,16 @@ void main() {
         missedVehicleLine(l10n, _b(status: BookingStatus.cancelled, missed: 2)),
         contains('there is no refund'),
       );
+      expect(
+        missedVehicleLine(
+          l10n,
+          _b(
+            status: BookingStatus.cancelled,
+            missed: 4,
+          ).copyWith(paymentChannel: PaymentChannel.cash),
+        ),
+        contains("There's nothing to pay"),
+      );
       // The next trip was cancelled by TroSky: that one is refunded.
       expect(
         missedVehicleLine(

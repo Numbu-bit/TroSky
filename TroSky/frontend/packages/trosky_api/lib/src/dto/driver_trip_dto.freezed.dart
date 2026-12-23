@@ -4385,8 +4385,7 @@ as BookingStatus,
 /// @nodoc
 mixin _$NoShowResponse {
 
- String get bookingPassengerId; String get bookingId;/// [BookingStatus.cancelled]: that was their last chance.
-@JsonKey(unknownEnumValue: BookingStatus.confirmed) BookingStatus get bookingStatus; bool get movedToNextVehicle; bool get awaitingNextVehicle;
+ String get bookingPassengerId; String get bookingId;@JsonKey(unknownEnumValue: BookingStatus.confirmed) BookingStatus get bookingStatus; bool get movedToNextVehicle; bool get awaitingNextVehicle;
 /// Create a copy of NoShowResponse
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -4585,7 +4584,6 @@ class _NoShowResponse implements NoShowResponse {
 
 @override final  String bookingPassengerId;
 @override final  String bookingId;
-/// [BookingStatus.cancelled]: that was their last chance.
 @override@JsonKey(unknownEnumValue: BookingStatus.confirmed) final  BookingStatus bookingStatus;
 @override final  bool movedToNextVehicle;
 @override final  bool awaitingNextVehicle;

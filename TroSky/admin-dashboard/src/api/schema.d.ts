@@ -728,8 +728,8 @@ export interface paths {
          * Confirm Phone Change
          * @description Switch to the new number with the code; the person signs in with it
          *     from then on, and stays signed in here. The old number gets a text
-         *     saying so. Wrong, expired or used-up codes answer as
-         *     `POST /auth/verify-otp` does.
+         *     saying so, and other devices are signed out. Wrong, expired or used-up
+         *     codes answer as `POST /auth/verify-otp` does.
          */
         post: operations["confirm_phone_change_api_v1_users_me_change_phone_confirm_post"];
         delete?: never;
@@ -1773,6 +1773,7 @@ export interface paths {
         /**
          * Accept Booking
          * @description Take this passenger: they are asked to pay now. Idempotent.
+         *     `phone_number` is always null here: drivers call through the app.
          */
         post: operations["accept_booking_api_v1_driver_trips__trip_id__bookings__booking_id__accept_post"];
         delete?: never;
@@ -1860,8 +1861,8 @@ export interface paths {
          * Mark Passenger No Show
          * @description The vehicle came and this passenger wasn't there. Their seat is free
          *     from now on. They aren't refunded: once everyone on the booking is
-         *     marked, it moves to the next vehicle on the same stretch, or ends when
-         *     that was their last chance. Idempotent.
+         *     marked, it moves to the next vehicle on the same stretch, or, with
+         *     no moves left, is cancelled after a few minutes. Idempotent.
          *
          *     409 ``TRIP_NOT_ON_THE_ROAD``, ``NOT_AT_PICKUP_YET`` before the vehicle
          *     reaches their stop, ``PASSENGER_BOARDED`` once their ticket is
@@ -7285,6 +7286,11 @@ export interface components {
              * @default false
              */
             awaiting_next_vehicle: boolean;
+            /**
+             * Cancel By
+             * @description Missed the last vehicle it could be moved to: no next one comes, and TroSky cancels it then unless the passenger does so first. No refund either way. ``awaiting_next_vehicle`` is true too.
+             */
+            cancel_by?: string | null;
         };
         /**
          * BookingStatus
@@ -10609,7 +10615,7 @@ export interface components {
              * Format: uuid
              */
             booking_id: string;
-            /** @description cancelled: that was their last chance and the ticket ended. */
+            /** @description Still confirmed after a miss, also in the minutes they have to cancel. */
             booking_status: components["schemas"]["BookingStatus"];
             /**
              * Moved To Next Vehicle
@@ -10618,9 +10624,14 @@ export interface components {
             moved_to_next_vehicle: boolean;
             /**
              * Awaiting Next Vehicle
-             * @description They will be put on the next vehicle with room.
+             * @description They will be put on the next vehicle with room. False after their last move.
              */
             awaiting_next_vehicle: boolean;
+            /**
+             * Cancel By
+             * @description No moves left: they have until then to cancel, or TroSky does it.
+             */
+            cancel_by?: string | null;
         };
         /**
          * NotificationCategory

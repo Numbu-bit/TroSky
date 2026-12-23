@@ -301,8 +301,9 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   once everyone on the booking is marked, it moves with the same ticket and price to the next vehicle on the
   same stretch that has room and reaches the pickup at least `NO_SHOW_MIN_GAP_MINUTES` (10) later, and the
   passenger is told which one. Without one it waits and a job looks every minute; after `NO_SHOW_WAIT_HOURS`
-  (72) a cancellation request is filed for the team to decide. Missing it `NO_SHOW_MAX_MISSES` times (2; 0:
-  never) ends the ticket. When only some of a group miss it, those lose their seats and the rest ride on. A
+  (72) a cancellation request is filed for the team to decide. After `NO_SHOW_MAX_MOVES` moves (3), a
+  further miss gives them `NO_SHOW_CANCEL_MINUTES` (5) to cancel (`cancel_by` on the booking, migration
+  `20261223_0061`); cancelling then needs no review, and without it a job cancels the booking. When only some of a group miss it, those lose their seats and the rest ride on. A
   trip cancelled by the driver or TroSky is still refunded. Bookings have `no_show_count` and
   `awaiting_next_vehicle`.
   A driver can't mark anyone at the first stop before the trip's time (409 `NOT_DEPARTURE_TIME_YET`), nor

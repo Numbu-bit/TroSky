@@ -342,12 +342,14 @@ class Settings(BaseSettings):
     BOOKING_MAX_MOVES: int = Field(default=3, ge=0, le=10)
     BOOKING_MOVE_WINDOW_MINUTES: int = Field(default=60, ge=0, le=24 * 60)
     # A paid booking whose passengers weren't there when the vehicle came is
-    # moved to the next vehicle on the same stretch, not refunded. Its ticket
-    # ends with miss number NO_SHOW_MAX_MISSES (0: never). The next vehicle is
-    # one reaching the pickup NO_SHOW_MIN_GAP_MINUTES from now or later, so
+    # moved to the next vehicle on the same stretch, not refunded, up to
+    # NO_SHOW_MAX_MOVES times. Miss the last one and they have
+    # NO_SHOW_CANCEL_MINUTES to cancel before it is cancelled for them. The
+    # next vehicle is one reaching the pickup NO_SHOW_MIN_GAP_MINUTES from now or later, so
     # they have time to get there. With none in sight the booking waits, for
     # NO_SHOW_WAIT_HOURS at most; the team then decides about the money.
-    NO_SHOW_MAX_MISSES: int = Field(default=2, ge=0, le=10)
+    NO_SHOW_MAX_MOVES: int = Field(default=3, ge=0, le=10)
+    NO_SHOW_CANCEL_MINUTES: int = Field(default=5, ge=0, le=24 * 60)
     NO_SHOW_MIN_GAP_MINUTES: int = Field(default=10, ge=0, le=240)
     NO_SHOW_WAIT_HOURS: int = Field(default=72, ge=1, le=24 * 14)
     # The waiting list for a stretch whose vehicles are all full

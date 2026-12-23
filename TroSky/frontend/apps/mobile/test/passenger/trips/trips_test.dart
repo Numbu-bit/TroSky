@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:mobile/passenger/booking/presentation/payment_screen.dart';
 import 'package:mobile/passenger/search/presentation/search_screen.dart';
 import 'package:mobile/passenger/trips/presentation/booking_details_screen.dart';
@@ -403,6 +404,38 @@ void main() {
       expect(find.textContaining('the next one with a free seat'), findsOne);
       expect(find.byType(TroskyButton), findsNothing);
       expect(link('Cancel booking'), findsOneWidget);
+    });
+
+    testWidgets('no moves left: until when to cancel, at once and without a '
+        'refund', (tester) async {
+      final world = withHistory();
+      final cancelBy = world.now.add(const Duration(minutes: 5));
+      final bookings = ScriptedBookings(world)
+        ..edit = (b) => b.copyWith(
+          noShowCount: 4,
+          awaitingNextVehicle: true,
+          cancelBy: cancelBy,
+        );
+      await openTrips(tester, world: world, overrides: [bookings.provider]);
+      await openBooking(tester, 'Achimota', 'Lapaz');
+      expect(headerChip(tester), 'Missed');
+      final time = DateFormat('HH:mm').format(cancelBy.toLocal());
+      expect(find.textContaining('Cancel by $time'), findsOneWidget);
+      expect(find.byType(TroskyButton), findsNothing);
+      await tester.tap(link('Cancel booking'));
+      await tester.pumpAndSettle();
+      expect(find.text('No refund'), findsOneWidget);
+      expect(find.text('Your trip has started'), findsNothing);
+      await tester.tap(find.text('Keep booking'));
+      await tester.pumpAndSettle();
+
+      // Not cancelled in time: TroSky does it, and the screen says so.
+      bookings.edit = (b) =>
+          b.copyWith(noShowCount: 4, status: BookingStatus.cancelled);
+      await tester.pump(const Duration(minutes: 5, seconds: 36));
+      await tester.pumpAndSettle();
+      expect(headerChip(tester), 'Cancelled');
+      expect(link('Cancel booking'), findsNothing);
     });
 
     testWidgets('Pay now and View status open Payment; back comes here', (

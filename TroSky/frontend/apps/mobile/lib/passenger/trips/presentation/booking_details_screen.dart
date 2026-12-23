@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -58,6 +60,29 @@ class BookingDetailsScreen extends ConsumerStatefulWidget {
 class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
   /// The answer to a cancel: the screen then says how it went.
   CancelOutcome? _outcome;
+
+  /// Reads the booking again once TroSky has cancelled it for them.
+  Timer? _cancelled;
+  DateTime? _cancelBy;
+
+  void _watch(DateTime? cancelBy) {
+    if (cancelBy == _cancelBy) return;
+    _cancelBy = cancelBy;
+    _cancelled?.cancel();
+    if (cancelBy == null) return;
+    // The server looks every 30 seconds.
+    final wait =
+        cancelBy.difference(ref.read(clockProvider)()) +
+        const Duration(seconds: 35);
+    if (wait.isNegative) return;
+    _cancelled = Timer(wait, () => refreshBookings(ref, widget.bookingId));
+  }
+
+  @override
+  void dispose() {
+    _cancelled?.cancel();
+    super.dispose();
+  }
 
   BookingDetailsProvider get _details =>
       bookingDetailsProvider(widget.bookingId);
@@ -234,6 +259,7 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
             ? null
             : BookingDetails(booking: widget.initial!));
     final booking = shown?.booking;
+    _watch(booking?.cancelBy);
     final chip = booking == null
         ? null
         : BookingChip.of(booking, tripStatus: shown?.trip?.status);

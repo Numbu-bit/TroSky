@@ -252,6 +252,10 @@ abstract class BookingResponse with _$BookingResponse {
     /// Missed its vehicle; [trip] is the one missed until a next one has
     /// room.
     @Default(false) bool awaitingNextVehicle,
+
+    /// Missed the last vehicle it could be moved to: TroSky cancels it then,
+    /// unless the passenger does first. [awaitingNextVehicle] is true too.
+    DateTime? cancelBy,
   }) = _BookingResponse;
 
   factory BookingResponse.fromJson(Map<String, dynamic> json) =>

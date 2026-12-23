@@ -139,6 +139,11 @@ class Booking(UUIDAuditBase):
     next_vehicle_since: Mapped[datetime | None] = mapped_column(
         TIMESTAMP(timezone=True), nullable=True
     )
+    # Set, along with ``next_vehicle_since``, once no more moves are left: the
+    # passenger can cancel until then, and it is cancelled for them after.
+    no_show_cancel_by: Mapped[datetime | None] = mapped_column(
+        TIMESTAMP(timezone=True), nullable=True
+    )
     version: Mapped[int] = mapped_column(nullable=False, default=1, server_default="1")
 
     __table_args__ = (

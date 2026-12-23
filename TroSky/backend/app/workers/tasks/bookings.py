@@ -9,7 +9,8 @@
   time is moved to another vehicle going the same way, or ends (see
   ``BookingAcceptanceService.expire_unanswered``).
 * ``find_next_vehicles`` -- a paid booking whose passengers missed their
-  vehicle is put on the next one with room (see ``NoShowService``).
+  vehicle is put on the next one with room, or cancelled once it has no moves
+  left and their time to cancel is over (see ``NoShowService``).
 * ``offer_free_seats`` -- people on the waiting list are told, in turn, when
   a seat comes free (see ``WaitingListService``).
 """
@@ -68,7 +69,7 @@ async def _find_next_vehicles_async() -> dict[str, int]:
     redis = get_redis_client()
     async with transactional_session() as session:
         waiting = await NoShowService(session, redis).waiting_bookings()
-    counts = {"moved": 0, "given_up": 0}
+    counts: Counter[str] = Counter(moved=0, given_up=0)
     for booking_id in waiting:
         # Its own transaction: one that fails doesn't undo the others, whose
         # passengers were already told of their new vehicle.
@@ -82,7 +83,7 @@ async def _find_next_vehicles_async() -> dict[str, int]:
             continue
         if outcome is not None:
             counts[outcome] += 1
-    return counts
+    return dict(counts)
 
 
 @celery_app.task(name="app.workers.tasks.bookings.find_next_vehicles")

@@ -357,14 +357,14 @@ abstract class AlightResponse with _$AlightResponse {
 }
 
 /// `NoShowResponse`: the vehicle came and the passenger wasn't there. They
-/// aren't refunded; the booking goes to the next vehicle, or ends.
+/// aren't refunded; the booking goes to the next vehicle, or, with no
+/// moves left, is cancelled after a few minutes.
 @freezed
 abstract class NoShowResponse with _$NoShowResponse {
   const factory NoShowResponse({
     required String bookingPassengerId,
     required String bookingId,
 
-    /// [BookingStatus.cancelled]: that was their last chance.
     @JsonKey(unknownEnumValue: BookingStatus.confirmed)
     required BookingStatus bookingStatus,
     required bool movedToNextVehicle,

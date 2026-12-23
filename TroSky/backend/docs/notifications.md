@@ -60,7 +60,9 @@ switch and the topic's switch are both on**:
 | You're on the next vehicle | They missed their vehicle and were moved to the next one, named in the body; no refund | `booking_id`, `trip_id`, `action: "moved"` | `/bookings/{booking_id}` |
 | You missed your vehicle | The same, but none has room yet | `booking_id`, `action: "awaiting_next_vehicle"` | `/bookings/{booking_id}` |
 | No other vehicle yet | None was found in `NO_SHOW_WAIT_HOURS`; the team decides | `booking_id`, `action: "awaiting_next_vehicle"` | `/bookings/{booking_id}` |
-| Your ticket has ended | They missed their last vehicle; no refund | `booking_id`, `action: "ticket_ended"` | `/bookings/{booking_id}` |
+| You missed your vehicle | The same, and the team is still deciding on their request to cancel | `booking_id`, `action: "awaiting_next_vehicle"` | `/bookings/{booking_id}` |
+| Cancel your booking | They missed the last vehicle they could be moved to; they have `NO_SHOW_CANCEL_MINUTES` | `booking_id`, `action: "cancel_by"` | `/bookings/{booking_id}` |
+| Your booking was cancelled | They didn't cancel in time; no refund | `booking_id`, `action: "ticket_ended"` | `/bookings/{booking_id}` |
 | Booking not accepted | No trip could take it | `booking_id`, `action: "search_again"`, `origin_stop_id`, `origin_stop_name`, `destination_stop_id`, `destination_stop_name` | `/search?origin_stop_id=…&origin_stop_name=…&destination_stop_id=…&destination_stop_name=…` |
 | A seat is free / {n} seats are free | Their turn on the waiting list came; the seats aren't held | `waiting_list_id`, `trip_id`, `travel_date`, `action: "seat_free"`, the stop ids and names as above | The same search link, with `&travel_date=YYYY-MM-DD` |
 | No seat came free | The hours they waited for passed | `waiting_list_id`, `action: "waiting_list_ended"`, the stop ids and names | The same search link |

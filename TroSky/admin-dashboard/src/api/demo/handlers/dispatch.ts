@@ -490,8 +490,10 @@ export const dispatchHandlers = [
       if (passenger.boarded_at) {
         return conflict('PASSENGER_BOARDED', 'This passenger is on board.')
       }
-      booking.no_show_count = 1
+      booking.no_show_count = (booking.no_show_count ?? 0) + 1
       booking.awaiting_next_vehicle = true
+      const outOfMoves = booking.no_show_count > 3
+      booking.cancel_by = outOfMoves ? new Date(Date.now() + 5 * 60_000).toISOString() : null
       log({
         driver_id: trip.driver_id,
         trip_id: trip.id,
@@ -508,7 +510,8 @@ export const dispatchHandlers = [
         booking_id: booking.id,
         booking_status: booking.status,
         moved_to_next_vehicle: false,
-        awaiting_next_vehicle: true,
+        awaiting_next_vehicle: !outOfMoves,
+        cancel_by: booking.cancel_by,
       }
     },
   ),

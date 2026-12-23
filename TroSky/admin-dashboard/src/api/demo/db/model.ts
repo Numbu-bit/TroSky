@@ -189,6 +189,7 @@ export interface BookingRec {
   /** Times they weren't there when the vehicle came. */
   no_show_count?: number
   awaiting_next_vehicle?: boolean
+  cancel_by?: string | null
 }
 
 export interface PaymentRec {

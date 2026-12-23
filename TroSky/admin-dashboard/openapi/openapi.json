@@ -1228,7 +1228,7 @@
      "users"
     ],
     "summary": "Confirm Phone Change",
-    "description": "Switch to the new number with the code; the person signs in with it\nfrom then on, and stays signed in here. The old number gets a text\nsaying so. Wrong, expired or used-up codes answer as\n`POST /auth/verify-otp` does.",
+    "description": "Switch to the new number with the code; the person signs in with it\nfrom then on, and stays signed in here. The old number gets a text\nsaying so, and other devices are signed out. Wrong, expired or used-up\ncodes answer as `POST /auth/verify-otp` does.",
     "operationId": "confirm_phone_change_api_v1_users_me_change_phone_confirm_post",
     "requestBody": {
      "content": {
@@ -4915,7 +4915,7 @@
      "driver-trips"
     ],
     "summary": "Accept Booking",
-    "description": "Take this passenger: they are asked to pay now. Idempotent.",
+    "description": "Take this passenger: they are asked to pay now. Idempotent.\n`phone_number` is always null here: drivers call through the app.",
     "operationId": "accept_booking_api_v1_driver_trips__trip_id__bookings__booking_id__accept_post",
     "security": [
      {
@@ -5188,7 +5188,7 @@
      "driver-trips"
     ],
     "summary": "Mark Passenger No Show",
-    "description": "The vehicle came and this passenger wasn't there. Their seat is free\nfrom now on. They aren't refunded: once everyone on the booking is\nmarked, it moves to the next vehicle on the same stretch, or ends when\nthat was their last chance. Idempotent.\n\n409 ``TRIP_NOT_ON_THE_ROAD``, ``NOT_AT_PICKUP_YET`` before the vehicle\nreaches their stop, ``PASSENGER_BOARDED`` once their ticket is\nscanned.",
+    "description": "The vehicle came and this passenger wasn't there. Their seat is free\nfrom now on. They aren't refunded: once everyone on the booking is\nmarked, it moves to the next vehicle on the same stretch, or, with\nno moves left, is cancelled after a few minutes. Idempotent.\n\n409 ``TRIP_NOT_ON_THE_ROAD``, ``NOT_AT_PICKUP_YET`` before the vehicle\nreaches their stop, ``PASSENGER_BOARDED`` once their ticket is\nscanned.",
     "operationId": "mark_passenger_no_show_api_v1_driver_trips__trip_id__passengers__booking_passenger_id__no_show_post",
     "security": [
      {
@@ -22496,6 +22496,19 @@
       "title": "Awaiting Next Vehicle",
       "description": "Missed its vehicle; ``trip`` is the one missed until a next one has room.",
       "default": false
+     },
+     "cancel_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cancel By",
+      "description": "Missed the last vehicle it could be moved to: no next one comes, and TroSky cancels it then unless the passenger does so first. No refund either way. ``awaiting_next_vehicle`` is true too."
      }
     },
     "type": "object",
@@ -30847,7 +30860,7 @@
      },
      "booking_status": {
       "$ref": "#/components/schemas/BookingStatus",
-      "description": "cancelled: that was their last chance and the ticket ended."
+      "description": "Still confirmed after a miss, also in the minutes they have to cancel."
      },
      "moved_to_next_vehicle": {
       "type": "boolean",
@@ -30857,7 +30870,20 @@
      "awaiting_next_vehicle": {
       "type": "boolean",
       "title": "Awaiting Next Vehicle",
-      "description": "They will be put on the next vehicle with room."
+      "description": "They will be put on the next vehicle with room. False after their last move."
+     },
+     "cancel_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cancel By",
+      "description": "No moves left: they have until then to cancel, or TroSky does it."
      }
     },
     "type": "object",

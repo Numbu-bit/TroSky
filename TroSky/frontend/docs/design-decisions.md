@@ -1759,3 +1759,15 @@ The team wants cash allowed, but MoMo and card encouraged, because those payment
    came, they pay for themselves only, and the totals show "Passengers not there". Cash already handed
    over isn't given back for a missed seat, the same rule as for money paid in the app. A driver who has
    tapped Received can't mark the last of that booking as not there: someone was there to pay.
+
+## 100. Three moves, then five minutes to cancel (23 Dec 2026)
+**Status:** the rule is the owner's team's own; the screens are derived. Changes decision 97, where a second
+miss ended the ticket.
+
+1. **A booking is moved up to three times.** The message about the last move says so.
+2. **Miss that one too** and the amber note on Booking details says until when to cancel (five minutes), and
+   that there is no refund, or nothing to pay for cash. The chip is "Missed". There is no ticket to show and
+   nothing to follow.
+3. **Cancelling then happens at once,** without the team's review, and the sheet says "No refund". Whoever
+   doesn't cancel is cancelled by the system.
+4. **Golden:** new `details_missed_last_390`.

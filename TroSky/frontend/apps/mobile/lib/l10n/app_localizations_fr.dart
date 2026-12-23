@@ -5416,7 +5416,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String driverNoShowBody(String stop) {
-    return 'Seulement si vous êtes venu à $stop et avez attendu. Leur place est libre dès maintenant. Pas de remboursement : TroSky les met dans le prochain véhicule.';
+    return 'Seulement si vous êtes venu à $stop et avez attendu. Leur place est libre dès maintenant. Pas de remboursement. S’il leur reste des changements, TroSky les met dans le prochain véhicule.';
   }
 
   @override
@@ -5533,6 +5533,19 @@ class AppLocalizationsFr extends AppLocalizations {
       'Vous n’étiez pas là quand votre véhicule est passé. Nous vous mettrons dans le prochain qui a une place et vous dirons lequel. Vous paierez son chauffeur.';
 
   @override
+  String bookingMissedLast(String time) {
+    return 'Vous avez manqué le dernier véhicule possible. Annulez avant $time, sinon nous annulerons la réservation. Il n’y a pas de remboursement.';
+  }
+
+  @override
+  String bookingMissedLastCash(String time) {
+    return 'Vous avez manqué le dernier véhicule possible. Annulez avant $time, sinon nous annulerons la réservation. Vous n’avez rien à payer.';
+  }
+
+  @override
+  String get bookingStatusMissed => 'Manqué';
+
+  @override
   String bookingMissedMovedTo(String plate) {
     return 'Vous n’étiez pas là quand votre véhicule est passé : vous êtes maintenant dans $plate. Votre ticket est valable pour celui-ci.';
   }
@@ -5544,6 +5557,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get bookingMissedEnded =>
       'Vous n’étiez pas là quand votre véhicule est passé : il n’y a pas de remboursement.';
+
+  @override
+  String get bookingMissedEndedCash =>
+      'Vous n’étiez pas là quand votre véhicule est passé. Vous n’avez rien à payer.';
 
   @override
   String get cancelNoRefundTitle => 'Pas de remboursement';

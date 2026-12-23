@@ -147,6 +147,19 @@ describe('All bookings', () => {
     expect(await within(drawer).findByText(/they wait for the next/)).toBeInTheDocument()
   })
 
+  it('say what happens to one who missed their last vehicle', async () => {
+    const booking = bookingWhere(
+      (candidate, trip) => candidate.status === 'confirmed' && trip === 'in_progress',
+    )
+    for (const passenger of booking.passengers) passenger.boarded_at = null
+    booking.no_show_count = 3
+    const { user } = renderApp(`/bookings?booking=${booking.id}`, { as: ADMIN })
+    const drawer = await screen.findByRole('dialog')
+    await user.click((await within(drawer).findAllByRole('button', { name: 'Not there' }))[0]!)
+    await confirmIn(user, 'Not there')
+    expect(await screen.findByText(/has no moves left/)).toBeInTheDocument()
+  })
+
   it('say there is no refund for one who already missed a vehicle', async () => {
     const booking = bookingWhere(
       (candidate, trip) => candidate.status === 'confirmed' && trip === 'scheduled',
@@ -155,6 +168,22 @@ describe('All bookings', () => {
     const { user } = renderApp(`/bookings?booking=${booking.id}`, { as: ADMIN })
     const drawer = await screen.findByRole('dialog')
     expect(await within(drawer).findByText(/They ride on this one now/)).toBeInTheDocument()
+    await user.click(within(drawer).getByRole('button', { name: 'Cancel booking' }))
+    expect(await screen.findByText(/cancelled at once without a refund/)).toBeInTheDocument()
+  })
+
+  it('say when one with no moves left is cancelled by itself', async () => {
+    const booking = bookingWhere(
+      (candidate, trip) => candidate.status === 'confirmed' && trip === 'in_progress',
+    )
+    Object.assign(booking, {
+      no_show_count: 4,
+      awaiting_next_vehicle: true,
+      cancel_by: new Date().toISOString(),
+    })
+    const { user } = renderApp(`/bookings?booking=${booking.id}`, { as: ADMIN })
+    const drawer = await screen.findByRole('dialog')
+    expect(await within(drawer).findByText(/cancelled by itself after/)).toBeInTheDocument()
     await user.click(within(drawer).getByRole('button', { name: 'Cancel booking' }))
     expect(await screen.findByText(/cancelled at once without a refund/)).toBeInTheDocument()
   })

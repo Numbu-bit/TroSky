@@ -136,6 +136,14 @@ class BookingResponse(ApiModel):
         default=False,
         description="Missed its vehicle; ``trip`` is the one missed until a next one has room.",
     )
+    cancel_by: datetime | None = Field(
+        default=None,
+        description=(
+            "Missed the last vehicle it could be moved to: no next one comes, and TroSky "
+            "cancels it then unless the passenger does so first. No refund either way. "
+            "``awaiting_next_vehicle`` is true too."
+        ),
+    )
 
 
 class CashOption(ApiModel):
