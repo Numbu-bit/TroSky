@@ -55,6 +55,22 @@ class DriverActionRepository:
         await self._session.flush()
         return action
 
+    async def marked_not_there(
+        self, trip_id: uuid.UUID, booking_id: uuid.UUID, passenger_id: uuid.UUID
+    ) -> bool:
+        """Whether this passenger was marked as not there on this trip."""
+        found = await self._session.scalar(
+            select(DriverAction.id)
+            .where(
+                DriverAction.trip_id == trip_id,
+                DriverAction.booking_id == booking_id,
+                DriverAction.kind == DriverActionKind.PASSENGER_NO_SHOW,
+                DriverAction.details.contains({"passenger_ids": [str(passenger_id)]}),
+            )
+            .limit(1)
+        )
+        return found is not None
+
     async def trips_kept(self, driver_id: uuid.UUID, *, since: datetime) -> tuple[int, int]:
         """``(given back, taken)``: the trips this driver took on since then,
         and how many of those they later declined themselves."""

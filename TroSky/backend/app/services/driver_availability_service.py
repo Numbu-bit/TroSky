@@ -14,7 +14,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import (
@@ -25,6 +25,7 @@ from app.core.exceptions import (
 )
 from app.core.logging import get_logger
 from app.models.bookings import BookingPassenger
+from app.models.driver_actions import DriverAction, DriverActionKind
 from app.models.drivers import ApprovalStatus, Driver
 from app.models.notifications import NotificationTopic
 from app.models.tickets import Ticket, TicketStatus
@@ -79,6 +80,7 @@ class DriverAvailabilityService:
         if driver is not None and not driver.is_online:
             driver.is_online = True
             driver.online_changed_at = datetime.now(UTC)
+            driver.last_seen_at = driver.online_changed_at
             await self._session.flush()
 
     async def offline_if_signed_out(self, user_id: uuid.UUID) -> bool:
@@ -126,9 +128,11 @@ class DriverAvailabilityService:
 
     async def offline_if_silent(self, *, minutes: int, batch_size: int = 500) -> int:
         """Take drivers offline whose app hasn't called for ``minutes`` (0:
-        never), and tell them. Not one with a trip under way or anyone
-        aboard: a trip has its own rules for a silent vehicle. Returns how
-        many."""
+        never) and who left a booking request unanswered in that time, and
+        tell them. A locked phone stops calling too, but its driver still
+        hears of requests: only one that went by says nobody is there. Not
+        one with a trip under way or anyone aboard: a trip has its own rules
+        for a silent vehicle. Returns how many."""
         if not minutes:
             return 0
         now = datetime.now(UTC)
@@ -138,6 +142,11 @@ class DriverAvailabilityService:
             .where(
                 Driver.is_online.is_(True),
                 or_(last_heard.is_(None), last_heard < now - timedelta(minutes=minutes)),
+                exists().where(
+                    DriverAction.driver_id == Driver.id,
+                    DriverAction.kind == DriverActionKind.BOOKING_UNANSWERED,
+                    DriverAction.created_at > func.coalesce(last_heard, now - timedelta(days=1)),
+                ),
             )
             .order_by(last_heard.nulls_first())
             .limit(batch_size)
@@ -155,8 +164,9 @@ class DriverAvailabilityService:
                 topic=NotificationTopic.DRIVER_JOBS,
                 title="You're offline",
                 body=(
-                    "We hadn't heard from your phone for a while, so we stopped sending you "
-                    "requests. Go online again when you're ready."
+                    "You missed a booking request and we hadn't heard from your phone for a "
+                    "while, so we stopped sending you requests. Go online again when you're "
+                    "ready."
                 ),
                 data={"action": "taken_offline"},
             )

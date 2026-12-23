@@ -54,7 +54,12 @@ from app.repositories.trip_repository import TripRepository
 from app.services.booking_acceptance_service import BookingAcceptanceService
 from app.services.notification_service import NotificationService
 from app.services.ticket_service import TicketService
-from app.services.vehicle_position import has_reached, latest_position, reaches_stop_at
+from app.services.vehicle_position import (
+    has_reached,
+    latest_position,
+    long_overdue,
+    reaches_stop_at,
+)
 
 logger = get_logger(__name__)
 
@@ -100,14 +105,18 @@ class NoShowService:
             else None
         )
         trip = await self._trips.get_by_id(trip_id)
-        if passenger is None or booking is None or trip is None or booking.trip_id != trip_id:
+        if passenger is None or booking is None or trip is None:
             raise NotFoundError("Passenger not found on this trip.")
-        await self._session.refresh(passenger)  # as it is now that the booking is locked
         if not as_admin:
             await self._assert_assigned_driver(trip_id, actor_id)
+        if booking.trip_id != trip_id:
+            if await self._actions.marked_not_there(trip_id, booking.id, passenger.id):
+                return booking  # sent again after they were moved
+            raise NotFoundError("Passenger not found on this trip.")
+        await self._session.refresh(passenger)  # as it is now that the booking is locked
         if passenger.no_show_at is not None:
             return booking  # a second tap
-        await self._assert_missed(trip, booking, passenger)
+        await self._assert_missed(trip, booking, passenger, as_admin=as_admin)
 
         now = datetime.now(UTC)
         passenger.no_show_at = now
@@ -153,7 +162,9 @@ class NoShowService:
             return booking
         booking.next_vehicle_since = now
         await self._session.flush()
-        if not await self._move(booking, trip):
+        # Asked to cancel already: the team decides first, as the job waits.
+        deciding = await self._bookings.has_pending_cancellation(booking.id)
+        if deciding or not await self._move(booking, trip):
             await self._tell_waiting(booking, trip)
         return booking
 
@@ -185,7 +196,7 @@ class NoShowService:
 
     # ------------------------------------------------------------------
     async def _assert_missed(
-        self, trip: Trip, booking: Booking, passenger: BookingPassenger
+        self, trip: Trip, booking: Booking, passenger: BookingPassenger, *, as_admin: bool
     ) -> None:
         if trip.status not in _ON_THE_ROAD:
             raise ConflictError(
@@ -204,10 +215,23 @@ class NoShowService:
             raise ConflictError("This passenger has boarded.", code="PASSENGER_BOARDED")
         geometry = (await self._geometries.for_routes([trip.route_id]))[trip.route_id]
         pickup = booking.origin_stop_id or geometry.origin_stop_id
+        now = datetime.now(UTC)
         if pickup == geometry.origin_stop_id:
-            return  # on the road, it has left its first stop
+            # On the road, it has left its first stop; but a driver who left
+            # early can't take the seat of someone who still had time.
+            if not as_admin and now < trip.scheduled_departure_at:
+                raise ConflictError(
+                    f"They have until {trip.scheduled_departure_at:%H:%M} to be there.",
+                    code="NOT_DEPARTURE_TIME_YET",
+                )
+            return
         where = await latest_position(self._session, self._redis, self._settings, trip.id)
-        if where is not None and not has_reached(geometry, pickup, where):
+        if where is not None:
+            reached = has_reached(geometry, pickup, where)
+        else:
+            # Nothing says where it is: the timetable, or the team, decides.
+            reached = as_admin or reaches_stop_at(trip, geometry, pickup, now) <= now
+        if not reached:
             raise ConflictError(
                 "The vehicle hasn't reached this passenger's stop yet.", code="NOT_AT_PICKUP_YET"
             )
@@ -246,7 +270,7 @@ class NoShowService:
         earliest = now + timedelta(minutes=self._settings.NO_SHOW_MIN_GAP_MINUTES)
         reaches: list[tuple[datetime, Trip]] = []
         for trip in trips:
-            if trip.id == booking.trip_id:
+            if trip.id == booking.trip_id or long_overdue(trip, now, self._settings):
                 continue
             at = reaches_stop_at(trip, geometries[trip.route_id], boards_at, now)
             if at >= earliest:

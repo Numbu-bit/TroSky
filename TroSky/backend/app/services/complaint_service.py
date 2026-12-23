@@ -5,7 +5,7 @@ their replies, decisions."""
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -39,6 +39,9 @@ _TERMINAL_STATUSES = frozenset({ComplaintStatus.RESOLVED, ComplaintStatus.DISMIS
 _STARTING_PRIORITY = {ComplaintCategory.SAFETY: ComplaintPriority.HIGH}
 # A push notification shows the start of a message; the app shows it all.
 _PREVIEW_CHARACTERS = 200
+
+# The same words from the same person this soon: one reply, sent twice.
+_SAME_REPLY = timedelta(minutes=10)
 
 
 class ComplaintService:
@@ -219,6 +222,18 @@ class ComplaintService:
                 "This report is closed. Send a new one if you still need help.",
                 code="COMPLAINT_CLOSED",
             )
+        again = await self._session.scalar(
+            select(ComplaintNote)
+            .where(ComplaintNote.complaint_id == complaint.id)
+            .order_by(ComplaintNote.created_at.desc())
+            .limit(1)
+        )
+        if (
+            again is not None
+            and (again.author_id, again.body) == (author_id, body)
+            and datetime.now(UTC) - again.created_at < _SAME_REPLY
+        ):
+            return again  # the app never got the answer, and sent it again
         reopened = complaint.status == ComplaintStatus.RESOLVED
         if reopened:
             # The team's answer stays readable in ``resolution_notes`` until

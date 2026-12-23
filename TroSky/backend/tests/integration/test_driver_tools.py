@@ -14,8 +14,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings, get_settings
 from app.core.exceptions import ConflictError, NotFoundError
 from app.models.bookings import Booking
+from app.models.driver_actions import ActedAs, DriverActionKind
 from app.models.drivers import Driver
 from app.models.notifications import Notification
+from app.repositories.driver_action_repository import DriverActionRepository
 from app.schemas.booking import BookingCreateRequest, PassengerInput
 from app.services.alighting_service import AlightingService
 from app.services.booking_acceptance_service import BookingAcceptanceService
@@ -163,17 +165,32 @@ class TestSilentPhones:
     async def test_goes_offline_and_is_told(self, db_session: AsyncSession, make_user) -> None:
         silent = await self._online(db_session, make_user)
         alive = await self._online(db_session, make_user)
-        silent.last_seen_at = alive.last_seen_at = _in(minutes=-31)
+        locked = await self._online(db_session, make_user)
+        for driver in (silent, alive, locked):
+            driver.last_seen_at = _in(minutes=-31)
         await db_session.flush()
         service = DriverAvailabilityService(db_session)
         await service.seen(alive.user_id)
+        trip = await build_trip_scenario(db_session, make_user, departure=_in(hours=2))
+        for driver in (silent, alive):
+            await DriverActionRepository(db_session).record(
+                kind=DriverActionKind.BOOKING_UNANSWERED,
+                trip_id=trip.trip_id,
+                driver_id=driver.id,
+                acted_as=ActedAs.SYSTEM,
+                actor_id=None,
+            )
+        alive.last_seen_at = _in(minutes=1)
+        await db_session.flush()
 
         assert await service.offline_if_silent(minutes=0) == 0
         assert await service.offline_if_silent(minutes=30) >= 1
 
         await db_session.refresh(silent)
         await db_session.refresh(alive)
-        assert (silent.is_online, alive.is_online) == (False, True)
+        await db_session.refresh(locked)
+        # A locked phone with nothing missed stays online.
+        assert (silent.is_online, alive.is_online, locked.is_online) == (False, True, True)
         titles = await db_session.scalars(
             select(Notification.title).where(Notification.user_id == silent.user_id)
         )

@@ -130,6 +130,7 @@ String driverFailureMessage(BuildContext context, AppFailure failure) {
     'INVALID_STATE_TRANSITION' => l10n.driverActionNotNow,
     'FORBIDDEN' => l10n.driverNotYourTrip,
     'NOT_AT_PICKUP_YET' => l10n.driverNoShowTooEarly,
+    'NOT_DEPARTURE_TIME_YET' => l10n.driverNoShowBeforeTime,
     'PASSENGER_BOARDED' => l10n.driverNoShowBoarded,
     'TRIP_NOT_ON_THE_ROAD' => l10n.driverActionNotNow,
     'LICENSE_ALREADY_REGISTERED' => l10n.driverLicenceTaken,

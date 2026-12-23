@@ -260,6 +260,19 @@ class TestTheTeam:
         passenger = await make_user(phone_number=international_phone())
         sent, send = await _invitations()
         accounts = AdminAccountsService(db_session)
+        passenger.phone_verified_at = None
+        with pytest.raises(ConflictError) as unproven:
+            await accounts.invite(
+                _principal(admin.id, SystemRole.ADMIN),
+                full_name="Ignored",
+                phone_number=passenger.phone_number,
+                email="someone.else@example.com",
+                role=SystemRole.ADMIN,
+                permissions=[],
+                send_invitation=send,  # type: ignore[arg-type]
+            )
+        assert unproven.value.code == "PHONE_NOT_VERIFIED"
+        passenger.phone_verified_at = datetime.now(UTC)
 
         member, created = await accounts.invite(
             _principal(admin.id, SystemRole.ADMIN),

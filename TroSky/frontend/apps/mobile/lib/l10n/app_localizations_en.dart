@@ -5352,6 +5352,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get driverNoShowDone => 'Marked as not here. Their seat is free.';
 
   @override
+  String get driverNoShowBeforeTime =>
+      'They still have until the departure time to be here.';
+
+  @override
   String get driverNoShowTooEarly => 'You haven\'t reached their stop yet.';
 
   @override

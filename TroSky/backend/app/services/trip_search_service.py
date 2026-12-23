@@ -37,7 +37,7 @@ from app.models.analytics import SEARCH_GRID_DEGREES, SearchEvent
 from app.models.drivers import VerificationStatus, passenger_verification
 from app.models.identity import UserProfile
 from app.models.routes import Stop
-from app.models.trips import TripStatus
+from app.models.trips import Trip, TripStatus
 from app.models.vehicles import VehicleType
 from app.repositories.driver_repository import DriverRepository
 from app.repositories.route_geometry import (
@@ -53,6 +53,7 @@ from app.services.fare_quote_service import FareQuote, FareQuoteService, QuoteRe
 from app.services.rating_service import RatingService
 from app.services.route_service import RouteService
 from app.services.tracking_service import LiveLocation, TrackingService
+from app.services.vehicle_position import pickup_passed, reaches_stop_at
 from app.utilities.geo import haversine_distance_km, travel_minutes, wkb_to_latlng
 
 SearchSort = Literal["departure", "cheapest", "fastest", "soonest"]
@@ -64,6 +65,8 @@ _ON_THE_ROAD = (TripStatus.BOARDING, TripStatus.IN_PROGRESS)
 # many departures per journey for one with a free seat.
 _NEXT_DEPARTURE_HORIZON_DAYS = 7
 _NEXT_DEPARTURE_CANDIDATES = 10
+# A vehicle still to reach a pickup left its first stop at most this long ago.
+_LONGEST_RIDE = timedelta(hours=12)
 
 
 @dataclass(frozen=True, slots=True)
@@ -305,6 +308,11 @@ class TripSearchService:
                 raise
             origin_stop_ids = [stop.id for stop, _ in candidates]
 
+        statuses = (
+            list(SEARCHABLE_TRIP_STATUSES)
+            if self._settings.BOOK_MOVING_TRIPS_ENABLED
+            else [TripStatus.SCHEDULED, TripStatus.BOARDING]
+        )
         trips, _ = await self._route_service.search_trips(
             origin_stop_ids=origin_stop_ids,
             destination_stop_id=destination_stop_id,
@@ -313,13 +321,26 @@ class TripSearchService:
             departure_before=departure_before,
             limit=self._settings.TRIP_SEARCH_MAX_CANDIDATES,
             offset=0,
-            statuses=(
-                SEARCHABLE_TRIP_STATUSES
-                if self._settings.BOOK_MOVING_TRIPS_ENABLED
-                else (TripStatus.SCHEDULED, TripStatus.BOARDING)
-            ),
+            statuses=statuses,
             with_total=False,
         )
+        starts = datetime.combine(travel_date, departure_after or time.min, tzinfo=UTC)
+        left_before: dict[uuid.UUID, Trip] = {}
+        if departure_after is not None:
+            # A vehicle that leaves its first stop before that time may still
+            # reach the pickup after it: "now" is on the road already.
+            earlier, _ = await self._trips.search(
+                origin_stop_ids=origin_stop_ids,
+                destination_stop_id=destination_stop_id,
+                departure_after=starts - _LONGEST_RIDE,
+                departure_before=starts,
+                statuses=statuses,
+                limit=self._settings.TRIP_SEARCH_MAX_CANDIDATES,
+                offset=0,
+                with_total=False,
+            )
+            left_before = {t.id: t for t in earlier if t.id not in {trip.id for trip in trips}}
+            trips = [*left_before.values(), *trips]
         found = await self._views.summaries_by_ids([trip.id for trip in trips])
         summaries = [
             found[trip.id]
@@ -371,6 +392,12 @@ class TripSearchService:
                 now,
             )
             for summary in summaries
+        ]
+        offers = [
+            offer
+            for offer in offers
+            if (trip := left_before.get(offer.summary.trip_id)) is None
+            or _still_to_come(offer, trip, positions.get(trip.id), max(starts, now), now)
         ]
         offers.sort(key=lambda offer: _sort_key(offer, sort))
         await self._record(
@@ -559,6 +586,25 @@ def _grid_cell(coordinate: float | None) -> Decimal | None:
         return None
     cells = (Decimal(str(coordinate)) / SEARCH_GRID_DEGREES).to_integral_value()
     return (cells * SEARCH_GRID_DEGREES).quantize(Decimal("0.001"))
+
+
+def _still_to_come(
+    offer: TripOffer,
+    trip: Trip,
+    position: LiveLocation | None,
+    since: datetime,
+    now: datetime,
+) -> bool:
+    """Whether a vehicle that left its first stop before the time searched
+    reaches the pickup after it."""
+    boards_at = offer.pickup.stop_id if offer.pickup else offer.geometry.origin_stop_id
+    where = (position.latitude, position.longitude) if position is not None else None
+    if offer.has_passed_pickup or pickup_passed(trip, offer.geometry, boards_at, where):
+        return False
+    at = offer.reaches_pickup_at
+    if at is None and trip.status == TripStatus.IN_PROGRESS:
+        at = reaches_stop_at(trip, offer.geometry, boards_at, now)
+    return at is not None and at >= since
 
 
 def _reaches_at(

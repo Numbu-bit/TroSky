@@ -16,6 +16,7 @@ from app.core.exceptions import (
     ConflictError,
     ForbiddenError,
     InvalidStateTransitionError,
+    NotFoundError,
     TicketValidationError,
 )
 from app.models.bookings import Booking, BookingPassenger, BookingStatus, CancellationStatus
@@ -47,7 +48,10 @@ async def _leaving_soon(session: AsyncSession, make_user) -> TripScenario:
 
 
 async def _start(session: AsyncSession, scenario: TripScenario) -> None:
-    await TripService(session).start_trip(scenario.trip_id, scenario.driver_user_id)
+    """On the road, a minute after its departure time."""
+    trip = await TripService(session).start_trip(scenario.trip_id, scenario.driver_user_id)
+    trip.scheduled_departure_at = _in(minutes=-1)
+    await session.flush()
 
 
 async def _riders(session: AsyncSession, booking: Booking) -> list[BookingPassenger]:
@@ -323,12 +327,58 @@ class TestWhoAndWhen:
                 recorded_at=datetime.now(UTC),
             )
 
+        # No position yet: the timetable says it isn't there.
+        with pytest.raises(ConflictError) as unknown:
+            await _mark(db_session, first, booking)
+        assert unknown.value.code == "NOT_AT_PICKUP_YET"
         await at(5.62)  # just out of Madina
         with pytest.raises(ConflictError) as early:
             await _mark(db_session, first, booking)
         assert early.value.code == "NOT_AT_PICKUP_YET"
         await at(5.7)  # Legon
         assert (await _mark(db_session, first, booking)).no_show_count == 1
+
+    async def test_a_driver_who_left_early_cannot_take_their_seat(
+        self, db_session: AsyncSession, make_user
+    ) -> None:
+        first = await _leaving_soon(db_session, make_user)
+        booking = await book(db_session, (await make_user()).id, first, seat=0)
+        await TripService(db_session).start_trip(first.trip_id, first.driver_user_id)
+        with pytest.raises(ConflictError) as early:
+            await _mark(db_session, first, booking)
+        assert early.value.code == "NOT_DEPARTURE_TIME_YET"
+
+    async def test_sent_again_after_they_were_moved(
+        self, db_session: AsyncSession, make_user
+    ) -> None:
+        first = await _leaving_soon(db_session, make_user)
+        following = await another_trip(db_session, make_user, first, departure=_in(hours=2))
+        booking = await book(db_session, (await make_user()).id, first, seat=0)
+        await _start(db_session, first)
+        assert (await _mark(db_session, first, booking)).trip_id == following.trip_id
+        again = await _mark(db_session, first, booking)
+        assert (again.trip_id, again.no_show_count) == (following.trip_id, 1)
+        stranger = await book(db_session, (await make_user()).id, following, seat=1)
+        with pytest.raises(NotFoundError):
+            await _mark(db_session, first, stranger)
+
+    async def test_one_who_asked_to_cancel_waits_for_the_team(
+        self, db_session: AsyncSession, make_user
+    ) -> None:
+        first = await _leaving_soon(db_session, make_user)
+        await another_trip(db_session, make_user, first, departure=_in(hours=2))
+        booking = await book(db_session, (await make_user()).id, first, seat=0)
+        await _start(db_session, first)
+        await BookingRepository(db_session).create_cancellation_request(
+            booking_id=booking.id,
+            requested_by=booking.passenger_id,
+            reason="Ill",
+            status=CancellationStatus.PENDING,
+            refund_eligible=False,
+        )
+        after = await _mark(db_session, first, booking)
+        assert after.trip_id == first.trip_id
+        assert after.next_vehicle_since is not None
 
     async def test_only_the_trips_driver(self, db_session: AsyncSession, make_user) -> None:
         first = await _leaving_soon(db_session, make_user)

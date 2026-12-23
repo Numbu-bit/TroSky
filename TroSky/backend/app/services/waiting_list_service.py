@@ -34,7 +34,12 @@ from app.repositories.route_repository import StopRepository
 from app.repositories.trip_repository import TripRepository
 from app.repositories.trip_view_repository import TripSummary, TripViewRepository
 from app.services.notification_service import NotificationService
-from app.services.vehicle_position import latest_position, pickup_passed, reaches_stop_at
+from app.services.vehicle_position import (
+    latest_position,
+    long_overdue,
+    pickup_passed,
+    reaches_stop_at,
+)
 
 logger = get_logger(__name__)
 
@@ -240,6 +245,8 @@ class WaitingListService:
         for trip in trips:
             summary = summaries.get(trip.id)
             if summary is None or summary.vehicle_id is None or not summary.available_seats:
+                continue
+            if long_overdue(trip, now, self._settings):
                 continue
             geometry = geometries[trip.route_id]
             reaches = reaches_stop_at(trip, geometry, origin, now)

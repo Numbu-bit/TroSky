@@ -216,13 +216,24 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   never) ends the ticket. When only some of a group miss it, those lose their seats and the rest ride on. A
   trip cancelled by the driver or TroSky is still refunded. Bookings have `no_show_count` and
   `awaiting_next_vehicle`.
+  A driver can't mark anyone at the first stop before the trip's time (409 `NOT_DEPARTURE_TIME_YET`), nor
+  at a later one before the vehicle, or without a position the timetable, gets there (409
+  `NOT_AT_PICKUP_YET`). Sending it again after the passenger was moved answers the same.
 - **Drivers rate passengers.** `POST /driver-trips/{trip_id}/bookings/{booking_id}/passenger-rating` once the
   ride is over, once per booking. The manifest has `booking_id`, `can_rate` and `rated`; booking requests show
   `passenger_rating` and `passenger_rating_count`.
 - **How a driver is doing.** `GET /drivers/me/performance?days=30`: acceptance and cancellation rates.
 - **Trip history filters.** `GET /drivers/me/trips` takes `from`, `to` and `order=desc`.
+- **Search finds vehicles that left before the time searched** and still have to reach the pickup.
+  `departure_after` was compared only with the departure from the first stop, so a trotro on its way was
+  left out of a search from now.
+- **Codes belong to the account that asked for them.** A sign-in, reset or verification code no longer works
+  for another account that holds the number by then. Logs mask the number or address a code was for.
+- **Inviting an existing account to the team by phone** needs that number confirmed, or the account's
+  confirmed email with it (409 `PHONE_NOT_VERIFIED`).
 - **Silent drivers go offline.** An online driver whose app hasn't asked for anything for
-  `DRIVER_SILENT_OFFLINE_MINUTES` (30; 0: never), with no trip under way, is taken offline and told.
+  `DRIVER_SILENT_OFFLINE_MINUTES` (30; 0: never), with no trip under way, is taken offline and told,
+  once a booking request went unanswered in that time: a locked phone goes quiet too.
 - **PDF receipts.** `GET /bookings/{id}/receipt` gives the passenger a numbered PDF (`TSR-YYYY-000123`) for
   a booking they paid for: fare, fee, how it was paid and any refund. The number is given the first time and
   never changes. 409 `BOOKING_NOT_PAID` before payment. `RECEIPT_ISSUER_NAME`, `RECEIPT_ISSUER_ADDRESS` and

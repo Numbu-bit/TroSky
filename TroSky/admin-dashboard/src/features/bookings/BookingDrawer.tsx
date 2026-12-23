@@ -93,20 +93,30 @@ function Passengers({ booking, onTheRoad }: { booking: Booking; onTheRoad: boole
   const { can } = useSession()
   const markOff = useMarkOff()
   const markNoShow = useMarkNoShow()
-  const actions = useDriverActions(
+  const mayRead = can('trips:manage', 'trips:monitor_live')
+  const alighted = useDriverActions(
     { trip: booking.trip_id, kind: 'passenger_alighted' },
     1,
     100,
-    can('trips:manage', 'trips:monitor_live'),
+    mayRead,
   )
-  const off = new Set(
-    (actions.data?.items ?? [])
-      .filter((action) => action.booking_id === booking.id)
-      .flatMap((action) => {
-        const ids = (action.details as { passenger_ids?: string[] } | null)?.passenger_ids
-        return Array.isArray(ids) ? ids : []
-      }),
+  const missed = useDriverActions(
+    { trip: booking.trip_id, kind: 'passenger_no_show' },
+    1,
+    100,
+    mayRead,
   )
+  const passengersIn = (actions: typeof alighted) =>
+    new Set(
+      (actions.data?.items ?? [])
+        .filter((action) => action.booking_id === booking.id)
+        .flatMap((action) => {
+          const ids = (action.details as { passenger_ids?: string[] } | null)?.passenger_ids
+          return Array.isArray(ids) ? ids : []
+        }),
+    )
+  const off = passengersIn(alighted)
+  const notThere = passengersIn(missed)
   const canMark = can('trips:manage') && onTheRoad && booking.status === 'confirmed'
   return (
     <ul className="divide-y rounded-md border">
@@ -118,6 +128,8 @@ function Passengers({ booking, onTheRoad }: { booking: Booking; onTheRoad: boole
           </div>
           {off.has(passenger.id) ? (
             <StatusBadge tone="neutral" icon={LogOut} label="Got off" />
+          ) : notThere.has(passenger.id) ? (
+            <StatusBadge tone="neutral" icon={UserX} label="Not there" />
           ) : canMark ? (
             <>
               <ConfirmButton

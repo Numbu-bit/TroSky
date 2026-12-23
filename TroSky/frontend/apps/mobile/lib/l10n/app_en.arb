@@ -4792,6 +4792,8 @@
   "@driverNoShowBody": {"description": "Decision 92 (no-shows, rating passengers, driver rates, history filters).", "placeholders": {"stop": {"type": "String"}}},
   "driverNoShowDone": "Marked as not here. Their seat is free.",
   "@driverNoShowDone": {"description": "Decision 92 (no-shows, rating passengers, driver rates, history filters)."},
+  "driverNoShowBeforeTime": "They still have until the departure time to be here.",
+  "@driverNoShowBeforeTime": {"description": "409 NOT_DEPARTURE_TIME_YET: 'Not here' tapped at the first stop before the trip's time."},
   "driverNoShowTooEarly": "You haven't reached their stop yet.",
   "@driverNoShowTooEarly": {"description": "Decision 92 (no-shows, rating passengers, driver rates, history filters)."},
   "driverNoShowBoarded": "This passenger has already boarded.",

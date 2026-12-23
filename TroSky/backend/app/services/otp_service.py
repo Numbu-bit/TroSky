@@ -32,7 +32,7 @@ from app.models.identity import OtpChallenge, OtpChannel, OtpPurpose
 from app.providers.email.base import EmailProvider, EmailSendResult
 from app.providers.sms.base import SmsProvider, SmsSendResult
 from app.repositories.otp_repository import OtpRepository
-from app.utilities.phone import InvalidPhoneNumberError, normalize_phone_number
+from app.utilities.phone import InvalidPhoneNumberError, mask_phone_number, normalize_phone_number
 
 logger = get_logger(__name__)
 
@@ -64,6 +64,14 @@ _MESSAGES: dict[OtpPurpose, tuple[str, str]] = {
     ),
 }
 _DEFAULT_MESSAGE = ("Your TroSky verification code", _OTP_MESSAGE_TEMPLATE)
+
+
+def _masked(target: str) -> str:
+    """For the log: enough to tell two targets apart, not to reach anyone."""
+    if "@" in target:
+        name, _, domain = target.partition("@")
+        return f"{name[:1]}•••@{domain}"
+    return mask_phone_number(target)
 
 
 def normalize_otp_target(target: str) -> str:
@@ -185,7 +193,9 @@ class OtpService:
             max_attempts=self._settings.OTP_MAX_ATTEMPTS,
         )
 
-        logger.info("otp_requested", target=target, purpose=purpose.value, channel=channel.value)
+        logger.info(
+            "otp_requested", target=_masked(target), purpose=purpose.value, channel=channel.value
+        )
         return challenge
 
     async def _deliver(
@@ -239,5 +249,5 @@ class OtpService:
             raise OtpInvalidError()
 
         await self._repo.consume(challenge)
-        logger.info("otp_verified", target=target, purpose=purpose.value)
+        logger.info("otp_verified", target=_masked(target), purpose=purpose.value)
         return challenge

@@ -5426,6 +5426,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get driverNoShowDone => 'Noté absent. La place est libre.';
 
   @override
+  String get driverNoShowBeforeTime =>
+      'Le passager a encore jusqu’à l’heure de départ pour être là.';
+
+  @override
   String get driverNoShowTooEarly =>
       'Vous n\'avez pas encore atteint leur arrêt.';
 

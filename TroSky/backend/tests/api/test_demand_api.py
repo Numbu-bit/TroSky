@@ -12,6 +12,7 @@ from httpx import AsyncClient
 
 from app.core.config import get_settings
 from app.core.database import get_session_factory
+from app.core.redis import get_redis_client
 from app.providers.email.sandbox import SandboxEmailProvider
 from app.providers.sms.sandbox import SandboxSmsProvider
 from app.services.waiting_list_service import WaitingListService
@@ -282,3 +283,51 @@ async def test_where_codes_are_emailed_the_new_number_is_not_yet_proven(
         json={"new_phone_number": new, "code": _code(mail.body_text)},
     )
     assert (done.json()["phone_number"], done.json()["phone_verified"]) == (new, False)
+
+
+async def test_a_code_does_not_follow_the_number_to_its_next_owner(
+    client: AsyncClient, world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Where codes are emailed, someone could hold a stranger's number, ask
+    for a reset code, let the number go, and use it once the stranger joins."""
+    from app.models.identity import User
+
+    ids = (world.first.driver_user_id, world.second.driver_user_id)
+    mails = [f"{name}.{uuid.uuid4().hex[:8]}@gmail.com" for name in ("holder", "owner")]
+    headers = [await _login(client, world.phones[user_id]) for user_id in ids]
+    monkeypatch.setattr(get_settings(), "OTP_DELIVERY_CHANNEL", "email")
+    async with get_session_factory()() as session:
+        for user_id, mail in zip(ids, mails, strict=True):
+            user = await session.get(User, user_id)
+            assert user is not None
+            user.email = mail
+        await session.commit()
+
+    async def take(who: int, number: str) -> None:
+        base = "/api/v1/users/me/change-phone"
+        ask = {"new_phone_number": number, "current_password": PASSWORD}
+        assert (await client.post(base, headers=headers[who], json=ask)).status_code == 200
+        mail = SandboxEmailProvider.get_last_email(mails[who])
+        assert mail is not None
+        body = {"new_phone_number": number, "code": _code(mail.body_text)}
+        done = await client.post(f"{base}/confirm", headers=headers[who], json=body)
+        assert done.status_code == 200, done.text
+
+    wanted, away = ("+233" + local_phone()[1:] for _ in range(2))
+    await take(0, wanted)
+    asked = await client.post("/api/v1/auth/password/forgot", json={"identifier": wanted})
+    assert asked.status_code in (200, 202), asked.text
+    mail = SandboxEmailProvider.get_last_email(mails[0])
+    assert mail is not None
+    code = _code(mail.body_text)
+    await take(0, away)
+    # A minute later the number can be asked for again.
+    await get_redis_client().delete(f"otp:cooldown:phone_change:{wanted}")
+    await take(1, wanted)
+
+    reset = await client.post(
+        "/api/v1/auth/password/reset",
+        json={"target": wanted, "code": code, "new_password": "Tak3nOver!"},
+    )
+    assert reset.status_code in (400, 404), reset.text
+    await _login(client, wanted)

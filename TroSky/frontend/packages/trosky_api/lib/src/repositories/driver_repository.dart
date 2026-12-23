@@ -157,7 +157,9 @@ abstract interface class DriverTripRepository {
   );
 
   /// The vehicle came and this passenger wasn't there: no refund, and the
-  /// next vehicle for them. Idempotent. 409 `NOT_AT_PICKUP_YET` before the
+  /// next vehicle for them. Idempotent. 409
+  /// `NOT_DEPARTURE_TIME_YET` before the trip should leave its first stop,
+  /// `NOT_AT_PICKUP_YET` before the
   /// vehicle reaches their stop, `PASSENGER_BOARDED` once they board.
   Future<Result<NoShowResponse>> noShow(
     String tripId,

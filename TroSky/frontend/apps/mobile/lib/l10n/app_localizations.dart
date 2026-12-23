@@ -9028,6 +9028,12 @@ abstract class AppLocalizations {
   /// **'Marked as not here. Their seat is free.'**
   String get driverNoShowDone;
 
+  /// 409 NOT_DEPARTURE_TIME_YET: 'Not here' tapped at the first stop before the trip's time.
+  ///
+  /// In en, this message translates to:
+  /// **'They still have until the departure time to be here.'**
+  String get driverNoShowBeforeTime;
+
   /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:

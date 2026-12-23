@@ -489,8 +489,8 @@ class Settings(BaseSettings):
     # offline with a trip under way or passengers aboard either way.
     DRIVER_ONLINE_REQUIRED_FOR_REQUESTS: bool = False
     # An online driver whose app hasn't called for this long (a dead phone, no
-    # signal) is taken offline, unless they have a trip under way or anyone
-    # aboard. 0: never.
+    # signal) and who left a booking request unanswered meanwhile is taken
+    # offline, unless they have a trip under way or anyone aboard. 0: never.
     DRIVER_SILENT_OFFLINE_MINUTES: int = Field(default=30, ge=0, le=24 * 60)
 
     # --- Request limits --------------------------------------------------

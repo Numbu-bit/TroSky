@@ -1486,6 +1486,7 @@
   "driverNoShowTitle": "{name} n'est pas là ?",
   "driverNoShowBody": "Seulement si vous êtes venu à {stop} et avez attendu. Leur place est libre dès maintenant. Pas de remboursement : TroSky les met dans le prochain véhicule.",
   "driverNoShowDone": "Noté absent. La place est libre.",
+  "driverNoShowBeforeTime": "Le passager a encore jusqu’à l’heure de départ pour être là.",
   "driverNoShowTooEarly": "Vous n'avez pas encore atteint leur arrêt.",
   "driverNoShowBoarded": "Ce passager est déjà à bord.",
   "driverRatePassenger": "Noter",

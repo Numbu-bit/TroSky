@@ -129,7 +129,8 @@ class TestWritingBackToSupport:
         report = await _report(db_session, passenger.id)
         for kind in (ComplaintNoteKind.MESSAGE, ComplaintNoteKind.INTERNAL):
             await service.add_note(report.id, author_id=admin.id, kind=kind, body="Which colour?")
-        await service.reply(report.id, author_id=passenger.id, body="Black, with a red strap.")
+        for _ in range(2):  # the second: sent again, the answer was lost
+            await service.reply(report.id, author_id=passenger.id, body="Black, with a red strap.")
 
         messages = await service.list_messages(report.id, requesting_user_id=passenger.id)
 

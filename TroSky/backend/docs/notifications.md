@@ -80,7 +80,7 @@ The Search links carry each stop's name beside its id, percent-encoded (a space 
 | --- | --- | --- | --- |
 | New booking request | A passenger asked for a seat | `booking_id`, `trip_id`, `action: "booking_request"` | `/driver/trips/{trip_id}` |
 | Passenger added to your trip | Someone who missed another vehicle was put on this trip, already paid | `trip_id`, `action: "passenger_added"` | `/driver/trips/{trip_id}` |
-| You're offline | Their phone was silent for `DRIVER_SILENT_OFFLINE_MINUTES` | `action: "taken_offline"` | null |
+| You're offline | Their phone was silent for `DRIVER_SILENT_OFFLINE_MINUTES` and a booking request went unanswered | `action: "taken_offline"` | null |
 | New trip assigned | A trip was given to them | `trip_id`, `action: "trip_assignment"` | `/driver/trips/{trip_id}` |
 | Trip accepted for you / Trip taken off you | An admin answered for them | `trip_id`, `action: "trip_assignment"` | `/driver/trips/{trip_id}` |
 | Trip cancelled | A trip of theirs was cancelled | `trip_id`, `action: "trip_cancelled"` | `/driver/trips/{trip_id}` |

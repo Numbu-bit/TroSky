@@ -24,6 +24,7 @@ from app.core.redis import get_redis_client
 from app.services.booking_acceptance_service import BookingAcceptanceService
 from app.services.booking_service import BookingService
 from app.services.no_show_service import NoShowService
+from app.services.system_settings_service import effective_settings
 from app.services.waiting_list_service import WaitingListService
 from app.workers.celery_app import celery_app
 from app.workers.loop import run_task
@@ -52,7 +53,8 @@ def expire_stale_bookings() -> int:
 async def _move_unanswered_bookings_async() -> int:
     redis = get_redis_client()
     async with transactional_session() as session:
-        return await BookingAcceptanceService(session, redis).expire_unanswered()
+        settings = await effective_settings(session)
+        return await BookingAcceptanceService(session, redis, settings).expire_unanswered()
 
 
 @celery_app.task(name="app.workers.tasks.bookings.move_unanswered_bookings")
@@ -65,7 +67,8 @@ def move_unanswered_bookings() -> int:
 async def _find_next_vehicles_async() -> dict[str, int]:
     redis = get_redis_client()
     async with transactional_session() as session:
-        return await NoShowService(session, redis).find_next_vehicles()
+        settings = await effective_settings(session)
+        return await NoShowService(session, redis, settings).find_next_vehicles()
 
 
 @celery_app.task(name="app.workers.tasks.bookings.find_next_vehicles")
@@ -85,7 +88,9 @@ async def _offer_free_seats_async() -> dict[str, int]:
         # whole run, and one that fails doesn't undo the others.
         try:
             async with transactional_session() as session:
-                totals.update(await WaitingListService(session, redis).offer_free_seats(stretch))
+                settings = await effective_settings(session)
+                service = WaitingListService(session, redis, settings)
+                totals.update(await service.offer_free_seats(stretch))
         except Exception:
             logger.exception("offer_free_seats_stretch_failed")
     return dict(totals)

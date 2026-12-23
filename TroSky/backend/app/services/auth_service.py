@@ -44,7 +44,7 @@ from app.core.security import (
     verify_password_async,
 )
 from app.models.fraud import BlockedDevice
-from app.models.identity import OtpChannel, OtpPurpose, User, UserSession
+from app.models.identity import OtpChallenge, OtpChannel, OtpPurpose, User, UserSession
 from app.models.notifications import NotificationTopic
 from app.providers.email.base import EmailProvider
 from app.providers.sms.base import SmsProvider
@@ -317,6 +317,7 @@ class AuthService:
         user = await self._resolve_user(target)
         if user is None:
             raise NotFoundError("No account found for this phone number or email.")
+        self._assert_sent_for(challenge, user)
         if proves_email:
             await self._users.mark_email_verified(user)
         else:
@@ -467,6 +468,7 @@ class AuthService:
         self._assert_login_allowed(user)
 
         challenge = await self._otp.verify_otp(target=target, purpose=OtpPurpose.LOGIN, code=code)
+        self._assert_sent_for(challenge, user)
         first_proof = not user.is_verified
         await self._mark_contact_verified(user, challenge.channel)
         if first_proof:
@@ -681,6 +683,7 @@ class AuthService:
         challenge = await self._otp.verify_otp(
             target=target, purpose=OtpPurpose.PASSWORD_RESET, code=code
         )
+        self._assert_sent_for(challenge, user)
         await self._mark_contact_verified(user, challenge.channel)
         await self._users.update_password(user, await hash_password_async(new_password))
         await self._sessions.revoke_all_sessions_for_user(user.id, reason="password_reset")
@@ -696,6 +699,13 @@ class AuthService:
                 code="PASSWORD_POLICY_VIOLATION",
                 details={"violations": exc.violations},
             ) from None
+
+    @staticmethod
+    def _assert_sent_for(challenge: OtpChallenge, user: User) -> None:
+        """A code is for the account that asked, not for whoever holds the
+        number or address by now: those can change hands within its minutes."""
+        if challenge.user_id is not None and challenge.user_id != user.id:
+            raise OtpNotFoundError()
 
     async def _mark_contact_verified(self, user: User, channel: OtpChannel) -> None:
         """A code that reached the user proves the contact it was sent to,
@@ -930,6 +940,8 @@ class AuthService:
                 code="PHONE_ALREADY_REGISTERED",
             ) from None
 
+        if challenge.channel == OtpChannel.EMAIL and user.email_verified_at is None:
+            await self._users.mark_email_verified(user)
         await self._tell_old_number(old_number)
         await NotificationService(self._session, self._settings).notify(
             user.id,
