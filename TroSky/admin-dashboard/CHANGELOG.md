@@ -319,7 +319,7 @@ Needs the backend's two-step sign-in (PR #235) on the server it talks to.
   (`users:manage`, not your own account): signs them out everywhere.
 - **Second approvals (GH₵1,000 and over, backend #218):** a wallet adjustment, payout approval or
   money setting that the API sends for a second admin's approval (202) now says so, instead of
-  being read as done. The list of approvals to decide isn't in the dashboard yet.
+  being read as done.
 - **Caught up with the API:** `openapi/openapi.json` and the types refreshed; the website's
   "Delete my account" enquiries have a label; the demo answers the SOS `reason` and vehicles'
   `is_active`. The demo API does two-step sign-in with real authenticator codes (RFC 6238).
