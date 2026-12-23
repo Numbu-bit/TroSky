@@ -18,6 +18,8 @@ PUBLIC = {
     ("post", "/api/v1/auth/resend-otp"),
     ("post", "/api/v1/auth/login"),
     ("post", "/api/v1/auth/otp-login"),
+    # The second step of signing in: the mfa_token from MFA_REQUIRED is the key.
+    ("post", "/api/v1/auth/login/mfa"),
     ("post", "/api/v1/auth/refresh"),
     ("post", "/api/v1/auth/password/forgot"),
     ("post", "/api/v1/auth/password/reset"),

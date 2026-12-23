@@ -9,7 +9,8 @@ Refused while the person would lose something:
   out yet.
 
 Then what no record needs goes at once: emergency contacts, saved mobile
-money numbers, favourite journeys and places. The profile photo and, when
+money numbers, favourite journeys and places, and two-step sign-in (the
+authenticator app's secret and the recovery codes). The profile photo and, when
 ``ACCOUNT_ERASE_AFTER_DAYS`` is set, the name, number and email follow in
 the hourly job (app/workers/tasks/accounts.py).
 """
@@ -18,13 +19,14 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import update
+from sqlalchemy import delete, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import from_minor_units
 from app.core.exceptions import ConflictError
 from app.models.drivers import Driver
 from app.models.identity import User
+from app.models.mfa import MfaChallenge, MfaRecoveryCode, UserTotp
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.payment_method_repository import PaymentMethodRepository
 from app.repositories.profile_repository import (
@@ -76,6 +78,8 @@ class AccountClosure:
         await PaymentMethodRepository(self._session).delete_all_for_user(user.id)
         await FavouriteRouteRepository(self._session).delete_all_for_user(user.id)
         await FavouritePlaceRepository(self._session).delete_all_for_user(user.id)
+        for model in (UserTotp, MfaRecoveryCode, MfaChallenge):
+            await self._session.execute(delete(model).where(model.user_id == user.id))
         if user.profile is not None:
             user.profile.avatar_url = None
 

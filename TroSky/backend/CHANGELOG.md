@@ -7,6 +7,29 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Security
 
+- **Two-step sign-in with an authenticator app**, for admins and fleet owners first (anyone may switch
+  it on). After the password or a sign-in code, an account with it on gets **403 `MFA_REQUIRED`** with
+  `details.mfa_token` (one use, 5 minutes, 5 tries) instead of tokens, and signs in with
+  `POST /auth/login/mfa` and a 6-digit code from Google Authenticator, Microsoft Authenticator or
+  similar, or one of 10 one-use recovery codes. Old apps still read the answer as an error.
+  - `GET /auth/mfa` shows whether it's on and needed; `POST /auth/mfa/totp/setup` gives the secret and an
+    `otpauth://` link for a QR code; `POST /auth/mfa/totp/confirm` switches it on with a first code and
+    returns the recovery codes (shown once). `POST /auth/mfa/recovery-codes` makes new ones and
+    `POST /auth/mfa/disable` switches it off; both need a current code.
+  - A code works once (a copied code can't be replayed) and wrong ones count towards the sign-in
+    lockouts. The secret is encrypted with a key derived from `SECRET_KEY` and is never copied to the
+    audit log; recovery codes are stored as hashes. Deleting the account deletes all of it.
+  - **Step-up:** with it on, wallet adjustments, payout approvals, second approvals, money settings and
+    adding or changing admins need a code from the last 15 minutes (`MFA_STEP_UP_SECONDS`), else
+    **403 `STEP_UP_REQUIRED`**; `POST /auth/mfa/step-up` renews it.
+  - `POST /admin/users/{id}/mfa/reset` switches it off for someone who lost their phone and signs them
+    out everywhere (`users:manage`; never your own; a team member's needs `admins:manage` and a rank
+    at least theirs). `GET /admin/users/{id}` now says `two_step_sign_in`.
+  - **`MFA_ENFORCED` (off)** makes it compulsory for admins, staff and fleet owners: until they set it
+    up they get **403 `MFA_SETUP_REQUIRED`** except on `/auth/*`, `GET /users/me` and `GET /admin/me`.
+    Turn it on once the dashboard and the fleet app can set it up.
+  - New limits `auth:mfa_login` and `auth:mfa` (10 in 5 minutes); existing limits are unchanged.
+    Migration `0038_two_step_sign_in` adds three tables and `user_sessions.mfa_verified_at`.
 - **Request limits on signed-in routes count per person.** Most counted per IP address, as the limiter
   ran before the caller was known. Phones on one mobile network share addresses, so a busy hour could
   stop a driver's GPS pings, ticket scans or a passenger's SOS because of strangers. A test now fails if a

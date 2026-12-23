@@ -16,6 +16,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, Response, status
 from fastapi.responses import JSONResponse
 
+from app.api.auth_dependencies import RecentMfa
 from app.api.common_dependencies import DbSession
 from app.api.dependencies import (
     AdminServiceDep,
@@ -866,7 +867,7 @@ async def list_withdrawals(
             "description": "First approval given; waiting for a second admin.",
         }
     },
-    dependencies=[Depends(require_permissions(Permission.WITHDRAWALS_REVIEW))],
+    dependencies=[Depends(require_permissions(Permission.WITHDRAWALS_REVIEW)), RecentMfa],
 )
 async def approve_withdrawal(
     withdrawal_id: uuid.UUID,

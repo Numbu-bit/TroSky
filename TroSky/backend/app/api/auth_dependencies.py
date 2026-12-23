@@ -12,22 +12,30 @@ imports. ``app.main.create_app`` wires this implementation in via
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.common_dependencies import DbSession, EmailProviderDep, RedisClient, SmsProviderDep
 from app.core.config import get_settings
 from app.core.database import keep_writes_on_failure
-from app.core.exceptions import AccountSuspendedError, UnauthorizedError
+from app.core.exceptions import (
+    AccountSuspendedError,
+    MfaSetupRequiredError,
+    StepUpRequiredError,
+    UnauthorizedError,
+)
 from app.core.permissions import Principal, bearer_scheme
 from app.core.security import TokenError, TokenType, decode_token
+from app.models.mfa import UserTotp
 from app.repositories.session_repository import SessionRepository
 from app.repositories.user_repository import UserRepository
 from app.services.auth_service import AuthService
+from app.services.mfa_service import MfaService, requires_mfa
 from app.services.session_limits import (
     activity_time,
     is_team,
@@ -110,6 +118,7 @@ async def principal_for_session(
 
     permissions = await users.get_permissions_for_roles(roles)
     permissions |= await users.get_granted_permissions(user.id)
+    mfa_on = await db.scalar(select(UserTotp.confirmed_at).where(UserTotp.user_id == user.id))
 
     return Principal(
         user_id=user.id,
@@ -117,7 +126,19 @@ async def principal_for_session(
         roles=frozenset(roles),
         permissions=frozenset(permissions),
         is_active=True,
+        mfa_enabled=mfa_on is not None,
+        mfa_verified_at=session_record.mfa_verified_at,
     )
+
+
+def _may_use_without_mfa(request: Request) -> bool:
+    """What someone who must set up two-step sign-in can still reach:
+    signing in and out, setting it up (``/auth/...``), and who they are."""
+    prefix = get_settings().API_PREFIX
+    path = request.url.path
+    if path.startswith(f"{prefix}/auth/"):
+        return True
+    return request.method == "GET" and path in {f"{prefix}/users/me", f"{prefix}/admin/me"}
 
 
 async def get_current_principal(
@@ -131,7 +152,35 @@ async def get_current_principal(
         raise UnauthorizedError("Authentication is required.")
     principal = await resolve_principal(db, credentials.credentials, activity=_activity(request))
     request.state.principal = principal
+    if (
+        get_settings().MFA_ENFORCED
+        and not principal.mfa_enabled
+        and requires_mfa(principal.roles)
+        and not _may_use_without_mfa(request)
+    ):
+        raise MfaSetupRequiredError()
     return principal
+
+
+async def require_recent_mfa(
+    principal: Annotated[Principal, Depends(get_current_principal)],
+) -> Principal:
+    """For money and role actions: when two-step sign-in is on, this
+    session must have proved the authenticator code in the last
+    ``MFA_STEP_UP_SECONDS`` (403 ``STEP_UP_REQUIRED``; then
+    ``POST /auth/mfa/step-up``). Nothing to check while it is off: once
+    ``MFA_ENFORCED`` is on, those who must use it can't get this far
+    without it."""
+    if not principal.mfa_enabled:
+        return principal
+    seconds = get_settings().MFA_STEP_UP_SECONDS
+    verified = principal.mfa_verified_at
+    if verified is None or datetime.now(UTC) - verified > timedelta(seconds=seconds):
+        raise StepUpRequiredError(details={"step_up_seconds": seconds})
+    return principal
+
+
+RecentMfa = Depends(require_recent_mfa)
 
 
 async def get_optional_principal(
@@ -178,9 +227,14 @@ def get_auth_service(
     return AuthService(db, redis, sms, email)
 
 
+def get_mfa_service(db: DbSession, redis: RedisClient) -> MfaService:
+    return MfaService(db, redis)
+
+
 def get_user_service(db: DbSession) -> UserService:
     return UserService(db)
 
 
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
+MfaServiceDep = Annotated[MfaService, Depends(get_mfa_service)]
 UserServiceDep = Annotated[UserService, Depends(get_user_service)]
