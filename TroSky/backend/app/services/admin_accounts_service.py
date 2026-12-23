@@ -33,6 +33,7 @@ from app.models.feedback import Complaint, ComplaintStatus
 from app.models.fraud import FraudFlag, FraudFlagStatus
 from app.models.identity import Permission as PermissionRow
 from app.models.identity import Role, User, UserPermission, UserProfile, UserRole, UserSession
+from app.models.mfa import UserTotp
 from app.models.payments import PaymentMethod, Wallet
 from app.models.routes import Route, Stop
 from app.models.trips import Trip
@@ -110,6 +111,7 @@ class UserDetail:
     driver_id: uuid.UUID | None
     fleet_owner_id: uuid.UUID | None
     open_fraud_flags: int
+    two_step_sign_in: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -317,6 +319,12 @@ class AdminAccountsService:
                 )
                 or 0
             ),
+            two_step_sign_in=await self._session.scalar(
+                select(UserTotp.id).where(
+                    UserTotp.user_id == user_id, UserTotp.confirmed_at.is_not(None)
+                )
+            )
+            is not None,
         )
 
     # ----------------------------------------------------------- sessions

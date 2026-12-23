@@ -57,6 +57,9 @@ class AdminUserDetailResponse(AdminUserResponse):
     driver_id: uuid.UUID | None
     fleet_owner_id: uuid.UUID | None
     open_fraud_flags: int
+    two_step_sign_in: bool = Field(
+        ..., description="Whether they sign in with an authenticator app as well."
+    )
 
 
 class AdminSessionResponse(ApiModel):

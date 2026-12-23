@@ -360,14 +360,18 @@ class TestAdminReset:
         phone = await _committed_user(SystemRole.PASSENGER)
         their_headers = await _login(client, phone)
         await _turn_on(client, their_headers)
+        detail = f"/api/v1/admin/users/{await _user_id(phone)}"
+        before = (await client.get(detail, headers=admin)).json()["two_step_sign_in"]
 
-        reset = await client.post(
-            f"/api/v1/admin/users/{await _user_id(phone)}/mfa/reset", headers=admin
-        )
+        reset = await client.post(f"{detail}/mfa/reset", headers=admin)
 
         assert reset.status_code == 204, reset.text
+        assert before is True
+        assert (await client.get(detail, headers=admin)).json()["two_step_sign_in"] is False
         assert (await client.get("/api/v1/auth/mfa", headers=their_headers)).status_code == 401
         assert (await _sign_in(client, phone)).status_code == 200
+        again = await client.post(f"{detail}/mfa/reset", headers=admin)
+        assert again.json()["error"]["code"] == "MFA_NOT_ON"
 
     async def test_not_your_own_nor_someone_above_you(
         self, client: AsyncClient, ready: None

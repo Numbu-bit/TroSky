@@ -189,6 +189,7 @@ async def get_user(user_id: uuid.UUID, db: DbSession) -> AdminUserDetailResponse
         driver_id=detail.driver_id,
         fleet_owner_id=detail.fleet_owner_id,
         open_fraud_flags=detail.open_fraud_flags,
+        two_step_sign_in=detail.two_step_sign_in,
     )
 
 

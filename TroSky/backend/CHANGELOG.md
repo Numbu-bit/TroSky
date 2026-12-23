@@ -24,7 +24,7 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
     **403 `STEP_UP_REQUIRED`**; `POST /auth/mfa/step-up` renews it.
   - `POST /admin/users/{id}/mfa/reset` switches it off for someone who lost their phone and signs them
     out everywhere (`users:manage`; never your own; a team member's needs `admins:manage` and a rank
-    at least theirs).
+    at least theirs). `GET /admin/users/{id}` now says `two_step_sign_in`.
   - **`MFA_ENFORCED` (off)** makes it compulsory for admins, staff and fleet owners: until they set it
     up they get **403 `MFA_SETUP_REQUIRED`** except on `/auth/*`, `GET /users/me` and `GET /admin/me`.
     Turn it on once the dashboard and the fleet app can set it up.
