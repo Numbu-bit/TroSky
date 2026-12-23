@@ -30,6 +30,7 @@ import 'package:trosky_core/trosky_core.dart';
 import '../../app/app_providers.dart';
 import '../../app/encrypted_box.dart';
 import '../../app/telemetry.dart';
+import 'driver_money_providers.dart' show fromPesewas, toPesewas;
 import 'driver_providers.dart';
 
 enum TripActionKind {
@@ -667,13 +668,13 @@ ManifestEntryResponse _payingForThoseThere(
   required Map<String, int> there,
   required Map<String, int> group,
 }) {
-  final amount = double.tryParse(p.cashAmount ?? '');
+  final amount = toPesewas(p.cashAmount ?? '');
   final of = group[p.bookingId] ?? 0;
   final came = there[p.bookingId] ?? 0;
   if (amount == null || of == came || p.cashStatus == CashStatus.received) {
     return p;
   }
-  return p.copyWith(cashAmount: (amount * came / of).toStringAsFixed(2));
+  return p.copyWith(cashAmount: fromPesewas((amount * came / of).round()));
 }
 
 /// [passengers] of [tripId] with the driver's cash answers, sent or not: the

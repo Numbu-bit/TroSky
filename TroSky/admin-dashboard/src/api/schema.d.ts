@@ -5981,6 +5981,11 @@ export interface components {
             amount: string;
             /** Passengers Not Scanned */
             passengers_not_scanned: number;
+            /**
+             * Cash With Other Driver
+             * @description Held because the driver before them took the passengers' cash.
+             */
+            cash_with_other_driver: boolean;
             status: components["schemas"]["HeldEarningStatus"];
             /** Decided At */
             decided_at: string | null;
@@ -9426,7 +9431,8 @@ export interface components {
         };
         /**
          * HeldEarningResponse
-         * @description Driver pay waiting for the team, as no ticket was scanned.
+         * @description Driver pay waiting for the team, as no ticket was scanned or another
+         *     driver has the cash.
          */
         HeldEarningResponse: {
             /**
@@ -9448,6 +9454,11 @@ export interface components {
             amount: string;
             /** Passengers Not Scanned */
             passengers_not_scanned: number;
+            /**
+             * Cash With Other Driver
+             * @description Held because the driver before them took the passengers' cash.
+             */
+            cash_with_other_driver: boolean;
             status: components["schemas"]["HeldEarningStatus"];
             /** Decided At */
             decided_at: string | null;

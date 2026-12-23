@@ -79,6 +79,7 @@ class HeldEarningsService:
             driver_user_id=driver_user_id,
             amount=amount,
             passengers=not_scanned,
+            cash_with_other_driver=True,
             why=(
                 f"Another driver took the cash for booking {booking.booking_reference} before you "
                 "had the trip, so your pay for it waits for the TroSky team."
@@ -93,6 +94,7 @@ class HeldEarningsService:
         amount: Decimal,
         passengers: int,
         why: str,
+        cash_with_other_driver: bool = False,
     ) -> HeldEarning:
         held = HeldEarning(
             booking_id=booking.id,
@@ -100,6 +102,7 @@ class HeldEarningsService:
             driver_user_id=driver_user_id,
             amount=amount,
             passengers_not_scanned=passengers,
+            cash_with_other_driver=cash_with_other_driver,
         )
         self._session.add(held)
         await self._session.flush()
@@ -178,6 +181,13 @@ class HeldEarningsService:
                 description=f"Trip earning for booking {booking.booking_reference}",
                 idempotency_key=f"held-earning-{held.id}",
             )
+        refused = (
+            f"The TroSky team didn't pay you for booking {booking.booking_reference}, as another "
+            "driver took its cash."
+            if held.cash_with_other_driver
+            else "The TroSky team could not confirm that the passengers on booking "
+            f"{booking.booking_reference} travelled."
+        )
         await NotificationService(self._session, self._settings).notify(
             held.driver_user_id,
             topic=NotificationTopic.PAYMENT,
@@ -185,8 +195,7 @@ class HeldEarningsService:
             body=(
                 f"The TroSky team checked your pay for booking {booking.booking_reference}."
                 if release
-                else f"The TroSky team could not confirm that the passengers on booking "
-                f"{booking.booking_reference} travelled. Contact support if this is wrong."
+                else f"{refused} Contact support if this is wrong."
             ),
             data={"type": "earning_released" if release else "earning_refused"},
         )

@@ -466,6 +466,11 @@ class HeldEarning(UUIDAuditBase):
     )
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     passengers_not_scanned: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    # Held because the driver before them took the passengers' cash: paying it
+    # is real money against that driver's debt.
+    cash_with_other_driver: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     status: Mapped[str] = mapped_column(
         String(20), nullable=False, default=HeldEarningStatus.HELD, server_default="held"
     )

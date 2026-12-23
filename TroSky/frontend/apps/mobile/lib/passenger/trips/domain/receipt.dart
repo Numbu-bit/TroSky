@@ -6,6 +6,7 @@ import 'package:trosky_api/trosky_api.dart';
 
 import '../../../app/app_language.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../booking/domain/pay_method.dart' show amountFrom, pesewas;
 import '../../booking/presentation/booking_format.dart';
 
 /// Money changed hands for it: a receipt can be shared.
@@ -65,9 +66,8 @@ String receiptText(
 /// What those of a cash booking who missed the vehicle didn't pay (decision
 /// 99), null when everyone came.
 String? notThereAmount(BookingResponse booking) {
-  final total = double.tryParse(booking.totalAmount) ?? 0;
-  final off = total - (double.tryParse(booking.amountToPay) ?? total);
-  return off < 0.005 ? null : off.toStringAsFixed(2);
+  final off = pesewas(booking.totalAmount) - pesewas(booking.amountToPay);
+  return off <= 0 ? null : amountFrom(off);
 }
 
 String paymentChannelLabel(AppLocalizations l10n, PaymentChannel channel) =>

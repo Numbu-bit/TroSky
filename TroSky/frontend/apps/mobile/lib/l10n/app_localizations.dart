@@ -8944,6 +8944,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{The ticket of 1 passenger wasn\'t scanned.} other{The tickets of {count} passengers weren\'t scanned.}} The TroSky team checks the trip before this is paid. Scan every ticket to be paid at once.'**
   String driverHeldBody(int count);
 
+  /// Driver Withdraw (D9): pay held as the cash is with the driver before (decision 99).
+  ///
+  /// In en, this message translates to:
+  /// **'Another driver took the cash of some passengers before you had the trip. The TroSky team checks it before this is paid.'**
+  String get driverHeldOtherCash;
+
   /// Driver Withdraw: title of the sheet that proves the payout number.
   ///
   /// In en, this message translates to:
@@ -9565,7 +9571,7 @@ abstract class AppLocalizations {
   /// Cash refused: reported unpaid.
   ///
   /// In en, this message translates to:
-  /// **'Cash is off for you for now: drivers reported cash trips that weren\'t paid.'**
+  /// **'Cash is off for you for now: drivers reported cash trips you missed or didn\'t pay for.'**
   String get payCashUnpaidBefore;
 
   /// Cash refused: the driver can't take it.

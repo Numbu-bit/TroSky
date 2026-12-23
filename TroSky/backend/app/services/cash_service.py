@@ -192,8 +192,7 @@ class CashService:
             # "Not paid" because they weren't there: the next driver collects.
             await self._payments.set_status(payment, new_status=PaymentStatus.PENDING)
             payment.failure_reason = None
-        full = booking.total_amount
-        amount = (full * there / of).quantize(Decimal("0.01")) if there else full
+        amount = self._part(booking, there=there, of=of)
         if amount == payment.amount:
             return
         payment.amount = amount
@@ -209,6 +208,12 @@ class CashService:
                 ),
                 data={"booking_id": str(booking.id)},
             )
+
+    @staticmethod
+    def _part(booking: Booking, *, there: int, of: int) -> Decimal:
+        """The cash for those who are there; all of it when nobody is."""
+        full = booking.total_amount
+        return (full * there / of).quantize(Decimal("0.01")) if there else full
 
     async def record(
         self, trip_id: uuid.UUID, booking_id: uuid.UUID, *, actor_id: uuid.UUID, received: bool
@@ -263,6 +268,11 @@ class CashService:
         else:
             payment.completed_at = None
             payment.collected_by = None
+            # Someone may have been marked as not there after they said
+            # received: the others owe their own part only.
+            everyone = await self._bookings.list_passengers(booking_id)
+            there = sum(p.no_show_at is None for p in everyone)
+            payment.amount = self._part(booking, there=there, of=len(everyone))
             await self._payments.set_status(
                 payment, new_status=PaymentStatus.FAILED, failure_reason=CASH_NOT_RECEIVED
             )

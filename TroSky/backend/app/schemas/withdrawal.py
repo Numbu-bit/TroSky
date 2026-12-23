@@ -61,13 +61,17 @@ class FailWithdrawalRequest(RequestModel):
 
 
 class HeldEarningResponse(ApiModel):
-    """Driver pay waiting for the team, as no ticket was scanned."""
+    """Driver pay waiting for the team, as no ticket was scanned or another
+    driver has the cash."""
 
     id: uuid.UUID
     booking_id: uuid.UUID
     trip_id: uuid.UUID
     amount: Decimal
     passengers_not_scanned: int
+    cash_with_other_driver: bool = Field(
+        ..., description="Held because the driver before them took the passengers' cash."
+    )
     status: HeldEarningStatus
     decided_at: datetime | None
     created_at: datetime

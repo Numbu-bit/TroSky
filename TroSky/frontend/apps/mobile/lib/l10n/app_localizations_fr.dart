@@ -5368,6 +5368,10 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get driverHeldOtherCash =>
+      'Un autre chauffeur a pris les espèces de certains passagers avant que vous ayez le trajet. L’équipe TroSky vérifie avant de payer cette somme.';
+
+  @override
   String get payoutCodeTitle => 'Confirmez ce numéro';
 
   @override
@@ -5794,7 +5798,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get payCashUnpaidBefore =>
-      'Les espèces sont désactivées pour vous pour le moment : des chauffeurs ont signalé des trajets non payés.';
+      'Les espèces sont désactivées pour vous pour le moment : des chauffeurs ont signalé des trajets manqués ou non payés.';
 
   @override
   String get payCashNotTaken => 'Ce trajet n’accepte pas les espèces.';

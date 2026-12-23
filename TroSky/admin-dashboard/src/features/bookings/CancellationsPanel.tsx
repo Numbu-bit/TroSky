@@ -73,7 +73,7 @@ function Decision({
             rows={[
               ['Booking', booking?.booking_reference ?? '—'],
               ['Passenger', booking?.passengers[0]?.full_name ?? '—'],
-              ['Paid', paid ? formatMoney(booking.total_amount) : 'Nothing'],
+              ['Paid', paid ? formatMoney(booking.cash_amount ?? booking.total_amount) : 'Nothing'],
               ['Why', request.reason ?? '—'],
             ]}
           />
@@ -87,7 +87,8 @@ function Decision({
               <Label htmlFor={refundId} className="grid gap-0.5 font-normal">
                 <span>Refund the passenger</span>
                 <span className="text-xs text-muted-foreground">
-                  {formatMoney(booking.total_amount)} goes to the refund queue for approval.
+                  {formatMoney(booking.cash_amount ?? booking.total_amount)} goes to the refund
+                  queue for approval.
                 </span>
               </Label>
             </div>

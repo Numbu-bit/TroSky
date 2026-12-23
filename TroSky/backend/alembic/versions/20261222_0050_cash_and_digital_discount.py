@@ -8,6 +8,8 @@
 * ``driver_action_kind`` gains ``cash_received`` and ``cash_not_received``.
 * ``bookings.digital_discount`` is what paying digitally takes off, fixed when
   the seat was booked; ``discount_amount`` is what was taken off.
+* ``held_earnings.cash_with_other_driver``: held because the driver before
+  them took the passengers' cash.
 
 Rollback: ``downgrade()`` drops the columns and refuses while a wallet is
 below zero (settle those first). Cash payments and entries are kept, and the
@@ -64,9 +66,16 @@ def upgrade() -> None:
             "bookings", sa.Column(column, sa.Numeric(12, 2), nullable=False, server_default="0")
         )
         op.create_check_constraint(f"{column}_non_negative", "bookings", f"{column} >= 0")
+    op.add_column(
+        "held_earnings",
+        sa.Column(
+            "cash_with_other_driver", sa.Boolean(), nullable=False, server_default=sa.false()
+        ),
+    )
 
 
 def downgrade() -> None:
+    op.drop_column("held_earnings", "cash_with_other_driver")
     for column in ("discount_amount", "digital_discount"):
         op.drop_constraint(f"{column}_non_negative", "bookings", type_="check")
         op.drop_column("bookings", column)

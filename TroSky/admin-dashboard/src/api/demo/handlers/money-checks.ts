@@ -36,6 +36,7 @@ export function moneyChecks() {
       trip_id: booking.trip_id,
       amount: random.int(4, 30).toFixed(2),
       passengers_not_scanned: random.int(1, 3),
+      cash_with_other_driver: held.length === 1,
       status: held.length < 4 ? 'held' : 'refused',
       driver_user_id: driver,
       decided_by: held.length < 4 ? null : DEMO_ACCOUNTS[0]!.id,

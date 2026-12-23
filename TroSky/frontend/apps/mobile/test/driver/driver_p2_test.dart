@@ -170,6 +170,22 @@ void main() {
     });
   });
 
+  testWidgets('pay held because another driver has the cash says so', (
+    tester,
+  ) async {
+    final w = await openDriverHome(tester);
+    w.backend.holdEarnings(
+      MockBackend.driverPhone,
+      '6.40',
+      passengers: 0,
+      cashWithOtherDriver: true,
+    );
+    await push(tester, const WithdrawScreen());
+    expect(find.text('₵6.40 on hold'), findsOneWidget);
+    expect(find.textContaining('Another driver took the cash'), findsOneWidget);
+    expect(find.textContaining('0 passengers'), findsNothing);
+  });
+
   test('a goal is an amount above zero', () {
     expect(parseGoal('500'), 50000);
     expect(parseGoal('1,200.50'), 120050);

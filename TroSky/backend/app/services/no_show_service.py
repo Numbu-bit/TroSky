@@ -130,8 +130,8 @@ class NoShowService:
         ]
         if not others and await self._cash.received(booking.id):
             raise ConflictError(
-                "You said you received this booking's cash, so someone was there. If nobody paid "
-                "you, answer Not paid first.",
+                "The driver said they received this booking's cash, so someone was there. If "
+                "nobody paid, the driver has to answer Not paid first.",
                 code="CASH_ALREADY_RECEIVED",
             )
 

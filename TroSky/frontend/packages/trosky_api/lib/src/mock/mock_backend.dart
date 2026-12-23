@@ -2347,7 +2347,12 @@ class MockBackend {
   }
 
   /// Holds [amount] of [phone]'s pay for [passengers] not scanned (tests).
-  void holdEarnings(String phone, String amount, {int passengers = 1}) {
+  void holdEarnings(
+    String phone,
+    String amount, {
+    int passengers = 1,
+    bool cashWithOtherDriver = false,
+  }) {
     final user = _users.firstWhere(
       (u) => u.phone == normalizePhoneNumber(phone),
     );
@@ -2359,6 +2364,7 @@ class MockBackend {
             tripId: _uuid(),
             amount: amount,
             passengersNotScanned: passengers,
+            cashWithOtherDriver: cashWithOtherDriver,
             createdAt: _now().toUtc(),
           ),
         );

@@ -26,6 +26,7 @@ class HeldEarningResponse {
     required this.tripId,
     required this.amount,
     required this.passengersNotScanned,
+    this.cashWithOtherDriver = false,
     required this.createdAt,
   });
 
@@ -35,6 +36,9 @@ class HeldEarningResponse {
   /// A decimal string, as all money.
   final String amount;
   final int passengersNotScanned;
+
+  /// Held because the driver before them took the passengers' cash.
+  final bool cashWithOtherDriver;
   final DateTime createdAt;
 
   factory HeldEarningResponse.fromJson(Map<String, dynamic> json) =>
@@ -43,6 +47,7 @@ class HeldEarningResponse {
         tripId: json['trip_id'] as String,
         amount: decimalString(json['amount']),
         passengersNotScanned: json['passengers_not_scanned'] as int,
+        cashWithOtherDriver: json['cash_with_other_driver'] as bool? ?? false,
         createdAt: DateTime.parse(json['created_at'] as String),
       );
 }

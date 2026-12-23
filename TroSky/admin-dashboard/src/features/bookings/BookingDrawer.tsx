@@ -88,7 +88,7 @@ function cancelConsequence(booking: Booking): string {
   }
   if (trip === 'scheduled') {
     return paidFor(booking)
-      ? `It is cancelled at once, and a refund of ${formatMoney(booking.total_amount)} goes to the refund queue for approval.`
+      ? `It is cancelled at once, and a refund of ${formatMoney(booking.cash_amount ?? booking.total_amount)} goes to the refund queue for approval.`
       : 'It is cancelled at once. Nothing was paid, so there is nothing to refund.'
   }
   return 'The trip has started, so the cancellation goes to the queue for a decision. The booking stays as it is until then.'
@@ -249,7 +249,16 @@ function BookingBody({ booking }: { booking: Booking }) {
             ...(Number(booking.discount_amount) > 0
               ? ([['Discount', `−${formatMoney(booking.discount_amount)}`]] as [string, string][])
               : []),
-            ['Total', formatMoney(booking.total_amount)],
+            ...(booking.cash_amount != null &&
+            Number(booking.cash_amount) < Number(booking.total_amount)
+              ? ([
+                  [
+                    'Passengers not there',
+                    `−${formatMoney(Number(booking.total_amount) - Number(booking.cash_amount))}`,
+                  ],
+                ] as [string, string][])
+              : []),
+            ['Total', formatMoney(booking.cash_amount ?? booking.total_amount)],
           ]}
         />
         {can('payments:review', 'refunds:approve', 'reports:view') ? (
@@ -354,7 +363,12 @@ function BookingBody({ booking }: { booking: Booking }) {
               <ConfirmFacts
                 rows={[
                   ['Passenger', booking.passengers[0]?.full_name ?? '—'],
-                  ['Paid', paidFor(booking) ? formatMoney(booking.total_amount) : 'Nothing yet'],
+                  [
+                    'Paid',
+                    paidFor(booking)
+                      ? formatMoney(booking.cash_amount ?? booking.total_amount)
+                      : 'Nothing yet',
+                  ],
                   [
                     'Trip',
                     trip
@@ -376,7 +390,7 @@ function BookingBody({ booking }: { booking: Booking }) {
               const result = await cancel.mutateAsync({ id: booking.id, reason })
               toast.success(
                 result.status === 'refund_pending'
-                  ? `Cancelled. A refund of ${formatMoney(result.total_amount)} is waiting for approval.`
+                  ? `Cancelled. A refund of ${formatMoney(result.cash_amount ?? result.total_amount)} is waiting for approval.`
                   : result.status === 'cancelled'
                     ? 'Cancelled.'
                     : 'Sent for a decision: it is in Cancellations.',

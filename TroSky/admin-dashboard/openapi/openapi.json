@@ -19330,6 +19330,11 @@
       "type": "integer",
       "title": "Passengers Not Scanned"
      },
+     "cash_with_other_driver": {
+      "type": "boolean",
+      "title": "Cash With Other Driver",
+      "description": "Held because the driver before them took the passengers' cash."
+     },
      "status": {
       "$ref": "#/components/schemas/HeldEarningStatus"
      },
@@ -19386,6 +19391,7 @@
      "trip_id",
      "amount",
      "passengers_not_scanned",
+     "cash_with_other_driver",
      "status",
      "decided_at",
      "created_at",
@@ -28204,6 +28210,11 @@
       "type": "integer",
       "title": "Passengers Not Scanned"
      },
+     "cash_with_other_driver": {
+      "type": "boolean",
+      "title": "Cash With Other Driver",
+      "description": "Held because the driver before them took the passengers' cash."
+     },
      "status": {
       "$ref": "#/components/schemas/HeldEarningStatus"
      },
@@ -28232,12 +28243,13 @@
      "trip_id",
      "amount",
      "passengers_not_scanned",
+     "cash_with_other_driver",
      "status",
      "decided_at",
      "created_at"
     ],
     "title": "HeldEarningResponse",
-    "description": "Driver pay waiting for the team, as no ticket was scanned."
+    "description": "Driver pay waiting for the team, as no ticket was scanned or another\ndriver has the cash."
    },
    "HeldEarningStatus": {
     "type": "string",

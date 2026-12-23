@@ -187,6 +187,18 @@ async def test_somebody_who_paid_was_there(db_session: AsyncSession, make_user, 
     assert (payment.status, payment.amount) == (PaymentStatus.PENDING, booking.total_amount)
 
 
+async def test_received_by_mistake_then_one_was_missed(db_session: AsyncSession, make_user) -> None:
+    scenario, booking, payment = await _group(db_session, make_user, seats=2)
+    await _cash(db_session, scenario, booking, received=True)
+    await _miss(db_session, scenario, booking, 1)
+    await _cash(db_session, scenario, booking, received=False)
+    assert payment.amount == Decimal("4.50")
+    await _cash(db_session, scenario, booking, received=True)
+    await TripService(db_session).end_trip(scenario.trip_id, scenario.driver_user_id)
+    balance = await WalletService(db_session).get_balance(scenario.driver_user_id)
+    assert balance == Decimal("-1.30")
+
+
 async def test_the_first_driver_cannot_answer_for_the_next(
     db_session: AsyncSession, make_user
 ) -> None:
@@ -260,8 +272,10 @@ async def test_pay_waits_when_another_driver_has_the_cash(
     wallets = WalletService(db_session)
     assert await wallets.get_balance(scenario.driver_user_id) == 0
     assert await wallets.get_balance(first.id) == Decimal("-8.50")
-    held = await HeldEarningsService(db_session).held_total(scenario.driver_user_id)
-    assert held == Decimal("6.40")
+    [held], _ = await HeldEarningsService(db_session).list_all(
+        driver_user_id=scenario.driver_user_id, limit=10, offset=0
+    )
+    assert (held.amount, held.cash_with_other_driver) == (Decimal("6.40"), True)
 
 
 async def test_missed_cash_trips_turn_cash_off(db_session: AsyncSession, make_user) -> None:

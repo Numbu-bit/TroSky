@@ -497,7 +497,7 @@ class _HeldEarnings extends ConsumerWidget {
     );
     final passengers = page.items.fold(
       0,
-      (sum, e) => sum + e.passengersNotScanned,
+      (sum, e) => e.cashWithOtherDriver ? sum : sum + e.passengersNotScanned,
     );
     return Padding(
       padding: const EdgeInsets.only(top: TroskySpacing.s12),
@@ -514,7 +514,11 @@ class _HeldEarnings extends ConsumerWidget {
               ),
               const SizedBox(height: TroskySpacing.s4),
               Text(
-                l10n.driverHeldBody(passengers),
+                [
+                  if (passengers > 0) l10n.driverHeldBody(passengers),
+                  if (page.items.any((e) => e.cashWithOtherDriver))
+                    l10n.driverHeldOtherCash,
+                ].join('\n'),
                 style: TroskyTypography.body12Regular.copyWith(
                   color: TroskyColors.textSecondary,
                 ),

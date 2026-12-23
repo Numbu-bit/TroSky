@@ -5294,6 +5294,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get driverHeldOtherCash =>
+      'Another driver took the cash of some passengers before you had the trip. The TroSky team checks it before this is paid.';
+
+  @override
   String get payoutCodeTitle => 'Confirm this number';
 
   @override
@@ -5712,7 +5716,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get payCashUnpaidBefore =>
-      'Cash is off for you for now: drivers reported cash trips that weren\'t paid.';
+      'Cash is off for you for now: drivers reported cash trips you missed or didn\'t pay for.';
 
   @override
   String get payCashNotTaken => 'This trip doesn\'t take cash.';
