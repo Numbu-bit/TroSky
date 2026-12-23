@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
@@ -36,6 +39,24 @@ class _CallHostState extends ConsumerState<CallHost>
     super.dispose();
   }
 
+  /// Whether the screens under the call have something to go back to, as
+  /// they last said.
+  bool _screensHandleBack = false;
+
+  /// On a first screen, such as Home, Android closes the app on back without
+  /// asking Flutter, and the call with it: say that back is handled here
+  /// while the call covers the app.
+  void _claimBack(bool covered) => unawaited(
+    SystemNavigator.setFrameworkHandlesBack(covered || _screensHandleBack),
+  );
+
+  bool _onNavigation(NavigationNotification notification) {
+    _screensHandleBack = notification.canHandlePop;
+    final call = ref.read(callControllerProvider);
+    // Under a call it would undo [_claimBack].
+    return call != null && !call.minimised;
+  }
+
   /// Back leaves the call going behind the app, and closes one that is over.
   @override
   Future<bool> didPopRoute() async {
@@ -55,6 +76,10 @@ class _CallHostState extends ConsumerState<CallHost>
         // A keyboard would lie over the buttons.
         if (before == null && now != null) {
           FocusManager.instance.primaryFocus?.unfocus();
+        }
+        final covered = now != null && !now.minimised;
+        if (covered != (before != null && !before.minimised)) {
+          _claimBack(covered);
         }
       });
     ref.read(callControllerProvider.notifier).words = (
@@ -81,7 +106,10 @@ class _CallHostState extends ConsumerState<CallHost>
                 child: MediaQuery.removePadding(
                   context: context,
                   removeTop: bar,
-                  child: widget.child,
+                  child: NotificationListener<NavigationNotification>(
+                    onNotification: _onNavigation,
+                    child: widget.child,
+                  ),
                 ),
               ),
             ],

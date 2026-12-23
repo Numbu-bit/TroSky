@@ -118,7 +118,7 @@ abstract interface class PaymentRepository {
     required String code,
   });
 
-  /// `GET /wallet/held-earnings?status=held`: the driver's pay waiting for
+  /// `GET /wallet/held-earnings?earning_status=held`: the driver's pay waiting for
   /// the team because a ticket wasn't scanned.
   Future<Result<Paginated<HeldEarningResponse>>> heldEarnings({int limit = 50});
 
@@ -303,7 +303,7 @@ class LivePaymentRepository implements PaymentRepository {
   }) => apiCall(
     () => _dio.get<Object?>(
       '/wallet/held-earnings',
-      queryParameters: {'status': 'held', 'limit': limit},
+      queryParameters: {'earning_status': 'held', 'limit': limit},
     ),
     (data) =>
         Paginated.fromJson(jsonObject(data), HeldEarningResponse.fromJson),

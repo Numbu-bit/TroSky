@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/app/app_language.dart';
@@ -146,6 +147,39 @@ void main() {
     await tester.tap(find.byKey(const Key('callBar')));
     await tester.pump();
     expect(find.text('Ringing…'), findsOneWidget);
+    await world.close(tester);
+  });
+
+  testWidgets('back is asked for on a first screen too, during a call', (
+    tester,
+  ) async {
+    // Without it Android closes the app, and drops the call on older phones.
+    final handled = <bool>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'SystemNavigator.setFrameworkHandlesBack') {
+          handled.add(call.arguments as bool);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final world = await open(tester);
+    handled.clear();
+
+    await world.calls.start(bookingId: bookingId, withDriver: true);
+    await tester.pump();
+    expect(handled, [true]);
+
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(handled, [true, false]);
     await world.close(tester);
   });
 

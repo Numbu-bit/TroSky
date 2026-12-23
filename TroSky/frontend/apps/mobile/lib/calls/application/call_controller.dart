@@ -281,8 +281,10 @@ class CallController extends Notifier<CallState?> {
         _keepAsking(call.id);
       case Err(:final failure):
         if (failure.code == 'CALL_INCOMING') {
-          // They are ringing this phone at the same moment.
+          // They are ringing this phone at the same moment, or still are
+          // after an answer that failed here: that call isn't over.
           _reset();
+          _lastOver = null;
           state = null;
           await check();
           return;

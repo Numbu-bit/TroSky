@@ -187,6 +187,9 @@ class MockBackend {
   /// are sent.
   bool payoutNumberMustBeConfirmed = false;
 
+  /// The day's codes for a payout number are used up: none is sent.
+  bool payoutCodesUsedUp = false;
+
   /// Numbers proven by a code, as "user id/channel/number".
   final Set<String> _confirmedPayoutNumbers = {};
 
@@ -2293,6 +2296,16 @@ class MockBackend {
   ) {
     final auth = _authenticate(accessToken);
     if (auth case Err(:final failure)) return Err(failure);
+    if (payoutCodesUsedUp) {
+      return Err(
+        _failure(
+          429,
+          'RATE_LIMIT_EXCEEDED',
+          'Too many codes requested today. Please try again tomorrow.',
+          {'cooldown_seconds': const Duration(hours: 20).inSeconds},
+        ),
+      );
+    }
     return Ok(
       PayoutNumberCodeResponse(
         maskedNumber: normalizePhoneNumber(
@@ -2329,7 +2342,7 @@ class MockBackend {
     );
   }
 
-  /// `GET /wallet/held-earnings?status=held`.
+  /// `GET /wallet/held-earnings?earning_status=held`.
   Result<Paginated<HeldEarningResponse>> listHeldEarnings(
     String? accessToken, {
     int limit = 50,

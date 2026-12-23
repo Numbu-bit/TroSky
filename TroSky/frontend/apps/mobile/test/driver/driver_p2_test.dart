@@ -143,6 +143,20 @@ void main() {
       expect(_sent, findsOneWidget);
     });
 
+    testWidgets("the day's limit does not say a code was sent", (tester) async {
+      await _withdraw(
+        tester,
+        _Authenticator(AppLockAuthResult.matched),
+        prepare: (backend) => backend
+          ..payoutNumberMustBeConfirmed = true
+          ..payoutCodesUsedUp = true,
+        number: '0241112223',
+      );
+      expect(find.text('Confirm this number'), findsOneWidget);
+      expect(find.textContaining('texted to'), findsNothing);
+      expect(find.textContaining('Resend code in'), findsNothing);
+    });
+
     testWidgets('closing the code sheet sends nothing', (tester) async {
       await _withdraw(
         tester,

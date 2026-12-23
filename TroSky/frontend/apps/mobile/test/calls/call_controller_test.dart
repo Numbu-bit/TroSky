@@ -215,6 +215,21 @@ void main() {
       expect(phone.call!.callId, 'c2');
     });
 
+    _on('calling back after an answer that failed shows their call', (phone) {
+      phone.beCalled();
+      phone.server
+        ..answerFailure = const NetworkFailure()
+        ..currentCall = aCall(incoming: true);
+      unawaited(phone.calls.answer());
+      phone.settle();
+      expect(phone.phase, CallPhase.over);
+
+      phone.server.startFailure = refused('CALL_INCOMING');
+      phone.ring();
+      expect(phone.phase, CallPhase.incoming);
+      expect(phone.call!.callId, 'c1');
+    });
+
     _on('a second tap brings the call back, and rings nobody', (phone) {
       phone.ring();
       phone.calls.minimise(true);

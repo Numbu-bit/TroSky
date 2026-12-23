@@ -101,8 +101,11 @@ class _ConfirmPayoutNumberSheetState
           _startCooldown(resendCooldown);
         case Err(:final failure):
           _failure = failure;
-          // A code went out a moment ago: it still works.
-          if (failure case RateLimitedFailure(:final retryAfter?)) {
+          // A code went out a moment ago: it still works. A longer wait is
+          // the day's limit, and nothing was sent.
+          if (failure case RateLimitedFailure(
+            :final retryAfter?,
+          ) when retryAfter <= resendCooldown) {
             _sent = true;
             _startCooldown(retryAfter);
           }
