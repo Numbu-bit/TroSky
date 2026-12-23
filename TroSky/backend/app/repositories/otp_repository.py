@@ -10,7 +10,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.identity import OtpChallenge, OtpChannel, OtpPurpose, PasswordResetToken
@@ -71,6 +71,15 @@ class OtpRepository:
     async def consume(self, challenge: OtpChallenge) -> None:
         challenge.consumed_at = datetime.now(UTC)
         await self._session.flush()
+
+    async def consume_all_for_user(self, user_id: uuid.UUID) -> None:
+        """Every code and reset token still good for the account stops working."""
+        for model in (OtpChallenge, PasswordResetToken):
+            await self._session.execute(
+                update(model)
+                .where(model.user_id == user_id, model.consumed_at.is_(None))
+                .values(consumed_at=datetime.now(UTC))
+            )
 
     async def create_password_reset_token(
         self, *, user_id: uuid.UUID, token_hash: str, expires_at: datetime

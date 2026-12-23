@@ -140,6 +140,9 @@ class OtpService:
         # Created with its expiry, so the count can never be left without one.
         await self._redis.set(key, "0", nx=True, ex=_DAY_SECONDS)
         if await self._redis.incr(key) > self._settings.OTP_MAX_PER_DAY:
+            # No code went out: asking again must get this answer once more,
+            # not "wait a minute", which the apps read as one just sent.
+            await self._redis.delete(self._cooldown_key(target, purpose))
             raise RateLimitExceededError(
                 "Too many codes requested today. Please try again tomorrow.",
                 details={"cooldown_seconds": max(await self._redis.ttl(key), 1)},

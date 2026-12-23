@@ -994,6 +994,22 @@ class TestSomeoneElsesNumber:
         assert user.phone_verified_at is not None
         await self._chooses_a_password(service)
 
+    async def test_nor_with_a_code_already_in_the_strangers_inbox(
+        self, db_session: AsyncSession, seeded_roles, require_redis: None
+    ) -> None:
+        service = await self._taken_by_a_stranger(db_session, await _get_redis(require_redis))
+        await service.resend_otp(_PHONE, OtpPurpose.PASSWORD_RESET, OtpChannel.EMAIL)
+        mail = SandboxEmailProvider.get_last_email("stranger@example.com")
+        assert mail is not None
+        strangers_code = _code_from(mail.body_text)
+
+        await service.request_login_otp(_PHONE, OtpChannel.SMS)
+        code = _code_from(SandboxSmsProvider.get_last_message(_PHONE_E164))
+        await service.login_otp(_PHONE, code, None, "127.0.0.1")
+
+        with pytest.raises(OtpNotFoundError):
+            await service.reset_password_with_code(_PHONE, strangers_code, "Strangers2Pass")
+
     async def test_a_team_member_keeps_their_sign_in(
         self, db_session: AsyncSession, seeded_roles, require_redis: None
     ) -> None:

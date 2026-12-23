@@ -1,9 +1,12 @@
 """Proving a mobile money number before payouts go to it.
 
-A stolen phone or password must not be enough to send a driver's earnings
-somewhere else. A payout number counts as the person's when it is their
-account's own number, proven when they signed up, or when they entered a code
-texted to it; the number is then saved among their payment methods.
+A stolen password must not be enough to send a driver's earnings somewhere
+else. (Someone holding the unlocked phone, signed in, can still add their own
+number: only the administrator's approval of the payout is left then.)
+
+A payout number counts as the person's when it is their account's own number,
+proven when they signed up, or when they entered a code texted to it; the
+number is then saved among their payment methods.
 """
 
 from __future__ import annotations

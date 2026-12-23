@@ -51,6 +51,12 @@ async def test_a_number_gets_a_limited_number_of_codes_a_day(
         await _ask(db_session, target)
     assert 0 < refused.value.details["cooldown_seconds"] <= 24 * 60 * 60
 
+    # Asked again at once: the same answer, not the minute between two codes,
+    # which the apps read as a code just sent.
+    with pytest.raises(RateLimitExceededError) as again:
+        await _service(db_session).request_otp(target=target, channel=OtpChannel.SMS, purpose=LOGIN)
+    assert again.value.details["cooldown_seconds"] > get_settings().OTP_RESEND_COOLDOWN_SECONDS
+
     # Another purpose and another number are not affected.
     await _ask(db_session, target, OtpPurpose.PASSWORD_RESET)
     await _ask(db_session, international_phone())

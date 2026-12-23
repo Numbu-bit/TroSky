@@ -20,6 +20,7 @@ from app.models.bookings import Booking
 from app.models.drivers import Driver
 from app.models.identity import OtpChallenge, OtpChannel, User
 from app.models.vehicles import FleetOwner
+from app.repositories.otp_repository import OtpRepository
 from app.repositories.profile_repository import DeviceRepository
 from app.repositories.session_repository import SessionRepository
 from app.repositories.user_repository import UserRepository
@@ -84,8 +85,9 @@ async def _in_use(session: AsyncSession, users: UserRepository, user: User) -> b
 
 async def forget_unproven_details(session: AsyncSession, user: User, channel: OtpChannel) -> None:
     """The owner of ``user``'s phone or email just proved it for the first
-    time, by a code sent over ``channel``. The password, the sessions and what
-    was saved may be someone else's, who signed up with it first: drop them,
+    time, by a code sent over ``channel``. The password, the sessions, the
+    codes still unused (one may be in another person's inbox) and what was
+    saved may be someone else's, who signed up with it first: drop them,
     and an email address the proof says nothing about.
 
     Two-step sign-in goes as well, or it would lock the owner out, except on
@@ -95,6 +97,7 @@ async def forget_unproven_details(session: AsyncSession, user: User, channel: Ot
     if channel == OtpChannel.SMS:
         user.email = None
         user.email_verified_at = None
+    await OtpRepository(session).consume_all_for_user(user.id)
     await SessionRepository(session).revoke_all_sessions_for_user(
         user.id, reason="first_proof_of_contact"
     )
