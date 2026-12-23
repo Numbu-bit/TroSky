@@ -6,6 +6,7 @@ import { WidgetBoundary } from '@/components/feedback/WidgetBoundary'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 
 import { IdleSignOut } from '../auth/IdleSignOut'
+import { StepUp } from '../auth/StepUp'
 import { LiveProvider } from '../live/LiveProvider'
 import { AccountSearch } from './AccountSearch'
 import { AppSidebar } from './AppSidebar'
@@ -52,6 +53,7 @@ export function AppLayout() {
         </SidebarInset>
       </SidebarProvider>
       <IdleSignOut />
+      <StepUp />
     </LiveProvider>
   )
 }

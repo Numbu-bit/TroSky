@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 
 import { api, unwrap } from '@/api/client'
 import { fieldErrors, isApiError } from '@/api/errors'
+import { isSecondApproval, SENT_FOR_APPROVAL } from '@/api/second-approval'
 import type { Schemas } from '@/api/types'
 import { useSession } from '@/app/auth/auth-context'
 import { StatTile } from '@/components/charts/StatTile'
@@ -176,7 +177,8 @@ function Adjust({ wallet }: { wallet: Schemas['AdminWalletResponse'] }) {
               reason: reason.trim(),
               reference: reference.trim() || null,
             })
-            toast.success(`Done. The balance is now ${formatMoney(result.balance)}.`)
+            if (isSecondApproval(result)) toast.info(SENT_FOR_APPROVAL)
+            else toast.success(`Done. The balance is now ${formatMoney(result.balance)}.`)
             setAmount('')
             setReason('')
             setReference('')

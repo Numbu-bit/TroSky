@@ -4,6 +4,7 @@ import { Navigate, type RouteObject } from 'react-router'
 import { FullPageSpinner } from '@/components/feedback/states'
 
 import { RequireAuth, ScreenRoute } from './auth/guards'
+import { TwoStepGate } from './auth/TwoStepGate'
 import { AppLayout } from './layout/AppLayout'
 import { NotFoundPage, RouteErrorPage } from './pages/StatusPages'
 import { SCREENS } from './screens'
@@ -30,7 +31,9 @@ export const routes: RouteObject[] = [
       {
         element: (
           <RequireAuth>
-            <AppLayout />
+            <TwoStepGate>
+              <AppLayout />
+            </TwoStepGate>
           </RequireAuth>
         ),
         children: [

@@ -4,7 +4,7 @@ import { markActive } from '@/app/auth/idle'
 import { localStore } from '@/lib/storage'
 import { server } from '@/test/server'
 
-import { api, refreshSession } from './client'
+import { api, onStepUpNeeded, refreshSession } from './client'
 import { tokenStore } from './tokens'
 
 describe('refreshing the session', () => {
@@ -128,5 +128,65 @@ describe('telling the backend when the admin was last active', () => {
 
     expect(headers.get('Authorization')).toBeNull()
     expect(headers.get('X-Last-Activity')).toBeNull()
+  })
+})
+
+describe('a change that needs a fresh code', () => {
+  afterEach(() => onStepUpNeeded(() => Promise.resolve(false)))
+
+  function refuseOnce() {
+    const keys: (string | null)[] = []
+    server.use(
+      http.post('*/api/v1/admin/wallets/:userId/adjustments', ({ request }) => {
+        keys.push(request.headers.get('Idempotency-Key'))
+        return keys.length === 1
+          ? HttpResponse.json(
+              {
+                error: {
+                  code: 'STEP_UP_REQUIRED',
+                  message: 'Enter the code from your authenticator app to continue.',
+                  details: { step_up_seconds: 900 },
+                },
+              },
+              { status: 403 },
+            )
+          : HttpResponse.json({ ok: true }, { status: 201 })
+      }),
+    )
+    return keys
+  }
+
+  const adjust = () =>
+    api.POST('/api/v1/admin/wallets/{user_id}/adjustments', {
+      params: { path: { user_id: 'u1' } },
+      headers: { 'Idempotency-Key': '7c1d2f3a-0000-4000-8000-000000000001' },
+      body: { direction: 'credit', amount: '10.00', reason: 'Goodwill' },
+    })
+
+  it('is sent again, the same request, once a code is entered', async () => {
+    tokenStore.set({ access_token: 'demo-access.x.y.z', refresh_token: 'demo-refresh.x.y.z' })
+    const keys = refuseOnce()
+    let asked = 0
+    onStepUpNeeded(async () => {
+      asked += 1
+      return true
+    })
+    const { response } = await adjust()
+    expect(response.status).toBe(201)
+    expect(asked).toBe(1)
+    expect(keys).toEqual([
+      '7c1d2f3a-0000-4000-8000-000000000001',
+      '7c1d2f3a-0000-4000-8000-000000000001',
+    ])
+  })
+
+  it('is answered with the refusal when no code is entered', async () => {
+    tokenStore.set({ access_token: 'demo-access.x.y.z', refresh_token: 'demo-refresh.x.y.z' })
+    const keys = refuseOnce()
+    onStepUpNeeded(() => Promise.resolve(false))
+    const { response, error } = await adjust()
+    expect(response.status).toBe(403)
+    expect(error).toMatchObject({ error: { code: 'STEP_UP_REQUIRED' } })
+    expect(keys).toHaveLength(1)
   })
 })

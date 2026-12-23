@@ -254,3 +254,28 @@ Notable changes to the TroSky admin dashboard, newest last. The dashboard as fir
   idle minutes, counted from that time, so background refreshes and polling no longer keep an
   unattended session open. Nothing is sent before a first touch or when signed out; the backend
   then counts from the request itself.
+
+## 2026-12-23 - Two-step sign-in
+
+Needs the backend's two-step sign-in (PR #235) on the server it talks to.
+
+- **Signing in:** for an account with two-step sign-in on, the password is followed by a code from
+  the authenticator app, or a recovery code ("Use a recovery code"). A wrong code says how many
+  tries are left; after the last, or after 5 minutes, the password is asked for again.
+- **"Two-step sign-in" in the profile menu** (`/me/two-step`): set it up with a QR code (or a key
+  to type in), a first code, then 10 recovery codes to copy or download, shown once. Once on: new
+  recovery codes, and switching it off, each with a code; the warning when 3 or fewer codes are left.
+- **Step-up:** when a money or team change is refused for want of a fresh code (`STEP_UP_REQUIRED`,
+  every 15 minutes), a dialog asks for one and the change is sent again, the same request with
+  the same `Idempotency-Key`. Cancelling answers the change with the refusal.
+- **When the server makes it compulsory** (`MFA_ENFORCED`), an admin without it sees only the set-up
+  until it's on.
+- **Accounts:** "Two-step sign-in: On/Off", and "Reset two-step sign-in" for a lost phone
+  (`users:manage`, not your own account): signs them out everywhere.
+- **Second approvals (GH₵1,000 and over, backend #218):** a wallet adjustment, payout approval or
+  money setting that the API sends for a second admin's approval (202) now says so, instead of
+  being read as done. The list of approvals to decide isn't in the dashboard yet.
+- **Caught up with the API:** `openapi/openapi.json` and the types refreshed; the website's
+  "Delete my account" enquiries have a label; the demo answers the SOS `reason` and vehicles'
+  `is_active`. The demo API does two-step sign-in with real authenticator codes (RFC 6238).
+- New dependency: `qrcode-generator` (MIT, no dependencies) draws the QR code as SVG.

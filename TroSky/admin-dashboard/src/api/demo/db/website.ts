@@ -80,6 +80,7 @@ const SOURCE_PAGE: Record<Schemas['EnquiryKind'], string> = {
   partner: '/fleet-owners',
   city_request: '/where-we-run',
   driver: '/drive/sign-up',
+  account_deletion: '/delete-account',
 }
 const AREAS = ['Kasoa', 'Tema', 'Madina', 'Adenta', 'Ashaiman', 'Kumasi Central']
 const VEHICLE_TYPES = ['bus', 'minibus', 'shuttle', 'sedan'] as const
