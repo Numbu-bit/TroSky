@@ -42,6 +42,8 @@ _SECRET_COLUMNS = frozenset(
         "token_hash",
         "refresh_token_hash",
         "secret",
+        # An authenticator app's secret (encrypted, but still never copied).
+        "secret_encrypted",
         # A Ghana Card number: the trail outlives the account it belongs to.
         "card_number",
         "ghana_card_number",

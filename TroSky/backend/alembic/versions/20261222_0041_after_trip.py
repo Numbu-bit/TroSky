@@ -12,7 +12,7 @@ read them. The enum values stay: PostgreSQL cannot drop one, and an unused
 one is harmless.
 
 Revision ID: 20261222_0041
-Revises: 20261222_0039
+Revises: 20261222_0040
 Create Date: 2026-12-22 22:00:00
 """
 
@@ -25,7 +25,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "20261222_0041"
-down_revision: str | None = "20261222_0039"
+down_revision: str | None = "20261222_0040"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -25,6 +25,7 @@ from app.repositories.session_repository import SessionRepository
 from app.repositories.user_repository import UserRepository
 from app.repositories.wallet_repository import WalletRepository
 from app.services.account_closure import AccountClosure
+from app.services.mfa_service import requires_mfa
 from app.services.session_limits import is_team
 
 logger = get_logger(__name__)
@@ -85,7 +86,10 @@ async def forget_unproven_details(session: AsyncSession, user: User, channel: Ot
     """The owner of ``user``'s phone or email just proved it for the first
     time, by a code sent over ``channel``. The password, the sessions and what
     was saved may be someone else's, who signed up with it first: drop them,
-    and an email address the proof says nothing about."""
+    and an email address the proof says nothing about.
+
+    Two-step sign-in goes as well, or it would lock the owner out, except on
+    the accounts that must use it: a texted code alone never opens those."""
     user.password_hash = NO_PASSWORD
     if channel == OtpChannel.SMS:
         user.email = None
@@ -93,6 +97,7 @@ async def forget_unproven_details(session: AsyncSession, user: User, channel: Ot
         user.id, reason="first_proof_of_contact"
     )
     await DeviceRepository(session).deactivate_all_for_user(user.id)
-    await AccountClosure(session).forget_saved_details(user)
+    roles = await UserRepository(session).get_roles_for_user(user.id)
+    await AccountClosure(session).forget_saved_details(user, keep_two_step=requires_mfa(roles))
     await session.flush()
     logger.info("unproven_details_forgotten", user_id=str(user.id), channel=channel.value)

@@ -66,7 +66,8 @@ function issuesTickets(network = { down: false }) {
 function renderLive(client = new QueryClient()) {
   const auth = {
     state: { status: 'signed-in' as const, me: {} as AdminMe, permissions: new Set<string>() },
-    login: async () => {},
+    login: async () => ({ done: true as const }),
+    finishSignIn: async () => {},
     logout: async () => {},
   }
   return render(

@@ -7,8 +7,8 @@
 Rollback: ``downgrade()`` drops the column, so numbers must be confirmed
 again. The enum value stays: PostgreSQL cannot drop one, and nothing uses it.
 
-Revision ID: 20261222_0038
-Revises: 20261222_0037
+Revision ID: 20261222_0039
+Revises: 20261222_0038
 Create Date: 2026-12-22 22:30:00
 """
 
@@ -20,8 +20,8 @@ import sqlalchemy as sa
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = "20261222_0038"
-down_revision: str | None = "20261222_0037"
+revision: str = "20261222_0039"
+down_revision: str | None = "20261222_0038"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -7,23 +7,31 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Request, status
 
-from app.api.auth_dependencies import get_current_principal
-from app.api.dependencies import AuthServiceDep, CurrentPrincipal, RedisClient
+from app.api.auth_dependencies import MfaServiceDep, get_current_principal
+from app.api.dependencies import AuthServiceDep, CurrentPrincipal, DbSession, RedisClient
 from app.core.client_ip import resolve_client_ip
 from app.core.config import get_settings
+from app.core.exceptions import NotFoundError
 from app.core.ratelimit import rate_limit
 from app.core.ws_tickets import issue_ticket
+from app.repositories.user_repository import UserRepository
 from app.schemas.auth import (
     CodeSentResponse,
     ForgotPasswordRequest,
     LoginRequest,
+    MfaCodeRequest,
+    MfaLoginRequest,
+    MfaSetupResponse,
+    MfaStatusResponse,
     OtpLoginRequest,
+    RecoveryCodesResponse,
     RefreshRequest,
     RegisterRequest,
     RegisterResponse,
     ResendOtpRequest,
     ResetPasswordRequest,
     SessionResponse,
+    StepUpResponse,
     TokenPairResponse,
     VerifyOtpRequest,
     WsTicketResponse,
@@ -122,6 +130,123 @@ async def otp_login(
     return await auth.login_otp(
         body.target, body.code, body.device, _client_ip(request), _user_agent(request)
     )
+
+
+@router.post(
+    "/login/mfa",
+    response_model=TokenPairResponse,
+    dependencies=[Depends(rate_limit("auth:mfa_login"))],
+)
+async def login_mfa(
+    body: MfaLoginRequest, request: Request, auth: AuthServiceDep
+) -> TokenPairResponse:
+    """Second step of signing in with two-step sign-in on. ``/login`` and
+    ``/otp-login`` answer 403 ``MFA_REQUIRED`` with ``details.mfa_token``
+    (valid ``MFA_CHALLENGE_TTL_SECONDS``, 5 tries); send it here with the 6
+    digits from the authenticator app, or a recovery code.
+
+    400 ``MFA_CODE_INVALID`` (``details.attempts_left``) on a wrong code,
+    which also counts towards locking the account as a wrong password does;
+    401 ``MFA_CHALLENGE_EXPIRED`` when the token is too old, used, or out of
+    tries: sign in again."""
+    return await auth.login_mfa(
+        body.mfa_token, body.code, body.device, _client_ip(request), _user_agent(request)
+    )
+
+
+@router.get("/mfa", response_model=MfaStatusResponse)
+async def mfa_status(principal: CurrentPrincipal, mfa: MfaServiceDep) -> MfaStatusResponse:
+    """Whether two-step sign-in is on, whether this account must use it,
+    and until when this session may do money and role actions without a
+    new code."""
+    status_ = await mfa.status(principal)
+    return MfaStatusResponse(
+        enabled=status_.enabled,
+        enabled_at=status_.enabled_at,
+        setup_pending=status_.setup_pending,
+        recovery_codes_left=status_.recovery_codes_left,
+        required=status_.required,
+        enforced=status_.enforced,
+        verified_until=status_.verified_until,
+    )
+
+
+@router.post(
+    "/mfa/totp/setup",
+    response_model=MfaSetupResponse,
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("auth:mfa"))],
+)
+async def start_mfa_setup(
+    principal: CurrentPrincipal, mfa: MfaServiceDep, db: DbSession
+) -> MfaSetupResponse:
+    """Start setting up an authenticator app: show ``otpauth_uri`` as a QR
+    code (and ``secret`` for typing in), then confirm with a code from the
+    app. Starting again replaces an unconfirmed secret. 409
+    ``MFA_ALREADY_ON``."""
+    user = await UserRepository(db).get_by_id(principal.user_id)
+    if user is None:
+        raise NotFoundError("User not found.")
+    secret, uri = await mfa.start_setup(user)
+    return MfaSetupResponse(secret=secret, otpauth_uri=uri)
+
+
+@router.post(
+    "/mfa/totp/confirm",
+    response_model=RecoveryCodesResponse,
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("auth:mfa"))],
+)
+async def confirm_mfa_setup(
+    body: MfaCodeRequest, principal: CurrentPrincipal, mfa: MfaServiceDep
+) -> RecoveryCodesResponse:
+    """Switch two-step sign-in on with a code from the app. Returns ten
+    recovery codes, shown only this once. 400 ``MFA_CODE_INVALID``; 409
+    ``MFA_NOT_SET_UP``, ``MFA_ALREADY_ON``; 429 ``MFA_TOO_MANY_ATTEMPTS``."""
+    codes = await mfa.confirm_setup(principal.user_id, principal.session_id, body.code)
+    return RecoveryCodesResponse(recovery_codes=codes)
+
+
+@router.post(
+    "/mfa/step-up",
+    response_model=StepUpResponse,
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("auth:mfa"))],
+)
+async def mfa_step_up(
+    body: MfaCodeRequest, principal: CurrentPrincipal, mfa: MfaServiceDep
+) -> StepUpResponse:
+    """A fresh code before a money or role action (after 403
+    ``STEP_UP_REQUIRED``): they go ahead for ``MFA_STEP_UP_SECONDS`` on
+    this session. 400 ``MFA_CODE_INVALID``; 409 ``MFA_NOT_ON``; 429
+    ``MFA_TOO_MANY_ATTEMPTS``."""
+    until = await mfa.step_up(principal.user_id, principal.session_id, body.code)
+    return StepUpResponse(verified_until=until)
+
+
+@router.post(
+    "/mfa/recovery-codes",
+    response_model=RecoveryCodesResponse,
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("auth:mfa"))],
+)
+async def new_mfa_recovery_codes(
+    body: MfaCodeRequest, principal: CurrentPrincipal, mfa: MfaServiceDep
+) -> RecoveryCodesResponse:
+    """Ten new recovery codes; the old ones stop working."""
+    codes = await mfa.new_recovery_codes(principal.user_id, body.code)
+    return RecoveryCodesResponse(recovery_codes=codes)
+
+
+@router.post(
+    "/mfa/disable",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("auth:mfa"))],
+)
+async def disable_mfa(
+    body: MfaCodeRequest, principal: CurrentPrincipal, mfa: MfaServiceDep
+) -> None:
+    """Switch two-step sign-in off, with a current code. 409
+    ``MFA_REQUIRED_FOR_ROLE`` while it is enforced for this account's
+    role."""
+    await mfa.disable(principal, body.code)
 
 
 @router.post(

@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 from enum import StrEnum
+from typing import Annotated
 
 from pydantic import EmailStr, Field, field_validator, model_validator
 
@@ -196,3 +197,53 @@ class SessionResponse(ApiModel):
     created_at: datetime
     last_seen_at: datetime
     is_current: bool = False
+
+
+# --- Two-step sign-in -------------------------------------------------------
+MfaCode = Annotated[
+    str,
+    Field(
+        min_length=6,
+        max_length=20,
+        description="The 6 digits from the authenticator app, or a recovery code (XXXX-XXXX).",
+    ),
+]
+
+
+class MfaLoginRequest(RequestModel):
+    mfa_token: str = Field(
+        ..., min_length=20, max_length=200, description="details.mfa_token from MFA_REQUIRED."
+    )
+    code: MfaCode
+    device: DeviceContext | None = None
+
+
+class MfaCodeRequest(RequestModel):
+    code: MfaCode
+
+
+class MfaStatusResponse(ApiModel):
+    enabled: bool
+    enabled_at: datetime | None
+    setup_pending: bool = Field(description="Set-up started but not confirmed with a code.")
+    recovery_codes_left: int
+    required: bool = Field(description="This account's role must use it once it is enforced.")
+    enforced: bool = Field(description="Whether the server enforces it now (MFA_ENFORCED).")
+    verified_until: datetime | None = Field(
+        description="Until when money and role actions go ahead without a new code."
+    )
+
+
+class MfaSetupResponse(ApiModel):
+    secret: str = Field(description="For typing into the app by hand. Show it once.")
+    otpauth_uri: str = Field(description="Show as a QR code for the authenticator app to scan.")
+
+
+class RecoveryCodesResponse(ApiModel):
+    recovery_codes: list[str] = Field(
+        description="Ten single-use codes. Shown only now: ask the person to keep them safe."
+    )
+
+
+class StepUpResponse(ApiModel):
+    verified_until: datetime

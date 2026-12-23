@@ -26,6 +26,9 @@ from app.core.exceptions import (
     ConflictError,
     DeviceBlockedError,
     InvalidCredentialsError,
+    MfaChallengeExpiredError,
+    MfaCodeInvalidError,
+    MfaRequiredError,
     NotFoundError,
     OtpNotFoundError,
     PasswordResetTokenInvalidError,
@@ -59,6 +62,7 @@ from app.schemas.auth import (
     TokenPairResponse,
 )
 from app.services.driver_availability_service import DriverAvailabilityService
+from app.services.mfa_service import MfaService
 from app.services.notification_service import NotificationService
 from app.services.otp_service import OtpService, normalize_otp_target
 from app.services.session_limits import is_team, session_ended, why_ended
@@ -111,6 +115,7 @@ class AuthService:
         self._devices = DeviceRepository(session)
         self._redis = redis
         self._otp = OtpService(session, redis, sms_provider, email_provider, self._settings)
+        self._mfa = MfaService(session, redis, self._settings)
 
     @property
     def _codes_by_email(self) -> bool:
@@ -410,9 +415,63 @@ class AuthService:
                 details={"target": self._verification_target(user), "purpose": "registration"},
             )
 
+        await self._ask_for_authenticator_code(user)
         await self._users.record_login_success(user)
         await self._forget_failures_here(attempts_key)
         return await self._issue_token_pair(user, device, ip_address, user_agent)
+
+    async def _ask_for_authenticator_code(self, user: User) -> None:
+        """With two-step sign-in on, a right password (or sign-in code) only
+        earns a challenge: 403 ``MFA_REQUIRED`` with ``details.mfa_token``
+        for ``POST /auth/login/mfa``. The challenge, and a sign-in code
+        already used up, are kept despite the error."""
+        if not await self._mfa.is_enabled(user.id):
+            return
+        token = await self._mfa.create_challenge(user.id)
+        keep_writes_on_failure(self._session)
+        raise MfaRequiredError(
+            details={
+                "mfa_token": token,
+                "expires_in": self._settings.MFA_CHALLENGE_TTL_SECONDS,
+                "methods": ["totp", "recovery_code"],
+            }
+        )
+
+    async def login_mfa(
+        self,
+        mfa_token: str,
+        code: str,
+        device: DeviceContext | None,
+        ip_address: str | None,
+        user_agent: str | None = None,
+    ) -> TokenPairResponse:
+        """The second step: the token from ``MFA_REQUIRED`` and a code from
+        the authenticator app (or a recovery code). A locked account is
+        refused before the code is looked at, and a wrong code counts as a
+        wrong password does, towards locking it."""
+        owner = await self._mfa.challenge_owner(mfa_token)
+        user = await self._users.get_by_id(owner) if owner is not None else None
+        if user is None:
+            raise MfaChallengeExpiredError()
+        attempts_key = _attempts_key(user.id, ip_address)
+        await self._refuse_if_locked_here(attempts_key)
+        self._assert_login_allowed(user)
+        try:
+            await self._mfa.complete_challenge(mfa_token, code)
+        except MfaCodeInvalidError:
+            await self._count_failure_here(attempts_key)
+            await self._users.record_login_failure(
+                user,
+                max_attempts=self._settings.LOGIN_ACCOUNT_MAX_FAILED_ATTEMPTS,
+                lockout_seconds=self._settings.LOGIN_LOCKOUT_SECONDS,
+            )
+            keep_writes_on_failure(self._session)
+            raise
+        await self._users.record_login_success(user)
+        await self._forget_failures_here(attempts_key)
+        tokens = await self._issue_token_pair(user, device, ip_address, user_agent)
+        await self._mfa.mark_verified(tokens.session_id)
+        return tokens
 
     async def _refuse_if_locked_here(self, key: str) -> None:
         """423 while this account is locked for this IP address. Without Redis
@@ -482,6 +541,7 @@ class AuthService:
                 ),
                 data={"type": "password_needed"},
             )
+        await self._ask_for_authenticator_code(user)
         await self._users.record_login_success(user)
         return await self._issue_token_pair(user, device, ip_address, user_agent)
 

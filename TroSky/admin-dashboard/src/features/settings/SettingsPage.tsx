@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 
 import { api, unwrap } from '@/api/client'
 import { fieldErrors } from '@/api/errors'
+import { isSecondApproval, SENT_FOR_APPROVAL } from '@/api/second-approval'
 import type { Schemas } from '@/api/types'
 import { useSession } from '@/app/auth/auth-context'
 import { ConfirmDialog } from '@/components/confirm/ConfirmDialog'
@@ -16,7 +17,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { needsSecondAdmin, SENT_FOR_SECOND_APPROVAL } from '@/features/shared/second-approval'
 import { formatDateTime } from '@/lib/format'
 import { isModuleEnabled } from '@/lib/modules'
 
@@ -205,7 +205,7 @@ function SettingEditor({ setting }: { setting: Setting }) {
         api.PATCH('/api/v1/admin/settings', { body: body as Schemas['SettingsUpdateRequest'] }),
       ),
     onSuccess: (settings) => {
-      queryClient.setQueryData(['settings'], settings)
+      if (!isSecondApproval(settings)) queryClient.setQueryData(['settings'], settings)
       void queryClient.invalidateQueries({ queryKey: ['settings', 'history'] })
     },
   })
@@ -266,8 +266,10 @@ function SettingEditor({ setting }: { setting: Setting }) {
   async function persist(value: unknown, reason: string) {
     try {
       const settings = await save.mutateAsync({ [setting.key]: value, reason: reason || null })
-      if (needsSecondAdmin(settings)) {
-        toast.info(SENT_FOR_SECOND_APPROVAL)
+      if (isSecondApproval(settings)) {
+        // Unchanged until another admin approves it.
+        setDraft(setting.value)
+        toast.info(SENT_FOR_APPROVAL)
         return
       }
       const saved = settings.find((item) => item.key === setting.key)

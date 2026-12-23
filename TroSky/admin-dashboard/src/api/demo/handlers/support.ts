@@ -7,6 +7,7 @@ import { revokeAllSessions, sessionsFor, walletFor } from '../db/extras'
 import type { ComplaintRec, UserRec } from '../db/model'
 import { csvAnswer, endpoint, errorResponse, noContent, notFound, paginate } from '../http'
 import { Random } from '../random'
+import { customerHasTwoStep, resetCustomer } from '../twoStep'
 import { adminComplaint, adminName, money } from '../views'
 import { countFigure, Daily, resolvePeriod, tripCity } from './overview'
 
@@ -149,6 +150,7 @@ function userDetail(user: UserRec): Schemas['AdminUserDetailResponse'] {
     driver_id: driver?.id ?? null,
     fleet_owner_id: owner?.id ?? null,
     open_fraud_flags: 0,
+    two_step_sign_in: customerHasTwoStep(user.id),
   }
 }
 
@@ -407,6 +409,18 @@ export const supportHandlers = [
     user.suspension_reason = null
     touch()
     return userSummary(user)
+  }),
+
+  endpoint.post('/admin/users/:userId/mfa/reset', ['users:manage'], ({ params }) => {
+    const user = index().users.get(params.userId!)
+    if (!user) return notFound('User not found.')
+    if (!customerHasTwoStep(user.id)) {
+      return errorResponse(409, 'MFA_NOT_ON', 'Two-step sign-in is off for this account.')
+    }
+    resetCustomer(user.id)
+    revokeAllSessions(user.id)
+    touch()
+    return noContent()
   }),
 
   endpoint.get('/admin/users/:userId/sessions', ['users:manage'], ({ params }) => {

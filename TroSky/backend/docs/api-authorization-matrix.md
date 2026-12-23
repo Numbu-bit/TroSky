@@ -21,6 +21,7 @@ per-row below for that reason, not because it's excluded.
 | `GET /health/live`, `GET /health/ready`, `GET /health/details` | Liveness/readiness; `details` gated by `EXPOSE_HEALTH_DETAILS` (false in production). |
 | `GET /metrics` | Prometheus scrape endpoint. Not public: it needs `METRICS_TOKEN` as a bearer token, and answers 404 while none is set. |
 | `POST /auth/register`, `/auth/login`, `/auth/login/otp/request`, `/auth/login/otp/verify`, `/auth/verify-otp`, `/auth/refresh`, `/auth/password-reset/request`, `/auth/password-reset/confirm` | Rate-limited (see `docs/production-readiness-checklist.md`). |
+| `POST /auth/login/mfa` | The second step of signing in, for an account with two-step sign-in on: the `mfa_token` from the `403 MFA_REQUIRED` answer to `/auth/login` or `/auth/otp-login` (one use, 5 minutes, 5 tries) and a code from the authenticator app or a recovery code. Wrong codes count towards the sign-in lockouts. Rate-limited (`auth:mfa_login`). |
 | `GET /routes`, `/stops`, `/routes/{id}`, `/trips/search`, `/trips/{id}`, `/trips/{id}/seats` | Deliberately public — browsing doesn't require an account (`app.api.v1.routes`'s module docstring). |
 | `GET /network/cities`, `/network/cities/{slug}`, `/network/routes/{slug}`, `/network/stops/{slug}` | The public website's view of what staff published: no fares, coordinates or ids, and 404 for anything unpublished (`docs/website-api.md`). Rate-limited (`website:network`). |
 | `POST /enquiries` | The public website's forms. Honeypot, consent required, rate-limited (`website:enquiry`, 5 an hour per address). |
@@ -36,6 +37,7 @@ per-row below for that reason, not because it's excluded.
 | `POST/GET /waiting-list`, `DELETE /waiting-list/{id}` | The caller's own places only; 404 on someone else's. Joining is rate-limited (`waiting_list:join`). |
 | `POST /route-requests`, `GET /route-requests/mine` | The caller's own requests only. Asking is rate-limited (`route_requests:ask`, 10 a day). |
 | `GET/POST /users/me/ghana-card` | The caller's own card only; the number comes back masked. Sending is rate-limited per person (`identity:ghana_card`, 5 a day), and 409 after 3 tries in 24 hours. |
+| `GET /auth/mfa`, `POST /auth/mfa/totp/setup`, `/auth/mfa/totp/confirm`, `/auth/mfa/step-up`, `/auth/mfa/recovery-codes`, `/auth/mfa/disable` | The caller's own two-step sign-in. New recovery codes, step-up and switching it off need a current code. Rate-limited per person (`auth:mfa`). |
 | `POST /auth/logout`, `/auth/logout-all`, `GET /auth/sessions`, `DELETE /auth/sessions/{id}` | Caller's own sessions only. |
 | `POST /bookings`, `GET /bookings`, `GET /bookings/{id}`, `POST /bookings/{id}/cancel`, `POST /bookings/{id}/pay`, `GET /bookings/{id}/payment-options`, `GET /bookings/{id}/tickets`, `POST/GET /bookings/{id}/rating` | 404 (not 403) on another passenger's booking, unless the caller also holds `bookings:view_any`. `pay` rate-limited (`payments:initiate`). |
 | `GET/POST /payments*`, `GET/POST /wallet*`, `GET/POST /wallet/withdrawals*` | Caller's own payments/wallet only, unless `payments:review` / `withdrawals:review`. Wallet topup rate-limited (`payments:initiate`), withdrawal requests too (`wallet:withdraw`), and payout number codes (`wallet:payout_code`, `wallet:payout_confirm`). |
@@ -88,12 +90,27 @@ just role membership. Includes `GET /fleets/{id}/analytics`.
 | `complaints:manage` | `GET /admin/complaints`, `POST /admin/complaints/{id}/resolve`, `/dismiss`; messages from the public website's forms: `GET /admin/website/enquiries`, `GET/PATCH /admin/website/enquiries/{id}` |
 | `incidents:manage` | `GET /admin/incidents`, `POST /admin/incidents/{id}/resolve` |
 | `sos:review` | `GET /admin/sos-alerts`, `POST /admin/sos-alerts/{id}/acknowledge`, `/resolve` |
-| `users:manage` | `GET /admin/users` |
+| `users:manage` | `GET /admin/users`; `POST /admin/users/{id}/mfa/reset` (a lost phone: removes the authenticator app and recovery codes and signs the person out everywhere; never the caller's own, and a team member's needs `admins:manage` and a rank at least theirs) |
 | `users:suspend` | `POST /admin/users/{id}/suspend`, `/reactivate` |
 | `withdrawals:review` | `GET /admin/withdrawals`, `POST /admin/withdrawals/{id}/approve`, `/reject`, `/complete`, `/fail`; `GET /admin/held-earnings`, `POST /admin/held-earnings/{id}/release`, `/refuse` |
 | `reports:view` | `GET /admin/reports/overview` |
 | `payments:review` | Read-bypass only (no dedicated admin payment-list route yet — `GET /payments` as an authenticated user plus this permission would need a small addition to list *any* user's payments; today it only unlocks reading a specific payment by id if you already have it). |
 | `trips:monitor_live` | Read-bypass only, on the live-tracking routes above. |
+
+## Two-step sign-in and step-up
+
+Admins, staff, super admins and fleet owners must use two-step sign-in once
+`MFA_ENFORCED` is on (off until the dashboard and the fleet app support it).
+Until they set it up they get `403 MFA_SETUP_REQUIRED` everywhere except
+`/auth/*`, `GET /users/me` and `GET /admin/me`. Anyone else may switch it on.
+
+With it on, these also need a code entered in the last
+`MFA_STEP_UP_SECONDS` (15 minutes), else `403 STEP_UP_REQUIRED`; signing in
+with a code counts, and `POST /auth/mfa/step-up` renews it:
+`POST /admin/wallets/{id}/adjustments`, `POST /admin/withdrawals/{id}/approve`,
+`POST /admin/held-earnings/{id}/release`, `POST /admin/second-approvals/{id}/approve`, `PATCH /admin/settings`,
+`POST /admin/admins`, `PATCH /admin/admins/{id}`, `POST /admin/users/{id}/mfa/reset`.
+An admin without two-step sign-in isn't asked while it isn't enforced.
 
 ## Defined but not yet wired to any route
 

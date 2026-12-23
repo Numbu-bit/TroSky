@@ -167,6 +167,7 @@ export function tripDetail(trip: TripRec): Schemas['TripDetailResponse'] {
           average_rating: rating?.average ?? null,
           rating_count: rating?.count ?? 0,
           verification_status: verificationOf(driver.status),
+          can_call: false,
         }
       : null,
     riders_count: seats.booked,

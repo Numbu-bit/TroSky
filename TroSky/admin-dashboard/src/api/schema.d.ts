@@ -208,6 +208,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/login/mfa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Login Mfa
+         * @description Second step of signing in with two-step sign-in on. ``/login`` and
+         *     ``/otp-login`` answer 403 ``MFA_REQUIRED`` with ``details.mfa_token``
+         *     (valid ``MFA_CHALLENGE_TTL_SECONDS``, 5 tries); send it here with the 6
+         *     digits from the authenticator app, or a recovery code.
+         *
+         *     400 ``MFA_CODE_INVALID`` (``details.attempts_left``) on a wrong code,
+         *     which also counts towards locking the account as a wrong password does;
+         *     401 ``MFA_CHALLENGE_EXPIRED`` when the token is too old, used, or out of
+         *     tries: sign in again.
+         */
+        post: operations["login_mfa_api_v1_auth_login_mfa_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mfa Status
+         * @description Whether two-step sign-in is on, whether this account must use it,
+         *     and until when this session may do money and role actions without a
+         *     new code.
+         */
+        get: operations["mfa_status_api_v1_auth_mfa_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/totp/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Mfa Setup
+         * @description Start setting up an authenticator app: show ``otpauth_uri`` as a QR
+         *     code (and ``secret`` for typing in), then confirm with a code from the
+         *     app. Starting again replaces an unconfirmed secret. 409
+         *     ``MFA_ALREADY_ON``.
+         */
+        post: operations["start_mfa_setup_api_v1_auth_mfa_totp_setup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/totp/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Mfa Setup
+         * @description Switch two-step sign-in on with a code from the app. Returns ten
+         *     recovery codes, shown only this once. 400 ``MFA_CODE_INVALID``; 409
+         *     ``MFA_NOT_SET_UP``, ``MFA_ALREADY_ON``; 429 ``MFA_TOO_MANY_ATTEMPTS``.
+         */
+        post: operations["confirm_mfa_setup_api_v1_auth_mfa_totp_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/step-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mfa Step Up
+         * @description A fresh code before a money or role action (after 403
+         *     ``STEP_UP_REQUIRED``): they go ahead for ``MFA_STEP_UP_SECONDS`` on
+         *     this session. 400 ``MFA_CODE_INVALID``; 409 ``MFA_NOT_ON``; 429
+         *     ``MFA_TOO_MANY_ATTEMPTS``.
+         */
+        post: operations["mfa_step_up_api_v1_auth_mfa_step_up_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * New Mfa Recovery Codes
+         * @description Ten new recovery codes; the old ones stop working.
+         */
+        post: operations["new_mfa_recovery_codes_api_v1_auth_mfa_recovery_codes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Disable Mfa
+         * @description Switch two-step sign-in off, with a current code. 409
+         *     ``MFA_REQUIRED_FOR_ROLE`` while it is enforced for this account's
+         *     role.
+         */
+        post: operations["disable_mfa_api_v1_auth_mfa_disable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/refresh": {
         parameters: {
             query?: never;
@@ -1476,8 +1636,8 @@ export interface paths {
         /**
          * Get Trip
          * @description A trip with its route, vehicle, driver and how full it is. Public
-         *     except for the driver phone number, which is only emitted for callers
-         *     who have a confirmed/completed booking on this trip.
+         *     except for ``driver.can_call``, which depends on who asks. The driver's
+         *     phone number is never sent, to anyone.
          */
         get: operations["get_trip_api_v1_trips__trip_id__get"];
         put?: never;
@@ -1899,8 +2059,9 @@ export interface paths {
          * @description The trip's passenger manifest, in pickup order along the route. Only
          *     the trip's assigned driver may see it (403 otherwise). ``boarded``
          *     becomes true once the passenger's ticket is scanned with
-         *     ``POST /driver-trips/{trip_id}/tickets/validate``. Phone numbers are
-         *     masked.
+         *     ``POST /driver-trips/{trip_id}/tickets/validate``. Passengers' phone
+         *     numbers are never sent: call one with ``POST /calls`` while ``can_call``
+         *     is true.
          */
         get: operations["list_trip_passengers_api_v1_driver_trips__trip_id__passengers_get"];
         put?: never;
@@ -2307,6 +2468,108 @@ export interface paths {
         get: operations["list_my_route_requests_api_v1_route_requests_mine_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Call
+         * @description Ring the other person on a booking. Errors: 503 `CALLS_UNAVAILABLE`
+         *     (no call service set up), 409 `CALLS_CLOSED` (too early, trip over or
+         *     passenger off), `CALLEE_BUSY`, or `CALL_INCOMING` (they are ringing you:
+         *     answer `details.call_id`).
+         */
+        post: operations["start_call_api_v1_calls_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calls/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Current Call
+         * @description The call you are in or being rung for, else null, and whether to
+         *     listen for more.
+         */
+        get: operations["current_call_api_v1_calls_current_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calls/{call_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Call */
+        get: operations["get_call_api_v1_calls__call_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calls/{call_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Call
+         * @description Pick up. 409 `CALL_OVER` when it has stopped ringing.
+         */
+        post: operations["answer_call_api_v1_calls__call_id__answer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calls/{call_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End Call
+         * @description Hang up, decline, or stop ringing: `status` says which it was. A call
+         *     already over is returned as it is.
+         */
+        post: operations["end_call_api_v1_calls__call_id__end_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4791,6 +5054,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users/{user_id}/mfa/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset User Mfa
+         * @description Switch off someone's two-step sign-in when they have lost their
+         *     phone and their recovery codes: their authenticator app and recovery
+         *     codes are removed and they are signed out everywhere, so they sign in
+         *     with their password and set it up again. Check who is asking first.
+         *
+         *     A team member's needs ``admins:manage`` and a rank at least theirs (403
+         *     ``MFA_RESET_REFUSED``); not your own (403 ``OWN_MFA_RESET``); 409
+         *     ``MFA_NOT_ON``.
+         */
+        post: operations["reset_user_mfa_api_v1_admin_users__user_id__mfa_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/admins": {
         parameters: {
             query?: never;
@@ -6278,6 +6568,11 @@ export interface components {
             fleet_owner_id: string | null;
             /** Open Fraud Flags */
             open_fraud_flags: number;
+            /**
+             * Two Step Sign In
+             * @description Whether they sign in with an authenticator app as well.
+             */
+            two_step_sign_in: boolean;
         };
         /** AdminUserResponse */
         AdminUserResponse: {
@@ -7052,6 +7347,119 @@ export interface components {
             /** Vehicle Registration Number */
             vehicle_registration_number: string | null;
         };
+        /** CallJoinResponse */
+        CallJoinResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Trip Id
+             * Format: uuid
+             */
+            trip_id: string;
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            status: components["schemas"]["CallStatus"];
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "incoming" | "outgoing";
+            /**
+             * Other Party
+             * @enum {string}
+             */
+            other_party: "driver" | "passenger";
+            /**
+             * Other Party Name
+             * @description Their first name.
+             */
+            other_party_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             * @description When it stops ringing; once answered, when it will be ended.
+             */
+            expires_at: string;
+            /** Answered At */
+            answered_at: string | null;
+            /** Ended At */
+            ended_at: string | null;
+            /**
+             * Join Url
+             * @description The LiveKit server to connect to.
+             */
+            join_url: string;
+            /**
+             * Join Token
+             * @description For this person and this call only. Never log it.
+             */
+            join_token: string;
+        };
+        /** CallResponse */
+        CallResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Trip Id
+             * Format: uuid
+             */
+            trip_id: string;
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            status: components["schemas"]["CallStatus"];
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "incoming" | "outgoing";
+            /**
+             * Other Party
+             * @enum {string}
+             */
+            other_party: "driver" | "passenger";
+            /**
+             * Other Party Name
+             * @description Their first name.
+             */
+            other_party_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             * @description When it stops ringing; once answered, when it will be ended.
+             */
+            expires_at: string;
+            /** Answered At */
+            answered_at: string | null;
+            /** Ended At */
+            ended_at: string | null;
+        };
+        /**
+         * CallStatus
+         * @enum {string}
+         */
+        CallStatus: "ringing" | "answered" | "ended" | "declined" | "missed" | "cancelled";
         /** CancelBookingRequest */
         CancelBookingRequest: {
             /** Reason */
@@ -7599,6 +8007,15 @@ export interface components {
             date: string;
             /** Value */
             value: number;
+        };
+        /** CurrentCallResponse */
+        CurrentCallResponse: {
+            call: components["schemas"]["CallResponse"] | null;
+            /**
+             * Can Be Called
+             * @description Whether anyone may ring you now: you have a paid booking, or passengers, on a trip that is on or about to start. An app holds `/ws/calls` open only while this is true.
+             */
+            can_be_called: boolean;
         };
         /** DailyPerformance */
         DailyPerformance: {
@@ -9818,6 +10235,7 @@ export interface components {
             /**
              * Booking Id
              * Format: uuid
+             * @description Whom to call (POST /calls), and whose cash to answer for.
              */
             booking_id: string;
             /** Booking Reference */
@@ -9832,8 +10250,14 @@ export interface components {
             /** Passenger Full Name */
             passenger_full_name: string;
             /**
+             * Can Call
+             * @description Offer the driver a Call button for them now.
+             */
+            can_call: boolean;
+            /**
              * Phone Number
-             * @description Masked, e.g. +23324•••4567.
+             * @description Always `•••`: the driver calls through the app (`POST /calls`) and never sees a passenger's number. Kept for apps installed before that.
+             * @default •••
              */
             phone_number: string;
             /** Pickup Stop Name */
@@ -9908,6 +10332,70 @@ export interface components {
             series: components["schemas"]["MoneyPoint"][];
             /** Method */
             method: string;
+        };
+        /** MfaCodeRequest */
+        MfaCodeRequest: {
+            /**
+             * Code
+             * @description The 6 digits from the authenticator app, or a recovery code (XXXX-XXXX).
+             */
+            code: string;
+        };
+        /** MfaLoginRequest */
+        MfaLoginRequest: {
+            /**
+             * Mfa Token
+             * @description details.mfa_token from MFA_REQUIRED.
+             */
+            mfa_token: string;
+            /**
+             * Code
+             * @description The 6 digits from the authenticator app, or a recovery code (XXXX-XXXX).
+             */
+            code: string;
+            device?: components["schemas"]["DeviceContext"] | null;
+        };
+        /** MfaSetupResponse */
+        MfaSetupResponse: {
+            /**
+             * Secret
+             * @description For typing into the app by hand. Show it once.
+             */
+            secret: string;
+            /**
+             * Otpauth Uri
+             * @description Show as a QR code for the authenticator app to scan.
+             */
+            otpauth_uri: string;
+        };
+        /** MfaStatusResponse */
+        MfaStatusResponse: {
+            /** Enabled */
+            enabled: boolean;
+            /** Enabled At */
+            enabled_at: string | null;
+            /**
+             * Setup Pending
+             * @description Set-up started but not confirmed with a code.
+             */
+            setup_pending: boolean;
+            /** Recovery Codes Left */
+            recovery_codes_left: number;
+            /**
+             * Required
+             * @description This account's role must use it once it is enforced.
+             */
+            required: boolean;
+            /**
+             * Enforced
+             * @description Whether the server enforces it now (MFA_ENFORCED).
+             */
+            enforced: boolean;
+            /**
+             * Verified Until
+             * @description Until when money and role actions go ahead without a new code.
+             */
+            verified_until: string | null;
         };
         /** MoneyFigure */
         MoneyFigure: {
@@ -11152,6 +11640,14 @@ export interface components {
             /** Received */
             received: boolean;
         };
+        /** RecoveryCodesResponse */
+        RecoveryCodesResponse: {
+            /**
+             * Recovery Codes
+             * @description Ten single-use codes. Shown only now: ask the person to keep them safe.
+             */
+            recovery_codes: string[];
+        };
         /** Ref */
         Ref: {
             /**
@@ -12321,6 +12817,23 @@ export interface components {
             /** @description The vehicle's last recorded position. */
             last_position: components["schemas"]["TrackPoint"] | null;
         };
+        /** StartCallRequest */
+        StartCallRequest: {
+            /**
+             * Booking Id
+             * Format: uuid
+             * @description Yours, to call its driver; or one on your trip, to call its passenger.
+             */
+            booking_id: string;
+        };
+        /** StepUpResponse */
+        StepUpResponse: {
+            /**
+             * Verified Until
+             * Format: date-time
+             */
+            verified_until: string;
+        };
         /** StopCreateRequest */
         StopCreateRequest: {
             /** Name */
@@ -12821,10 +13334,16 @@ export interface components {
             rating_count: number;
             /**
              * Phone Number
-             * @description Driver's E.164 phone number: their work number if they gave one, else the number they signed up with. Non-null only for callers with a confirmed/completed booking on this trip; null otherwise.
+             * @description Always null: passengers call the driver through the app (`POST /calls`) and never see their number. Kept for apps installed before that.
              * @example null
              */
             phone_number?: string | null;
+            /**
+             * Can Call
+             * @description Offer the caller a Call button: they have a paid booking on this trip and calls are open for it now. Call with `POST /calls`.
+             * @default false
+             */
+            can_call: boolean;
             /**
              * @description Passenger-facing driver verification: `verified` once TroSky's team has approved the driver's documents, `pending` while they are reviewed, `rejected` if refused. A recorded check (a Ghana Card one, say) overrides it.
              * @default unverified
@@ -13910,6 +14429,209 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TokenPairResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    login_mfa_api_v1_auth_login_mfa_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenPairResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mfa_status_api_v1_auth_mfa_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaStatusResponse"];
+                };
+            };
+        };
+    };
+    start_mfa_setup_api_v1_auth_mfa_totp_setup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaSetupResponse"];
+                };
+            };
+        };
+    };
+    confirm_mfa_setup_api_v1_auth_mfa_totp_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mfa_step_up_api_v1_auth_mfa_step_up_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepUpResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    new_mfa_recovery_codes_api_v1_auth_mfa_recovery_codes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disable_mfa_api_v1_auth_mfa_disable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -17597,6 +18319,152 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RouteRequestResponse"][];
+                };
+            };
+        };
+    };
+    start_call_api_v1_calls_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartCallRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallJoinResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    current_call_api_v1_calls_current_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentCallResponse"];
+                };
+            };
+        };
+    };
+    get_call_api_v1_calls__call_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_call_api_v1_calls__call_id__answer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallJoinResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_call_api_v1_calls__call_id__end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -21927,6 +22795,35 @@ export interface operations {
             path: {
                 user_id: string;
                 session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_user_mfa_api_v1_admin_users__user_id__mfa_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
             };
             cookie?: never;
         };

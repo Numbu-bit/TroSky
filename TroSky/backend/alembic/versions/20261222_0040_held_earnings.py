@@ -7,8 +7,8 @@ refuse it (``app.services.held_earnings_service``).
 Rollback: ``downgrade()`` drops the table. Release or refuse what is still
 held first: nothing else records it.
 
-Revision ID: 20261222_0039
-Revises: 20261222_0038
+Revision ID: 20261222_0040
+Revises: 20261222_0039
 Create Date: 2026-12-22 23:00:00
 """
 
@@ -20,8 +20,8 @@ import sqlalchemy as sa
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = "20261222_0039"
-down_revision: str | None = "20261222_0038"
+revision: str = "20261222_0040"
+down_revision: str | None = "20261222_0039"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

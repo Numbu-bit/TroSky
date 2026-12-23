@@ -121,6 +121,43 @@ class IdempotencyConflictError(AppError):
     message = "This idempotency key was already used with a different request payload."
 
 
+class MfaRequiredError(AppError):
+    """The password (or sign-in code) was right; now the authenticator code.
+    ``details.mfa_token`` goes to ``POST /auth/login/mfa``."""
+
+    code = "MFA_REQUIRED"
+    status_code = status.HTTP_403_FORBIDDEN
+    message = "Enter the code from your authenticator app."
+
+
+class MfaCodeInvalidError(AppError):
+    code = "MFA_CODE_INVALID"
+    status_code = status.HTTP_400_BAD_REQUEST
+    message = "That code is not right. Check your authenticator app and try again."
+
+
+class MfaChallengeExpiredError(AppError):
+    """Too late, too many tries, or already used: sign in again."""
+
+    code = "MFA_CHALLENGE_EXPIRED"
+    status_code = status.HTTP_401_UNAUTHORIZED
+    message = "Sign in again: this sign-in has expired."
+
+
+class MfaSetupRequiredError(AppError):
+    code = "MFA_SETUP_REQUIRED"
+    status_code = status.HTTP_403_FORBIDDEN
+    message = "Set up two-step sign-in to continue."
+
+
+class StepUpRequiredError(AppError):
+    """A sensitive action, and the last authenticator code is too old."""
+
+    code = "STEP_UP_REQUIRED"
+    status_code = status.HTTP_403_FORBIDDEN
+    message = "Enter the code from your authenticator app to continue."
+
+
 class InvalidCredentialsError(AppError):
     code = "INVALID_CREDENTIALS"
     status_code = status.HTTP_401_UNAUTHORIZED

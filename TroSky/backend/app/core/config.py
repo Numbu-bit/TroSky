@@ -443,6 +443,18 @@ class Settings(BaseSettings):
     # activity, and this long after sign-in at most (app.services.session_limits).
     ADMIN_SESSION_IDLE_SECONDS: int = Field(default=1800, ge=60)
     ADMIN_SESSION_MAX_SECONDS: int = Field(default=12 * 3600, ge=300)
+    # Two-step sign-in (app.services.mfa_service). On: team members and fleet
+    # owners without an authenticator app can only set one up (403
+    # MFA_SETUP_REQUIRED elsewhere). Off until their apps can do it.
+    MFA_ENFORCED: bool = False
+    # How long after the last authenticator code a sensitive action (money,
+    # roles) goes ahead without asking for a new one.
+    MFA_STEP_UP_SECONDS: int = Field(default=900, ge=60, le=86_400)
+    # The step between a right password and the authenticator code.
+    MFA_CHALLENGE_TTL_SECONDS: int = Field(default=300, ge=60, le=900)
+    MFA_CHALLENGE_MAX_ATTEMPTS: int = Field(default=5, ge=1, le=10)
+    # The name authenticator apps show next to the codes.
+    MFA_ISSUER: str = Field(default="TroSky", min_length=1, max_length=40)
     RATE_LIMIT_DEFAULT_PER_MINUTE: int = Field(default=60, gt=0)
     RATE_LIMIT_OVERRIDES: str = Field(
         default="",

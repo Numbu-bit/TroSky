@@ -20,6 +20,7 @@ import {
   ScrollText,
   Settings,
   ShieldAlert,
+  ShieldCheck,
   Star,
   Ticket,
   TrendingUp,
@@ -342,6 +343,15 @@ export const SCREENS: Screen[] = [
     group: null,
     permissions: [],
     Component: lazy(() => import('@/features/team/ChangePasswordPage')),
+  },
+  {
+    key: 'my-two-step',
+    path: 'me/two-step',
+    label: 'Two-step sign-in',
+    icon: ShieldCheck,
+    group: null,
+    permissions: [],
+    Component: lazy(() => import('@/features/team/TwoStepPage')),
   },
 ]
 

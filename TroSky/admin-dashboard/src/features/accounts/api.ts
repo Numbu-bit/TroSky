@@ -103,6 +103,18 @@ export function useSuspension(id: string) {
   )
 }
 
+/** For a lost phone: their authenticator app and recovery codes are
+ * removed, and they are signed out everywhere. */
+export function useResetTwoStep(userId: string) {
+  return useAccountMutation(() =>
+    unwrap(
+      api.POST('/api/v1/admin/users/{user_id}/mfa/reset', {
+        params: { path: { user_id: userId } },
+      }),
+    ),
+  )
+}
+
 export function useEndSession(userId: string) {
   return useAccountMutation((sessionId: string) =>
     unwrap(
