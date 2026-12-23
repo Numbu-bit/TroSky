@@ -35,6 +35,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
 PASSWORD = "Str0ngPass"
 MADINA, LEGON, CIRCLE = 0, 1, 2
+RIDERS_PHONE = "0245550987"
 
 
 class World:
@@ -119,7 +120,13 @@ async def _book(
         headers=headers,
         json={
             "trip_id": str(world.first.trip_id),
-            "passengers": [{"seat_id": str(world.first.seat_ids[seat]), "full_name": "Akua"}],
+            "passengers": [
+                {
+                    "seat_id": str(world.first.seat_ids[seat]),
+                    "full_name": "Akua",
+                    "phone_number": RIDERS_PHONE,
+                }
+            ],
             "origin_stop_id": world.stop(origin),
             "destination_stop_id": world.stop(destination),
         },
@@ -159,6 +166,10 @@ class TestTheDriverAnswersABooking:
         assert accepted.status_code == 200, accepted.text
         assert accepted.json()["status"] == "pending"
         assert mine.json()["status"] == "pending"
+        # Drivers call through the app: only the passenger sees the number.
+        assert [p["phone_number"] for p in accepted.json()["passengers"]] == [None]
+        assert RIDERS_PHONE[1:] not in waiting.text + accepted.text
+        assert RIDERS_PHONE[1:] in mine.text
 
     async def test_a_declined_booking_moves_to_the_other_vehicle(
         self, client: AsyncClient, world: World

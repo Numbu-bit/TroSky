@@ -37,7 +37,7 @@ data:
   REGISTRATION_EMAIL_DOMAINS: "gmail.com,googlemail.com"
   OTP_SEND_IN_BACKGROUND: "true"
   REQUIRE_VERIFIED_ACCOUNT: "true"
-  SMS_PROVIDER: "hubtel" # skeleton only -- see app/providers/sms/production.py
+  SMS_PROVIDER: "hubtel" # not tried with a real text yet -- see app/providers/sms/production.py
   # MTN MoMo is the one verified adapter (app/providers/payments/unavailable.py has the others).
   # Production refuses "sandbox": it believes unsigned payment callbacks.
   PAYMENTS_ACTIVE_PROVIDER: "mtn_momo"

@@ -195,11 +195,6 @@ class TestACall:
             await _act(client, pair.passenger, started.json()["id"], "answer"),
             await _act(client, pair.passenger, started.json()["id"], "end"),
             await client.get(trip, headers=pair.passenger),
-            # Accepting again answers the same, with the riders' names.
-            await client.post(
-                f"/api/v1/driver-trips/{world.scenario.trip_id}/bookings/{pair.booking_id}/accept",
-                headers=pair.driver,
-            ),
             await client.get(manifest, headers=pair.driver),
         ]
         for answer in answers:
