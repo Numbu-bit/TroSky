@@ -15,7 +15,8 @@ moves to the next vehicle on the same stretch.
   the ride.
 * Miss number ``NO_SHOW_MAX_MISSES`` ends the ticket, without a refund.
 * When only some of a group missed it, the others ride on and the booking
-  stays with them; the missing passengers lose their seats.
+  stays with them; the missing passengers lose their seats. A booking to be
+  paid in cash then owes only the others' part (``CashService``).
 
 A trip cancelled by its driver or by TroSky is not a no-show: it is refunded
 as before.
@@ -52,6 +53,7 @@ from app.repositories.route_geometry import RouteGeometryRepository
 from app.repositories.ticket_repository import TicketRepository
 from app.repositories.trip_repository import TripRepository
 from app.services.booking_acceptance_service import BookingAcceptanceService
+from app.services.cash_service import CashService
 from app.services.notification_service import NotificationService
 from app.services.ticket_service import TicketService
 from app.services.vehicle_position import (
@@ -83,6 +85,7 @@ class NoShowService:
         self._tickets = TicketRepository(session)
         self._geometries = RouteGeometryRepository(session)
         self._actions = DriverActionRepository(session)
+        self._cash = CashService(session, self._settings)
         self._seating = BookingAcceptanceService(session, redis, self._settings)
         self._ticketing = TicketService(session, self._settings)
         self._notifications = NotificationService(session, self._settings)
@@ -153,7 +156,9 @@ class NoShowService:
         )
 
         everyone = await self._bookings.list_passengers(booking.id)
-        if any(p.no_show_at is None for p in everyone):
+        there = sum(p.no_show_at is None for p in everyone)
+        await self._cash.only_some_there(booking, there=there, of=len(everyone))
+        if there:
             return booking  # the others are aboard, or not looked for yet
         booking.no_show_count += 1
         limit = self._settings.NO_SHOW_MAX_MISSES
@@ -315,7 +320,7 @@ class NoShowService:
                 f"You weren't at {pickup} when your vehicle came, so booking "
                 f"{booking.booking_reference} is now on "
                 f"{vehicle.registration_number if vehicle is not None else 'the next vehicle'}, "
-                f"{leaves}. There's nothing more to pay.{last_chance}"
+                f"{leaves}. {await self._to_pay(booking)}{last_chance}"
             ),
             data={"booking_id": str(booking.id), "trip_id": str(trip.id), "action": "moved"},
         )
@@ -348,6 +353,12 @@ class NoShowService:
             to_trip_id=str(trip.id),
         )
 
+    async def _to_pay(self, booking: Booking) -> str:
+        due = await self._cash.due(booking.id)
+        if due is None:
+            return "There's nothing more to pay."
+        return f"Pay its driver GHS {due:.2f} in cash."
+
     async def _tell_waiting(self, booking: Booking, trip: Trip) -> None:
         await self._notifications.notify(
             booking.passenger_id,
@@ -356,7 +367,7 @@ class NoShowService:
             body=(
                 f"You weren't there when it came for booking {booking.booking_reference}. "
                 "We'll put you on the next vehicle going your way with a free seat, and tell "
-                "you which one. There's nothing more to pay."
+                f"you which one. {await self._to_pay(booking)}"
             ),
             data={"booking_id": str(booking.id), "action": "awaiting_next_vehicle"},
         )
@@ -372,6 +383,7 @@ class NoShowService:
             changed_by=actor_id,
             reason=f"Missed the vehicle {booking.no_show_count} time(s): the ticket ended",
         )
+        await self._cash.cancel(booking)
         await self._notifications.notify(
             booking.passenger_id,
             topic=NotificationTopic.BOOKING_UPDATES,

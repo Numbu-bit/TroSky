@@ -208,6 +208,7 @@ async def get_revenue(
         refunds=money_figure(report.refunds),
         net=money_figure(report.net),
         platform_fees=money_figure(report.platform_fees),
+        discounts=money_figure(report.discounts),
         paid_bookings=count_figure(report.paid_bookings),
         average_fare=Compared(
             value=report.average_fare.value, previous=report.average_fare.previous
@@ -225,6 +226,7 @@ async def get_revenue(
         pending_withdrawals=PendingWithdrawals(
             amount=report.pending_withdrawals, count=report.pending_withdrawals_count
         ),
+        owed_by_drivers=report.owed_by_drivers,
     )
 
 

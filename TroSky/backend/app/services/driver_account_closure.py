@@ -6,7 +6,8 @@ without a driver:
 * 409 ``DRIVER_HAS_BALANCE``: money in their wallet, or a withdrawal not paid
   out yet (requested, or approved and waiting for the payout).
 * 409 ``DRIVER_ON_TRIP``: a trip of theirs boarding, under way or paused,
-  someone aboard who hasn't got off, or a trip they accepted that hasn't
+  someone aboard who hasn't got off, cash they took on a trip that hasn't
+  ended, or a trip they accepted that hasn't
   run yet.
 
 Otherwise they stop working before the account goes: offline, the trips put
@@ -31,6 +32,7 @@ from app.models.trips import AssignmentResponse, TripStatus
 from app.repositories.booking_offer_repository import BookingOfferRepository
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.driver_repository import DriverRepository
+from app.repositories.payment_repository import PaymentRepository
 from app.repositories.trip_repository import TripRepository
 from app.repositories.wallet_repository import WalletRepository
 from app.services.driver_availability_service import DriverAvailabilityService
@@ -72,6 +74,13 @@ class DriverAccountClosure:
         balance = from_minor_units(wallet.balance_minor_units if wallet is not None else 0)
         pending = await wallets.pending_withdrawals_total(user_id)
         details = {"balance": f"{balance:.2f}", "pending_withdrawals": f"{pending:.2f}"}
+        if balance < 0:
+            raise ConflictError(
+                f"You owe TroSky GHS {-balance:.2f} from cash trips. Top up your wallet to pay it "
+                "before you delete your account.",
+                code="ACCOUNT_OWES_MONEY",
+                details=details,
+            )
         minimum = self._settings.MIN_WITHDRAWAL_AMOUNT_GHS
         if balance >= minimum:
             raise ConflictError(
@@ -110,6 +119,12 @@ class DriverAccountClosure:
             raise ConflictError(
                 "You are on a trip. Finish it, and make sure every passenger has got off, "
                 "before you delete your account.",
+                code="DRIVER_ON_TRIP",
+            )
+        if await PaymentRepository(self._session).holds_unsettled_cash(driver.user_id):
+            raise ConflictError(
+                "You took cash on a trip that hasn't ended yet. You can delete your account once "
+                "it has, and the cash is settled.",
                 code="DRIVER_ON_TRIP",
             )
         accepted = [

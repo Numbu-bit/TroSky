@@ -88,6 +88,8 @@ class WalletReferenceType(StrEnum):
     ADMIN_ADJUSTMENT = "admin_adjustment"
     TRIP_EARNING = "trip_earning"
     WITHDRAWAL = "withdrawal"
+    # Cash a driver was handed, taken from their balance.
+    CASH_COLLECTED = "cash_collected"
 
 
 class WithdrawalStatus(StrEnum):
@@ -135,6 +137,10 @@ class Payment(UUIDAuditBase):
     idempotency_key: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
     idempotency_request_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     failure_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # The driver (their account) holding a cash payment's money.
+    collected_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
     initiated_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
     version: Mapped[int] = mapped_column(nullable=False, default=1, server_default="1")
@@ -317,10 +323,9 @@ class Wallet(UUIDAuditBase):
     )
     version: Mapped[int] = mapped_column(nullable=False, default=1, server_default="1")
 
-    __table_args__ = (
-        UniqueConstraint("user_id", name="uq_wallets_user_id"),
-        CheckConstraint("balance_minor_units >= 0", name="balance_non_negative"),
-    )
+    # Below zero only for a driver who owes TroSky its part of cash trips;
+    # ``WalletService.debit`` refuses any other overdraft.
+    __table_args__ = (UniqueConstraint("user_id", name="uq_wallets_user_id"),)
 
     __mapper_args__ = {"version_id_col": version}  # noqa: RUF012 - SQLAlchemy special attribute
 
@@ -356,7 +361,13 @@ class WalletTransaction(UUIDAuditBase):
 
     __table_args__ = (
         CheckConstraint("amount_minor_units > 0", name="amount_minor_units_positive"),
-        CheckConstraint("balance_after_minor_units >= 0", name="balance_after_non_negative"),
+        # Only cash a driver holds may take a wallet below zero; paying part
+        # of it back leaves it below too.
+        CheckConstraint(
+            "balance_after_minor_units >= 0 OR entry_type = 'credit' "
+            "OR reference_type::text = 'cash_collected'",
+            name="overdraft_only_for_cash",
+        ),
         UniqueConstraint(
             "wallet_id", "idempotency_key", name="uq_wallet_transactions_wallet_idempotency_key"
         ),

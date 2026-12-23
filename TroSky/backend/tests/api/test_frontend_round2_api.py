@@ -136,6 +136,7 @@ class TestTripSearchAndDetails:  # G20, G21, G22
             "solo": "4.00",
             "minimum": "1.14",
             "platform_fee": "0.50",
+            "digital_discount": "0.00",
             "total": "4.50",
             "currency": "GHS",
             "riders_count": 0,

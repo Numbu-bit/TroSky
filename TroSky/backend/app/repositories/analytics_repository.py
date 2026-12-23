@@ -19,6 +19,7 @@ from app.models.identity import Role, User, UserRole
 from app.models.payments import Payment, PaymentStatus
 from app.models.safety import SosAlert, SosAlertStatus
 from app.models.trips import Trip, TripStatus, TripVehicleAssignment
+from app.repositories.payment_repository import unpaid_cash_bookings
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,7 +79,9 @@ class AnalyticsRepository:
         # paid: total_amount also carries TroSky's platform fee.
         revenue_result = await self._session.execute(
             select(func.coalesce(func.sum(Booking.fare_amount), 0)).where(
-                Booking.trip_id.in_(trip_ids), Booking.status == BookingStatus.COMPLETED
+                Booking.trip_id.in_(trip_ids),
+                Booking.status == BookingStatus.COMPLETED,
+                Booking.id.not_in(unpaid_cash_bookings()),
             )
         )
         total_revenue = Decimal(str(revenue_result.scalar_one()))

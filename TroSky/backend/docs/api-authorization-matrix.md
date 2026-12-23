@@ -37,7 +37,7 @@ per-row below for that reason, not because it's excluded.
 | `POST /route-requests`, `GET /route-requests/mine` | The caller's own requests only. Asking is rate-limited (`route_requests:ask`, 10 a day). |
 | `GET/POST /users/me/ghana-card` | The caller's own card only; the number comes back masked. Sending is rate-limited per person (`identity:ghana_card`, 5 a day), and 409 after 3 tries in 24 hours. |
 | `POST /auth/logout`, `/auth/logout-all`, `GET /auth/sessions`, `DELETE /auth/sessions/{id}` | Caller's own sessions only. |
-| `POST /bookings`, `GET /bookings`, `GET /bookings/{id}`, `POST /bookings/{id}/cancel`, `POST /bookings/{id}/pay`, `GET /bookings/{id}/tickets`, `POST/GET /bookings/{id}/rating` | 404 (not 403) on another passenger's booking, unless the caller also holds `bookings:view_any`. `pay` rate-limited (`payments:initiate`). |
+| `POST /bookings`, `GET /bookings`, `GET /bookings/{id}`, `POST /bookings/{id}/cancel`, `POST /bookings/{id}/pay`, `GET /bookings/{id}/payment-options`, `GET /bookings/{id}/tickets`, `POST/GET /bookings/{id}/rating` | 404 (not 403) on another passenger's booking, unless the caller also holds `bookings:view_any`. `pay` rate-limited (`payments:initiate`). |
 | `GET/POST /payments*`, `GET/POST /wallet*`, `GET/POST /wallet/withdrawals*` | Caller's own payments/wallet only, unless `payments:review` / `withdrawals:review`. Wallet topup rate-limited (`payments:initiate`), withdrawal requests too (`wallet:withdraw`), and payout number codes (`wallet:payout_code`, `wallet:payout_confirm`). |
 | `GET /tickets/{id}` | 404 on another passenger's ticket unless `bookings:view_any`. |
 | `GET /trips/{id}/location`, `/eta`, `WS /ws/trips/{id}/track` | Gated by `TrackingService.can_watch_trip` — the trip's assigned driver, a passenger with an active booking on it, or `trips:monitor_live`. Not a role/permission decorator; an in-service check (Phase 8). The socket is opened with `?ticket=` (one use, 60 s) from `POST /auth/ws/ticket`; the deprecated `?token=` works while `WS_QUERY_TOKEN_ALLOWED` is on. Either way the session checks rerun every `WS_AUTH_RECHECK_SECONDS`. |
@@ -59,7 +59,8 @@ All of `POST/GET/PATCH /drivers/me`, `/drivers/me/documents*`,
 require the caller to be *this specific trip's* actively assigned driver
 (`TripService.assert_is_assigned_driver` / `_resolve_assigned_driver_id`)
 — the role alone is necessary but not sufficient. `location` rate-limited
-(`tracking:location_publish`), `tickets/validate` rate-limited
+(`tracking:location_publish`), `bookings/{id}/cash` (that trip's bookings only)
+by `driver_trips:cash`, `tickets/validate` rate-limited
 (`tickets:validate`). `passengers/{id}/no-show` and
 `bookings/{id}/passenger-rating` (rate-limited, `passengers:rate`) also
 check that the passenger or booking belongs to that trip.

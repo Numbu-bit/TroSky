@@ -38,6 +38,7 @@ from app.models.tickets import Ticket, TicketStatus
 from app.models.trips import Trip, TripStatus, TripVehicleAssignment
 from app.models.vehicles import Vehicle
 from app.repositories.admin_analytics_repository import TIMEZONE, DailyFigure
+from app.repositories.payment_repository import unpaid_cash_bookings
 
 Granularity = Literal["day", "week", "month"]
 
@@ -261,7 +262,11 @@ class AdminReportsRepository:
                     func.sum(Booking.passenger_count).filter(Booking.status.in_(PAID_BOOKINGS)), 0
                 ).label("seats"),
                 func.coalesce(
-                    func.sum(Booking.fare_amount).filter(Booking.status.in_(PAID_BOOKINGS)), 0
+                    func.sum(Booking.fare_amount).filter(
+                        Booking.status.in_(PAID_BOOKINGS),
+                        Booking.id.not_in(unpaid_cash_bookings()),
+                    ),
+                    0,
                 ).label("fares"),
                 func.count()
                 .filter(

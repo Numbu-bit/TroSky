@@ -40,13 +40,13 @@ from app.schemas.driver import (
     DriverAvailabilityRequest,
     DriverAvailabilityResponse,
     DriverDocumentResponse,
-    DriverPerformanceResponse,
     DriverRegisterRequest,
     DriverResponse,
     DriverUpdateRequest,
     EarningsSummaryResponse,
     EarningsTripResponse,
     InsuranceStandingResponse,
+    MyPerformanceResponse,
 )
 from app.schemas.feedback import DriverRatingSummaryResponse
 from app.schemas.trip import TripSummaryResponse
@@ -216,18 +216,18 @@ async def get_my_rating_summary(
     return await rating_summary(driver.id, ratings)
 
 
-@router.get("/me/performance", response_model=DriverPerformanceResponse)
+@router.get("/me/performance", response_model=MyPerformanceResponse)
 async def get_my_performance(
     principal: CurrentPrincipal,
     drivers: DriverServiceDep,
     days: Annotated[int, Query(ge=1, le=365, description="How far back to look.")] = 30,
-) -> DriverPerformanceResponse:
+) -> MyPerformanceResponse:
     """How you answer booking requests and keep the trips you take.
     ``acceptance_rate`` is the share of requests you accepted: declined and
     unanswered ones count against it. ``cancellation_rate`` is the share of
     trips you took on and then gave back. Both are per cent, and null with
     nothing to go by."""
-    return DriverPerformanceResponse.model_validate(
+    return MyPerformanceResponse.model_validate(
         await drivers.performance(principal.user_id, days=days)
     )
 

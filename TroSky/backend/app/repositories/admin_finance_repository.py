@@ -14,12 +14,14 @@ from sqlalchemy import ColumnElement, Select, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
+from app.core.config import from_minor_units
 from app.models.bookings import Booking
 from app.models.identity import User, UserProfile
 from app.models.payments import (
     Payment,
     PaymentPurpose,
     PaymentStatus,
+    Wallet,
     WithdrawalRequest,
     WithdrawalStatus,
 )
@@ -249,6 +251,15 @@ class AdminFinanceRepository:
             )
             for row in rows
         ]
+
+    async def owed_by_drivers(self) -> Decimal:
+        """What wallets below zero add up to: TroSky's part of cash trips."""
+        minor = await self._session.scalar(
+            select(func.coalesce(func.sum(-Wallet.balance_minor_units), 0)).where(
+                Wallet.balance_minor_units < 0
+            )
+        )
+        return from_minor_units(int(minor or 0))
 
     async def pending_withdrawals(self) -> tuple[Decimal, int]:
         """Withdrawals requested or approved but not paid out yet."""

@@ -7,8 +7,8 @@ Their seat is then free for the rest of the route: a booking from a stop
 still ahead can take it.
 
 When everyone on a booking is off, the booking is complete: the driver's
-share of the fare is credited then, as it is for everyone else when the trip
-ends, and the passenger is offered vehicles leaving from where they are.
+share of the fare is credited then (for a ride paid in cash, when the trip
+ends), and the passenger is offered vehicles leaving from where they are.
 """
 
 from __future__ import annotations
@@ -33,6 +33,7 @@ from app.models.trips import Trip, TripStatus
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.driver_action_repository import DriverActionRepository
 from app.repositories.driver_repository import DriverRepository
+from app.repositories.payment_repository import PaymentRepository
 from app.repositories.route_geometry import RouteGeometry, RouteGeometryRepository
 from app.repositories.trip_repository import TripRepository
 from app.services.driver_share import driver_share
@@ -59,6 +60,7 @@ class AlightingService:
         self._geometries = RouteGeometryRepository(session)
         self._actions = DriverActionRepository(session)
         self._wallets = WalletService(session)
+        self._payments = PaymentRepository(session)
         self._notifications = NotificationService(session, self._settings)
 
     async def mark_off(
@@ -153,12 +155,14 @@ class AlightingService:
         """The booking's ride is over: complete it, credit the driver their
         share of the fare for the passengers who were scanned aboard, hold the
         rest (``HeldEarningsService``), and offer the passenger a way on from
-        ``stop_id``."""
+        ``stop_id``. A cash ride moves no money yet: it is settled when the
+        trip ends (``CashService.settle_trip``)."""
         await self._bookings.set_status(
             booking, new_status=BookingStatus.COMPLETED, changed_by=changed_by, reason=reason
         )
         share = driver_share(booking.fare_amount, self._settings)
-        if share > 0 and driver_user_id is not None:
+        cash = await self._payments.cash_for_booking(booking.id)
+        if share > 0 and driver_user_id is not None and cash is None:
             earnings = HeldEarningsService(self._session, self._settings)
             paid, held, not_scanned = await earnings.split_by_boarding(booking, share)
             if paid > 0:

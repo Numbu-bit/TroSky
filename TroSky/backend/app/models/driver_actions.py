@@ -34,6 +34,8 @@ class DriverActionKind(StrEnum):
     TICKET_SCANNED = "ticket_scanned"
     PASSENGER_ALIGHTED = "passenger_alighted"
     PASSENGER_NO_SHOW = "passenger_no_show"
+    CASH_RECEIVED = "cash_received"
+    CASH_NOT_RECEIVED = "cash_not_received"
 
 
 class ActedAs(StrEnum):

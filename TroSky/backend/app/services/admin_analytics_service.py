@@ -34,6 +34,7 @@ from app.models.payments import (
 from app.models.safety import SosAlert
 from app.models.tickets import Ticket, TicketStatus
 from app.models.trips import Trip, TripStatus
+from app.providers.payments.base import PaymentChannel
 from app.repositories.admin_analytics_repository import AdminAnalyticsRepository, DailyFigure
 from app.repositories.admin_complaints_repository import (
     AdminComplaintsRepository,
@@ -349,13 +350,19 @@ def _booking_payment_attempts(name: str, *conditions: Any) -> DailyFigure:
         timestamp=Payment.created_at,
         value=func.count(Payment.id),
         trip_id=Booking.trip_id,
-        conditions=(Payment.purpose == PaymentPurpose.BOOKING_PAYMENT, *conditions),
+        # Cash that never came is no failure of a payment provider.
+        conditions=(
+            Payment.purpose == PaymentPurpose.BOOKING_PAYMENT,
+            Payment.channel != PaymentChannel.CASH,
+            *conditions,
+        ),
     )
 
 
 REVENUE_FIGURES: Sequence[DailyFigure] = (
     _collected_booking_payments("gross", func.coalesce(func.sum(Payment.amount), 0)),
     _collected_booking_payments("platform_fees", func.coalesce(func.sum(Booking.platform_fee), 0)),
+    _collected_booking_payments("discounts", func.coalesce(func.sum(Booking.discount_amount), 0)),
     _collected_booking_payments("paid_bookings", func.count(Payment.id)),
     _collected_booking_payments(
         "by_method", func.coalesce(func.sum(Payment.amount), 0), group=Payment.channel
@@ -426,6 +433,7 @@ class RevenueReport:
     refunds: Figure
     net: Figure
     platform_fees: Figure
+    discounts: Figure
     paid_bookings: Figure
     average_fare: Ratio
     failed_payment_rate: Ratio
@@ -435,6 +443,7 @@ class RevenueReport:
     by_hour: list[RevenueSlice]
     pending_withdrawals: Decimal
     pending_withdrawals_count: int
+    owed_by_drivers: Decimal
 
 
 async def _revenue_report(
@@ -463,6 +472,7 @@ async def _revenue_report(
         refunds=refunds,
         net=_difference(gross, refunds),
         platform_fees=figure("platform_fees"),
+        discounts=figure("discounts"),
         paid_bookings=paid,
         average_fare=_ratio(gross, paid, places="0.01"),
         failed_payment_rate=_ratio(figure("failed_payments"), figure("payment_attempts")),
@@ -476,6 +486,7 @@ async def _revenue_report(
         by_hour=breakdowns["hour"],
         pending_withdrawals=pending,
         pending_withdrawals_count=pending_count,
+        owed_by_drivers=await finance.owed_by_drivers(),
     )
 
 

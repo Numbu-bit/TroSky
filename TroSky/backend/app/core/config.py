@@ -186,6 +186,23 @@ class Settings(BaseSettings):
     RECEIPT_ISSUER_TIN: str = ""
     PLATFORM_FEE_FLAT_PER_SEAT: Decimal = Field(default=Decimal("0.50"), ge=0)
     PLATFORM_FEE_PERCENT: Decimal = Field(default=Decimal("0"), ge=0, le=100)
+    # Off the fare for paying by MoMo, card or wallet instead of cash. TroSky
+    # bears it: the driver's share is of the full fare.
+    DIGITAL_DISCOUNT_PERCENT: Decimal = Field(default=Decimal("5"), ge=0, le=50)
+
+    # --- Cash (see app.services.cash_service) -------------------------------
+    CASH_PAYMENTS_ENABLED: bool = True
+    # A cash seat is kept with nothing paid, so how much one person can hold
+    # is limited: seats per booking, and bookings not yet paid for.
+    CASH_MAX_SEATS: int = Field(default=4, ge=1, le=50)
+    CASH_MAX_OPEN_BOOKINGS: int = Field(default=1, ge=1, le=20)
+    # Reported by drivers as not paying this many times within the window:
+    # no more cash.
+    CASH_UNPAID_LIMIT: int = Field(default=2, ge=1)
+    CASH_UNPAID_WINDOW_DAYS: int = Field(default=90, ge=1)
+    # A driver owing TroSky this much from cash trips gets no more of them
+    # until they pay it down.
+    CASH_DRIVER_DEBT_LIMIT_GHS: Decimal = Field(default=Decimal("50.00"), gt=0)
 
     # --- Fare sharing (see app.services.fare_service) ---------------------
     # Distance pro-rating is always on; FARE_SHARING_ENABLED controls only

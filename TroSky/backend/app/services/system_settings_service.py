@@ -51,6 +51,20 @@ class SettingsValues(BaseModel):
     platform_fee_flat_per_seat: Decimal = Field(..., ge=0, le=100, decimal_places=2)
     platform_fee_percent: Decimal = Field(..., ge=0, le=100, decimal_places=2)
     driver_earnings_share_percent: Decimal = Field(..., ge=0, le=100, decimal_places=2)
+    digital_discount_percent: Decimal = Field(
+        ...,
+        ge=0,
+        le=50,
+        decimal_places=2,
+        description="Off the fare for paying by MoMo, card or wallet; TroSky bears it.",
+    )
+    cash_driver_debt_limit: Decimal = Field(
+        ...,
+        gt=0,
+        le=10000,
+        decimal_places=2,
+        description="A driver owing this much from cash trips gets no more of them.",
+    )
     reservation_hold_seconds: int = Field(
         ..., ge=60, le=3600, description="How long a seat waits for payment (FR-007)."
     )
@@ -83,6 +97,8 @@ _ENV_FIELDS = {
     "platform_fee_flat_per_seat": "PLATFORM_FEE_FLAT_PER_SEAT",
     "platform_fee_percent": "PLATFORM_FEE_PERCENT",
     "driver_earnings_share_percent": "DRIVER_EARNINGS_SHARE_PERCENT",
+    "digital_discount_percent": "DIGITAL_DISCOUNT_PERCENT",
+    "cash_driver_debt_limit": "CASH_DRIVER_DEBT_LIMIT_GHS",
     "reservation_hold_seconds": "SEAT_RESERVATION_HOLD_SECONDS",
     "live_update_interval_seconds": "GPS_UPDATE_MIN_INTERVAL_SECONDS",
 }
@@ -93,6 +109,8 @@ def _defaults(settings: Settings) -> dict[str, Any]:
         "platform_fee_flat_per_seat": settings.PLATFORM_FEE_FLAT_PER_SEAT,
         "platform_fee_percent": settings.PLATFORM_FEE_PERCENT,
         "driver_earnings_share_percent": settings.DRIVER_EARNINGS_SHARE_PERCENT,
+        "digital_discount_percent": settings.DIGITAL_DISCOUNT_PERCENT,
+        "cash_driver_debt_limit": settings.CASH_DRIVER_DEBT_LIMIT_GHS,
         "reservation_hold_seconds": settings.SEAT_RESERVATION_HOLD_SECONDS,
         "live_update_interval_seconds": settings.GPS_UPDATE_MIN_INTERVAL_SECONDS,
         "complaint_sla_hours": {"low": 72, "medium": 48, "high": 24, "urgent": 4},
@@ -118,6 +136,9 @@ FLAGS: dict[str, FlagDefinition] = {
         "Show trips already on the road in search, bookable from stops ahead of the vehicle.",
         True,
         "BOOK_MOVING_TRIPS_ENABLED",
+    ),
+    "cash_payments": FlagDefinition(
+        "Let passengers pay the driver in cash.", True, "CASH_PAYMENTS_ENABLED"
     ),
     "trip_share_links": FlagDefinition(
         "Let passengers share a live link to their trip with family and friends.", True
@@ -317,7 +338,8 @@ class SystemSettingsService:
             candidate[key] = _defaults(get_settings())[key]
         candidate.update({k: v for k, v in changes.items() if v is not None})
         try:
-            validated = SettingsValues.model_validate(candidate).model_dump(mode="json")
+            typed = SettingsValues.model_validate(candidate)
+            validated = typed.model_dump(mode="json")
         except ValidationError as exc:
             raise ValidationAppError(
                 "Invalid setting.",
@@ -325,6 +347,14 @@ class SystemSettingsService:
                     "errors": [{"loc": list(e["loc"]), "msg": e["msg"]} for e in exc.errors()]
                 },
             ) from exc
+        given_away = typed.driver_earnings_share_percent + typed.digital_discount_percent
+        touched = {"driver_earnings_share_percent", "digital_discount_percent"} & set(changes)
+        if touched and typed.digital_discount_percent > 0 and given_away > 100:
+            raise ValidationAppError(
+                "The drivers' share and the MoMo and card discount add up to more than the fare, "
+                "so TroSky would lose money on every trip.",
+                details={"errors": [{"loc": [key], "msg": "too high"} for key in sorted(touched)]},
+            )
         return stored, resets, validated
 
     async def list_flags(self) -> list[FeatureFlag]:

@@ -7,6 +7,7 @@ from typing import Annotated
 from fastapi import Depends
 
 from app.api.common_dependencies import DbSession, EmailProviderDep, RedisClient, SmsProviderDep
+from app.services.cash_service import CashService
 from app.services.held_earnings_service import HeldEarningsService
 from app.services.otp_service import OtpService
 from app.services.payment_method_service import PaymentMethodService
@@ -41,8 +42,12 @@ def get_wallet_service(db: DbSession) -> WalletService:
     return WalletService(db)
 
 
-def get_refund_service(db: DbSession) -> RefundService:
-    return RefundService(db)
+async def get_cash_service(db: DbSession) -> CashService:
+    return CashService(db, await effective_settings(db))
+
+
+async def get_refund_service(db: DbSession) -> RefundService:
+    return RefundService(db, await effective_settings(db))
 
 
 def get_withdrawal_service(db: DbSession) -> WithdrawalService:
@@ -56,6 +61,7 @@ def get_receipt_service(db: DbSession) -> ReceiptService:
 PaymentServiceDep = Annotated[PaymentService, Depends(get_payment_service)]
 WalletServiceDep = Annotated[WalletService, Depends(get_wallet_service)]
 PaymentMethodServiceDep = Annotated[PaymentMethodService, Depends(get_payment_method_service)]
+CashServiceDep = Annotated[CashService, Depends(get_cash_service)]
 RefundServiceDep = Annotated[RefundService, Depends(get_refund_service)]
 WithdrawalServiceDep = Annotated[WithdrawalService, Depends(get_withdrawal_service)]
 PayoutNumberServiceDep = Annotated[PayoutNumberService, Depends(get_payout_number_service)]

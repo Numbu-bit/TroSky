@@ -38,6 +38,8 @@ class ReceiptDetails:
     currency: str
     fare: Decimal
     fee: Decimal
+    discount: Decimal
+    not_ridden: Decimal
     total: Decimal
     paid_with: str
     paid_at: datetime | None
@@ -125,6 +127,10 @@ def draw_receipt(details: ReceiptDetails) -> bytes:
 
     page.pair("Fare", money(details.fare))
     page.pair("Booking fee", money(details.fee))
+    if details.discount > 0:
+        page.pair("Discount for paying in the app", f"-{money(details.discount)}")
+    if details.not_ridden > 0:
+        page.pair("Passengers not there", f"-{money(details.not_ridden)}")
     page.pair("Total paid", money(details.total), bold=True)
     if details.refunded > 0:
         page.pair("Refunded", f"-{money(details.refunded)}")

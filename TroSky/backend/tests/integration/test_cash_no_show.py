@@ -1,0 +1,160 @@
+"""Cash bookings whose passengers weren't there when the vehicle came: the
+driver neither collects nor owes anything for them. Two seats share the fare of
+8.00, and the fee is 0.50 a seat, so together they cost 9.00."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+
+import pytest
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.v1.views import booking_response
+from app.core.config import Settings, get_settings
+from app.models.bookings import Booking, BookingStatus
+from app.models.notifications import Notification
+from app.models.payments import PaymentStatus
+from app.providers.payments.base import PaymentChannel
+from app.repositories.booking_repository import BookingRepository
+from app.schemas.booking import BookingCreateRequest, PassengerInput
+from app.services.booking_service import BookingService
+from app.services.cash_service import CashService
+from app.services.no_show_service import NoShowService
+from app.services.payment_service import PaymentService
+from app.services.receipt_service import ReceiptService
+from app.services.trip_service import TripService
+from app.services.wallet_service import WalletService
+from tests.integration.scenarios import TripScenario, another_trip, build_trip_scenario
+
+pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
+
+
+async def _group(session: AsyncSession, make_user, *, seats: int):
+    """A booking to be paid in cash, on a trip a minute past its departure."""
+    scenario = await build_trip_scenario(
+        session, make_user, departure=datetime.now(UTC) + timedelta(minutes=5)
+    )
+    booking = await BookingService(session).create_booking(
+        (await make_user()).id,
+        BookingCreateRequest(
+            trip_id=scenario.trip_id,
+            passengers=[
+                PassengerInput(seat_id=seat, full_name="Ama Mensah")
+                for seat in scenario.seat_ids[:seats]
+            ],
+        ),
+        idempotency_key=None,
+    )
+    payment = await PaymentService(session).pay_for_booking(
+        booking.passenger_id,
+        booking.id,
+        channel=PaymentChannel.CASH,
+        payer_phone=None,
+        idempotency_key=None,
+    )
+    trip = await TripService(session).start_trip(scenario.trip_id, scenario.driver_user_id)
+    trip.scheduled_departure_at = datetime.now(UTC) - timedelta(minutes=1)
+    await session.flush()
+    return scenario, booking, payment
+
+
+async def _miss(
+    session: AsyncSession,
+    scenario: TripScenario,
+    booking: Booking,
+    rider: int,
+    settings: Settings | None = None,
+) -> None:
+    passenger = (await BookingRepository(session).list_passengers(booking.id))[rider]
+    await NoShowService(session, settings=settings).mark(
+        scenario.trip_id, passenger.id, actor_id=scenario.driver_user_id, as_admin=False
+    )
+
+
+async def _told(session: AsyncSession, booking: Booking, title: str) -> str:
+    [body] = await session.scalars(
+        select(Notification.body).where(
+            Notification.user_id == booking.passenger_id, Notification.title == title
+        )
+    )
+    return str(body)
+
+
+async def test_only_those_who_came_pay(db_session: AsyncSession, make_user) -> None:
+    scenario, booking, payment = await _group(db_session, make_user, seats=2)
+    assert payment.amount == Decimal("9.00")
+    await _miss(db_session, scenario, booking, 1)
+    assert payment.amount == Decimal("4.50")
+    assert "GHS 4.50" in await _told(db_session, booking, "Less cash to pay")
+    [view] = await BookingService(db_session).describe([booking])
+    assert booking_response(view).cash_amount == Decimal("4.50")
+    [entry] = await TripService(db_session).get_manifest(scenario.trip_id, scenario.driver_user_id)
+    assert entry.cash_amount == Decimal("4.50")
+
+    await TripService(db_session).end_trip(scenario.trip_id, scenario.driver_user_id)
+    assert booking.status == BookingStatus.COMPLETED
+    # Their share of one seat (3.20), less the cash for it.
+    balance = await WalletService(db_session).get_balance(scenario.driver_user_id)
+    assert balance == Decimal("-1.30")
+
+    details = await ReceiptService(db_session).details(
+        booking.id, passenger_id=booking.passenger_id
+    )
+    assert details.paid_with == "Cash to the driver"
+    assert (details.not_ridden, details.total) == (Decimal("4.50"), Decimal("4.50"))
+
+
+async def test_a_group_who_paid_in_full_before_one_was_missed(
+    db_session: AsyncSession, make_user
+) -> None:
+    scenario, booking, payment = await _group(db_session, make_user, seats=2)
+    await CashService(db_session).record(
+        scenario.trip_id, booking.id, actor_id=scenario.driver_user_id, received=True
+    )
+    await _miss(db_session, scenario, booking, 1)
+    assert payment.amount == Decimal("9.00")
+    await TripService(db_session).end_trip(scenario.trip_id, scenario.driver_user_id)
+    # As in the app: a missed seat isn't refunded, and the driver earns it.
+    balance = await WalletService(db_session).get_balance(scenario.driver_user_id)
+    assert balance == Decimal("6.40") - Decimal("9.00")
+
+
+@pytest.mark.parametrize("said_not_paid", [False, True])
+async def test_nobody_came_so_the_next_driver_collects(
+    db_session: AsyncSession, make_user, said_not_paid: bool
+) -> None:
+    scenario, booking, payment = await _group(db_session, make_user, seats=2)
+    following = await another_trip(
+        db_session, make_user, scenario, departure=datetime.now(UTC) + timedelta(hours=2)
+    )
+    if said_not_paid:
+        await CashService(db_session).record(
+            scenario.trip_id, booking.id, actor_id=scenario.driver_user_id, received=False
+        )
+    await _miss(db_session, scenario, booking, 0)
+    await _miss(db_session, scenario, booking, 1)
+    assert booking.trip_id == following.trip_id
+    assert (payment.status, payment.amount) == (PaymentStatus.PENDING, Decimal("9.00"))
+    told = await _told(db_session, booking, "You're on the next vehicle")
+    assert "Pay its driver GHS 9.00 in cash." in told
+
+    trips = TripService(db_session)
+    await trips.end_trip(scenario.trip_id, scenario.driver_user_id)
+    wallets = WalletService(db_session)
+    assert await wallets.get_balance(scenario.driver_user_id) == 0
+    await trips.start_trip(following.trip_id, following.driver_user_id)
+    await trips.end_trip(following.trip_id, following.driver_user_id)
+    assert await wallets.get_balance(following.driver_user_id) == Decimal("-2.60")
+    assert await wallets.get_balance(scenario.driver_user_id) == 0
+
+
+async def test_the_last_miss_leaves_nothing_due(db_session: AsyncSession, make_user) -> None:
+    scenario, booking, payment = await _group(db_session, make_user, seats=1)
+    once = get_settings().model_copy(update={"NO_SHOW_MAX_MISSES": 1})
+    await _miss(db_session, scenario, booking, 0, once)
+    assert booking.status == BookingStatus.CANCELLED
+    assert payment.status == PaymentStatus.CANCELLED
+    await TripService(db_session).end_trip(scenario.trip_id, scenario.driver_user_id)
+    assert await WalletService(db_session).get_balance(scenario.driver_user_id) == 0

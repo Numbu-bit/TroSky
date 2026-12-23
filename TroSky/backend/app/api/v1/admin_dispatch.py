@@ -43,6 +43,7 @@ from app.schemas.acceptance import (
 )
 from app.schemas.booking import BookingResponse
 from app.schemas.common import PaginatedResponse
+from app.services.system_settings_service import effective_settings
 from app.utilities.query_params import parse_enum_list
 
 router = APIRouter()
@@ -59,6 +60,7 @@ _CONTROL = Depends(require_permissions(Permission.TRIPS_MANAGE))
 async def list_booking_requests(
     acceptance: BookingAcceptanceServiceDep,
     pagination: Pagination,
+    db: DbSession,
     driver_id: uuid.UUID | None = None,
     trip_id: uuid.UUID | None = None,
 ) -> PaginatedResponse[BookingRequestResponse]:
@@ -67,8 +69,9 @@ async def list_booking_requests(
     requests, total = await acceptance.requests(
         driver_id=driver_id, trip_id=trip_id, limit=pagination.limit, offset=pagination.offset
     )
+    settings = await effective_settings(db)
     return PaginatedResponse(
-        items=[booking_request(r) for r in requests],
+        items=[booking_request(r, settings) for r in requests],
         total=total,
         limit=pagination.limit,
         offset=pagination.offset,

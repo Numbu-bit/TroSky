@@ -5,6 +5,43 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- **Cash.** `POST /bookings/{id}/pay` takes `{"channel": "cash"}`: the booking is `confirmed` at once and
+  its payment stays `pending` until the driver has the money.
+  - `POST /driver-trips/{trip_id}/bookings/{booking_id}/cash` with `{"received": true|false}` is the
+    driver's answer, from boarding until the trip ends (also after the passenger got off), and can be
+    changed until then. No answer counts as received when the trip ends. The passenger is told either
+    way. Limited by `driver_trips:cash`; `CASH_WITH_ANOTHER_DRIVER` when a driver who had the trip
+    before took the cash.
+  - When the trip ends the driver's wallet is credited their share (`trip_earning`) and debited the cash
+    they hold (`cash_collected`), so TroSky's part comes out of their balance, which may go below zero.
+    Not received: no pay, nothing owed. Cash pay is never held for a missing ticket scan.
+  - Refused with 409: `CASH_OFF`, `CASH_TOO_MANY_SEATS` (over `CASH_MAX_SEATS`, 4), `CASH_ALREADY_OPEN`
+    (over `CASH_MAX_OPEN_BOOKINGS`, 1), `CASH_UNPAID_BEFORE` (reports from `CASH_UNPAID_LIMIT`, 2,
+    different drivers in `CASH_UNPAID_WINDOW_DAYS`, 90), `CASH_TRIP_OVER` and `CASH_NOT_TAKEN_BY_DRIVER`
+    (the driver's wallet is frozen, or they owe the admin setting `cash_driver_debt_limit`, GHS 50, which
+    needs a second admin to change). The feature flag `cash_payments` switches cash off.
+  - A driver who owes money can't withdraw or delete their account (`ACCOUNT_OWES_MONEY`). A cash refund
+    goes to the passenger's wallet. When a booking is cancelled after its cash was handed over, the driver
+    owes all of it, refunded or not. Cash only counted as received because the trip ended isn't refunded.
+  - A driver can't decline a trip while boarding until they answer for the cash of those aboard
+    (`CASH_NOT_ANSWERED`). When a trip ends by itself they are told what cash was counted as received.
+  - TroSky's part of cash trips not finished yet counts towards the driver's limit.
+  - With no-shows: a missed cash booking moves with its cash still due to the next driver, and the first is
+    neither paid nor charged for it. The last miss cancels the cash. When only part of a group came, the cash
+    and the driver's share are for those who came. Receipts show "Cash to the driver", the discount and
+    seats not ridden.
+  - New fraud rule `cash_not_received`: a driver who reports 3 or more cash bookings unpaid in a week.
+- **A discount for MoMo, card and wallet** (admin setting `digital_discount_percent`, 5% by default),
+  borne by TroSky: the driver's share is of the full fare. It is locked on the booking when it is made
+  (`digital_discount`) and taken off when paid (`discount_amount`, `total_amount`). Fare quotes carry
+  `digital_discount`; `GET /bookings/{id}/payment-options` gives both prices and whether cash is
+  possible. Changing it needs a second admin, and with the drivers' share it can't pass 100%.
+- `BookingResponse` has `payment_channel` and `payment_status`; the driver's passenger list has
+  `booking_id`, `cash_amount` and `cash_status`; admin revenue has `discounts` and `owed_by_drivers`.
+- Migration `20261222_0050`.
+
 ### Security
 
 - **No pay without a scan.** When a ride ends, the driver is credited at once only for passengers whose

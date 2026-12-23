@@ -76,6 +76,8 @@ DEFAULT_RULES: dict[str, RateLimitRule] = {
     "tickets:validate": RateLimitRule("tickets:validate", limit=60, window_seconds=60),
     # A passenger scanning the driver's code: a few tries per boarding.
     "tickets:board": RateLimitRule("tickets:board", limit=10, window_seconds=60),
+    # Each answer tells the passenger. A full bus, with some put right.
+    "driver_trips:cash": RateLimitRule("driver_trips:cash", limit=60, window_seconds=600),
     # The driver's phone fetches a fresh code every rotation.
     "tickets:boarding_code": RateLimitRule("tickets:boarding_code", limit=30, window_seconds=60),
     "drivers:availability": RateLimitRule("drivers:availability", limit=20, window_seconds=60),

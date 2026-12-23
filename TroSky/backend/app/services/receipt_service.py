@@ -29,6 +29,7 @@ _CHANNEL_NAMES = {
     PaymentChannel.AIRTELTIGO_MONEY: "AirtelTigo Money",
     PaymentChannel.CARD: "Card",
     PaymentChannel.WALLET: "TroSky wallet",
+    PaymentChannel.CASH: "Cash to the driver",
 }
 
 
@@ -81,6 +82,9 @@ class ReceiptService:
             currency=payment.currency,
             fare=booking.fare_amount,
             fee=booking.platform_fee,
+            discount=booking.discount_amount,
+            # Paid in cash for those of a group who were there.
+            not_ridden=booking.total_amount - payment.amount,
             total=payment.amount,
             paid_with=_CHANNEL_NAMES.get(
                 payment.channel, payment.channel.value.replace("_", " ").capitalize()

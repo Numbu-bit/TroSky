@@ -104,6 +104,14 @@ class DriverActionRepository:
         ).one()
         return int(row[0]), int(row[1])
 
+    async def exists(self, *, booking_id: uuid.UUID, kind: DriverActionKind) -> bool:
+        result = await self._session.execute(
+            select(DriverAction.id)
+            .where(DriverAction.booking_id == booking_id, DriverAction.kind == kind)
+            .limit(1)
+        )
+        return result.scalar_one_or_none() is not None
+
     async def search(
         self,
         *,

@@ -193,9 +193,10 @@ async def update_system_settings(
     hold, the driver's share and the live-update interval apply to new
     bookings and trips within 30 seconds.
 
-    A change that includes a fee or the drivers' share
+    A change that includes a fee, the drivers' share or the discount
     (``platform_fee_flat_per_seat``, ``platform_fee_percent``,
-    ``driver_earnings_share_percent``) is checked, then waits for a second
+    ``driver_earnings_share_percent``, ``digital_discount_percent``) is
+    checked, then waits for a second
     admin: **202** with the request, and nothing in it is saved until it is
     approved."""
     changes = body.model_dump(exclude_unset=True, exclude={"reason"})

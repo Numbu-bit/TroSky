@@ -40,9 +40,15 @@ from app.services.system_settings_service import SystemSettingsService
 from app.services.wallet_service import WalletService
 from app.services.withdrawal_service import WithdrawalService
 
-# Settings that decide who gets how much of a fare.
+# Settings that decide who gets how much of a fare, or how much TroSky lends.
 MONEY_SETTINGS = frozenset(
-    {"platform_fee_flat_per_seat", "platform_fee_percent", "driver_earnings_share_percent"}
+    {
+        "platform_fee_flat_per_seat",
+        "platform_fee_percent",
+        "driver_earnings_share_percent",
+        "digital_discount_percent",
+        "cash_driver_debt_limit",
+    }
 )
 # Who may see and decide each kind.
 KIND_PERMISSIONS: dict[SecondApprovalKind, Permission] = {

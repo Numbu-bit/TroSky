@@ -140,7 +140,11 @@ class WalletService:
         reference_id: uuid.UUID | None,
         description: str,
         idempotency_key: str | None = None,
+        allow_overdraft: bool = False,
     ) -> WalletTransaction:
+        """``allow_overdraft`` is for cash a driver already holds
+        (``CashService``): taken even from a frozen wallet, or one without
+        enough in it, as refusing would leave them TroSky's part."""
         wallet = await self._wallets.get_or_create_for_update(user_id)
 
         if idempotency_key is not None:
@@ -152,11 +156,15 @@ class WalletService:
 
         # A frozen wallet pays nothing out; only an admin's adjustment (say,
         # recovering money obtained by fraud) may take from it.
-        if wallet.frozen_at is not None and reference_type != WalletReferenceType.ADMIN_ADJUSTMENT:
+        if (
+            wallet.frozen_at is not None
+            and reference_type != WalletReferenceType.ADMIN_ADJUSTMENT
+            and not allow_overdraft
+        ):
             raise WalletFrozenError()
 
         amount_minor = to_minor_units(amount)
-        if wallet.balance_minor_units < amount_minor:
+        if wallet.balance_minor_units < amount_minor and not allow_overdraft:
             raise InsufficientWalletBalanceError(
                 details={
                     "available": str(from_minor_units(wallet.balance_minor_units)),

@@ -87,6 +87,16 @@ class BookingRequestResponse(ApiModel):
     passenger_rating_count: int
 
 
+class RecordCashRequest(RequestModel):
+    received: bool
+
+
+class CashRecordedResponse(ApiModel):
+    booking_id: uuid.UUID
+    amount: Decimal
+    received: bool
+
+
 class AlightRequest(RequestModel):
     stop_id: uuid.UUID | None = Field(
         default=None,

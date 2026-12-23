@@ -30,6 +30,7 @@ from app.models.bookings import (
     SeatReservation,
 )
 from app.models.trips import Trip, TripStatus
+from app.repositories.payment_repository import unpaid_cash_bookings
 from app.repositories.seat_holds import (
     HOLDING_STATUSES,
     booking_aboard,
@@ -68,6 +69,7 @@ class BookingRepository:
         idempotency_key: uuid.UUID | None,
         idempotency_request_hash: str | None,
         solo_fare_amount: Decimal | None = None,
+        digital_discount: Decimal = Decimal("0.00"),
         status: BookingStatus = BookingStatus.PENDING,
     ) -> Booking:
         booking = Booking(
@@ -82,6 +84,7 @@ class BookingRepository:
             platform_fee=platform_fee,
             total_amount=total_amount,
             solo_fare_amount=solo_fare_amount,
+            digital_discount=digital_discount,
             expires_at=expires_at,
             idempotency_key=idempotency_key,
             idempotency_request_hash=idempotency_request_hash,
@@ -312,6 +315,7 @@ class BookingRepository:
                 .where(
                     Booking.passenger_id == passenger_id,
                     Booking.status.in_([BookingStatus.CONFIRMED, BookingStatus.COMPLETED]),
+                    Booking.id.not_in(unpaid_cash_bookings()),
                     Trip.scheduled_departure_at >= start,
                     Trip.scheduled_departure_at < end,
                 )

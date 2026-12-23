@@ -13,15 +13,19 @@ from __future__ import annotations
 
 import secrets
 import uuid
+from collections.abc import Collection
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, Select, and_, distinct, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.bookings import Booking, BookingStatus
+from app.models.driver_actions import DriverAction, DriverActionKind
+from app.models.drivers import Driver
 from app.models.payments import (
     Payment,
     PaymentPurpose,
@@ -33,11 +37,43 @@ from app.models.payments import (
     WithdrawalRequest,
     WithdrawalStatus,
 )
+from app.models.tickets import Ticket, TicketStatus
+from app.models.trips import Trip, TripDriverAssignment, TripStatus
 from app.providers.payments.base import PaymentChannel
 
 
 def generate_internal_reference() -> str:
     return f"PAY-{secrets.token_hex(8).upper()}"
+
+
+# ``Payment.failure_reason`` of cash the driver says never came.
+CASH_NOT_RECEIVED = "cash_not_received"
+
+
+def cash_not_received() -> ColumnElement[bool]:
+    return and_(
+        Payment.channel == PaymentChannel.CASH,
+        Payment.status == PaymentStatus.FAILED,
+        Payment.failure_reason == CASH_NOT_RECEIVED,
+    )
+
+
+def unpaid_cash_bookings() -> Select[tuple[uuid.UUID]]:
+    """Bookings ridden without paying, to leave out of money totals. (A null
+    among them would make ``NOT IN`` match nothing.)"""
+    return select(Payment.booking_id).where(  # type: ignore[return-value]
+        cash_not_received(), Payment.booking_id.is_not(None)
+    )
+
+
+# Cash on a trip that isn't over (joined to Booking and Trip).
+_OPEN_CASH = and_(
+    Payment.channel == PaymentChannel.CASH,
+    Payment.status.in_((PaymentStatus.PENDING, PaymentStatus.SUCCESSFUL)),
+    # Completed: got off, but the trip goes on.
+    Booking.status.in_((BookingStatus.CONFIRMED, BookingStatus.COMPLETED)),
+    Trip.status.not_in((TripStatus.COMPLETED, TripStatus.CANCELLED)),
+)
 
 
 class PaymentRepository:
@@ -145,6 +181,151 @@ class PaymentRepository:
             receipt = (await self._session.execute(existing)).scalar_one()
         return receipt
 
+    async def cash_for_booking(self, booking_id: uuid.UUID) -> Payment | None:
+        """The booking's cash payment, row-locked. A booking has at most one:
+        choosing cash confirms it, and a confirmed booking isn't paid again."""
+        result = await self._session.execute(
+            select(Payment)
+            .where(Payment.booking_id == booking_id, Payment.channel == PaymentChannel.CASH)
+            .order_by(Payment.created_at.desc())
+            .limit(1)
+            .with_for_update()
+        )
+        return result.scalar_one_or_none()
+
+    async def latest_for_bookings(
+        self, booking_ids: Collection[uuid.UUID]
+    ) -> dict[uuid.UUID, Payment]:
+        """Each booking's most recent payment."""
+        if not booking_ids:
+            return {}
+        result = await self._session.execute(
+            select(Payment)
+            .where(Payment.booking_id.in_(list(booking_ids)))
+            .order_by(Payment.booking_id, Payment.initiated_at.desc().nulls_last())
+            .distinct(Payment.booking_id)
+        )
+        return {p.booking_id: p for p in result.scalars() if p.booking_id is not None}
+
+    async def count_open_cash(
+        self, passenger_id: uuid.UUID, *, except_booking_id: uuid.UUID
+    ) -> int:
+        """The passenger's other cash bookings on trips that aren't over,
+        handed over or not: nothing is settled until then."""
+        result = await self._session.execute(
+            select(func.count(Payment.id))
+            .join(Booking, Booking.id == Payment.booking_id)
+            .join(Trip, Trip.id == Booking.trip_id)
+            .where(
+                Payment.user_id == passenger_id,
+                _OPEN_CASH,
+                Booking.id != except_booking_id,
+            )
+        )
+        return result.scalar_one()
+
+    async def open_cash_of_driver(self, driver: Driver) -> tuple[Decimal, Decimal]:
+        """Cash on trips that aren't over, so not in the driver's balance
+        yet: ``(cash, fares)``, the cash they were handed or still have to
+        collect, and the fares of it they earn a share of. Cash they took on
+        a trip that went to another driver since earns them nothing."""
+        theirs = TripDriverAssignment.id.is_not(None)
+        result = await self._session.execute(
+            select(
+                func.coalesce(func.sum(Payment.amount), 0),
+                func.coalesce(func.sum(Booking.fare_amount).filter(theirs), 0),
+            )
+            .select_from(Payment)
+            .join(Booking, Booking.id == Payment.booking_id)
+            .join(Trip, Trip.id == Booking.trip_id)
+            .outerjoin(
+                TripDriverAssignment,
+                and_(
+                    TripDriverAssignment.trip_id == Trip.id,
+                    TripDriverAssignment.driver_id == driver.id,
+                    TripDriverAssignment.is_active.is_(True),
+                ),
+            )
+            .where(
+                _OPEN_CASH,
+                or_(
+                    Payment.collected_by == driver.user_id,
+                    and_(theirs, Payment.status == PaymentStatus.PENDING),
+                ),
+            )
+        )
+        cash, fares = result.one()
+        return Decimal(cash), Decimal(fares)
+
+    async def has_unanswered_cash_aboard(self, trip_id: uuid.UUID) -> bool:
+        """Whether someone scanned onto the trip owes cash the driver hasn't
+        answered for."""
+        result = await self._session.execute(
+            select(Payment.id)
+            .join(Booking, Booking.id == Payment.booking_id)
+            .join(Ticket, Ticket.booking_id == Booking.id)
+            .where(
+                Booking.trip_id == trip_id,
+                Booking.status == BookingStatus.CONFIRMED,
+                Payment.channel == PaymentChannel.CASH,
+                Payment.status == PaymentStatus.PENDING,
+                Ticket.status == TicketStatus.VALIDATED,
+            )
+            .limit(1)
+        )
+        return result.scalar_one_or_none() is not None
+
+    async def count_drivers_not_paid(self, passenger_id: uuid.UUID, *, since: datetime) -> int:
+        """How many different drivers say this passenger's cash never came:
+        one driver's word alone, however often, is one. A booking counts for
+        the driver who answered last."""
+        reports = (
+            select(DriverAction.driver_id)
+            .join(Payment, Payment.booking_id == DriverAction.booking_id)
+            .where(
+                Payment.user_id == passenger_id,
+                Payment.created_at >= since,
+                cash_not_received(),
+                DriverAction.kind == DriverActionKind.CASH_NOT_RECEIVED,
+            )
+            .distinct(DriverAction.booking_id)
+            .order_by(DriverAction.booking_id, DriverAction.created_at.desc())
+            .subquery()
+        )
+        result = await self._session.execute(select(func.count(distinct(reports.c.driver_id))))
+        return result.scalar_one()
+
+    async def cash_rides_of_trip(self, trip_id: uuid.UUID) -> list[uuid.UUID]:
+        """The trip's completed bookings with cash received or still due."""
+        result = await self._session.execute(
+            select(Booking.id)
+            .join(Payment, Payment.booking_id == Booking.id)
+            .where(
+                Booking.trip_id == trip_id,
+                Booking.status == BookingStatus.COMPLETED,
+                Payment.channel == PaymentChannel.CASH,
+                Payment.status.in_((PaymentStatus.PENDING, PaymentStatus.SUCCESSFUL)),
+            )
+            .order_by(Booking.id)
+        )
+        return list(result.scalars())
+
+    async def holds_unsettled_cash(self, driver_user_id: uuid.UUID) -> bool:
+        """Whether they took cash on a trip that hasn't ended, so it isn't in
+        their balance yet -- also when the trip has another driver now."""
+        result = await self._session.execute(
+            select(Payment.id)
+            .join(Booking, Booking.id == Payment.booking_id)
+            .join(Trip, Trip.id == Booking.trip_id)
+            .where(
+                _OPEN_CASH,
+                Payment.status == PaymentStatus.SUCCESSFUL,
+                Payment.collected_by == driver_user_id,
+            )
+            .limit(1)
+        )
+        return result.scalar_one_or_none() is not None
+
     async def find_stale_processing_payments(
         self, *, older_than: datetime, limit: int
     ) -> list[Payment]:
@@ -156,7 +337,8 @@ class PaymentRepository:
             .where(
                 Payment.status.in_([PaymentStatus.PENDING, PaymentStatus.PROCESSING]),
                 Payment.created_at < older_than,
-                Payment.channel != PaymentChannel.WALLET,
+                # Neither has a provider to ask.
+                Payment.channel.not_in([PaymentChannel.WALLET, PaymentChannel.CASH]),
             )
             .limit(limit)
             .with_for_update(skip_locked=True)

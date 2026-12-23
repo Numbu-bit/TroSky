@@ -45,7 +45,7 @@ class DriverResponse(ApiModel):
     created_at: datetime
 
 
-class DriverPerformanceResponse(ApiModel):
+class MyPerformanceResponse(ApiModel):
     days: int
     requests_received: int
     requests_accepted: int

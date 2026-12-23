@@ -114,6 +114,9 @@ class ManifestEntry:
     # The ride is over, and whether the driver has rated whoever booked.
     can_rate: bool
     rated: bool
+    # For the whole booking, when it is paid in cash.
+    cash_amount: Decimal | None
+    cash_status: str | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -138,6 +141,13 @@ def day_window(on_date: date | None) -> tuple[datetime | None, datetime | None]:
     start = datetime.combine(on_date, time.min, tzinfo=UTC)
     return start, start + timedelta(days=1)
 
+
+# How a cash payment stands, as the driver sees it.
+_CASH_STATUS = {
+    PaymentStatus.PENDING: "due",
+    PaymentStatus.SUCCESSFUL: "received",
+    PaymentStatus.FAILED: "not_received",
+}
 
 _origin = aliased(Stop, name="origin_stop")
 _destination = aliased(Stop, name="destination_stop")
@@ -410,6 +420,8 @@ class TripViewRepository:
                     .where(PassengerRating.booking_id == Booking.id)
                     .exists()
                     .label("rated"),
+                    Payment.amount.label("cash_amount"),
+                    Payment.status.label("cash_status"),
                 )
                 .select_from(Ticket)
                 .join(Booking, Booking.id == Ticket.booking_id)
@@ -431,6 +443,15 @@ class TripViewRepository:
                 )
                 .outerjoin(
                     RouteStop, and_(RouteStop.route_id == Route.id, RouteStop.stop_id == _pickup.id)
+                )
+                # At most one per booking (PaymentRepository.cash_for_booking).
+                .outerjoin(
+                    Payment,
+                    and_(
+                        Payment.booking_id == Booking.id,
+                        Payment.channel == PaymentChannel.CASH,
+                        Payment.status.in_(list(_CASH_STATUS)),
+                    ),
                 )
                 .where(Ticket.trip_id == trip_id, Ticket.status != TicketStatus.REVOKED)
                 .order_by(
@@ -457,6 +478,8 @@ class TripViewRepository:
                 alighted_at=row.alighted_at,
                 can_rate=row.booking_status == BookingStatus.COMPLETED and not row.rated,
                 rated=row.rated,
+                cash_amount=row.cash_amount,
+                cash_status=_CASH_STATUS.get(row.cash_status),
             )
             for row in rows
         ]

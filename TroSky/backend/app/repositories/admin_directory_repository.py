@@ -53,6 +53,7 @@ from app.models.routes import Route, Stop
 from app.models.safety import Incident
 from app.models.trips import Trip, TripDriverAssignment, TripStatus, TripVehicleAssignment
 from app.models.vehicles import Fleet, FleetOwner, Vehicle, VehicleDocument, VehicleType
+from app.repositories.payment_repository import unpaid_cash_bookings
 
 LiveStatus = Literal["on_trip", "idle", "offline"]
 _ACTIVE = (TripStatus.BOARDING, TripStatus.IN_PROGRESS, TripStatus.PAUSED)
@@ -370,6 +371,7 @@ class AdminDirectoryRepository:
             select(func.coalesce(func.sum(Booking.fare_amount), 0)).where(
                 Booking.trip_id.in_(select(trips.c.id)),
                 Booking.status == BookingStatus.COMPLETED,
+                Booking.id.not_in(unpaid_cash_bookings()),
             )
         )
         return int(counts[0]), int(counts[1]), Decimal(str(revenue or 0))
@@ -599,6 +601,7 @@ class AdminDirectoryRepository:
             select(func.coalesce(func.sum(Booking.fare_amount), 0))
             .where(
                 Booking.status == BookingStatus.COMPLETED,
+                Booking.id.not_in(unpaid_cash_bookings()),
                 Booking.trip_id.in_(
                     fleet_trips.where(Trip.scheduled_departure_at >= now - timedelta(days=30))
                 ),

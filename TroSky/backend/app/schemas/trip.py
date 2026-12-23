@@ -58,6 +58,9 @@ class FareSummaryResponse(ApiModel):
     total: Decimal = Field(
         ..., description="What booking those seats costs now: current x seats + platform_fee."
     )
+    digital_discount: Decimal = Field(
+        ..., description="Off ``total`` when paying by MoMo, card or wallet instead of cash."
+    )
     currency: str
     riders_count: int = Field(..., description="Seats already taken on this trip.")
     seats: int
@@ -376,3 +379,11 @@ class ManifestEntryResponse(ApiModel):
         "POST .../bookings/{booking_id}/passenger-rating.",
     )
     rated: bool
+    cash_amount: Decimal | None = Field(
+        default=None,
+        description=(
+            "Cash to collect for the whole booking, not per seat. None: paid another way. "
+            "Say it came, or didn't: POST .../bookings/{booking_id}/cash."
+        ),
+    )
+    cash_status: Literal["due", "received", "not_received"] | None = None

@@ -15,6 +15,7 @@ from datetime import UTC, datetime
 from fastapi import APIRouter, Depends, Query, status
 
 from app.api.auth_dependencies import get_current_principal
+from app.api.common_dependencies import DbSession
 from app.api.dependencies import (
     BookingServiceDep,
     CurrentPrincipal,
@@ -23,6 +24,7 @@ from app.api.dependencies import (
     TrackingServiceDep,
     TripServiceDep,
 )
+from app.api.payment_dependencies import CashServiceDep
 from app.api.tracking_dependencies import (
     BoardingServiceDep,
     DriverAvailabilityServiceDep,
@@ -35,6 +37,7 @@ from app.api.trip_dependencies import (
     RatingServiceDep,
 )
 from app.api.v1.views import booking_responses
+from app.core.config import Settings
 from app.core.permissions import SystemRole, require_roles
 from app.core.ratelimit import rate_limit
 from app.models.bookings import Booking, BookingPassenger
@@ -44,8 +47,10 @@ from app.schemas.acceptance import (
     AlightRequest,
     AlightResponse,
     BookingRequestResponse,
+    CashRecordedResponse,
     DeclineRequest,
     NoShowResponse,
+    RecordCashRequest,
     TripAnswerResponse,
 )
 from app.schemas.booking import BookingResponse
@@ -66,6 +71,7 @@ from app.schemas.trip import (
     TripResponse,
 )
 from app.services.driver_share import driver_share
+from app.services.system_settings_service import effective_settings
 
 router = APIRouter(dependencies=[Depends(require_roles(SystemRole.DRIVER))])
 
@@ -81,7 +87,7 @@ def trip_answer(assignment: TripDriverAssignment) -> TripAnswerResponse:
     )
 
 
-def booking_request(request: BookingRequest) -> BookingRequestResponse:
+def booking_request(request: BookingRequest, settings: Settings) -> BookingRequestResponse:
     seconds_left = int((request.expires_at - datetime.now(UTC)).total_seconds())
     return BookingRequestResponse(
         offer_id=request.offer_id,
@@ -101,7 +107,7 @@ def booking_request(request: BookingRequest) -> BookingRequestResponse:
         destination_stop_name=request.destination_stop_name,
         fare_amount=request.fare_amount,
         attempt=request.attempt,
-        driver_earning=driver_share(request.fare_amount),
+        driver_earning=driver_share(request.fare_amount, settings),
         distance_km=request.distance_km,
         duration_minutes=request.duration_minutes,
         passenger_rating=request.passenger_rating,
@@ -115,6 +121,7 @@ async def list_booking_requests(
     acceptance: BookingAcceptanceServiceDep,
     availability: DriverAvailabilityServiceDep,
     pagination: Pagination,
+    db: DbSession,
     trip_id: uuid.UUID | None = Query(default=None, description="Only this trip's."),
 ) -> PaginatedResponse[BookingRequestResponse]:
     """Bookings waiting for this driver to accept or decline them, the
@@ -127,8 +134,9 @@ async def list_booking_requests(
     requests, total = await acceptance.requests_for_driver(
         principal.user_id, trip_id=trip_id, limit=pagination.limit, offset=pagination.offset
     )
+    settings = await effective_settings(db)
     return PaginatedResponse(
-        items=[booking_request(r) for r in requests],
+        items=[booking_request(r, settings) for r in requests],
         total=total,
         limit=pagination.limit,
         offset=pagination.offset,
@@ -193,6 +201,30 @@ async def decline_booking(
         trip_id=trip_id,
     )
     return MessageResponse(message="Booking declined.")
+
+
+@router.post(
+    "/{trip_id}/bookings/{booking_id}/cash",
+    response_model=CashRecordedResponse,
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("driver_trips:cash"))],
+)
+async def record_cash(
+    trip_id: uuid.UUID,
+    booking_id: uuid.UUID,
+    body: RecordCashRequest,
+    principal: CurrentPrincipal,
+    cash: CashServiceDep,
+) -> CashRecordedResponse:
+    """Say whether this booking's cash was handed over, from boarding until
+    the trip ends; the passenger is told. Say nothing and the trip ending
+    counts as received. Received cash is taken from your balance, where your
+    share of the fare is credited. Not received: neither happens."""
+    payment = await cash.record(
+        trip_id, booking_id, actor_id=principal.user_id, received=body.received
+    )
+    return CashRecordedResponse(
+        booking_id=booking_id, amount=payment.amount, received=body.received
+    )
 
 
 @router.post("/{trip_id}/passengers/{booking_passenger_id}/alight", response_model=AlightResponse)

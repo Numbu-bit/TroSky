@@ -60,6 +60,13 @@ class AccountClosure:
         wallet = await self._wallets.get_by_user_id(user_id)
         balance = from_minor_units(wallet.balance_minor_units if wallet is not None else 0)
         pending = await self._wallets.pending_withdrawals_total(user_id)
+        if balance < 0:
+            raise ConflictError(
+                f"You owe TroSky GHS {-balance:.2f} from cash trips. Top up your wallet to pay it "
+                "before you delete your account.",
+                code="ACCOUNT_OWES_MONEY",
+                details={"balance": f"{balance:.2f}"},
+            )
         if balance <= 0 and pending <= 0:
             return
         raise ConflictError(

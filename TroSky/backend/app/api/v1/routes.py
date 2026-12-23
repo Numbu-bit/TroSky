@@ -281,6 +281,7 @@ def _fare_summary(quote: FareQuote) -> FareSummaryResponse:
         minimum=quote.minimum,
         platform_fee=quote.platform_fee,
         total=quote.total,
+        digital_discount=quote.digital_discount,
         currency=quote.currency,
         riders_count=quote.riders_count,
         seats=quote.seats,

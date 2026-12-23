@@ -52,6 +52,22 @@ class TripRepository:
         )
         return result.scalar_one_or_none()
 
+    async def get_for_share(self, trip_id: uuid.UUID) -> Trip | None:
+        """Held off by the trip ending, but not in the way of passengers
+        boarding or getting off (a full lock blocks rows that refer to it)."""
+        result = await self._session.execute(
+            select(Trip)
+            .where(Trip.id == trip_id)
+            .with_for_update(read=True)
+            .execution_options(populate_existing=True)
+        )
+        return result.scalar_one_or_none()
+
+    async def current_status(self, trip_id: uuid.UUID) -> TripStatus | None:
+        """As committed now, whatever this session read before."""
+        result = await self._session.execute(select(Trip.status).where(Trip.id == trip_id))
+        return result.scalar_one_or_none()
+
     async def list_in_statuses(
         self,
         statuses: Collection[TripStatus],
