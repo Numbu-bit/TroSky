@@ -164,7 +164,7 @@ export function walletFor(userId: string): WalletRec {
       if (fares > 0) {
         add(
           'credit',
-          fares * 0.9,
+          fares * 0.75,
           'trip_earning',
           trip.id,
           `Earnings for the ${trip.scheduled_departure_at.slice(11, 16)} trip`,

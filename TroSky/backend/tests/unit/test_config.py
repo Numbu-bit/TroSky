@@ -179,3 +179,8 @@ class TestRateLimitOverrides:
     def test_rejects_non_positive_values(self, value: str) -> None:
         with pytest.raises(ValueError, match="must be positive"):
             _ = Settings(RATE_LIMIT_OVERRIDES=value, **_base_env()).rate_limit_overrides  # type: ignore[arg-type]
+
+
+def test_drivers_keep_three_quarters_of_the_fare() -> None:
+    """The team's decision; the other tests' sums use .env.test's share."""
+    assert Settings.model_fields["DRIVER_EARNINGS_SHARE_PERCENT"].default == Decimal("75.00")

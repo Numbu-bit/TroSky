@@ -15,7 +15,7 @@ export const facts = {
   /** Booking fee TroSky adds per seat, in pesewas. */
   bookingFeePerSeat: 50,
   /** Share of each seat fare the driver earns, in percent. */
-  driverSharePercent: 80,
+  driverSharePercent: 75,
   maxSeatsPerBooking: 10,
   /** How long a seat is held while the passenger pays. */
   seatHoldMinutes: 10,

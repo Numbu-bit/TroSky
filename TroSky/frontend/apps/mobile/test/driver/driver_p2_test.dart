@@ -248,7 +248,7 @@ void main() {
     await tester.enterText(find.byType(TextField), '500');
     await tester.tap(find.text('Save'));
     await settle(tester);
-    expect(find.text('₵196.80 of ₵500.00'), findsOneWidget);
+    expect(find.text('₵184.50 of ₵500.00'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
     expect(
       prefs.getKeys().where((k) => k.startsWith('driver.weekly_goal.')),
@@ -260,7 +260,7 @@ void main() {
       tester.element(find.byType(TroskyMobileApp)),
     ).invalidate(weeklyGoalProvider);
     await settle(tester);
-    expect(find.text('₵196.80 of ₵500.00'), findsOneWidget);
+    expect(find.text('₵184.50 of ₵500.00'), findsOneWidget);
 
     await tester.tap(find.text('Change'));
     await settle(tester);

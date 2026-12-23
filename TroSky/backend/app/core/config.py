@@ -306,7 +306,7 @@ class Settings(BaseSettings):
     HEALTHCHECKS_PING_URL: str = "https://hc-ping.com"
 
     # --- Earnings / withdrawals -------------------------------------------
-    DRIVER_EARNINGS_SHARE_PERCENT: Decimal = Field(default=Decimal("80.00"), ge=0, le=100)
+    DRIVER_EARNINGS_SHARE_PERCENT: Decimal = Field(default=Decimal("75.00"), ge=0, le=100)
     # Pay a driver at once only for passengers whose ticket was scanned; an
     # admin releases the rest (app.services.held_earnings_service).
     HOLD_UNSCANNED_EARNINGS: bool = True

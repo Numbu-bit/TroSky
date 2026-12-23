@@ -5,6 +5,13 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Drivers keep 75% of the fare and TroSky 25%** (`DRIVER_EARNINGS_SHARE_PERCENT`, 80 before), as the team
+  decided on 23 Dec 2026. The booking fee is on top of that, as before. A share an admin already set in the
+  dashboard keeps winning over the default. Rides already paid keep what was paid;
+  rides still open when this goes live are paid at 75%.
+
 ### Added
 
 - **Calls between a passenger and their driver, through the app** ([docs/calls.md](docs/calls.md)): the

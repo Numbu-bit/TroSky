@@ -131,13 +131,13 @@ function revenue(period: Period, scope: Scope): Schemas['RevenueResponse'] {
         payments: value.payments,
       }))
   const pending = db.withdrawals.filter((payout) => payout.status === 'pending')
-  // TroSky's part (20% of the fare, and the fee) of the last days' cash:
+  // TroSky's part (25% of the fare, and the fee) of the last days' cash:
   // the demo's stand-in for drivers' balances below zero.
   const owed = db.payments.reduce((total, payment) => {
     const booking = bookingOf(payment)
     const recent = Date.parse(payment.completed_at ?? '') > db.builtAt - 3 * DAY
     return booking && payment.channel === 'cash' && recent
-      ? total + booking.total_amount - booking.fare_amount * 0.8
+      ? total + booking.total_amount - booking.fare_amount * 0.75
       : total
   }, 0)
   return {

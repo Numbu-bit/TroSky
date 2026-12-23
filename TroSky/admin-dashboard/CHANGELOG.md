@@ -324,3 +324,7 @@ Needs the backend's two-step sign-in (PR #235) on the server it talks to.
   "Delete my account" enquiries have a label; the demo answers the SOS `reason` and vehicles'
   `is_active`. The demo API does two-step sign-in with real authenticator codes (RFC 6238).
 - New dependency: `qrcode-generator` (MIT, no dependencies) draws the QR code as SVG.
+
+## 2026-12-23 - Drivers keep 75%
+
+- **Demo mode uses the new driver share,** 75% of the fare (80% before).

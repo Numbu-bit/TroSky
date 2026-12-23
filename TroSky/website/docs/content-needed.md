@@ -18,7 +18,7 @@ Status: **Needed** = nothing on the site yet. **Placeholder** = a marked stand-i
 
 | Question                      | Answer                                                                                                               | Still to do                                                                                    |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Booking fee and driver share  | GH₵0.50 per seat, 80% to the driver (backend settings, editable in the dashboard)                                    | If the dashboard values change, change `facts.ts` too                                          |
+| Booking fee and driver share  | GH₵0.50 per seat, 75% to the driver (backend settings, editable in the dashboard)                                    | If the dashboard values change, change `facts.ts` too                                          |
 | Support email and phone       | `troskiconnectgh@gmail.com`, `059 900 5939` (both temporary)                                                         | Replace when final ones exist                                                                  |
 | Brand (section 6)             | The app's brand wins: its colours, fonts and logo                                                                    | Done 2026-12-09 (section 6); the designer's vector logo is still needed                        |
 | Prices on route pages (7)     | No prices at launch                                                                                                  | None: keep `PUBLIC_FARES_ENABLED` off                                                          |
@@ -206,7 +206,7 @@ part of the route", never as the fare.
   every page. The sentences quoted below are the new ones; points where the old
   sentence was unclear are listed at the end of this section.
 - **Sentences written for the site** (built only from the doc's facts; please approve):
-  - `/drive` lead: "Passengers book in advance and pay in the app, and you keep 80% of every fare."
+  - `/drive` lead: "Passengers book in advance and pay in the app, and you keep 75% of every fare."
   - `/drive`, How you are paid: "Fares depend on how far each passenger travels and how many seats are booked, so your earnings differ from trip to trip."
   - `/how-it-works` lead: "TroSky takes you from sign-up to your seat in eight steps."
   - `/fares` lead: "This page explains what you will pay, how to pay and how to receive a refund."
