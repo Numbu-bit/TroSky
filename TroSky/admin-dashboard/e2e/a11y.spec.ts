@@ -166,6 +166,8 @@ test.describe('drawers and dialogs', () => {
   })
 
   test('the global search', async ({ page }) => {
+    // The address changes before the header is there to hear the shortcut.
+    await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeVisible()
     await page.keyboard.press('Control+k')
     await page.getByRole('combobox', { name: 'Search' }).fill('Ama')
     await expect(page.getByRole('option').first()).toBeVisible()
