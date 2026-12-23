@@ -250,7 +250,7 @@ Color channelColor(PaymentChannel channel) => switch (channel) {
   PaymentChannel.telecelCash ||
   PaymentChannel.airteltigoMoney => TroskyColors.amber,
   PaymentChannel.wallet => TroskyColors.textLink,
-  PaymentChannel.card => TroskyColors.green,
+  PaymentChannel.card || PaymentChannel.cash => TroskyColors.green,
 };
 
 String channelName(AppLocalizations l10n, PaymentChannel channel) =>
@@ -260,6 +260,7 @@ String channelName(AppLocalizations l10n, PaymentChannel channel) =>
       PaymentChannel.airteltigoMoney => l10n.driverChannelAirtelTigo,
       PaymentChannel.wallet => l10n.driverChannelWallet,
       PaymentChannel.card => l10n.driverChannelCard,
+      PaymentChannel.cash => l10n.payCash,
     };
 
 class _Methods extends StatelessWidget {

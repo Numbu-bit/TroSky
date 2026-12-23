@@ -100,6 +100,14 @@ export const RULES: RuleDef[] = [
     below: true,
   },
   {
+    key: 'cash_not_received',
+    title: 'A driver often saying passengers didn’t pay their cash',
+    threshold_means: 'cash bookings reported unpaid',
+    threshold: 3,
+    window_minutes: 7 * 24 * 60,
+    severity: 'medium',
+  },
+  {
     key: 'unusual_topups',
     title: 'Unusually large wallet top-ups',
     threshold_means: 'GHS topped up',

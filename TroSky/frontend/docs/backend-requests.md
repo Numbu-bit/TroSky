@@ -36,7 +36,7 @@
 | G32 | Incident types and a photo | **Done** | Types `passenger_issue`, `road_hazard`; optional `severity`; `POST /incidents/{id}/photo` |
 | G33 | Drop-off on the manifest | **Done** | `dropoff_stop_name` on manifest entries |
 | G34 | Booking acceptance details | **New** (21 Oct) | See G34 below |
-| G35 | Cancels and refunds a passenger can see | **New** (28 Oct) | See G35 below |
+| G35 | Cancels and refunds a passenger can see | **Partly done** (22 Dec): `payment_channel` and `payment_status` on `BookingResponse` | 1, 3 and 4 below are still open |
 | G36 | Payments that can't be retried | **New** (29 Oct) | See G36 below |
 | G37 | Cancel-reason flow on bookings | **New** (15 Nov) | See G37 below |
 | G38 | Unknown bus stop returns 500 instead of 404 | **New** (15 Nov) | See G38 below (promoted from B4) |

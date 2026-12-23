@@ -178,6 +178,10 @@ export interface BookingRec {
   passenger_count: number
   fare_amount: number
   platform_fee: number
+  /** What paying by MoMo, card or wallet takes off; locked when booked. */
+  digital_discount: number
+  /** What was taken off: 0 until it is paid, and for cash. */
+  discount_amount: number
   total_amount: number
   created_at: Iso
   expires_at: Iso | null

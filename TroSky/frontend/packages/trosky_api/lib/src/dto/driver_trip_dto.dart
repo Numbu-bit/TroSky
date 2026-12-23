@@ -279,6 +279,12 @@ abstract class ValidateTicketRequest with _$ValidateTicketRequest {
       _$ValidateTicketRequestFromJson(json);
 }
 
+/// `cash_status` on the manifest: the driver still has to take it, has it,
+/// or said it never came. Unanswered when the trip ends, it counts as
+/// [received].
+@JsonEnum(fieldRename: FieldRename.snake)
+enum CashStatus { due, received, notReceived }
+
 /// `ManifestEntryResponse`: one passenger on the trip, in pickup order.
 @freezed
 abstract class ManifestEntryResponse with _$ManifestEntryResponse {
@@ -307,10 +313,29 @@ abstract class ManifestEntryResponse with _$ManifestEntryResponse {
 
     /// Their ride is over and the driver hasn't rated them for it yet.
     @Default(false) bool canRate,
+
+    /// What the whole booking owes in cash, not each seat; null when it was
+    /// paid in the app.
+    @JsonKey(fromJson: decimalStringOrNull) String? cashAmount,
+    @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+    CashStatus? cashStatus,
   }) = _ManifestEntryResponse;
 
   factory ManifestEntryResponse.fromJson(Map<String, dynamic> json) =>
       _$ManifestEntryResponseFromJson(json);
+}
+
+/// `CashRecordedResponse`, from saying whether a booking's cash came.
+@freezed
+abstract class CashAnswerResponse with _$CashAnswerResponse {
+  const factory CashAnswerResponse({
+    required String bookingId,
+    @JsonKey(fromJson: decimalString) required String amount,
+    required bool received,
+  }) = _CashAnswerResponse;
+
+  factory CashAnswerResponse.fromJson(Map<String, dynamic> json) =>
+      _$CashAnswerResponseFromJson(json);
 }
 
 /// `AlightResponse`, from marking a passenger off.
@@ -359,7 +384,7 @@ abstract class RatePassengerRequest with _$RatePassengerRequest {
       _$RatePassengerRequestFromJson(json);
 }
 
-/// `DriverPerformanceResponse`: how the driver answers requests and keeps
+/// `MyPerformanceResponse`: how the driver answers requests and keeps
 /// the trips they take. Rates are per cent, null with nothing to go by.
 @freezed
 abstract class DriverPerformanceResponse with _$DriverPerformanceResponse {

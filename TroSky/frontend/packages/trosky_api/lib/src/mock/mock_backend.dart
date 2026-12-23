@@ -61,6 +61,7 @@ class MockBackend {
     this.driverScript,
     this.driverAnswersAfter = const Duration(seconds: 8),
     this.bookingHistory = false,
+    this.digitalDiscountPercent = 0,
   }) : _now = clock ?? DateTime.now {
     _seed();
     if (bookingHistory) _seedHistory();
@@ -133,6 +134,14 @@ class MockBackend {
   static const Duration seatHold = Duration(seconds: 600);
   static const int bookingMaxSeats = 10;
   static const String platformFeePerSeat = '0.50';
+
+  /// `DIGITAL_DISCOUNT_PERCENT`: what MoMo, card and the wallet take off the
+  /// fare (cash takes nothing off).
+  int digitalDiscountPercent;
+
+  /// Cash as a way to pay (flag `cash_payments`), up to [cashMaxSeats].
+  bool cashTaken = true;
+  static const int cashMaxSeats = 4;
 
   /// `BOOKING_ACCEPT_TIMEOUT_SECONDS`, `BOOKING_MAX_MOVES` and
   /// `BOOKING_MOVE_WINDOW_MINUTES`.
@@ -1587,6 +1596,7 @@ class MockBackend {
         solo: summary.solo,
         minimum: summary.minimum,
         platformFee: summary.platformFee,
+        digitalDiscount: summary.digitalDiscount,
         total: summary.total,
         currency: summary.currency,
         ridersCount: summary.ridersCount,
@@ -1595,9 +1605,12 @@ class MockBackend {
     );
   }
 
+  String _discount(double fare) =>
+      (fare * digitalDiscountPercent / 100).toStringAsFixed(2);
+
   /// A fare as the backend sends it: [current] a seat, plus the flat
   /// platform fee per seat.
-  static FareSummaryResponse _fareSummary({
+  FareSummaryResponse _fareSummary({
     required double current,
     required double solo,
     required double minimum,
@@ -1610,6 +1623,7 @@ class MockBackend {
       solo: solo.toStringAsFixed(2),
       minimum: minimum.toStringAsFixed(2),
       platformFee: fee.toStringAsFixed(2),
+      digitalDiscount: _discount(current * seats),
       total: (current * seats + fee).toStringAsFixed(2),
       currency: 'GHS',
       ridersCount: riders,
@@ -1706,6 +1720,7 @@ class MockBackend {
       fare: fare.toStringAsFixed(2),
       fee: fee.toStringAsFixed(2),
       total: (fare + fee).toStringAsFixed(2),
+      digitalDiscount: _discount(fare),
       solo: (double.parse(fares.solo) * seatIds.length).toStringAsFixed(2),
       status: bookingAcceptanceRequired
           ? BookingStatus.awaitingAcceptance
@@ -1813,7 +1828,10 @@ class MockBackend {
             b.trip.result.scheduledDepartureAt.isBefore(end))
           b,
     ];
-    final spent = paid.fold<double>(0, (sum, b) => sum + double.parse(b.total));
+    final spent = paid.fold<double>(
+      0,
+      (sum, b) => sum + double.parse(b.discounted ? b.digitalTotal : b.total),
+    );
     final saved = paid.fold<double>(
       0,
       (sum, b) =>
@@ -1832,6 +1850,54 @@ class MockBackend {
         totalSaved: saved.toStringAsFixed(2),
       ),
     );
+  }
+
+  /// `GET /bookings/{id}/payment-options`.
+  Result<PaymentOptionsResponse> paymentOptions(
+    String? accessToken,
+    String bookingId,
+  ) {
+    final auth = _authenticate(accessToken);
+    if (auth case Err(:final failure)) return Err(failure);
+    final booking = _bookings[bookingId];
+    if (booking == null || booking.userId != auth.valueOrNull!.userId) {
+      return _error(404, 'NOT_FOUND', 'Booking not found.');
+    }
+    final refusal = _cashRefusal(booking);
+    return Ok(
+      PaymentOptionsResponse(
+        currency: 'GHS',
+        digitalDiscount: booking.digitalDiscount,
+        digitalTotal: booking.digitalTotal,
+        cash: CashOptionResponse(
+          available: refusal == null,
+          code: refusal?.$1,
+          reason: refusal?.$2,
+          total: booking.total,
+        ),
+      ),
+    );
+  }
+
+  /// Why [booking] can't be paid in cash (cash_service.py `refusal`).
+  (String, String)? _cashRefusal(_MockBooking booking) {
+    if (!cashTaken) return ('CASH_OFF', "Cash isn't taken right now.");
+    if (booking.seatIds.length > cashMaxSeats) {
+      return (
+        'CASH_TOO_MANY_SEATS',
+        'Cash is taken for up to $cashMaxSeats seats.',
+      );
+    }
+    final open = _payments.values.any(
+      (p) =>
+          p.userId == booking.userId &&
+          p.bookingId != booking.id &&
+          p.channel == PaymentChannel.cash &&
+          p.status == PaymentStatus.pending,
+    );
+    return open
+        ? ('CASH_ALREADY_OPEN', "Your other cash trip isn't finished yet.")
+        : null;
   }
 
   /// `POST /bookings/{id}/pay`: from the wallet at once, or by mobile
@@ -1889,14 +1955,16 @@ class MockBackend {
       channel = method.channel;
       phone = method.number;
     }
-    final amount = double.parse(booking.total);
+    final cash = channel == PaymentChannel.cash;
+    final charged = cash ? booking.total : booking.digitalTotal;
+    final amount = double.parse(charged);
     final now = _now().toUtc();
     final payment = _MockPayment(
       id: _uuid(),
       userId: userId,
       bookingId: booking.id,
       channel: channel!,
-      amount: booking.total,
+      amount: charged,
       payerPhone: phone,
       startedAt: now,
       idempotencyKey: idempotencyKey,
@@ -1927,6 +1995,12 @@ class MockBackend {
         }
         payment.status = PaymentStatus.processing;
         booking.status = BookingStatus.paymentPending;
+      case PaymentChannel.cash:
+        if (_cashRefusal(booking) case (final code, final message)?) {
+          return _error(409, code, message);
+        }
+        // Booked now; the driver takes the money on the trip.
+        booking.status = BookingStatus.confirmed;
       case PaymentChannel.telecelCash ||
           PaymentChannel.airteltigoMoney ||
           PaymentChannel.card:
@@ -1936,6 +2010,9 @@ class MockBackend {
           'This payment channel is not available yet.',
         );
     }
+    booking
+      ..discounted = !cash
+      ..paidWith = payment;
     _payments[payment.id] = payment;
     return Ok(payment.toResponse());
   }
@@ -1963,7 +2040,9 @@ class MockBackend {
         ..status = PaymentStatus.failed
         ..failureReason = 'Customer declined the payment prompt.';
       if (booking != null && booking.status == BookingStatus.paymentPending) {
-        booking.status = BookingStatus.pending;
+        booking
+          ..status = BookingStatus.pending
+          ..discounted = false;
       }
     } else if (!phone.endsWith('9999') &&
         !now.isBefore(payment.startedAt.add(momoApproveAfter))) {
@@ -2072,6 +2151,7 @@ class MockBackend {
     if (auth case Err(:final failure)) return Err(failure);
     final userId = auth.valueOrNull!.userId;
     if (request.channel == PaymentChannel.wallet ||
+        request.channel == PaymentChannel.cash ||
         request.channel == PaymentChannel.card) {
       return _error(
         422,
@@ -2369,9 +2449,18 @@ class MockBackend {
     if (started && booking.status != BookingStatus.awaitingAcceptance) {
       booking.cancellationRequested = true;
     } else {
-      booking.status = booking.status == BookingStatus.confirmed
-          ? BookingStatus.refundPending
-          : BookingStatus.cancelled;
+      final paid = booking.paidWith;
+      if (paid != null &&
+          paid.channel == PaymentChannel.cash &&
+          paid.status == PaymentStatus.pending) {
+        // Nothing was handed over: nothing to refund.
+        paid.status = PaymentStatus.cancelled;
+        booking.status = BookingStatus.cancelled;
+      } else {
+        booking.status = booking.status == BookingStatus.confirmed
+            ? BookingStatus.refundPending
+            : BookingStatus.cancelled;
+      }
     }
     booking.cancelReason = reason;
     booking.cancelledBy = CancelledBy.user;
@@ -2616,7 +2705,7 @@ class MockBackend {
       );
       _bookings[booking.id] = booking;
       if (paidBy != null) {
-        _payments['f00000$id-9a3b-4000-8000-0000000000$id'] =
+        _payments['f00000$id-9a3b-4000-8000-0000000000$id'] = booking.paidWith =
             _MockPayment(
                 id: 'f00000$id-9a3b-4000-8000-0000000000$id',
                 userId: userId,
@@ -3471,6 +3560,7 @@ class _MockBooking {
     required this.expiresAt,
     required this.createdAt,
     required this.passengers,
+    this.digitalDiscount = '0.00',
     this.solo,
     this.seeded = false,
     this.rolling,
@@ -3488,7 +3578,20 @@ class _MockBooking {
   final String destinationStopId;
   final String fare;
   final String fee;
+
+  /// The fare and the fee, before any discount.
   final String total;
+
+  /// What paying in the app takes off, and whether it was taken off.
+  final String digitalDiscount;
+  bool discounted = false;
+
+  /// The latest payment, which says how it was paid.
+  _MockPayment? paidWith;
+
+  String get digitalTotal =>
+      (double.parse(total) - double.parse(digitalDiscount)).toStringAsFixed(2);
+
   BookingStatus status;
 
   /// The driver's deadline while [BookingStatus.awaitingAcceptance], then
@@ -3550,7 +3653,12 @@ class _MockBooking {
     destinationStopId: destinationStopId,
     fareAmount: fare,
     platformFee: fee,
-    totalAmount: total,
+    totalAmount: discounted ? digitalTotal : total,
+    digitalDiscount: digitalDiscount,
+    discountAmount: discounted ? digitalDiscount : '0.00',
+    paymentChannel: paidWith?.channel,
+    paymentStatus: paidWith?.status,
+    cashAmount: paidWith?.channel == PaymentChannel.cash ? total : null,
     expiresAt:
         status == BookingStatus.awaitingAcceptance ||
             status == BookingStatus.pending ||
@@ -3615,7 +3723,10 @@ class _MockPayment {
     amount: amount,
     currency: 'GHS',
     refundedAmount: status == PaymentStatus.refunded ? amount : '0.00',
-    providerReference: channel == PaymentChannel.wallet ? null : 'mock-$id',
+    providerReference:
+        channel == PaymentChannel.wallet || channel == PaymentChannel.cash
+        ? null
+        : 'mock-$id',
     failureReason: failureReason,
     initiatedAt: startedAt,
     completedAt: completedAt,

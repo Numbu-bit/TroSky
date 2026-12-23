@@ -5455,6 +5455,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'You weren\'t there when your vehicle came. We\'ll put you on the next one with a free seat and tell you which. There\'s nothing more to pay.';
 
   @override
+  String get bookingMissedWaitingCash =>
+      'You weren\'t there when your vehicle came. We\'ll put you on the next one with a free seat and tell you which. You pay its driver.';
+
+  @override
   String bookingMissedMovedTo(String plate) {
     return 'You weren\'t there when your vehicle came, so we moved you to $plate. Your ticket works on this one.';
   }
@@ -5652,4 +5656,189 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get piiPhoneChange => 'Change';
+
+  @override
+  String get payCash => 'Cash';
+
+  @override
+  String payCashDetail(String amount) {
+    return '$amount to the driver on the trip';
+  }
+
+  @override
+  String payOptionSaving(String amount, String saving) {
+    return '$amount, you save $saving';
+  }
+
+  @override
+  String payYouSave(String saving) {
+    return 'You save $saving';
+  }
+
+  @override
+  String payCashSaveHint(String saving) {
+    return 'Pay in the app to save $saving';
+  }
+
+  @override
+  String payMethodSheetSaving(String saving) {
+    return 'Pay with MoMo or your wallet and save $saving on the cash price.';
+  }
+
+  @override
+  String payCashButton(String amount) {
+    return 'Book, pay $amount in cash';
+  }
+
+  @override
+  String get payCashBookedTitle => 'Your seats are booked';
+
+  @override
+  String payCashBookedBody(String amount) {
+    return 'Pay the driver $amount in cash on the trip. Have the exact amount ready if you can.';
+  }
+
+  @override
+  String get payCashRefused => 'Cash isn\'t available for this booking.';
+
+  @override
+  String get payCashOff => 'Cash isn\'t available right now.';
+
+  @override
+  String get payCashTooManySeats => 'This is too many seats to pay in cash.';
+
+  @override
+  String get payCashAlreadyOpen => 'Your other cash trip isn\'t finished yet.';
+
+  @override
+  String get payCashUnpaidBefore =>
+      'Cash is off for you for now: drivers reported cash trips that weren\'t paid.';
+
+  @override
+  String get payCashNotTaken => 'This trip doesn\'t take cash.';
+
+  @override
+  String get payCashTripOver => 'This trip is over.';
+
+  @override
+  String get bookingStatusCashUpcoming => 'Cash · Upcoming';
+
+  @override
+  String get bookingStatusCashUnderWay => 'Cash · On the way';
+
+  @override
+  String get bookingAppDiscount => 'Discount for paying in the app';
+
+  @override
+  String bookingAmountOff(String amount) {
+    return '-$amount';
+  }
+
+  @override
+  String get bookingPaidWith => 'Paid with';
+
+  @override
+  String bookingCashDue(String amount) {
+    return 'Pay the driver $amount in cash on the trip.';
+  }
+
+  @override
+  String get bookingCashNotPaid =>
+      'The driver said the cash wasn\'t paid. If you did pay, contact support.';
+
+  @override
+  String get cancelCashTitle => 'Nothing to refund';
+
+  @override
+  String get cancelCashBody =>
+      'You were going to pay the driver in cash, so you haven\'t been charged.';
+
+  @override
+  String receiptDiscount(String amount) {
+    return 'Discount for paying in the app: -$amount';
+  }
+
+  @override
+  String get walletKindCashCollected => 'Cash you collected';
+
+  @override
+  String driverCashCollect(String amount, int seats) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seats,
+      locale: localeName,
+      other: 'Collect $amount in cash for $seats seats',
+      one: 'Collect $amount in cash',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get driverCashReceived => 'Received';
+
+  @override
+  String get driverCashNotPaid => 'Not paid';
+
+  @override
+  String driverCashReceivedAmount(String amount) {
+    return 'Cash received: $amount';
+  }
+
+  @override
+  String driverCashNotPaidAmount(String amount) {
+    return 'Cash not paid: $amount';
+  }
+
+  @override
+  String driverCashAnswerNamed(String answer, String amount, String name) {
+    return '$answer: $amount from $name';
+  }
+
+  @override
+  String driverCashNotPaidTitle(String amount) {
+    return 'Not paid $amount?';
+  }
+
+  @override
+  String get driverCashNotPaidBody =>
+      'You earn nothing for this booking, and we tell the passenger. You can change it until the trip ends.';
+
+  @override
+  String driverCompleteTripCash(String amount) {
+    return '$amount in cash has no answer yet and will count as received. If someone didn\'t pay, go back and tap Not paid first.';
+  }
+
+  @override
+  String get driverCashSettled =>
+      'This ride is over, so its cash can\'t be changed here. Contact the TroSky team.';
+
+  @override
+  String get driverCashNotYet =>
+      'You can confirm cash once boarding has started.';
+
+  @override
+  String get driverCashNotCash => 'This booking isn\'t paid in cash.';
+
+  @override
+  String get driverCashNotAnswered =>
+      'First say whether you received the cash from the passengers aboard.';
+
+  @override
+  String get driverCashOtherDriver =>
+      'Another driver took this cash before you had the trip.';
+
+  @override
+  String get driverOwedLabel => 'You owe TroSky';
+
+  @override
+  String driverOwedBody(String amount) {
+    return 'You kept cash fares, so TroSky\'s part comes out of your balance. The $amount is paid from your next MoMo and wallet trips, or you can pay it now.';
+  }
+
+  @override
+  String get driverOwedTopUp => 'Pay with MTN MoMo';
+
+  @override
+  String deleteAccountOwes(String amount) {
+    return 'You owe TroSky $amount from cash trips. Pay it before you delete your account.';
+  }
 }

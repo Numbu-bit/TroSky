@@ -49,7 +49,8 @@ class PayOptions {
 
   /// The method offered first: the one used last while it is still there
   /// and can pay, else the wallet if it holds [amount], else the default
-  /// number, else the wallet (to change).
+  /// number, else the wallet (to change). Never cash: paying in the app is
+  /// cheaper, so cash is only ever the passenger's own pick.
   PayMethod initial(String amount) {
     if (last == WalletPay.walletKey && walletCovers(amount)) {
       return const WalletPay();
@@ -86,6 +87,19 @@ Future<PayOptions> payOptions(Ref ref) async {
     ...?methods.valueOrNull?.where((m) => m.channel == PaymentChannel.mtnMomo),
   ]..sort((a, b) => a.isDefault == b.isDefault ? 0 : (a.isDefault ? -1 : 1));
   return PayOptions(wallet: wallet.valueOrNull, numbers: numbers, last: last);
+}
+
+/// Whether [bookingId] can be paid in cash (`GET /bookings/{id}/
+/// payment-options`). Null: not offered (a backend without cash). An error
+/// means it couldn't be asked: cash is offered and the server decides.
+@Riverpod(retry: noRetry)
+Future<CashOptionResponse?> cashOption(Ref ref, String bookingId) async {
+  final result = await ref.read(paymentRepositoryProvider).options(bookingId);
+  return switch (result) {
+    Ok(:final value) => value.cash,
+    Err(failure: NotFoundFailure()) => null,
+    Err(:final failure) => throw failure,
+  };
 }
 
 Future<String?> _lastMethod(Ref ref, String? userId) async {
@@ -242,6 +256,11 @@ class PayController extends _$PayController {
         _key = null;
         ref.invalidate(payOptionsProvider);
         state = PayFlow(stage: PayStage.failed, method: method, error: failure);
+      case Err(:final failure) when method is CashPay:
+        // Cash was refused: ask again why, for the method sheet.
+        _key = null;
+        ref.invalidate(cashOptionProvider(args.booking.id));
+        state = PayFlow(method: method, error: failure);
       case Err(:final failure):
         _key = null;
         state = PayFlow(method: method, error: failure);
@@ -310,6 +329,7 @@ class PayController extends _$PayController {
 
   /// Keeps [method] as the passenger's last one on this device.
   Future<void> _remember(PayMethod method) async {
+    if (method is CashPay) return;
     final session = ref.read(sessionControllerProvider).value;
     if (session is! SessionAuthenticated) return;
     try {
@@ -321,9 +341,12 @@ class PayController extends _$PayController {
     }
   }
 
+  /// Still waiting for the payer. Cash isn't: the seats are booked, and the
+  /// driver takes the money on the trip.
   static bool _waiting(PaymentResponse payment) =>
-      payment.status == PaymentStatus.pending ||
-      payment.status == PaymentStatus.processing;
+      payment.channel != PaymentChannel.cash &&
+      (payment.status == PaymentStatus.pending ||
+          payment.status == PaymentStatus.processing);
 
   /// Shows [payment]: waiting for the payer, or ended.
   Future<void> _follow(PaymentResponse payment) async {

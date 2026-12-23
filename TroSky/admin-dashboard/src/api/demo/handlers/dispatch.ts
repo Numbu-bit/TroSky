@@ -135,6 +135,8 @@ function tick(): void {
         passenger_count: 1,
         fare_amount: fare,
         platform_fee: Math.max(0.5, Math.round(fare * 3) / 100),
+        digital_discount: Math.round(fare * 5) / 100,
+        discount_amount: 0,
         total_amount: Math.round((fare + Math.max(0.5, fare * 0.03)) * 100) / 100,
         created_at: new Date(now).toISOString(),
         expires_at: null,
@@ -196,6 +198,9 @@ function bookingRequest(offer: OfferRec): Schemas['BookingRequestResponse'] {
     driver_earning: money(Math.round(booking.fare_amount * sharePercent) / 100),
     distance_km: km.toFixed(2),
     duration_minutes: Math.round((route.minutes * km) / route.distance_km),
+    // The demo has no driver ratings of passengers.
+    passenger_rating: null,
+    passenger_rating_count: 0,
   }
 }
 

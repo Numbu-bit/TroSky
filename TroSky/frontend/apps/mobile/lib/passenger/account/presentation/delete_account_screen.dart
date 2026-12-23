@@ -181,6 +181,9 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                     switch (failure.code) {
                       'INVALID_CREDENTIALS' => l10n.changePasswordWrongCurrent,
                       'DRIVER_HAS_BALANCE' => _driverMoney(l10n, failure),
+                      'ACCOUNT_OWES_MONEY' =>
+                        _owed(l10n, failure.details['balance']?.toString()) ??
+                            l10n.deleteAccountDriverBalance,
                       'DRIVER_ON_TRIP' => l10n.deleteAccountDriverTrip,
                       'ACCOUNT_HAS_BOOKINGS' => l10n.deleteAccountOpenBookings,
                       'ACCOUNT_HAS_BALANCE' => _walletMoney(l10n, failure),
@@ -222,6 +225,13 @@ String? _driverBalance(AppLocalizations l10n, String? balance) {
         )
       : l10n.deleteAccountDriverBalanceNote(amount);
 }
+
+/// Cash trips left the balance below zero: paid before the account goes.
+String? _owed(AppLocalizations l10n, String? balance) =>
+    switch (owedToTrosky(balance)) {
+      final owed? => l10n.deleteAccountOwes(formatCurrencyGhs(owed)),
+      null => null,
+    };
 
 /// Why `DRIVER_HAS_BALANCE` refused, from the amounts it sends.
 String _driverMoney(AppLocalizations l10n, AppFailure failure) {
@@ -289,7 +299,9 @@ class _BeforeYouGoState extends ConsumerState<_BeforeYouGo> {
     final trips = upcoming.isLoading ? 0 : upcoming.value?.total ?? 0;
     final lines = [
       if (widget.driver)
-        _driverBalance(l10n, balance) ?? l10n.deleteAccountDriverEarningsNote
+        _owed(l10n, balance) ??
+            _driverBalance(l10n, balance) ??
+            l10n.deleteAccountDriverEarningsNote
       else if (balance != null && (double.tryParse(balance) ?? 0) > 0)
         l10n.deleteAccountBalanceNote(formatCurrencyGhs(balance)),
       if (trips > 0)

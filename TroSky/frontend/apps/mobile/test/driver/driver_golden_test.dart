@@ -16,6 +16,7 @@ import 'package:mobile/driver/presentation/driver_home_screen.dart';
 import 'package:mobile/driver/presentation/incident_report_screen.dart';
 import 'package:mobile/driver/presentation/widgets/driver_sos_button.dart';
 import 'package:mobile/driver/presentation/widgets/rate_passenger_sheet.dart';
+import 'package:mobile/driver/presentation/widgets/manifest_cash.dart';
 import 'package:mobile/driver/presentation/withdraw_screen.dart';
 import 'package:mobile/passenger/account/application/photo_picker.dart';
 import 'package:trosky_api/trosky_api.dart';
@@ -72,6 +73,24 @@ Future<void> _trip(WidgetTester tester) async {
   await _online(tester);
   await tester.tap(find.text('Open'));
   await settle(tester);
+}
+
+Future<void> _withdraw(WidgetTester tester) async {
+  await push(tester, const WithdrawScreen());
+  // The payout logos decode in real time, off the test clock.
+  await tester.runAsync(() async {
+    final context = tester.element(find.byType(WithdrawScreen));
+    for (final asset in [
+      TroskyPaymentBrandLogo.mtnMomoAsset,
+      TroskyPaymentBrandLogo.telecelAsset,
+    ]) {
+      await precacheImage(
+        AssetImage(asset, package: TroskyPaymentBrandLogo.package),
+        context,
+      );
+    }
+  });
+  await tester.pump();
 }
 
 Future<void> _go(WidgetTester tester, String location) async {
@@ -454,22 +473,42 @@ void main() {
     },
   );
 
+  for (final (state, answers) in [
+    ('due', <String>[]),
+    ('received', ['Received']),
+    ('not_paid', ['Not paid', 'Not paid']),
+  ]) {
+    _goldenTest(
+      'D3: cash on the passenger list, $state (decision 99)',
+      'driver_trip_cash_${state}_390',
+      (tester) async {
+        await _trip(tester);
+        await tester.tap(find.text('Start Trip'));
+        await settle(tester);
+        for (final answer in answers) {
+          await tester.ensureVisible(find.text(answer).last);
+          await tester.pump();
+          await tester.tap(find.text(answer).last);
+          await settle(tester);
+        }
+        await tester.ensureVisible(find.byType(ManifestCash).first);
+        await settle(tester);
+      },
+    );
+  }
+
   _goldenTest('D9: withdraw', 'driver_withdraw_390', (tester) async {
     await _home(tester);
-    await push(tester, const WithdrawScreen());
-    // The payout logos decode in real time, off the test clock.
-    await tester.runAsync(() async {
-      final context = tester.element(find.byType(WithdrawScreen));
-      for (final asset in [
-        TroskyPaymentBrandLogo.mtnMomoAsset,
-        TroskyPaymentBrandLogo.telecelAsset,
-      ]) {
-        await precacheImage(
-          AssetImage(asset, package: TroskyPaymentBrandLogo.package),
-          context,
-        );
-      }
-    });
-    await tester.pump();
+    await _withdraw(tester);
   });
+
+  _goldenTest(
+    'D9: owing TroSky from cash trips (decision 99)',
+    'driver_withdraw_owed_390',
+    (tester) async {
+      final w = await openDriverHome(tester, size: _frame, now: _now);
+      w.backend.setWalletBalance(MockBackend.driverPhone, -12.5);
+      await _withdraw(tester);
+    },
+  );
 }

@@ -3,15 +3,18 @@ import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../booking/domain/pay_method.dart';
 import '../booking/presentation/booking_format.dart';
+import '../trips/domain/receipt.dart' show paymentChannelLabel;
 
-/// "FARE BREAKDOWN": seats times the fare, the service fee, the total.
-/// The design's "PAID WITH" isn't shown: the booking doesn't say how it
-/// was paid (backend gap G35).
+/// "FARE BREAKDOWN": seats times the fare, the service fee, what paying in
+/// the app took off, how it was paid, the total. Before paying, [toPayWith]
+/// shows the price with that method.
 class FareBreakdownCard extends StatelessWidget {
-  const FareBreakdownCard({super.key, required this.booking});
+  const FareBreakdownCard({super.key, required this.booking, this.toPayWith});
 
   final BookingResponse booking;
+  final PayMethod? toPayWith;
 
   @override
   Widget build(BuildContext context) {
@@ -19,21 +22,31 @@ class FareBreakdownCard extends StatelessWidget {
     final count = booking.passengerCount;
     final fare = double.parse(booking.fareAmount);
     final perSeat = (count == 0 ? fare : fare / count).toStringAsFixed(2);
-    final fee = double.parse(booking.platformFee);
-    Widget line(String label, String amount) => Row(
+    final method = toPayWith;
+    final discount = switch (method) {
+      null => booking.discountAmount,
+      CashPay() => '0.00',
+      WalletPay() || MomoPay() => booking.digitalDiscount,
+    };
+    final total = method == null
+        ? booking.totalAmount
+        : booking.priceWith(method);
+    final channel = method == null ? booking.paymentChannel : null;
+    Widget line(String label, String amount, {Color? color}) => Row(
       children: [
         Expanded(
           child: Text(
             label,
             style: TroskyTypography.body14Regular.copyWith(
-              color: TroskyColors.textSecondary,
+              color: color ?? TroskyColors.textSecondary,
             ),
           ),
         ),
+        const SizedBox(width: TroskySpacing.s8),
         Text(
           amount,
           style: TroskyTypography.body14Bold.copyWith(
-            color: TroskyColors.textPrimary,
+            color: color ?? TroskyColors.textPrimary,
           ),
         ),
       ],
@@ -46,27 +59,59 @@ class FareBreakdownCard extends StatelessWidget {
             l10n.bookingFareLine(count, cedis(l10n, perSeat)),
             cedis(l10n, booking.fareAmount),
           ),
-          if (fee > 0) ...[
+          if (pesewas(booking.platformFee) > 0) ...[
             const SizedBox(height: TroskySpacing.s8),
             line(l10n.bookingServiceFee, cedis(l10n, booking.platformFee)),
+          ],
+          if (pesewas(discount) > 0) ...[
+            const SizedBox(height: TroskySpacing.s8),
+            line(
+              l10n.bookingAppDiscount,
+              l10n.bookingAmountOff(cedis(l10n, discount)),
+              color: TroskyColors.textGreen,
+            ),
           ],
           const SizedBox(height: TroskySpacing.s14),
           Divider(height: 1, color: TroskyColors.border),
           const SizedBox(height: TroskySpacing.s12),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                TroskyDetailsLabel(l10n.paymentTotal, bold: false),
-                Text(
-                  cedis(l10n, booking.totalAmount),
-                  style: TroskyTypography.heading26ExtraBold.copyWith(
-                    color: TroskyColors.textGreen,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: channel == null
+                    ? const SizedBox.shrink()
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TroskyDetailsLabel(
+                            booking.isSettled
+                                ? l10n.bookingPaidWith
+                                : l10n.payWithLabel,
+                            bold: false,
+                          ),
+                          const SizedBox(height: TroskySpacing.s4),
+                          Text(
+                            paymentChannelLabel(l10n, channel),
+                            style: TroskyTypography.body14SemiBold.copyWith(
+                              color: TroskyColors.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  TroskyDetailsLabel(l10n.paymentTotal, bold: false),
+                  Text(
+                    cedis(l10n, total),
+                    style: TroskyTypography.heading26ExtraBold.copyWith(
+                      color: TroskyColors.textGreen,
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+            ],
           ),
         ],
       ),

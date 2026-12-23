@@ -19,6 +19,10 @@ class _FakeRepo implements PaymentRepository {
   final List<(WalletTopupRequest req, String key)> topupCalls = [];
 
   @override
+  Future<Result<PaymentOptionsResponse>> options(String bookingId) async =>
+      const Err(NetworkFailure());
+
+  @override
   Future<Result<PaymentResponse>> topUpWallet(
     WalletTopupRequest request, {
     required String idempotencyKey,

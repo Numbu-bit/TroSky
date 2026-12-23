@@ -213,6 +213,10 @@ class RecordedPayments implements PaymentRepository {
   });
 
   @override
+  Future<Result<PaymentOptionsResponse>> options(String bookingId) =>
+      _inner.options(bookingId);
+
+  @override
   Future<Result<PaymentResponse>> pay(
     String bookingId,
     PayBookingRequest request, {

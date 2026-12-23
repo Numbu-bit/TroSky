@@ -288,3 +288,14 @@ Notable changes to the TroSky admin dashboard, newest last. The dashboard as fir
   seats, per day, the most wanted first. Adding a trip there tells the people waiting, in turn.
 - **And a "Route requests" tab**: rides passengers asked for that TroSky doesn't run, counted, with
   their notes and without names. Marking one as added tells everyone who asked.
+
+## 2026-12-22 - Cash, and the discount for paying in the app
+
+- **Two new settings:** the discount for MoMo, card and wallet, and how much a driver may owe TroSky from
+  cash trips before they get no more of them. Changing either needs a second admin. The feature flag
+  `cash_payments` switches cash off.
+- **Fraud** has a new rule: a driver often saying passengers didn't pay their cash.
+- **Revenue** shows the discounts given and what drivers owe TroSky now. Payments can be filtered by
+  "Cash".
+- **A booking** shows the discount, and what the driver said about the cash. Cancelling one whose cash
+  was never handed over says that there is nothing to refund.

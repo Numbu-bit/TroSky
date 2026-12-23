@@ -285,7 +285,7 @@ bool _canTopUpFrom(PaymentMethodResponse m) => switch (m.channel) {
   PaymentChannel.mtnMomo ||
   PaymentChannel.telecelCash ||
   PaymentChannel.airteltigoMoney => true,
-  PaymentChannel.card || PaymentChannel.wallet => false,
+  PaymentChannel.card || PaymentChannel.wallet || PaymentChannel.cash => false,
 };
 
 // ──────────────────────────────────────────────────────────────── Methods
@@ -841,6 +841,10 @@ String _last4(String maskedNumber) {
     TroskyColors.background,
   ),
   TransactionKind.adjustment => (Icons.tune_rounded, TroskyColors.background),
+  TransactionKind.cashCollected => (
+    Icons.payments_outlined,
+    TroskyColors.background,
+  ),
 };
 
 String _kindLabel(AppLocalizations l10n, TransactionKind kind) =>
@@ -851,6 +855,7 @@ String _kindLabel(AppLocalizations l10n, TransactionKind kind) =>
       TransactionKind.earning => l10n.walletKindEarning,
       TransactionKind.withdrawal => l10n.walletKindWithdrawal,
       TransactionKind.adjustment => l10n.walletKindAdjustment,
+      TransactionKind.cashCollected => l10n.walletKindCashCollected,
     };
 
 // ─────────────────────────────────────────────────────────────── Sheets

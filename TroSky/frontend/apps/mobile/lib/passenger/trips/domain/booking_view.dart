@@ -18,6 +18,10 @@ enum BookingChip {
   /// Not in the design: they missed their vehicle, and wait to be put on
   /// the next one (decision 97).
   nextVehicle(TroskyTagTone.amber, TroskyTagTone.amber),
+
+  /// Not in the design: booked, and the driver gets the cash on the trip.
+  cashUpcoming(TroskyTagTone.amber, TroskyTagTone.amber),
+  cashUnderWay(TroskyTagTone.amber, TroskyTagTone.amber),
   completed(TroskyTagTone.gray, TroskyTagTone.green),
   cancelled(TroskyTagTone.red, TroskyTagTone.red),
   expired(TroskyTagTone.gray, TroskyTagTone.gray);
@@ -31,23 +35,24 @@ enum BookingChip {
   /// On a Trip History row (P13 draws "Completed" green there).
   final TroskyTagTone tag;
 
-  static BookingChip of(BookingResponse booking, {TripStatus? tripStatus}) =>
-      switch (booking.status) {
-        BookingStatus.awaitingAcceptance => waiting,
-        BookingStatus.pending || BookingStatus.paymentPending => pendingPayment,
-        BookingStatus.confirmed when booking.awaitingNextVehicle => nextVehicle,
-        BookingStatus.confirmed => switch (tripStatus ?? booking.trip?.status) {
-          TripStatus.boarding ||
-          TripStatus.inProgress ||
-          TripStatus.paused => paidUnderWay,
-          _ => paidUpcoming,
-        },
-        BookingStatus.completed => completed,
-        BookingStatus.cancelled ||
-        BookingStatus.refundPending ||
-        BookingStatus.refunded => cancelled,
-        BookingStatus.expired => expired,
-      };
+  static BookingChip of(
+    BookingResponse booking, {
+    TripStatus? tripStatus,
+  }) => switch (booking.status) {
+    BookingStatus.awaitingAcceptance => waiting,
+    BookingStatus.pending || BookingStatus.paymentPending => pendingPayment,
+    BookingStatus.confirmed when booking.awaitingNextVehicle => nextVehicle,
+    BookingStatus.confirmed => switch (tripStatus ?? booking.trip?.status) {
+      TripStatus.boarding || TripStatus.inProgress || TripStatus.paused =>
+        booking.cashDue || booking.cashNotPaid ? cashUnderWay : paidUnderWay,
+      _ => booking.cashDue || booking.cashNotPaid ? cashUpcoming : paidUpcoming,
+    },
+    BookingStatus.completed => completed,
+    BookingStatus.cancelled ||
+    BookingStatus.refundPending ||
+    BookingStatus.refunded => cancelled,
+    BookingStatus.expired => expired,
+  };
 
   String label(AppLocalizations l10n) => switch (this) {
     waiting => l10n.bookingStatusWaiting,
@@ -55,6 +60,8 @@ enum BookingChip {
     paidUpcoming => l10n.bookingStatusPaidUpcoming,
     paidUnderWay => l10n.bookingStatusPaidUnderWay,
     nextVehicle => l10n.bookingStatusNextVehicle,
+    cashUpcoming => l10n.bookingStatusCashUpcoming,
+    cashUnderWay => l10n.bookingStatusCashUnderWay,
     completed => l10n.bookingStatusCompleted,
     cancelled => l10n.bookingStatusCancelled,
     expired => l10n.bookingStatusExpired,
@@ -72,16 +79,30 @@ enum BookingChip {
   /// "Cancel booking". While the driver decides, Payment's "Cancel request"
   /// does it, as designed.
   bool get canCancel =>
-      this == pendingPayment ||
+      this == pendingPayment || this == nextVehicle || _booked;
+
+  /// Seats booked on a trip that isn't over, paid or to be paid in cash.
+  bool get _booked =>
       this == paidUpcoming ||
       this == paidUnderWay ||
-      this == nextVehicle;
+      this == cashUpcoming ||
+      this == cashUnderWay;
 
   /// "Show ticket" (P-10): the booking has at least one issued ticket.
   /// Tickets are issued on confirmation and stay viewable until
   /// completion; cancelled / expired / pending don't carry one.
-  bool get canShowTicket =>
-      this == paidUpcoming || this == paidUnderWay || this == completed;
+  bool get canShowTicket => _booked || this == completed;
+}
+
+/// What a cash booking still asks of the passenger, for Booking details and
+/// the ticket; null when nothing.
+String? cashLine(AppLocalizations l10n, BookingResponse booking) {
+  if (booking.cashNotPaid) return l10n.bookingCashNotPaid;
+  return booking.cashDue && booking.status == BookingStatus.confirmed
+      ? l10n.bookingCashDue(
+          cedis(l10n, booking.cashAmount ?? booking.totalAmount),
+        )
+      : null;
 }
 
 /// The refund line on Booking details, if the booking has one.
@@ -107,7 +128,9 @@ String? missedVehicleLine(
   if (booking.noShowCount == 0) return null;
   return switch (booking.status) {
     BookingStatus.confirmed when booking.awaitingNextVehicle =>
-      l10n.bookingMissedWaiting,
+      booking.cashDue
+          ? l10n.bookingMissedWaitingCash
+          : l10n.bookingMissedWaiting,
     BookingStatus.confirmed => switch (plate ??
         booking.trip?.vehicleRegistrationNumber) {
       final plate? when plate.isNotEmpty => l10n.bookingMissedMovedTo(plate),

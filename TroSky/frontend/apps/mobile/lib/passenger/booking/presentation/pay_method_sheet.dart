@@ -10,18 +10,21 @@ import '../../../entry/auth/presentation/welcome_screen.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/pay_controller.dart';
 import '../domain/pay_method.dart';
+import 'cash_text.dart';
 import 'booking_format.dart';
 
 /// "Pay with" (derived from the cancel sheet of P-16 and the Wallet's
 /// payment methods, P9): the TroSky Wallet and its balance (not choosable
 /// when it doesn't hold [amount]), the saved MTN MoMo numbers, and a new
 /// number, checked here and saved (`POST /users/me/payment-methods`)
-/// before it is chosen. Null when the passenger keeps [chosen].
+/// before it is chosen. Cash is last, or says why it isn't taken; the
+/// others show what paying in the app saves. Null when the passenger keeps
+/// [chosen].
 Future<PayMethod?> showPayMethodSheet(
   BuildContext context, {
   required PayOptions options,
   required PayMethod chosen,
-  required String amount,
+  required BookingResponse booking,
 }) => showModalBottomSheet<PayMethod>(
   context: context,
   isScrollControlled: true,
@@ -32,7 +35,7 @@ Future<PayMethod?> showPayMethodSheet(
     borderRadius: BorderRadius.vertical(top: Radius.circular(TroskyRadii.r24)),
   ),
   builder: (context) =>
-      _PayMethodSheet(options: options, chosen: chosen, amount: amount),
+      _PayMethodSheet(options: options, chosen: chosen, booking: booking),
 );
 
 /// A saved number's second line: "024 *** 4567 · My MTN".
@@ -45,12 +48,12 @@ class _PayMethodSheet extends ConsumerStatefulWidget {
   const _PayMethodSheet({
     required this.options,
     required this.chosen,
-    required this.amount,
+    required this.booking,
   });
 
   final PayOptions options;
   final PayMethod chosen;
-  final String amount;
+  final BookingResponse booking;
 
   @override
   ConsumerState<_PayMethodSheet> createState() => _PayMethodSheetState();
@@ -125,8 +128,20 @@ class _PayMethodSheetState extends ConsumerState<_PayMethodSheet> {
     final l10n = AppLocalizations.of(context);
     final options = widget.options;
     final wallet = options.wallet;
-    final covers = options.walletCovers(widget.amount);
-    final total = cedis(l10n, widget.amount);
+    final booking = widget.booking;
+    final inApp = booking.priceWith(const WalletPay());
+    final covers = options.walletCovers(inApp);
+    final total = cedis(l10n, inApp);
+    final saving = booking.savesInApp
+        ? l10n.payOptionSaving(total, cedis(l10n, booking.digitalDiscount))
+        : null;
+    final cash = ref.watch(cashOptionProvider(booking.id));
+    final cashRefusal = switch (cash.value) {
+      CashOptionResponse(available: false, :final code, :final reason) =>
+        cashRefusalText(l10n, code) ?? reason ?? l10n.payCashRefused,
+      _ => null,
+    };
+    final offersCash = cash.hasError || cash.value != null;
     final divider = Divider(height: 1, color: TroskyColors.border);
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -154,7 +169,11 @@ class _PayMethodSheetState extends ConsumerState<_PayMethodSheet> {
             ),
             const SizedBox(height: TroskySpacing.s6),
             Text(
-              l10n.payMethodSheetSubtitle(total),
+              saving == null
+                  ? l10n.payMethodSheetSubtitle(total)
+                  : l10n.payMethodSheetSaving(
+                      cedis(l10n, booking.digitalDiscount),
+                    ),
               style: TroskyTypography.body13Regular.copyWith(
                 color: TroskyColors.textSecondary,
               ),
@@ -166,6 +185,7 @@ class _PayMethodSheetState extends ConsumerState<_PayMethodSheet> {
               detail: wallet == null
                   ? l10n.payWalletBalanceUnknown
                   : l10n.payWalletBalance(cedis(l10n, wallet.balance)),
+              highlight: saving,
               note: covers ? null : l10n.payMethodNotEnough(total),
               selected: widget.chosen is WalletPay,
               onPressed: () => Navigator.of(context).pop(const WalletPay()),
@@ -176,6 +196,7 @@ class _PayMethodSheetState extends ConsumerState<_PayMethodSheet> {
                 kind: TroskyPayMethodKind.momo,
                 title: l10n.payMomo,
                 detail: momoDetail(number),
+                highlight: saving,
                 selected: widget.chosen == MomoPay(number),
                 onPressed: () => Navigator.of(context).pop(MomoPay(number)),
               ),
@@ -220,6 +241,18 @@ class _PayMethodSheetState extends ConsumerState<_PayMethodSheet> {
                 variant: TroskyButtonVariant.primary,
                 loading: _saving,
                 onPressed: _saving ? null : _save,
+              ),
+              const SizedBox(height: TroskySpacing.s12),
+            ],
+            if (offersCash) ...[
+              divider,
+              TroskyPayMethodOption(
+                kind: TroskyPayMethodKind.cash,
+                title: l10n.payCash,
+                detail: l10n.payCashDetail(cedis(l10n, booking.fullTotal)),
+                note: cashRefusal,
+                selected: widget.chosen is CashPay,
+                onPressed: () => Navigator.of(context).pop(const CashPay()),
               ),
             ],
           ],

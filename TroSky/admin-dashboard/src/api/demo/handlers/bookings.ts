@@ -163,7 +163,11 @@ export const bookingHandlers = [
     const reason = (body as Schemas['CancelBookingRequest'] | undefined)?.reason ?? null
     const trip = index().trips.get(booking.trip_id)!
     const notStarted = trip.status === 'scheduled'
-    const paid = booking.status === 'confirmed'
+    const paid =
+      booking.status === 'confirmed' &&
+      !(index().paymentsByBooking.get(booking.id) ?? []).some(
+        (payment) => payment.channel === 'cash' && payment.status === 'pending',
+      )
     const refundEligible = paid && notStarted
     const decideNow = notStarted || booking.status === 'awaiting_acceptance'
     const now = new Date().toISOString()

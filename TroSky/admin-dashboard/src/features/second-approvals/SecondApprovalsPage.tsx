@@ -44,6 +44,8 @@ const SETTING_NAMES: Record<string, string> = {
   platform_fee_flat_per_seat: 'Platform fee per seat (GH₵)',
   platform_fee_percent: 'Platform fee (%)',
   driver_earnings_share_percent: 'Driver share of the fare (%)',
+  digital_discount_percent: 'Discount for MoMo, card and wallet (%)',
+  cash_driver_debt_limit: 'Cash debt limit for drivers (GH₵)',
 }
 
 /** What will be done, in one line. */

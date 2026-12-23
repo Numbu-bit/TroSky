@@ -4,6 +4,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'json_decimal.dart';
+import 'payment_dto.dart' show PaymentChannel, PaymentStatus;
 import 'route_dto.dart';
 
 part 'booking_dto.freezed.dart';
@@ -204,6 +205,27 @@ abstract class BookingResponse with _$BookingResponse {
     @JsonKey(fromJson: decimalString) required String platformFee,
     @JsonKey(fromJson: decimalString) required String totalAmount,
 
+    /// What paying in the app (MoMo, card, wallet) takes off.
+    @Default('0.00') @JsonKey(fromJson: decimalString) String digitalDiscount,
+
+    /// What was taken off, in [totalAmount] already; 0 for cash and until
+    /// it is paid.
+    @Default('0.00') @JsonKey(fromJson: decimalString) String discountAmount,
+
+    /// How the latest payment was made, null before one. A later channel
+    /// reads as null too.
+    @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+    PaymentChannel? paymentChannel,
+
+    /// Where that payment stands: cash stays [PaymentStatus.pending] until
+    /// the driver has it.
+    @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+    PaymentStatus? paymentStatus,
+
+    /// What the driver collects: less than [totalAmount] when part of a
+    /// group missed the vehicle. Null unless paid in cash.
+    @JsonKey(fromJson: decimalStringOrNull) String? cashAmount,
+
     /// The deadline: for the driver's answer ([BookingStatus.
     /// awaitingAcceptance]), then for paying ([BookingStatus.pending]).
     DateTime? expiresAt,
@@ -217,8 +239,10 @@ abstract class BookingResponse with _$BookingResponse {
     /// then the app leaves it null and falls back to the status.
     // TODO(G37): drop the fallback in cancelledByFromStatus once this
     // lands.
-    @JsonKey(unknownEnumValue: null) CancelReason? cancelReason,
-    @JsonKey(unknownEnumValue: null) CancelledBy? cancelledBy,
+    @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+    CancelReason? cancelReason,
+    @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+    CancelledBy? cancelledBy,
     DateTime? cancelledAt,
 
     /// Times the vehicle came and nobody was there. Above 0 the booking
@@ -232,4 +256,24 @@ abstract class BookingResponse with _$BookingResponse {
 
   factory BookingResponse.fromJson(Map<String, dynamic> json) =>
       _$BookingResponseFromJson(json);
+}
+
+/// Paying in cash, on [BookingResponse].
+extension BookingCash on BookingResponse {
+  /// Booked to be paid in cash (whether or not the driver has it yet).
+  bool get paysCash =>
+      paymentChannel == PaymentChannel.cash &&
+      paymentStatus != PaymentStatus.cancelled;
+
+  /// The driver still has to be handed [totalAmount].
+  bool get cashDue => paysCash && paymentStatus == PaymentStatus.pending;
+
+  /// The driver said the cash never came.
+  bool get cashNotPaid => paysCash && paymentStatus == PaymentStatus.failed;
+
+  /// The money was received, whether or not some went back since.
+  bool get isSettled =>
+      paymentStatus == PaymentStatus.successful ||
+      paymentStatus == PaymentStatus.refunded ||
+      paymentStatus == PaymentStatus.partiallyRefunded;
 }

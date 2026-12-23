@@ -91,6 +91,7 @@ MockBackend mockBackend(Ref ref) {
   return MockBackend(
     driverScript: MockDriverScript.named(script),
     bookingHistory: true,
+    digitalDiscountPercent: 5,
   );
 }
 

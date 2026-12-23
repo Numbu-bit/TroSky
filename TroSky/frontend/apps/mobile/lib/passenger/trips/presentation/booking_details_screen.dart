@@ -96,8 +96,8 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
   bool _boardingOpen(BookingResponse booking, BookingChip chip) {
     final departs = booking.trip?.scheduledDepartureAt;
     final open = switch (chip) {
-      BookingChip.paidUnderWay => true,
-      BookingChip.paidUpcoming =>
+      BookingChip.paidUnderWay || BookingChip.cashUnderWay => true,
+      BookingChip.paidUpcoming || BookingChip.cashUpcoming =>
         departs != null &&
             !ref
                 .watch(clockProvider)()
@@ -195,7 +195,7 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
           title: l10n.bookingBookAgain,
           onTap: () => _bookAgain(again),
         ),
-      if (hasReceipt(booking.status))
+      if (hasReceipt(booking))
         ProfileMenuRow(
           icon: Icons.receipt_long_outlined,
           title: l10n.bookingShareReceipt,
@@ -400,6 +400,10 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
             seats: seats == null ? '…' : seatList(l10n, seats),
           ),
           const SizedBox(height: TroskySpacing.s14),
+          if (cashLine(l10n, booking) case final line?) ...[
+            TroskyStatusBanner(text: line, tone: TroskyStatusTone.info),
+            const SizedBox(height: TroskySpacing.s14),
+          ],
           FareBreakdownCard(booking: booking),
           if (refund != null) ...[
             const SizedBox(height: TroskySpacing.s14),

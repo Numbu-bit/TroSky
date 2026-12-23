@@ -81,6 +81,26 @@ describe('All bookings', () => {
     expect(await within(drawer).findByText('Refund waiting')).toBeInTheDocument()
   })
 
+  it('promise no refund for cash that was never handed over', async () => {
+    const unpaid = new Set(
+      getDb()
+        .payments.filter((payment) => payment.channel === 'cash' && payment.status === 'pending')
+        .map((payment) => payment.booking_id),
+    )
+    const booking = bookingWhere(
+      (candidate, trip) => unpaid.has(candidate.id) && trip === 'scheduled',
+    )
+    const { user } = renderApp(`/bookings?booking=${booking.id}`, { as: ADMIN })
+    const drawer = await screen.findByRole('dialog')
+    expect(await within(drawer).findByLabelText('Payments')).toHaveTextContent('by Cash')
+    await user.click(within(drawer).getByRole('button', { name: 'Cancel booking' }))
+    const dialog = await screen.findByRole('alertdialog')
+    expect(within(dialog).getByText(/there is nothing to refund/)).toBeInTheDocument()
+    expect(within(dialog).getByText('Nothing yet')).toBeInTheDocument()
+    await confirmIn(user, 'Cancel booking', 'Booked twice by mistake.')
+    expect(await screen.findByText('Cancelled.')).toBeInTheDocument()
+  })
+
   it('are sent for a decision once the trip has started', async () => {
     const booking = bookingWhere(
       (candidate, trip) => candidate.status === 'confirmed' && trip === 'in_progress',

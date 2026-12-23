@@ -24,6 +24,10 @@ class _FakeRepo implements PaymentRepository {
   bool deleteFails = false;
 
   @override
+  Future<Result<PaymentOptionsResponse>> options(String bookingId) async =>
+      const Err(NetworkFailure());
+
+  @override
   Future<Result<List<PaymentMethodResponse>>> methods() async =>
       methodsResult ?? const Ok([]);
 

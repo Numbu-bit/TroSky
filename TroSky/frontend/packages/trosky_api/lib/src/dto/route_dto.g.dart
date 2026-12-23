@@ -36,6 +36,9 @@ _FareSummaryResponse _$FareSummaryResponseFromJson(Map<String, dynamic> json) =>
       solo: decimalString(json['solo']),
       minimum: decimalString(json['minimum']),
       platformFee: decimalString(json['platform_fee']),
+      digitalDiscount: json['digital_discount'] == null
+          ? '0.00'
+          : decimalString(json['digital_discount']),
       total: decimalString(json['total']),
       currency: json['currency'] as String,
       ridersCount: (json['riders_count'] as num).toInt(),
@@ -49,6 +52,7 @@ Map<String, dynamic> _$FareSummaryResponseToJson(
   'solo': instance.solo,
   'minimum': instance.minimum,
   'platform_fee': instance.platformFee,
+  'digital_discount': instance.digitalDiscount,
   'total': instance.total,
   'currency': instance.currency,
   'riders_count': instance.ridersCount,
@@ -64,6 +68,9 @@ _FareQuoteResponse _$FareQuoteResponseFromJson(Map<String, dynamic> json) =>
       solo: decimalString(json['solo']),
       minimum: decimalString(json['minimum']),
       platformFee: decimalString(json['platform_fee']),
+      digitalDiscount: json['digital_discount'] == null
+          ? '0.00'
+          : decimalString(json['digital_discount']),
       total: decimalString(json['total']),
       currency: json['currency'] as String,
       ridersCount: (json['riders_count'] as num).toInt(),
@@ -79,6 +86,7 @@ Map<String, dynamic> _$FareQuoteResponseToJson(_FareQuoteResponse instance) =>
       'solo': instance.solo,
       'minimum': instance.minimum,
       'platform_fee': instance.platformFee,
+      'digital_discount': instance.digitalDiscount,
       'total': instance.total,
       'currency': instance.currency,
       'riders_count': instance.ridersCount,

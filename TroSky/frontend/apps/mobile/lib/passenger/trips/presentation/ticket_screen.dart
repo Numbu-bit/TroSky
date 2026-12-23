@@ -19,6 +19,7 @@ import '../../../app/secure_window.dart';
 import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/ticket_providers.dart';
+import '../domain/booking_view.dart' show cashLine;
 import '../domain/ticket_args.dart';
 import 'ticket_pill.dart';
 
@@ -199,6 +200,8 @@ class _Scaffold extends StatelessWidget {
           ),
         ),
         if (banner != null) _StaleCacheBanner(message: banner!),
+        if (cashLine(l10n, booking) case final line?)
+          _StaleCacheBanner(message: line),
         Expanded(child: child),
       ],
     );

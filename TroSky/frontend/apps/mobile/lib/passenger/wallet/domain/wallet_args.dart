@@ -26,10 +26,19 @@ TransactionKind kindFor(WalletTransactionResponse txn) =>
       (WalletReferenceType.refund, _) => TransactionKind.refund,
       (WalletReferenceType.tripEarning, _) => TransactionKind.earning,
       (WalletReferenceType.withdrawal, _) => TransactionKind.withdrawal,
+      (WalletReferenceType.cashCollected, _) => TransactionKind.cashCollected,
       (WalletReferenceType.adminAdjustment, _) => TransactionKind.adjustment,
     };
 
-enum TransactionKind { topUp, trip, refund, earning, withdrawal, adjustment }
+enum TransactionKind {
+  topUp,
+  trip,
+  refund,
+  earning,
+  withdrawal,
+  adjustment,
+  cashCollected,
+}
 
 /// The chip filter on the expanded transactions list.
 enum TransactionFilter { all, topUps, trips, refunds }

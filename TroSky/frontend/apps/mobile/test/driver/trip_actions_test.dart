@@ -31,6 +31,9 @@ class FlakyTrips extends MockDriverTripRepository {
   /// What the trip actions alone answer.
   AppFailure? refusal;
 
+  /// What cash answers alone answer.
+  AppFailure? cashRefusal;
+
   /// The trip actions that reached the server, in order.
   final List<String> reached = [];
   EndTripRequest? ended;
@@ -94,6 +97,18 @@ class FlakyTrips extends MockDriverTripRepository {
     ended = request;
     return _call(() => super.end(tripId, request), 'end');
   }
+
+  @override
+  Future<Result<CashAnswerResponse>> recordCash(
+    String tripId,
+    String bookingId, {
+    required bool received,
+  }) async => cashRefusal != null && failure == null
+      ? Err(cashRefusal!)
+      : await _call(
+          () => super.recordCash(tripId, bookingId, received: received),
+          received ? 'cashReceived' : 'cashNotReceived',
+        );
 
   @override
   Future<Result<AlightResponse>> alight(

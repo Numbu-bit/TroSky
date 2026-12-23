@@ -284,7 +284,8 @@ void main() {
       await _addNumber(tester, '024 123 4567');
       expect(_card(tester).detail, '024\u00A0***\u00A04567 · My MTN');
       await _tap(tester, 'Change');
-      expect(find.byType(TroskyPayMethodOption), findsNWidgets(2));
+      // The wallet, the number, and cash.
+      expect(find.byType(TroskyPayMethodOption), findsNWidgets(3));
     });
 
     testWidgets('no answer (9999): time runs out with the hold', (

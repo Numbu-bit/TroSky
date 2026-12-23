@@ -9,10 +9,19 @@ part 'payment_dto.freezed.dart';
 part 'payment_dto.g.dart';
 
 /// `PaymentChannel` (backend/app/providers/payments/base.py). Only
-/// [mtnMomo] and [wallet] are live; the others answer that the channel is
-/// unavailable (G11). A channel added later reads as [card].
+/// [mtnMomo], [wallet] and [cash] are live; the others answer that the
+/// channel is unavailable (G11). [cash] is handed to the driver, never
+/// saved as a method nor used to top up. A channel added later reads as
+/// [card].
 @JsonEnum(fieldRename: FieldRename.snake)
-enum PaymentChannel { mtnMomo, telecelCash, airteltigoMoney, card, wallet }
+enum PaymentChannel {
+  mtnMomo,
+  telecelCash,
+  airteltigoMoney,
+  card,
+  wallet,
+  cash,
+}
 
 /// `PaymentStatus` (backend/app/models/payments.py). A mobile money
 /// payment is [processing] until its provider answers.
@@ -70,6 +79,45 @@ abstract class PayBookingRequest with _$PayBookingRequest {
 
   factory PayBookingRequest.fromJson(Map<String, dynamic> json) =>
       _$PayBookingRequestFromJson(json);
+}
+
+/// `CashOption`: whether this booking can be paid in cash.
+@freezed
+abstract class CashOptionResponse with _$CashOptionResponse {
+  const factory CashOptionResponse({
+    required bool available,
+
+    /// Why not (`CASH_OFF`, `CASH_TOO_MANY_SEATS`, `CASH_ALREADY_OPEN`,
+    /// `CASH_UNPAID_BEFORE`, `CASH_NOT_TAKEN_BY_DRIVER`,
+    /// `CASH_TRIP_OVER`); null when it can.
+    String? code,
+
+    /// The same in words, in English. Shown only for a [code] the app
+    /// doesn't know.
+    String? reason,
+
+    /// What the driver is handed: no discount.
+    @JsonKey(fromJson: decimalString) required String total,
+  }) = _CashOptionResponse;
+
+  factory CashOptionResponse.fromJson(Map<String, dynamic> json) =>
+      _$CashOptionResponseFromJson(json);
+}
+
+/// `PaymentOptionsResponse` from `GET /bookings/{id}/payment-options`: what
+/// the booking costs each way. MoMo, card and the wallet cost
+/// [digitalTotal], [digitalDiscount] less than cash.
+@freezed
+abstract class PaymentOptionsResponse with _$PaymentOptionsResponse {
+  const factory PaymentOptionsResponse({
+    required String currency,
+    @JsonKey(fromJson: decimalString) required String digitalDiscount,
+    @JsonKey(fromJson: decimalString) required String digitalTotal,
+    required CashOptionResponse cash,
+  }) = _PaymentOptionsResponse;
+
+  factory PaymentOptionsResponse.fromJson(Map<String, dynamic> json) =>
+      _$PaymentOptionsResponseFromJson(json);
 }
 
 /// `WalletTopupRequest` for `POST /wallet/topups`: either a saved
@@ -157,6 +205,10 @@ enum WalletReferenceType {
   adminAdjustment,
   tripEarning,
   withdrawal,
+
+  /// Cash a driver took for a trip, set against the share credited for it:
+  /// what is left to TroSky comes out of the driver's balance.
+  cashCollected,
 }
 
 /// `WalletTransactionResponse` from `GET /wallet/transactions`. Append-only
@@ -173,8 +225,9 @@ abstract class WalletTransactionResponse with _$WalletTransactionResponse {
     @JsonKey(unknownEnumValue: WalletReferenceType.adminAdjustment)
     required WalletReferenceType referenceType,
 
-    /// Points to the booking for `bookingPayment`/`refund`, to the trip
-    /// for `tripEarning`, to the withdrawal for `withdrawal`.
+    /// Points to the booking for `tripEarning` and `cashCollected`, to the
+    /// payment for `bookingPayment`, to the refund request for `refund`, to the withdrawal
+    /// for `withdrawal`.
     String? referenceId,
     required String description,
     required DateTime createdAt,

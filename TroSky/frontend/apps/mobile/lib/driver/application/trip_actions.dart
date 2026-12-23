@@ -1,5 +1,6 @@
 // What the driver does during a trip (Start, Pause, Resume, Complete, Drop
-// off, Not here), sent in order and kept until the server has it (decision 65).
+// off, Not here, cash received or not), sent in order and kept until the server
+// has it (decision 65).
 //
 // Accra has dead zones. An action that can't reach the server waits here,
 // shows on screen as done with a notice that it still has to be sent, and
@@ -31,7 +32,19 @@ import '../../app/encrypted_box.dart';
 import '../../app/telemetry.dart';
 import 'driver_providers.dart';
 
-enum TripActionKind { start, pause, resume, end, dropOff, noShow }
+enum TripActionKind {
+  start,
+  pause,
+  resume,
+  end,
+  dropOff,
+  noShow,
+  cashReceived,
+  cashNotReceived;
+
+  /// The driver's answer about a booking's cash.
+  bool get isCash => this == cashReceived || this == cashNotReceived;
+}
 
 /// One thing the driver did on a trip.
 @immutable
@@ -42,6 +55,7 @@ class TripAction {
     required this.tripId,
     required this.at,
     this.passengerId,
+    this.bookingId,
     this.latitude,
     this.longitude,
   });
@@ -57,6 +71,9 @@ class TripAction {
   /// `booking_passenger_id`.
   final String? passengerId;
 
+  /// [TripActionKind.isCash]: whose cash.
+  final String? bookingId;
+
   /// [TripActionKind.end]: where the trip ended, when known.
   final double? latitude;
   final double? longitude;
@@ -67,6 +84,7 @@ class TripAction {
     'trip_id': tripId,
     'at': at.toUtc().toIso8601String(),
     'passenger_id': ?passengerId,
+    'booking_id': ?bookingId,
     'latitude': ?latitude,
     'longitude': ?longitude,
   };
@@ -77,6 +95,7 @@ class TripAction {
     tripId: json['trip_id'] as String,
     at: DateTime.parse(json['at'] as String),
     passengerId: json['passenger_id'] as String?,
+    bookingId: json['booking_id'] as String?,
     latitude: (json['latitude'] as num?)?.toDouble(),
     longitude: (json['longitude'] as num?)?.toDouble(),
   );
@@ -295,7 +314,8 @@ class TripActions extends Notifier<TripActionsState> {
       if (before == ServerState.unreachable && now != before) _tryNow();
     });
     // Fresh trips from the server already say what was sent. A drop-off or
-    // a completed trip can't be undone, so those may stay.
+    // a completed trip can't be undone, and the last cash answer stands, so
+    // those may stay.
     ref.listen(driverTodayTripsProvider, (_, next) {
       if (next.isLoading ||
           next.value?.valueOrNull == null ||
@@ -306,7 +326,8 @@ class TripActions extends Notifier<TripActionsState> {
       state = state._with(
         settled: [
           for (final action in state.settled)
-            if (action.kind == TripActionKind.dropOff ||
+            if (action.kind.isCash ||
+                action.kind == TripActionKind.dropOff ||
                 action.kind == TripActionKind.noShow ||
                 action.kind == TripActionKind.end)
               action,
@@ -359,6 +380,7 @@ class TripActions extends Notifier<TripActionsState> {
     TripActionKind kind,
     String tripId, {
     String? passengerId,
+    String? bookingId,
     double? latitude,
     double? longitude,
   }) async {
@@ -380,6 +402,7 @@ class TripActions extends Notifier<TripActionsState> {
       tripId: tripId,
       at: ref.read(clockProvider)(),
       passengerId: passengerId,
+      bookingId: bookingId,
       latitude: latitude,
       longitude: longitude,
     );
@@ -479,8 +502,12 @@ class TripActions extends Notifier<TripActionsState> {
       final watched = _watched.containsKey(action.id);
       if (failure == null) {
         // A later action that worked makes an earlier refusal old news:
-        // "couldn't start" when the trip has since been completed.
-        if (state.refused?.action.tripId == action.tripId) dismissRefused();
+        // "couldn't start" when the trip has since been completed. Not a
+        // cash answer: the driver now owes for cash they never had.
+        final refused = state.refused?.action;
+        if (refused?.tripId == action.tripId && refused?.kind.isCash != true) {
+          dismissRefused();
+        }
       } else if (watched) {
         _watched[action.id] = failure;
       } else {
@@ -545,6 +572,12 @@ class TripActions extends Notifier<TripActionsState> {
         action.passengerId!,
       ),
       TripActionKind.noShow => trips.noShow(action.tripId, action.passengerId!),
+      TripActionKind.cashReceived ||
+      TripActionKind.cashNotReceived => trips.recordCash(
+        action.tripId,
+        action.bookingId!,
+        received: action.kind == TripActionKind.cashReceived,
+      ),
     };
   }
 }
@@ -574,7 +607,10 @@ List<DriverTripSummary> withDriverActions(
                     TripActionKind.resume => TripStatus.inProgress,
                     TripActionKind.pause => TripStatus.paused,
                     TripActionKind.end => TripStatus.completed,
-                    TripActionKind.dropOff || TripActionKind.noShow => status,
+                    TripActionKind.dropOff ||
+                    TripActionKind.noShow ||
+                    TripActionKind.cashReceived ||
+                    TripActionKind.cashNotReceived => status,
                   },
                 ),
           ),
@@ -609,6 +645,30 @@ List<ManifestEntryResponse> withPassengerActions(
           for (final p in passengers)
             p.alightedAt == null && off.containsKey(p.bookingPassengerId)
                 ? p.copyWith(alightedAt: off[p.bookingPassengerId])
+                : p,
+        ];
+}
+
+/// [passengers] of [tripId] with the driver's cash answers, sent or not: the
+/// last one for a booking stands.
+List<ManifestEntryResponse> withCashAnswers(
+  List<ManifestEntryResponse> passengers,
+  String tripId,
+  List<TripAction> done,
+) {
+  final answers = {
+    for (final action in done)
+      if (action.tripId == tripId && action.kind.isCash)
+        action.bookingId: action.kind == TripActionKind.cashReceived
+            ? CashStatus.received
+            : CashStatus.notReceived,
+  };
+  return answers.isEmpty
+      ? passengers
+      : [
+          for (final p in passengers)
+            p.cashAmount != null && answers.containsKey(p.bookingId)
+                ? p.copyWith(cashStatus: answers[p.bookingId])
                 : p,
         ];
 }

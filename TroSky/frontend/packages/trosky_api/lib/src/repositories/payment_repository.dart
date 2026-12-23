@@ -9,15 +9,22 @@ import '../dto/payout_dto.dart';
 /// Paying for bookings, the wallet and saved mobile money numbers
 /// (backend/app/api/v1/bookings.py `pay`, payments.py, users.py).
 abstract interface class PaymentRepository {
+  /// `GET /bookings/{id}/payment-options`: the discount for paying in the
+  /// app, and whether cash is taken. 404 from a backend without cash.
+  Future<Result<PaymentOptionsResponse>> options(String bookingId);
+
   /// `POST /bookings/{id}/pay` for a booking that is `pending` (accepted,
   /// not paid). The wallet is debited at once: `successful`, the booking
   /// `confirmed`. Mobile money answers `processing`, the booking is
   /// `payment_pending`, until the payer approves; poll [sync].
+  /// Cash answers `pending` with the booking `confirmed` at once: the
+  /// driver takes the money on the trip.
   /// [idempotencyKey] makes a retry of the same tap return the same
   /// payment.
   ///
   /// 402 `INSUFFICIENT_WALLET_BALANCE`, 409 `BOOKING_NOT_PAYABLE` (not
-  /// `pending`: already paying, paid, or ended), 404, 422.
+  /// `pending`: already paying, paid, or ended), 409 `CASH_…`
+  /// ([CashOptionResponse.code]), 404, 422.
   Future<Result<PaymentResponse>> pay(
     String bookingId,
     PayBookingRequest request, {
@@ -127,6 +134,12 @@ class LivePaymentRepository implements PaymentRepository {
   LivePaymentRepository(this._dio);
 
   final Dio _dio;
+
+  @override
+  Future<Result<PaymentOptionsResponse>> options(String bookingId) => apiCall(
+    () => _dio.get<Object?>('/bookings/$bookingId/payment-options'),
+    (data) => PaymentOptionsResponse.fromJson(jsonObject(data)),
+  );
 
   @override
   Future<Result<PaymentResponse>> pay(
@@ -316,6 +329,7 @@ String _channelParam(PaymentChannel channel) => switch (channel) {
   PaymentChannel.airteltigoMoney => 'airteltigo_money',
   PaymentChannel.card => 'card',
   PaymentChannel.wallet => 'wallet',
+  PaymentChannel.cash => 'cash',
 };
 
 /// Snake-case value for `reference_type` query param. Keeps the DTO's
@@ -327,4 +341,5 @@ String _referenceTypeParam(WalletReferenceType type) => switch (type) {
   WalletReferenceType.adminAdjustment => 'admin_adjustment',
   WalletReferenceType.tripEarning => 'trip_earning',
   WalletReferenceType.withdrawal => 'withdrawal',
+  WalletReferenceType.cashCollected => 'cash_collected',
 };

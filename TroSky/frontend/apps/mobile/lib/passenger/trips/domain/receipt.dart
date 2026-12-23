@@ -9,7 +9,9 @@ import '../../../l10n/app_localizations.dart';
 import '../../booking/presentation/booking_format.dart';
 
 /// Money changed hands for it: a receipt can be shared.
-bool hasReceipt(BookingStatus status) => switch (status) {
+/// Cash the driver doesn't have (yet) isn't a payment.
+bool hasReceipt(BookingResponse booking) => switch (booking.status) {
+  _ when booking.cashDue || booking.cashNotPaid => false,
   BookingStatus.confirmed ||
   BookingStatus.completed ||
   BookingStatus.refundPending ||
@@ -41,7 +43,9 @@ String receiptText(
     l10n.receiptFare(booking.passengerCount, cedis(l10n, booking.fareAmount)),
     if ((double.tryParse(booking.platformFee) ?? 0) > 0)
       l10n.receiptFee(cedis(l10n, booking.platformFee)),
-    l10n.receiptTotal(cedis(l10n, booking.totalAmount)),
+    if ((double.tryParse(booking.discountAmount) ?? 0) > 0)
+      l10n.receiptDiscount(cedis(l10n, booking.discountAmount)),
+    l10n.receiptTotal(cedis(l10n, booking.cashAmount ?? booking.totalAmount)),
     if (payment != null && paidAt != null)
       l10n.receiptPaid(
         paymentChannelLabel(l10n, payment.channel),
@@ -63,6 +67,7 @@ String paymentChannelLabel(AppLocalizations l10n, PaymentChannel channel) =>
       PaymentChannel.airteltigoMoney => l10n.walletBrandAirteltigo,
       PaymentChannel.card => l10n.receiptCard,
       PaymentChannel.wallet => l10n.payWallet,
+      PaymentChannel.cash => l10n.payCash,
     };
 
 /// What Share hands over for the PDF receipt [pdf]: a file named

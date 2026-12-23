@@ -529,6 +529,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/me/change-phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Phone
+         * @description Start changing the account's phone number: proves the current
+         *     password, then sends a code (`channel` says where: texted to the new
+         *     number, or emailed to the account's address). The current number stays
+         *     in use until `POST /users/me/change-phone/confirm`. Call again to
+         *     resend. 401 `INVALID_CREDENTIALS`; 409 `PHONE_UNCHANGED`,
+         *     `PHONE_ALREADY_REGISTERED` or `EMAIL_REQUIRED`; 422
+         *     `INVALID_PHONE_NUMBER`; 429 within the resend cooldown.
+         */
+        post: operations["change_phone_api_v1_users_me_change_phone_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/change-phone/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Phone Change
+         * @description Switch to the new number with the code; the person signs in with it
+         *     from then on, and stays signed in here. The old number gets a text
+         *     saying so. Wrong, expired or used-up codes answer as
+         *     `POST /auth/verify-otp` does.
+         */
+        post: operations["confirm_phone_change_api_v1_users_me_change_phone_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/me/emergency-contacts": {
         parameters: {
             query?: never;
@@ -926,6 +975,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/drivers/me/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get My Performance
+         * @description How you answer booking requests and keep the trips you take.
+         *     ``acceptance_rate`` is the share of requests you accepted: declined and
+         *     unanswered ones count against it. ``cancellation_rate`` is the share of
+         *     trips you took on and then gave back. Both are per cent, and null with
+         *     nothing to go by.
+         */
+        get: operations["get_my_performance_api_v1_drivers_me_performance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/drivers/me/trips": {
         parameters: {
             query?: never;
@@ -935,7 +1008,8 @@ export interface paths {
         };
         /**
          * List My Trips
-         * @description Trips this driver is assigned to, soonest departure first.
+         * @description Trips this driver is assigned to, soonest departure first unless
+         *     ``order=desc``. ``date`` is short for the same ``from`` and ``to``.
          *     ``seats_booked`` counts paid seats (the manifest); ``boarded_count`` the
          *     tickets scanned so far.
          */
@@ -1472,6 +1546,9 @@ export interface paths {
          * @description Bookings waiting for this driver to accept or decline them, the
          *     nearest deadline first. A booking still unanswered at ``expires_at``
          *     goes to another vehicle; the passenger pays only once it is accepted.
+         *
+         *     Calling this also says the app is alive: an online driver whose app is
+         *     silent for ``DRIVER_SILENT_OFFLINE_MINUTES`` is taken offline.
          */
         get: operations["list_booking_requests_api_v1_driver_trips_booking_requests_get"];
         put?: never;
@@ -1565,6 +1642,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/driver-trips/{trip_id}/bookings/{booking_id}/cash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Cash
+         * @description Say whether this booking's cash was handed over, from boarding until
+         *     the trip ends; the passenger is told. Say nothing and the trip ending
+         *     counts as received. Received cash is taken from your balance, where your
+         *     share of the fare is credited. Not received: neither happens.
+         */
+        post: operations["record_cash_api_v1_driver_trips__trip_id__bookings__booking_id__cash_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/driver-trips/{trip_id}/passengers/{booking_passenger_id}/alight": {
         parameters: {
             query?: never;
@@ -1581,6 +1681,55 @@ export interface paths {
          *     off automatically when the vehicle reaches the stop they booked to.
          */
         post: operations["mark_passenger_off_api_v1_driver_trips__trip_id__passengers__booking_passenger_id__alight_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/driver-trips/{trip_id}/passengers/{booking_passenger_id}/no-show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Passenger No Show
+         * @description The vehicle came and this passenger wasn't there. Their seat is free
+         *     from now on. They aren't refunded: once everyone on the booking is
+         *     marked, it moves to the next vehicle on the same stretch, or ends when
+         *     that was their last chance. Idempotent.
+         *
+         *     409 ``TRIP_NOT_ON_THE_ROAD``, ``NOT_AT_PICKUP_YET`` before the vehicle
+         *     reaches their stop, ``PASSENGER_BOARDED`` once their ticket is
+         *     scanned.
+         */
+        post: operations["mark_passenger_no_show_api_v1_driver_trips__trip_id__passengers__booking_passenger_id__no_show_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/driver-trips/{trip_id}/bookings/{booking_id}/passenger-rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rate Passenger
+         * @description Rate whoever made this booking, 1 to 5, once their ride is over. Only
+         *     the trip's driver, once per booking (409 ``ALREADY_RATED``). Drivers see
+         *     the average on booking requests; the passenger isn't told.
+         */
+        post: operations["rate_passenger_api_v1_driver_trips__trip_id__bookings__booking_id__passenger_rating_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1907,6 +2056,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bookings/{booking_id}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Booking Receipt
+         * @description A numbered PDF receipt for a booking you paid for: the fare, TroSky's
+         *     fee, how it was paid, and what was refunded since. The number stays the
+         *     same however often you ask. 409 ``BOOKING_NOT_PAID`` before payment. Only
+         *     for the passenger who booked (404 for anyone else).
+         */
+        get: operations["get_booking_receipt_api_v1_bookings__booking_id__receipt_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bookings/{booking_id}/cancel": {
         parameters: {
             query?: never;
@@ -1934,6 +2106,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bookings/{booking_id}/payment-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Payment Options
+         * @description What this booking costs by MoMo, card or wallet (with the discount for
+         *     them) and in cash, and whether cash is on offer for it.
+         */
+        get: operations["get_payment_options_api_v1_bookings__booking_id__payment_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bookings/{booking_id}/pay": {
         parameters: {
             query?: never;
@@ -1950,6 +2143,11 @@ export interface paths {
          *     ``processing`` payment that is later confirmed by that channel's
          *     webhook (``POST /payments/webhooks/{channel}``) — never by this
          *     response.
+         *
+         *     ``cash`` confirms the booking at once, its payment ``pending`` until the
+         *     driver has the money. 409 with the code in ``GET
+         *     /bookings/{id}/payment-options`` when cash isn't on offer. Every other
+         *     channel is charged ``digital_discount`` less.
          */
         post: operations["pay_for_booking_api_v1_bookings__booking_id__pay_post"];
         delete?: never;
@@ -2022,6 +2220,93 @@ export interface paths {
          *     ``cleanliness``, ``professionalism`` and ``timeliness`` are optional.
          */
         post: operations["rate_booking_api_v1_bookings__booking_id__rating_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/waiting-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Waiting
+         * @description The rides the caller is waiting for.
+         */
+        get: operations["list_waiting_api_v1_waiting_list_get"];
+        put?: never;
+        /**
+         * Join Waiting List
+         * @description Wait for seats on a stretch whose vehicles are full that day. When
+         *     enough come free the person is told, in turn; the seats aren't held.
+         *     409 `SEATS_AVAILABLE` (`details.trip_id`) when a vehicle has room now,
+         *     `ALREADY_WAITING`, `WAITING_LIST_LIMIT`, or `NO_ROUTE` when no route
+         *     joins the stops (offer `POST /route-requests`). 422 `TIME_IS_PAST`,
+         *     `TOO_FAR_AHEAD`.
+         */
+        post: operations["join_waiting_list_api_v1_waiting_list_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/waiting-list/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Leave Waiting List
+         * @description Stop waiting. Safe to repeat.
+         */
+        delete: operations["leave_waiting_list_api_v1_waiting_list__entry_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/route-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Route
+         * @description Ask for a ride TroSky doesn't run. Asking for the same one again
+         *     updates the note. They are told if it is added.
+         */
+        post: operations["request_route_api_v1_route_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/route-requests/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List My Route Requests */
+        get: operations["list_my_route_requests_api_v1_route_requests_mine_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3639,9 +3924,10 @@ export interface paths {
          *     hold, the driver's share and the live-update interval apply to new
          *     bookings and trips within 30 seconds.
          *
-         *     A change that includes a fee or the drivers' share
+         *     A change that includes a fee, the drivers' share or the discount
          *     (``platform_fee_flat_per_seat``, ``platform_fee_percent``,
-         *     ``driver_earnings_share_percent``) is checked, then waits for a second
+         *     ``driver_earnings_share_percent``, ``digital_discount_percent``) is
+         *     checked, then waits for a second
          *     admin: **202** with the request, and nothing in it is saved until it is
          *     approved.
          */
@@ -4850,6 +5136,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/trips/{trip_id}/passengers/{booking_passenger_id}/no-show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Passenger No Show
+         * @description Mark for the driver that this passenger wasn't there. They are moved
+         *     to the next vehicle on the same stretch, not refunded.
+         */
+        post: operations["mark_passenger_no_show_api_v1_admin_trips__trip_id__passengers__booking_passenger_id__no_show_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/driver-actions": {
         parameters: {
             query?: never;
@@ -4868,6 +5175,88 @@ export interface paths {
         get: operations["list_driver_actions_api_v1_admin_driver_actions_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/waiting-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Waiting Totals
+         * @description How many people wait for each stretch and day, most seats first:
+         *     where another vehicle would fill.
+         */
+        get: operations["waiting_totals_api_v1_admin_waiting_list_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/route-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Route Request Totals
+         * @description The rides passengers asked for, by how many people want each.
+         */
+        get: operations["route_request_totals_api_v1_admin_route_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/route-requests/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Route Request Notes
+         * @description What people wrote when asking for one ride, newest first, unnamed.
+         */
+        get: operations["route_request_notes_api_v1_admin_route_requests_notes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/route-requests/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide Route Request
+         * @description Set a requested ride's status for everyone who asked. `added` tells
+         *     them it runs now. 404 when nobody asked for it.
+         */
+        post: operations["decide_route_request_api_v1_admin_route_requests_decision_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5162,132 +5551,6 @@ export interface paths {
         patch: operations["admin_update_enquiry_api_v1_admin_website_enquiries__enquiry_id__patch"];
         trace?: never;
     };
-    "/api/v1/bookings/{booking_id}/receipt": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Booking Receipt
-         * @description A numbered PDF receipt for a booking you paid for: the fare, TroSky's
-         *     fee, how it was paid, and what was refunded since. The number stays the
-         *     same however often you ask. 409 ``BOOKING_NOT_PAID`` before payment. Only
-         *     for the passenger who booked (404 for anyone else).
-         */
-        get: operations["get_booking_receipt_api_v1_bookings__booking_id__receipt_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/trips/{trip_id}/passengers/{booking_passenger_id}/no-show": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Mark Passenger No Show
-         * @description Mark for the driver that this passenger wasn't there. They are moved
-         *     to the next vehicle on the same stretch, not refunded.
-         */
-        post: operations["mark_passenger_no_show_api_v1_admin_trips__trip_id__passengers__booking_passenger_id__no_show_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/waiting-list": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Waiting Totals
-         * @description How many people wait for each stretch and day, most seats first:
-         *     where another vehicle would fill.
-         */
-        get: operations["waiting_totals_api_v1_admin_waiting_list_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/route-requests": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Route Request Totals
-         * @description The rides passengers asked for, by how many people want each.
-         */
-        get: operations["route_request_totals_api_v1_admin_route_requests_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/route-requests/notes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Route Request Notes
-         * @description What people wrote when asking for one ride, newest first, unnamed.
-         */
-        get: operations["route_request_notes_api_v1_admin_route_requests_notes_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/route-requests/decision": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Decide Route Request
-         * @description Set a requested ride's status for everyone who asked. `added` tells
-         *     them it runs now. 404 when nobody asked for it.
-         */
-        post: operations["decide_route_request_api_v1_admin_route_requests_decision_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5423,7 +5686,7 @@ export interface components {
             is_overdue: boolean;
             /**
              * Notes
-             * @description Internal notes and messages to the passenger, oldest first.
+             * @description Internal notes, messages to the person who filed it and their replies ('reply'), oldest first.
              */
             notes: components["schemas"]["ComplaintNoteResponse"][];
         };
@@ -6633,6 +6896,13 @@ export interface components {
              * @description How long that takes on the timetable, else the whole route's time.
              */
             duration_minutes: number | null;
+            /**
+             * Passenger Rating
+             * @description How drivers rated whoever booked, on average. None: not rated yet.
+             */
+            passenger_rating: string | null;
+            /** Passenger Rating Count */
+            passenger_rating_count: number;
         };
         /** BookingResponse */
         BookingResponse: {
@@ -6659,8 +6929,30 @@ export interface components {
             fare_amount: string;
             /** Platform Fee */
             platform_fee: string;
-            /** Total Amount */
+            /**
+             * Digital Discount
+             * @description What paying by MoMo, card or wallet takes off, instead of cash.
+             */
+            digital_discount: string;
+            /**
+             * Discount Amount
+             * @description What was taken off. 0 until it is paid.
+             */
+            discount_amount: string;
+            /**
+             * Total Amount
+             * @description fare + platform fee - discount_amount.
+             */
             total_amount: string;
+            /** @description How it was last paid for, or tried. ``cash``: to the driver. */
+            payment_channel?: components["schemas"]["PaymentChannel"] | null;
+            /** @description For cash, ``pending`` until the driver has the money. */
+            payment_status?: components["schemas"]["PaymentStatus"] | null;
+            /**
+             * Cash Amount
+             * @description Paid in cash: how much the driver collects. Less than total_amount when part of a group missed the vehicle. None: not paid in cash.
+             */
+            cash_amount?: string | null;
             /** Expires At */
             expires_at: string | null;
             /**
@@ -6813,6 +7105,35 @@ export interface components {
          * @enum {string}
          */
         CancellationStatus: "pending" | "approved" | "rejected";
+        /** CashOption */
+        CashOption: {
+            /** Available */
+            available: boolean;
+            /**
+             * Code
+             * @description Why not, e.g. CASH_ALREADY_OPEN.
+             */
+            code?: string | null;
+            /**
+             * Reason
+             * @description The same, to show the passenger.
+             */
+            reason?: string | null;
+            /** Total */
+            total: string;
+        };
+        /** CashRecordedResponse */
+        CashRecordedResponse: {
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            /** Amount */
+            amount: string;
+            /** Received */
+            received: boolean;
+        };
         /** CategoryCount */
         CategoryCount: {
             category: components["schemas"]["ComplaintCategory"];
@@ -6852,6 +7173,26 @@ export interface components {
              * @description At least 8 characters, with an uppercase letter, a lowercase letter and a digit.
              */
             new_password: string;
+        };
+        /** ChangePhoneConfirmRequest */
+        ChangePhoneConfirmRequest: {
+            /**
+             * New Phone Number
+             * @description The number being changed to.
+             */
+            new_phone_number: string;
+            /** Code */
+            code: string;
+        };
+        /** ChangePhoneRequest */
+        ChangePhoneRequest: {
+            /**
+             * New Phone Number
+             * @example +233201234567
+             */
+            new_phone_number: string;
+            /** Current Password */
+            current_password: string;
         };
         /** ChannelTotalResponse */
         ChannelTotalResponse: {
@@ -7115,6 +7456,11 @@ export interface components {
          * @enum {string}
          */
         ComplaintPriority: "low" | "medium" | "high" | "urgent";
+        /** ComplaintReplyRequest */
+        ComplaintReplyRequest: {
+            /** Body */
+            body: string;
+        };
         /** ComplaintResponse */
         ComplaintResponse: {
             /**
@@ -7572,7 +7918,7 @@ export interface components {
          * DriverActionKind
          * @enum {string}
          */
-        DriverActionKind: "trip_accepted" | "trip_declined" | "trip_started" | "trip_paused" | "trip_resumed" | "trip_ended" | "booking_accepted" | "booking_declined" | "booking_unanswered" | "ticket_scanned" | "passenger_alighted" | "passenger_no_show";
+        DriverActionKind: "trip_accepted" | "trip_declined" | "trip_started" | "trip_paused" | "trip_resumed" | "trip_ended" | "booking_accepted" | "booking_declined" | "booking_unanswered" | "ticket_scanned" | "passenger_alighted" | "passenger_no_show" | "cash_received" | "cash_not_received";
         /** DriverActionResponse */
         DriverActionResponse: {
             /**
@@ -8176,6 +8522,11 @@ export interface components {
              * @description What booking those seats costs now: current x seats + platform_fee.
              */
             total: string;
+            /**
+             * Digital Discount
+             * @description Off ``total`` when paying by MoMo, card or wallet instead of cash.
+             */
+            digital_discount: string;
             /** Currency */
             currency: string;
             /**
@@ -8234,6 +8585,11 @@ export interface components {
              * @description What booking those seats costs now: current x seats + platform_fee.
              */
             total: string;
+            /**
+             * Digital Discount
+             * @description Off ``total`` when paying by MoMo, card or wallet instead of cash.
+             */
+            digital_discount: string;
             /** Currency */
             currency: string;
             /**
@@ -9241,6 +9597,36 @@ export interface components {
              */
             renew_by: string | null;
         };
+        /** JoinWaitingListRequest */
+        JoinWaitingListRequest: {
+            /**
+             * Origin Stop Id
+             * Format: uuid
+             */
+            origin_stop_id: string;
+            /**
+             * Destination Stop Id
+             * Format: uuid
+             */
+            destination_stop_id: string;
+            /**
+             * Travel Date
+             * Format: date
+             */
+            travel_date: string;
+            /**
+             * Departure After
+             * @description Earliest the vehicle may reach the pickup; the whole day if left out.
+             */
+            departure_after?: string | null;
+            /** Departure Before */
+            departure_before?: string | null;
+            /**
+             * Seats
+             * @default 1
+             */
+            seats: number;
+        };
         /** LinkedBooking */
         LinkedBooking: {
             /**
@@ -9418,6 +9804,11 @@ export interface components {
              * @description Who to mark off: POST .../passengers/{booking_passenger_id}/alight.
              */
             booking_passenger_id: string;
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
             /** Booking Reference */
             booking_reference: string;
             /**
@@ -9447,6 +9838,20 @@ export interface components {
              * @description When they got off; their seat is free from then on. None: aboard.
              */
             alighted_at: string | null;
+            /**
+             * Can Rate
+             * @description Their ride is over and nobody rated them for it yet: POST .../bookings/{booking_id}/passenger-rating.
+             */
+            can_rate: boolean;
+            /** Rated */
+            rated: boolean;
+            /**
+             * Cash Amount
+             * @description Cash to collect for the whole booking, not per seat. None: paid another way. Say it came, or didn't: POST .../bookings/{booking_id}/cash.
+             */
+            cash_amount?: string | null;
+            /** Cash Status */
+            cash_status?: ("due" | "received" | "not_received") | null;
         };
         /** MarkAllReadResponse */
         MarkAllReadResponse: {
@@ -9522,6 +9927,29 @@ export interface components {
              * @description A trip from the booking's pickup to its destination, with a driver.
              */
             trip_id: string;
+        };
+        /** MyPerformanceResponse */
+        MyPerformanceResponse: {
+            /** Days */
+            days: number;
+            /** Requests Received */
+            requests_received: number;
+            /** Requests Accepted */
+            requests_accepted: number;
+            /**
+             * Acceptance Rate
+             * @description Per cent.
+             */
+            acceptance_rate: number | null;
+            /** Trips Accepted */
+            trips_accepted: number;
+            /** Trips Cancelled */
+            trips_cancelled: number;
+            /**
+             * Cancellation Rate
+             * @description Per cent.
+             */
+            cancellation_rate: number | null;
         };
         /** NearbyStopResponse */
         NearbyStopResponse: {
@@ -9670,6 +10098,31 @@ export interface components {
             /** Currency */
             currency: string;
         };
+        /** NoShowResponse */
+        NoShowResponse: {
+            /**
+             * Booking Passenger Id
+             * Format: uuid
+             */
+            booking_passenger_id: string;
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            /** @description cancelled: that was their last chance and the ticket ended. */
+            booking_status: components["schemas"]["BookingStatus"];
+            /**
+             * Moved To Next Vehicle
+             * @description They ride on another vehicle now. No refund either way.
+             */
+            moved_to_next_vehicle: boolean;
+            /**
+             * Awaiting Next Vehicle
+             * @description They will be put on the next vehicle with room.
+             */
+            awaiting_next_vehicle: boolean;
+        };
         /**
          * NotificationCategory
          * @enum {string}
@@ -9802,6 +10255,23 @@ export interface components {
          * @enum {string}
          */
         NotificationTopic: "booking_updates" | "payment" | "promotions" | "safety" | "account" | "driver_jobs";
+        /** OfferedTripResponse */
+        OfferedTripResponse: {
+            /**
+             * Trip Id
+             * Format: uuid
+             */
+            trip_id: string;
+            /** Route Name */
+            route_name: string;
+            /**
+             * Scheduled Departure At
+             * Format: date-time
+             */
+            scheduled_departure_at: string;
+            /** Available Seats */
+            available_seats: number;
+        };
         /**
          * OtpChannel
          * @enum {string}
@@ -9819,7 +10289,7 @@ export interface components {
          * OtpPurpose
          * @enum {string}
          */
-        OtpPurpose: "registration" | "login" | "password_reset" | "phone_verification" | "email_verification" | "email_change" | "payout_number";
+        OtpPurpose: "registration" | "login" | "password_reset" | "phone_verification" | "email_verification" | "email_change" | "payout_number" | "phone_change";
         /**
          * OverviewFiguresResponse
          * @description Per period. With ``city``, figures that cannot be tied to a city
@@ -10101,6 +10571,17 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** PaginatedResponse[RouteRequestGroupResponse] */
+        PaginatedResponse_RouteRequestGroupResponse_: {
+            /** Items */
+            items: components["schemas"]["RouteRequestGroupResponse"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** PaginatedResponse[RouteResponse] */
         PaginatedResponse_RouteResponse_: {
             /** Items */
@@ -10171,6 +10652,17 @@ export interface components {
         PaginatedResponse_VehicleResponse_: {
             /** Items */
             items: components["schemas"]["VehicleResponse"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** PaginatedResponse[WaitingGroupResponse] */
+        PaginatedResponse_WaitingGroupResponse_: {
+            /** Items */
+            items: components["schemas"]["WaitingGroupResponse"][];
             /** Total */
             total: number;
             /** Limit */
@@ -10267,6 +10759,33 @@ export interface components {
             /** Phone Number */
             phone_number?: string | null;
         };
+        /** PassengerRatingResponse */
+        PassengerRatingResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            /**
+             * Trip Id
+             * Format: uuid
+             */
+            trip_id: string;
+            /** Score */
+            score: number;
+            /** Comment */
+            comment: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** PauseTripRequest */
         PauseTripRequest: {
             /** Reason */
@@ -10309,7 +10828,7 @@ export interface components {
          * PaymentChannel
          * @enum {string}
          */
-        PaymentChannel: "mtn_momo" | "telecel_cash" | "airteltigo_money" | "card" | "wallet";
+        PaymentChannel: "mtn_momo" | "telecel_cash" | "airteltigo_money" | "card" | "wallet" | "cash";
         /** PaymentMethodCreateRequest */
         PaymentMethodCreateRequest: {
             /** @description mtn_momo, telecel_cash or airteltigo_money: cards cannot be saved yet. */
@@ -10368,6 +10887,19 @@ export interface components {
              * @description true makes this the default; to change the default, set it on the new one.
              */
             is_default?: boolean | null;
+        };
+        /** PaymentOptionsResponse */
+        PaymentOptionsResponse: {
+            /** Currency */
+            currency: string;
+            /**
+             * Digital Discount
+             * @description Off for MoMo, card or wallet.
+             */
+            digital_discount: string;
+            /** Digital Total */
+            digital_total: string;
+            cash: components["schemas"]["CashOption"];
         };
         /**
          * PaymentPurpose
@@ -10471,6 +11003,17 @@ export interface components {
          * @enum {string}
          */
         Permission: "users:manage" | "users:suspend" | "drivers:approve" | "vehicles:approve" | "identity:verify" | "fleets:manage_own" | "routes:manage" | "trips:manage" | "trips:monitor_live" | "bookings:view_any" | "payments:review" | "refunds:approve" | "withdrawals:review" | "wallet:adjust" | "complaints:manage" | "incidents:manage" | "sos:review" | "reports:view" | "system_settings:manage" | "feature_flags:manage" | "audit_logs:view" | "fraud:view" | "fraud:manage" | "admins:manage";
+        /** PhoneChangeStartedResponse */
+        PhoneChangeStartedResponse: {
+            /** Message */
+            message: string;
+            /** @description sms: the code went to the new number; email: to the account's address. */
+            channel: components["schemas"]["OtpChannel"];
+            /** Otp Sent To */
+            otp_sent_to: string;
+            /** Expires In Seconds */
+            expires_in_seconds: number;
+        };
         /**
          * PlatformOverviewResponse
          * @description All-time totals and live counts (never filtered), plus ``figures``
@@ -10533,6 +11076,13 @@ export interface components {
             /** Timeliness */
             timeliness?: number | null;
         };
+        /** RatePassengerRequest */
+        RatePassengerRequest: {
+            /** Score */
+            score: number;
+            /** Comment */
+            comment?: string | null;
+        };
         /** RatingCount */
         RatingCount: {
             /** Score */
@@ -10585,6 +11135,11 @@ export interface components {
             database: boolean;
             /** Redis */
             redis: boolean;
+        };
+        /** RecordCashRequest */
+        RecordCashRequest: {
+            /** Received */
+            received: boolean;
         };
         /** Ref */
         Ref: {
@@ -10827,6 +11382,8 @@ export interface components {
             net: components["schemas"]["MoneyFigure"];
             /** @description TroSky's fees within gross. */
             platform_fees: components["schemas"]["MoneyFigure"];
+            /** @description Given for paying by MoMo, card or wallet; not in gross. */
+            discounts: components["schemas"]["MoneyFigure"];
             paid_bookings: components["schemas"]["CountFigure"];
             /** @description gross / paid bookings. */
             average_fare: components["schemas"]["Compared"];
@@ -10851,6 +11408,11 @@ export interface components {
             by_hour: components["schemas"]["RevenueSliceResponse"][];
             /** @description Now, not per period. */
             pending_withdrawals: components["schemas"]["PendingWithdrawals"];
+            /**
+             * Owed By Drivers
+             * @description TroSky's part of cash trips drivers haven't paid back yet, now.
+             */
+            owed_by_drivers: string;
         };
         /** RevenueSliceResponse */
         RevenueSliceResponse: {
@@ -10977,6 +11539,93 @@ export interface components {
             /** Stops */
             stops: components["schemas"]["StopResponse"][];
         };
+        /** RouteRequestCreateRequest */
+        RouteRequestCreateRequest: {
+            /**
+             * Origin Name
+             * @example Kasoa Toll Booth
+             */
+            origin_name: string;
+            /**
+             * Destination Name
+             * @example Tema Community 1
+             */
+            destination_name: string;
+            /**
+             * Note
+             * @description When they'd travel, or anything else that helps.
+             */
+            note?: string | null;
+        };
+        /** RouteRequestDecisionRequest */
+        RouteRequestDecisionRequest: {
+            /** Pair Key */
+            pair_key: string;
+            status: components["schemas"]["RouteRequestStatus"];
+        };
+        /** RouteRequestDecisionResponse */
+        RouteRequestDecisionResponse: {
+            /**
+             * Changed
+             * @description How many people's requests this changed.
+             */
+            changed: number;
+        };
+        /** RouteRequestGroupResponse */
+        RouteRequestGroupResponse: {
+            /**
+             * Pair Key
+             * @description Names the ride in the notes and decision requests.
+             */
+            pair_key: string;
+            /** Origin Name */
+            origin_name: string;
+            /** Destination Name */
+            destination_name: string;
+            status: components["schemas"]["RouteRequestStatus"];
+            /** People */
+            people: number;
+            /**
+             * First Asked At
+             * Format: date-time
+             */
+            first_asked_at: string;
+            /**
+             * Last Asked At
+             * Format: date-time
+             */
+            last_asked_at: string;
+        };
+        /** RouteRequestResponse */
+        RouteRequestResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Origin Name */
+            origin_name: string;
+            /** Destination Name */
+            destination_name: string;
+            /** Note */
+            note: string | null;
+            status: components["schemas"]["RouteRequestStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * RouteRequestStatus
+         * @enum {string}
+         */
+        RouteRequestStatus: "open" | "planned" | "added" | "declined";
         /** RouteResponse */
         RouteResponse: {
             /**
@@ -11413,6 +12062,10 @@ export interface components {
             platform_fee_percent?: number | string | null;
             /** Driver Earnings Share Percent */
             driver_earnings_share_percent?: number | string | null;
+            /** Digital Discount Percent */
+            digital_discount_percent?: number | string | null;
+            /** Cash Driver Debt Limit */
+            cash_driver_debt_limit?: number | string | null;
             /** Reservation Hold Seconds */
             reservation_hold_seconds?: number | null;
             /** Live Update Interval Seconds */
@@ -12707,6 +13360,93 @@ export interface components {
             /** Code */
             code: string;
         };
+        /** WaitingGroupResponse */
+        WaitingGroupResponse: {
+            /**
+             * Origin Stop Id
+             * Format: uuid
+             */
+            origin_stop_id: string;
+            /** Origin Stop Name */
+            origin_stop_name: string;
+            /**
+             * Destination Stop Id
+             * Format: uuid
+             */
+            destination_stop_id: string;
+            /** Destination Stop Name */
+            destination_stop_name: string;
+            /**
+             * Travel Date
+             * Format: date
+             */
+            travel_date: string;
+            /** People */
+            people: number;
+            /** Seats */
+            seats: number;
+            /**
+             * Waiting Since
+             * Format: date-time
+             */
+            waiting_since: string;
+        };
+        /** WaitingListEntryResponse */
+        WaitingListEntryResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** @description offered: a seat is free and it is their turn until offer_expires_at. */
+            status: components["schemas"]["WaitingStatus"];
+            /**
+             * Origin Stop Id
+             * Format: uuid
+             */
+            origin_stop_id: string;
+            /** Origin Stop Name */
+            origin_stop_name: string;
+            /**
+             * Destination Stop Id
+             * Format: uuid
+             */
+            destination_stop_id: string;
+            /** Destination Stop Name */
+            destination_stop_name: string;
+            /**
+             * Travel Date
+             * Format: date
+             */
+            travel_date: string;
+            /**
+             * Wanted From
+             * Format: date-time
+             */
+            wanted_from: string;
+            /**
+             * Wanted Until
+             * Format: date-time
+             */
+            wanted_until: string;
+            /** Seats */
+            seats: number;
+            /** People Ahead */
+            people_ahead: number;
+            offered_trip: components["schemas"]["OfferedTripResponse"] | null;
+            /** Offer Expires At */
+            offer_expires_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * WaitingStatus
+         * @enum {string}
+         */
+        WaitingStatus: "waiting" | "offered" | "booked" | "left" | "expired";
         /** WalletAdjustmentRequest */
         WalletAdjustmentRequest: {
             /**
@@ -12751,7 +13491,7 @@ export interface components {
          * WalletReferenceType
          * @enum {string}
          */
-        WalletReferenceType: "booking_payment" | "wallet_topup" | "refund" | "admin_adjustment" | "trip_earning" | "withdrawal";
+        WalletReferenceType: "booking_payment" | "wallet_topup" | "refund" | "admin_adjustment" | "trip_earning" | "withdrawal" | "cash_collected";
         /** WalletResponse */
         WalletResponse: {
             /** Balance */
@@ -12916,133 +13656,6 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
-        };
-        /** ComplaintReplyRequest */
-        ComplaintReplyRequest: {
-            /** Body */
-            body: string;
-        };
-        /** NoShowResponse */
-        NoShowResponse: {
-            /**
-             * Booking Passenger Id
-             * Format: uuid
-             */
-            booking_passenger_id: string;
-            /**
-             * Booking Id
-             * Format: uuid
-             */
-            booking_id: string;
-            /** @description cancelled: that was their last chance and the ticket ended. */
-            booking_status: components["schemas"]["BookingStatus"];
-            /**
-             * Moved To Next Vehicle
-             * @description They ride on another vehicle now. No refund either way.
-             */
-            moved_to_next_vehicle: boolean;
-            /**
-             * Awaiting Next Vehicle
-             * @description They will be put on the next vehicle with room.
-             */
-            awaiting_next_vehicle: boolean;
-        };
-        /** WaitingGroupResponse */
-        WaitingGroupResponse: {
-            /**
-             * Origin Stop Id
-             * Format: uuid
-             */
-            origin_stop_id: string;
-            /** Origin Stop Name */
-            origin_stop_name: string;
-            /**
-             * Destination Stop Id
-             * Format: uuid
-             */
-            destination_stop_id: string;
-            /** Destination Stop Name */
-            destination_stop_name: string;
-            /**
-             * Travel Date
-             * Format: date
-             */
-            travel_date: string;
-            /** People */
-            people: number;
-            /** Seats */
-            seats: number;
-            /**
-             * Waiting Since
-             * Format: date-time
-             */
-            waiting_since: string;
-        };
-        /** RouteRequestGroupResponse */
-        RouteRequestGroupResponse: {
-            /**
-             * Pair Key
-             * @description Names the ride in the notes and decision requests.
-             */
-            pair_key: string;
-            /** Origin Name */
-            origin_name: string;
-            /** Destination Name */
-            destination_name: string;
-            status: components["schemas"]["RouteRequestStatus"];
-            /** People */
-            people: number;
-            /**
-             * First Asked At
-             * Format: date-time
-             */
-            first_asked_at: string;
-            /**
-             * Last Asked At
-             * Format: date-time
-             */
-            last_asked_at: string;
-        };
-        /**
-         * RouteRequestStatus
-         * @enum {string}
-         */
-        RouteRequestStatus: "open" | "planned" | "added" | "declined";
-        /** RouteRequestDecisionRequest */
-        RouteRequestDecisionRequest: {
-            /** Pair Key */
-            pair_key: string;
-            status: components["schemas"]["RouteRequestStatus"];
-        };
-        /** RouteRequestDecisionResponse */
-        RouteRequestDecisionResponse: {
-            /**
-             * Changed
-             * @description How many people's requests this changed.
-             */
-            changed: number;
-        };
-        /** PaginatedResponse[WaitingGroupResponse] */
-        PaginatedResponse_WaitingGroupResponse_: {
-            /** Items */
-            items: components["schemas"]["WaitingGroupResponse"][];
-            /** Total */
-            total: number;
-            /** Limit */
-            limit: number;
-            /** Offset */
-            offset: number;
-        };
-        /** PaginatedResponse[RouteRequestGroupResponse] */
-        PaginatedResponse_RouteRequestGroupResponse_: {
-            /** Items */
-            items: components["schemas"]["RouteRequestGroupResponse"][];
-            /** Total */
-            total: number;
-            /** Limit */
-            limit: number;
-            /** Offset */
-            offset: number;
         };
     };
     responses: never;
@@ -13717,6 +14330,72 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ChangeEmailConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_phone_api_v1_users_me_change_phone_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePhoneRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneChangeStartedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_phone_change_api_v1_users_me_change_phone_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePhoneConfirmRequest"];
             };
         };
         responses: {
@@ -14557,6 +15236,38 @@ export interface operations {
             };
         };
     };
+    get_my_performance_api_v1_drivers_me_performance_get: {
+        parameters: {
+            query?: {
+                /** @description How far back to look. */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPerformanceResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_my_trips_api_v1_drivers_me_trips_get: {
         parameters: {
             query?: {
@@ -14564,6 +15275,12 @@ export interface operations {
                 status?: string | null;
                 /** @description Only trips departing on this day (YYYY-MM-DD). */
                 date?: string | null;
+                /** @description Trips departing on this day or later. */
+                from?: string | null;
+                /** @description Trips departing on this day or earlier. */
+                to?: string | null;
+                /** @description By departure: asc is soonest first, desc latest first. */
+                order?: "asc" | "desc";
                 limit?: number;
                 offset?: number;
             };
@@ -15806,6 +16523,42 @@ export interface operations {
             };
         };
     };
+    record_cash_api_v1_driver_trips__trip_id__bookings__booking_id__cash_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordCashRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashRecordedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     mark_passenger_off_api_v1_driver_trips__trip_id__passengers__booking_passenger_id__alight_post: {
         parameters: {
             query?: never;
@@ -15829,6 +16582,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AlightResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_passenger_no_show_api_v1_driver_trips__trip_id__passengers__booking_passenger_id__no_show_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+                booking_passenger_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoShowResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rate_passenger_api_v1_driver_trips__trip_id__bookings__booking_id__passenger_rating_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RatePassengerRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PassengerRatingResponse"];
                 };
             };
             /** @description Validation Error */
@@ -16368,6 +17189,37 @@ export interface operations {
             };
         };
     };
+    get_booking_receipt_api_v1_bookings__booking_id__receipt_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The receipt, a PDF. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     cancel_booking_api_v1_bookings__booking_id__cancel_post: {
         parameters: {
             query?: never;
@@ -16390,6 +17242,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BookingResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_payment_options_api_v1_bookings__booking_id__payment_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOptionsResponse"];
                 };
             };
             /** @description Validation Error */
@@ -16568,6 +17451,141 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_waiting_api_v1_waiting_list_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitingListEntryResponse"][];
+                };
+            };
+        };
+    };
+    join_waiting_list_api_v1_waiting_list_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinWaitingListRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitingListEntryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leave_waiting_list_api_v1_waiting_list__entry_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_route_api_v1_route_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RouteRequestCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteRequestResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_my_route_requests_api_v1_route_requests_mine_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteRequestResponse"][];
                 };
             };
         };
@@ -21451,6 +22469,38 @@ export interface operations {
             };
         };
     };
+    mark_passenger_no_show_api_v1_admin_trips__trip_id__passengers__booking_passenger_id__no_show_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+                booking_passenger_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoShowResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_driver_actions_api_v1_admin_driver_actions_get: {
         parameters: {
             query?: {
@@ -21481,6 +22531,135 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PaginatedResponse_DriverActionResponse_"];
                     "text/csv": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    waiting_totals_api_v1_admin_waiting_list_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_WaitingGroupResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    route_request_totals_api_v1_admin_route_requests_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["RouteRequestStatus"] | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_RouteRequestGroupResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    route_request_notes_api_v1_admin_route_requests_notes_get: {
+        parameters: {
+            query: {
+                pair_key: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_route_request_api_v1_admin_route_requests_decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RouteRequestDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteRequestDecisionResponse"];
                 };
             };
             /** @description Validation Error */
@@ -22042,198 +23221,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WebsiteEnquiryResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_booking_receipt_api_v1_bookings__booking_id__receipt_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                booking_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The receipt, a PDF. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/pdf": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    mark_passenger_no_show_api_v1_admin_trips__trip_id__passengers__booking_passenger_id__no_show_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                trip_id: string;
-                booking_passenger_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NoShowResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    waiting_totals_api_v1_admin_waiting_list_get: {
-        parameters: {
-            query?: {
-                limit?: number;
-                offset?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedResponse_WaitingGroupResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    route_request_totals_api_v1_admin_route_requests_get: {
-        parameters: {
-            query?: {
-                status?: components["schemas"]["RouteRequestStatus"] | null;
-                limit?: number;
-                offset?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedResponse_RouteRequestGroupResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    route_request_notes_api_v1_admin_route_requests_notes_get: {
-        parameters: {
-            query: {
-                pair_key: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": string[];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    decide_route_request_api_v1_admin_route_requests_decision_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RouteRequestDecisionRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RouteRequestDecisionResponse"];
                 };
             };
             /** @description Validation Error */

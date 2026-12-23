@@ -5532,6 +5532,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Vous n’étiez pas là quand votre véhicule est passé. Nous vous mettrons dans le prochain qui a une place et vous dirons lequel. Rien de plus à payer.';
 
   @override
+  String get bookingMissedWaitingCash =>
+      'Vous n’étiez pas là quand votre véhicule est passé. Nous vous mettrons dans le prochain qui a une place et vous dirons lequel. Vous paierez son chauffeur.';
+
+  @override
   String bookingMissedMovedTo(String plate) {
     return 'Vous n’étiez pas là quand votre véhicule est passé : vous êtes maintenant dans $plate. Votre ticket est valable pour celui-ci.';
   }
@@ -5731,4 +5735,193 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get piiPhoneChange => 'Modifier';
+
+  @override
+  String get payCash => 'Espèces';
+
+  @override
+  String payCashDetail(String amount) {
+    return '$amount au chauffeur pendant le trajet';
+  }
+
+  @override
+  String payOptionSaving(String amount, String saving) {
+    return '$amount, vous économisez $saving';
+  }
+
+  @override
+  String payYouSave(String saving) {
+    return 'Vous économisez $saving';
+  }
+
+  @override
+  String payCashSaveHint(String saving) {
+    return 'Payez dans l’appli et économisez $saving';
+  }
+
+  @override
+  String payMethodSheetSaving(String saving) {
+    return 'Payez par MoMo ou avec votre portefeuille et économisez $saving sur le prix en espèces.';
+  }
+
+  @override
+  String payCashButton(String amount) {
+    return 'Réserver, payer $amount en espèces';
+  }
+
+  @override
+  String get payCashBookedTitle => 'Vos places sont réservées';
+
+  @override
+  String payCashBookedBody(String amount) {
+    return 'Payez $amount en espèces au chauffeur pendant le trajet. Préparez l’appoint si possible.';
+  }
+
+  @override
+  String get payCashRefused =>
+      'Le paiement en espèces n’est pas possible pour cette réservation.';
+
+  @override
+  String get payCashOff =>
+      'Le paiement en espèces n’est pas disponible pour le moment.';
+
+  @override
+  String get payCashTooManySeats => 'Trop de places pour payer en espèces.';
+
+  @override
+  String get payCashAlreadyOpen =>
+      'Votre autre trajet en espèces n’est pas encore terminé.';
+
+  @override
+  String get payCashUnpaidBefore =>
+      'Les espèces sont désactivées pour vous pour le moment : des chauffeurs ont signalé des trajets non payés.';
+
+  @override
+  String get payCashNotTaken => 'Ce trajet n’accepte pas les espèces.';
+
+  @override
+  String get payCashTripOver => 'Ce trajet est terminé.';
+
+  @override
+  String get bookingStatusCashUpcoming => 'Espèces · À venir';
+
+  @override
+  String get bookingStatusCashUnderWay => 'Espèces · En route';
+
+  @override
+  String get bookingAppDiscount => 'Remise pour paiement dans l’appli';
+
+  @override
+  String bookingAmountOff(String amount) {
+    return '-$amount';
+  }
+
+  @override
+  String get bookingPaidWith => 'Payé avec';
+
+  @override
+  String bookingCashDue(String amount) {
+    return 'Payez $amount en espèces au chauffeur pendant le trajet.';
+  }
+
+  @override
+  String get bookingCashNotPaid =>
+      'Le chauffeur a indiqué que les espèces n’ont pas été payées. Si vous avez payé, contactez l’assistance.';
+
+  @override
+  String get cancelCashTitle => 'Rien à rembourser';
+
+  @override
+  String get cancelCashBody =>
+      'Vous deviez payer le chauffeur en espèces : rien ne vous a été débité.';
+
+  @override
+  String receiptDiscount(String amount) {
+    return 'Remise pour paiement dans l’appli : -$amount';
+  }
+
+  @override
+  String get walletKindCashCollected => 'Espèces encaissées';
+
+  @override
+  String driverCashCollect(String amount, int seats) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seats,
+      locale: localeName,
+      other: 'Encaissez $amount en espèces pour $seats places',
+      one: 'Encaissez $amount en espèces',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get driverCashReceived => 'Reçu';
+
+  @override
+  String get driverCashNotPaid => 'Non payé';
+
+  @override
+  String driverCashReceivedAmount(String amount) {
+    return 'Espèces reçues : $amount';
+  }
+
+  @override
+  String driverCashNotPaidAmount(String amount) {
+    return 'Espèces non payées : $amount';
+  }
+
+  @override
+  String driverCashAnswerNamed(String answer, String amount, String name) {
+    return '$answer : $amount de $name';
+  }
+
+  @override
+  String driverCashNotPaidTitle(String amount) {
+    return '$amount non payés ?';
+  }
+
+  @override
+  String get driverCashNotPaidBody =>
+      'Vous ne gagnez rien pour cette réservation et nous prévenons le passager. Vous pouvez changer jusqu’à la fin du trajet.';
+
+  @override
+  String driverCompleteTripCash(String amount) {
+    return '$amount en espèces sont sans réponse et compteront comme reçus. Si quelqu’un n’a pas payé, revenez et touchez d’abord Non payé.';
+  }
+
+  @override
+  String get driverCashSettled =>
+      'Ce trajet est terminé : ses espèces ne peuvent plus être modifiées ici. Contactez l’équipe TroSky.';
+
+  @override
+  String get driverCashNotYet =>
+      'Vous pourrez confirmer les espèces une fois l’embarquement commencé.';
+
+  @override
+  String get driverCashNotCash =>
+      'Cette réservation n’est pas payée en espèces.';
+
+  @override
+  String get driverCashNotAnswered =>
+      'Indiquez d’abord si vous avez reçu les espèces des passagers à bord.';
+
+  @override
+  String get driverCashOtherDriver =>
+      'Un autre chauffeur a encaissé ces espèces avant que ce trajet ne vous soit confié.';
+
+  @override
+  String get driverOwedLabel => 'Vous devez à TroSky';
+
+  @override
+  String driverOwedBody(String amount) {
+    return 'Vous avez gardé des trajets payés en espèces : la part de TroSky est retirée de votre solde. Les $amount seront pris sur vos prochains trajets payés par MoMo ou portefeuille, ou vous pouvez les payer maintenant.';
+  }
+
+  @override
+  String get driverOwedTopUp => 'Payer avec MTN MoMo';
+
+  @override
+  String deleteAccountOwes(String amount) {
+    return 'Vous devez $amount à TroSky pour des trajets en espèces. Payez-les avant de supprimer votre compte.';
+  }
 }

@@ -87,6 +87,9 @@ abstract class FareSummaryResponse with _$FareSummaryResponse {
     /// TroSky's fee for all [seats].
     @JsonKey(fromJson: decimalString) required String platformFee,
 
+    /// What paying in the app, not in cash, takes off [total].
+    @Default('0.00') @JsonKey(fromJson: decimalString) String digitalDiscount,
+
     /// What booking [seats] costs now: [current] × [seats] + [platformFee].
     @JsonKey(fromJson: decimalString) required String total,
     required String currency,
@@ -113,6 +116,9 @@ abstract class FareQuoteResponse with _$FareQuoteResponse {
     @JsonKey(fromJson: decimalString) required String solo,
     @JsonKey(fromJson: decimalString) required String minimum,
     @JsonKey(fromJson: decimalString) required String platformFee,
+
+    /// What paying in the app, not in cash, takes off [total].
+    @Default('0.00') @JsonKey(fromJson: decimalString) String digitalDiscount,
     @JsonKey(fromJson: decimalString) required String total,
     required String currency,
     required int ridersCount,
@@ -130,6 +136,7 @@ abstract class FareQuoteResponse with _$FareQuoteResponse {
     solo: solo,
     minimum: minimum,
     platformFee: platformFee,
+    digitalDiscount: digitalDiscount,
     total: total,
     currency: currency,
     ridersCount: ridersCount,

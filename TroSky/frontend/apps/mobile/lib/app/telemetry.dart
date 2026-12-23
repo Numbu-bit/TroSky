@@ -202,6 +202,7 @@ const Map<String, Set<String>> _telemetrySchema = {
   'driver_passenger_dropped': {'ok', 'waiting'},
   'driver_passenger_no_show': {'ok', 'waiting'},
   'driver_passenger_rated': {'ok'},
+  'driver_cash_answered': {'received', 'ok', 'waiting'},
   // Decision 65: an action made without a connection reached the server
   // later. `step` is start, pause, resume, end, dropOff or noShow.
   'driver_trip_action_sent_later': {'step', 'ok'},
@@ -213,6 +214,7 @@ const Map<String, Set<String>> _telemetrySchema = {
   'driver_goal_saved': {'removed'},
   'driver_gps_fake': {},
   'driver_withdraw_check_failed': {'reason'},
+  'driver_owed_top_up': {},
   'driver_statement_shared': {'kind', 'trips', 'ok'},
   'driver_trips_tab': {'tab'},
   'driver_history_filter': {'status', 'dates'},
@@ -413,6 +415,9 @@ const Map<String, Set<String>> _telemetrySchema = {
   'rate_banner_shown': {'booking_id_hash'},
   'rate_banner_tapped': {'booking_id_hash'},
   'rate_banner_dismissed': {'booking_id_hash'},
+
+  // Paying for a booking: which way, and whether it took the discount.
+  'pay_tapped': {'method', 'saves'},
 
   // Wallet
   'wallet_opened': {'from'},

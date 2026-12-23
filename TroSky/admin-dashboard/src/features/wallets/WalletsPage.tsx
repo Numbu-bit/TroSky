@@ -38,6 +38,7 @@ const REFERENCE: Record<Schemas['WalletReferenceType'], string> = {
   admin_adjustment: 'Adjusted by an admin',
   trip_earning: 'Trip earnings',
   withdrawal: 'Payout',
+  cash_collected: 'Cash the driver collected',
 }
 
 function useWallet(userId: string, page: number, limit: number) {

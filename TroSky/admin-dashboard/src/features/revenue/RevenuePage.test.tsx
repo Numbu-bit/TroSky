@@ -20,7 +20,14 @@ describe('Revenue', () => {
   it('shows money in and out, and the payments in the period', async () => {
     renderApp('/revenue', { as: ADMIN })
     expect(await screen.findByText('Gross')).toBeInTheDocument()
-    for (const tile of ['Refunds paid', 'Net', 'Platform fees', 'Payouts waiting']) {
+    for (const tile of [
+      'Refunds paid',
+      'Net',
+      'Platform fees',
+      'Discounts given',
+      'Payouts waiting',
+      'Owed by drivers',
+    ]) {
       expect(screen.getByText(tile)).toBeInTheDocument()
     }
     expect(screen.getByText('By payment method')).toBeInTheDocument()
@@ -38,6 +45,18 @@ describe('Revenue', () => {
       const rows = paymentRows()
       expect(rows.length).toBeGreaterThan(0)
       for (const row of rows) expect(row).toHaveTextContent('Paid')
+    })
+  })
+
+  it('lists what was paid in cash', async () => {
+    const { user } = renderApp('/revenue', { as: ADMIN })
+    await screen.findByRole('table', { name: 'Payments' })
+    await user.click(screen.getByRole('combobox', { name: 'Method' }))
+    await user.click(await screen.findByRole('option', { name: 'Cash' }))
+    await waitFor(() => {
+      const rows = paymentRows()
+      expect(rows.length).toBeGreaterThan(0)
+      for (const row of rows) expect(row).toHaveTextContent('Cash')
     })
   })
 

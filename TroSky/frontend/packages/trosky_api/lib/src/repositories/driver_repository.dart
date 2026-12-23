@@ -150,6 +150,15 @@ abstract interface class DriverTripRepository {
   /// The manifest, in pickup order. Phone numbers come masked.
   Future<Result<List<ManifestEntryResponse>>> manifest(String tripId);
 
+  /// Whether a booking's cash came: [received], or it didn't. Refused with
+  /// 409 `NOT_A_CASH_BOOKING`, `CASH_ALREADY_SETTLED` (the trip is over),
+  /// `CASH_WITH_ANOTHER_DRIVER` or `TRIP_NOT_BOARDING`. The same answer twice is fine.
+  Future<Result<CashAnswerResponse>> recordCash(
+    String tripId,
+    String bookingId, {
+    required bool received,
+  });
+
   /// This passenger got off; their seat frees for the rest of the route.
   Future<Result<AlightResponse>> alight(
     String tripId,
@@ -472,6 +481,19 @@ class LiveDriverTripRepository implements DriverTripRepository {
             ManifestEntryResponse.fromJson(jsonObject(entry)),
         ],
       );
+
+  @override
+  Future<Result<CashAnswerResponse>> recordCash(
+    String tripId,
+    String bookingId, {
+    required bool received,
+  }) => apiCall(
+    () => _dio.post<Object?>(
+      '${_trip(tripId)}/bookings/${_id(bookingId)}/cash',
+      data: {'received': received},
+    ),
+    (data) => CashAnswerResponse.fromJson(jsonObject(data)),
+  );
 
   @override
   Future<Result<AlightResponse>> alight(

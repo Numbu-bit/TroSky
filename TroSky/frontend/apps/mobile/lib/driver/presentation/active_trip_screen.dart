@@ -21,7 +21,10 @@ import '../application/trip_actions.dart';
 import '../application/trip_location_reporter.dart';
 import 'widgets/rate_passenger_sheet.dart';
 import 'widgets/driver_map_panel.dart';
+import '../application/driver_money_providers.dart'
+    show driverWalletProvider, fromPesewas, toPesewas;
 import 'widgets/driver_sos_button.dart';
+import 'widgets/manifest_cash.dart';
 import '../../passenger/safety/domain/safety_args.dart' show reportEnabled;
 import 'widgets/driver_widgets.dart';
 import 'widgets/trip_actions_notice.dart';
@@ -44,6 +47,9 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
   _Step? _running;
   String? _alighting;
 
+  /// The booking whose cash answer is on its way.
+  String? _cashFor;
+
   void _say(String message) => ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
@@ -51,11 +57,18 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
   Future<void> _do(_Step step) async {
     final l10n = AppLocalizations.of(context);
     if (step == _Step.end) {
+      final unanswered = _cashDue();
       final sure = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(l10n.driverCompleteTripTitle),
-          content: Text(l10n.driverCompleteTripBody),
+          content: Text(
+            [
+              l10n.driverCompleteTripBody,
+              if (unanswered > 0)
+                l10n.driverCompleteTripCash(cedis(fromPesewas(unanswered))),
+            ].join('\n\n'),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
@@ -99,7 +112,11 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
         );
     switch (outcome) {
       case TripActionSent():
-        if (step == _Step.end) _say(l10n.driverTripCompleted);
+        if (step == _Step.end) {
+          // Its pay and TroSky's part of its cash are in the balance now.
+          ref.invalidate(driverWalletProvider);
+          _say(l10n.driverTripCompleted);
+        }
       case TripActionWaiting():
         break; // The notice on the screen says so.
       case TripActionRefused(:final failure):
@@ -213,6 +230,83 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
     _say(AppLocalizations.of(context).driverRatePassengerDone);
   }
 
+  /// The manifest as the driver left it, sent or not.
+  List<ManifestEntryResponse> _asLeft(
+    List<ManifestEntryResponse> people,
+    List<TripAction> done,
+  ) => withCashAnswers(
+    withPassengerActions(people, widget.tripId, done),
+    widget.tripId,
+    done,
+  );
+
+  /// Cash nobody has answered for, in pesewas.
+  int _cashDue() => cashDuePesewas(
+    _asLeft(
+      ref.read(driverManifestProvider(widget.tripId)).value?.valueOrNull ??
+          const [],
+      ref.read(tripActionsProvider).done,
+    ),
+    toPesewas,
+  );
+
+  /// The driver says a booking's cash came, or didn't. "Not paid" asks
+  /// first: the driver earns nothing for it and the passenger is told.
+  Future<void> _cash(
+    ManifestEntryResponse passenger, {
+    required bool received,
+  }) async {
+    final bookingId = passenger.bookingId;
+    if (bookingId == null || _cashFor != null) return;
+    final l10n = AppLocalizations.of(context);
+    if (!received) {
+      final sure = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(
+            l10n.driverCashNotPaidTitle(cedis(passenger.cashAmount ?? '0')),
+          ),
+          content: Text(l10n.driverCashNotPaidBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(l10n.driverCashNotPaid),
+            ),
+          ],
+        ),
+      );
+      if (sure != true || !mounted) return;
+    }
+    setState(() => _cashFor = bookingId);
+    final outcome = await ref
+        .read(tripActionsProvider.notifier)
+        .submit(
+          received
+              ? TripActionKind.cashReceived
+              : TripActionKind.cashNotReceived,
+          widget.tripId,
+          bookingId: bookingId,
+        );
+    if (!mounted) return;
+    setState(() => _cashFor = null);
+    ref
+        .read(telemetryProvider)
+        .emit(
+          TelemetryEvent('driver_cash_answered', {
+            'received': received,
+            'ok': outcome is TripActionSent,
+            'waiting': outcome is TripActionWaiting,
+          }),
+        );
+    if (outcome case TripActionRefused(:final failure)) {
+      _say(driverFailureMessage(context, failure));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -223,11 +317,7 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
     ).where((t) => t.tripId == widget.tripId).firstOrNull;
     final manifest = ref
         .watch(driverManifestProvider(widget.tripId))
-        .whenData(
-          (result) => result.map(
-            (people) => withPassengerActions(people, widget.tripId, done),
-          ),
-        );
+        .whenData((result) => result.map((people) => _asLeft(people, done)));
     final savedAt = ref
         .read(driverSavedCopyProvider)
         .showing(manifestKey(widget.tripId));
@@ -306,6 +396,12 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                           onDropOff: _alight,
                           onNoShow: _noShow,
                           onRate: _rate,
+                          canAnswerCash:
+                              status == TripStatus.boarding ||
+                              status == TripStatus.inProgress ||
+                              status == TripStatus.paused,
+                          answeringCash: _cashFor,
+                          onCash: _cash,
                           onRetry: () => ref.invalidate(
                             driverManifestProvider(widget.tripId),
                           ),
@@ -573,6 +669,9 @@ class _Manifest extends StatelessWidget {
     required this.onDropOff,
     required this.onNoShow,
     required this.onRate,
+    required this.canAnswerCash,
+    required this.answeringCash,
+    required this.onCash,
     required this.onRetry,
   });
 
@@ -585,6 +684,9 @@ class _Manifest extends StatelessWidget {
   final ValueChanged<ManifestEntryResponse> onDropOff;
   final ValueChanged<ManifestEntryResponse> onNoShow;
   final ValueChanged<ManifestEntryResponse> onRate;
+  final bool canAnswerCash;
+  final String? answeringCash;
+  final void Function(ManifestEntryResponse, {required bool received}) onCash;
   final VoidCallback onRetry;
 
   @override
@@ -610,7 +712,7 @@ class _Manifest extends StatelessWidget {
       final people = result.valueOrNull!;
       body = Column(
         children: [
-          for (var i = 0; i < people.length; i++)
+          for (var i = 0; i < people.length; i++) ...[
             _ManifestRow(
               passenger: people[i],
               first: i == 0,
@@ -628,6 +730,23 @@ class _Manifest extends StatelessWidget {
                   ? () => onRate(people[i])
                   : null,
             ),
+            // Once a booking, under its first passenger: the amount is for
+            // all its seats.
+            if (people[i].cashAmount != null &&
+                people.indexWhere((p) => p.bookingId == people[i].bookingId) ==
+                    i)
+              ManifestCash(
+                key: Key('cash-${people[i].bookingId}'),
+                passenger: people[i],
+                seats: people
+                    .where((p) => p.bookingId == people[i].bookingId)
+                    .length,
+                canAnswer: canAnswerCash,
+                busy: answeringCash == people[i].bookingId,
+                onAnswer: ({required received}) =>
+                    onCash(people[i], received: received),
+              ),
+          ],
         ],
       );
     }

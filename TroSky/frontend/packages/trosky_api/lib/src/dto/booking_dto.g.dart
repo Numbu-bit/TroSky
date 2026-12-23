@@ -182,48 +182,71 @@ Map<String, dynamic> _$BookingSummaryResponseToJson(
   'total_saved': instance.totalSaved,
 };
 
-_BookingResponse _$BookingResponseFromJson(
-  Map<String, dynamic> json,
-) => _BookingResponse(
-  id: json['id'] as String,
-  bookingReference: json['booking_reference'] as String,
-  tripId: json['trip_id'] as String,
-  status: $enumDecode(
-    _$BookingStatusEnumMap,
-    json['status'],
-    unknownValue: BookingStatus.pending,
-  ),
-  passengerCount: (json['passenger_count'] as num).toInt(),
-  originStopId: json['origin_stop_id'] as String?,
-  destinationStopId: json['destination_stop_id'] as String?,
-  fareAmount: decimalString(json['fare_amount']),
-  platformFee: decimalString(json['platform_fee']),
-  totalAmount: decimalString(json['total_amount']),
-  expiresAt: json['expires_at'] == null
-      ? null
-      : DateTime.parse(json['expires_at'] as String),
-  createdAt: DateTime.parse(json['created_at'] as String),
-  passengers: (json['passengers'] as List<dynamic>)
-      .map((e) => BookingPassengerResponse.fromJson(e as Map<String, dynamic>))
-      .toList(),
-  trip: json['trip'] == null
-      ? null
-      : BookingTripSummaryResponse.fromJson(
-          json['trip'] as Map<String, dynamic>,
-        ),
-  boardingStopName: json['boarding_stop_name'] as String?,
-  alightingStopName: json['alighting_stop_name'] as String?,
-  cancelReason: $enumDecodeNullable(
-    _$CancelReasonEnumMap,
-    json['cancel_reason'],
-  ),
-  cancelledBy: $enumDecodeNullable(_$CancelledByEnumMap, json['cancelled_by']),
-  cancelledAt: json['cancelled_at'] == null
-      ? null
-      : DateTime.parse(json['cancelled_at'] as String),
-  noShowCount: (json['no_show_count'] as num?)?.toInt() ?? 0,
-  awaitingNextVehicle: json['awaiting_next_vehicle'] as bool? ?? false,
-);
+_BookingResponse _$BookingResponseFromJson(Map<String, dynamic> json) =>
+    _BookingResponse(
+      id: json['id'] as String,
+      bookingReference: json['booking_reference'] as String,
+      tripId: json['trip_id'] as String,
+      status: $enumDecode(
+        _$BookingStatusEnumMap,
+        json['status'],
+        unknownValue: BookingStatus.pending,
+      ),
+      passengerCount: (json['passenger_count'] as num).toInt(),
+      originStopId: json['origin_stop_id'] as String?,
+      destinationStopId: json['destination_stop_id'] as String?,
+      fareAmount: decimalString(json['fare_amount']),
+      platformFee: decimalString(json['platform_fee']),
+      totalAmount: decimalString(json['total_amount']),
+      digitalDiscount: json['digital_discount'] == null
+          ? '0.00'
+          : decimalString(json['digital_discount']),
+      discountAmount: json['discount_amount'] == null
+          ? '0.00'
+          : decimalString(json['discount_amount']),
+      paymentChannel: $enumDecodeNullable(
+        _$PaymentChannelEnumMap,
+        json['payment_channel'],
+        unknownValue: JsonKey.nullForUndefinedEnumValue,
+      ),
+      paymentStatus: $enumDecodeNullable(
+        _$PaymentStatusEnumMap,
+        json['payment_status'],
+        unknownValue: JsonKey.nullForUndefinedEnumValue,
+      ),
+      cashAmount: decimalStringOrNull(json['cash_amount']),
+      expiresAt: json['expires_at'] == null
+          ? null
+          : DateTime.parse(json['expires_at'] as String),
+      createdAt: DateTime.parse(json['created_at'] as String),
+      passengers: (json['passengers'] as List<dynamic>)
+          .map(
+            (e) => BookingPassengerResponse.fromJson(e as Map<String, dynamic>),
+          )
+          .toList(),
+      trip: json['trip'] == null
+          ? null
+          : BookingTripSummaryResponse.fromJson(
+              json['trip'] as Map<String, dynamic>,
+            ),
+      boardingStopName: json['boarding_stop_name'] as String?,
+      alightingStopName: json['alighting_stop_name'] as String?,
+      cancelReason: $enumDecodeNullable(
+        _$CancelReasonEnumMap,
+        json['cancel_reason'],
+        unknownValue: JsonKey.nullForUndefinedEnumValue,
+      ),
+      cancelledBy: $enumDecodeNullable(
+        _$CancelledByEnumMap,
+        json['cancelled_by'],
+        unknownValue: JsonKey.nullForUndefinedEnumValue,
+      ),
+      cancelledAt: json['cancelled_at'] == null
+          ? null
+          : DateTime.parse(json['cancelled_at'] as String),
+      noShowCount: (json['no_show_count'] as num?)?.toInt() ?? 0,
+      awaitingNextVehicle: json['awaiting_next_vehicle'] as bool? ?? false,
+    );
 
 Map<String, dynamic> _$BookingResponseToJson(_BookingResponse instance) =>
     <String, dynamic>{
@@ -237,6 +260,11 @@ Map<String, dynamic> _$BookingResponseToJson(_BookingResponse instance) =>
       'fare_amount': instance.fareAmount,
       'platform_fee': instance.platformFee,
       'total_amount': instance.totalAmount,
+      'digital_discount': instance.digitalDiscount,
+      'discount_amount': instance.discountAmount,
+      'payment_channel': ?_$PaymentChannelEnumMap[instance.paymentChannel],
+      'payment_status': ?_$PaymentStatusEnumMap[instance.paymentStatus],
+      'cash_amount': ?instance.cashAmount,
       'expires_at': ?instance.expiresAt?.toIso8601String(),
       'created_at': instance.createdAt.toIso8601String(),
       'passengers': instance.passengers.map((e) => e.toJson()).toList(),
@@ -260,6 +288,25 @@ const _$BookingStatusEnumMap = {
   BookingStatus.completed: 'completed',
   BookingStatus.refundPending: 'refund_pending',
   BookingStatus.refunded: 'refunded',
+};
+
+const _$PaymentChannelEnumMap = {
+  PaymentChannel.mtnMomo: 'mtn_momo',
+  PaymentChannel.telecelCash: 'telecel_cash',
+  PaymentChannel.airteltigoMoney: 'airteltigo_money',
+  PaymentChannel.card: 'card',
+  PaymentChannel.wallet: 'wallet',
+  PaymentChannel.cash: 'cash',
+};
+
+const _$PaymentStatusEnumMap = {
+  PaymentStatus.pending: 'pending',
+  PaymentStatus.processing: 'processing',
+  PaymentStatus.successful: 'successful',
+  PaymentStatus.failed: 'failed',
+  PaymentStatus.cancelled: 'cancelled',
+  PaymentStatus.refunded: 'refunded',
+  PaymentStatus.partiallyRefunded: 'partially_refunded',
 };
 
 const _$CancelReasonEnumMap = {

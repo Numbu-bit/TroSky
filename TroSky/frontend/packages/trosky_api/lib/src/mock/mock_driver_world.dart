@@ -450,6 +450,8 @@ class MockDriverWorld {
       }
       for (final p in trip.passengers) {
         if (p.boardedAt != null) p.alightedAt ??= now;
+        // Unanswered cash counts as received.
+        if (p.cashStatus == CashStatus.due) p.cashStatus = CashStatus.received;
       }
     }
     trip.status = to;
@@ -519,6 +521,55 @@ class MockDriverWorld {
     }
     match.boardedAt = _now().toUtc();
     return Ok(match.ticket(owner));
+  }
+
+  /// `POST /driver-trips/{id}/bookings/{id}/cash` (cash_service.py
+  /// `record`): put right as often as needed until the trip ends.
+  Result<CashAnswerResponse> recordCash(
+    String tripId,
+    String bookingId, {
+    required bool received,
+  }) {
+    final found = _assigned(tripId);
+    if (found case Err(:final failure)) return Err(failure);
+    final trip = found.valueOrNull!;
+    final riders = trip.passengers.where((p) => p.bookingId == bookingId);
+    if (riders.isEmpty) return _fail(404, 'NOT_FOUND', 'Booking not found.');
+    final amount = riders.first.cashAmount;
+    if (amount == null) {
+      return _fail(
+        409,
+        'NOT_A_CASH_BOOKING',
+        "This booking isn't paid in cash.",
+      );
+    }
+    final wanted = received ? CashStatus.received : CashStatus.notReceived;
+    if (riders.first.cashStatus != wanted) {
+      if (trip.status == TripStatus.completed) {
+        return _fail(
+          409,
+          'CASH_ALREADY_SETTLED',
+          "This ride is over, so its cash can't be changed here.",
+        );
+      }
+      if (trip.status == TripStatus.scheduled) {
+        return _fail(
+          409,
+          'TRIP_NOT_BOARDING',
+          'Cash can be confirmed once boarding has started.',
+        );
+      }
+      for (final p in riders) {
+        p.cashStatus = wanted;
+      }
+    }
+    return Ok(
+      CashAnswerResponse(
+        bookingId: bookingId,
+        amount: amount,
+        received: received,
+      ),
+    );
   }
 
   Result<AlightResponse> alight(String tripId, String bookingPassengerId) {
@@ -730,6 +781,10 @@ class MockDriverWorld {
         ),
       );
     }
+    // One of them pays the driver in cash: the fare and TroSky's fee.
+    next.passengers.last
+      ..cashAmount = '14.50'
+      ..cashStatus = CashStatus.due;
     for (final (i, name) in [
       'Akua Boadu',
       'Kojo Amoah',
@@ -998,6 +1053,10 @@ class _Passenger {
   DateTime? alightedAt;
   bool rated = false;
 
+  /// Null: paid in the app.
+  String? cashAmount;
+  CashStatus? cashStatus;
+
   ManifestEntryResponse entry() => ManifestEntryResponse(
     ticketId: ticketId,
     bookingPassengerId: id,
@@ -1013,6 +1072,8 @@ class _Passenger {
     alightedAt: alightedAt,
     bookingId: bookingId,
     canRate: alightedAt != null && !rated,
+    cashAmount: cashAmount,
+    cashStatus: cashStatus,
   );
 
   TicketResponse ticket(_Trip trip) => TicketResponse(

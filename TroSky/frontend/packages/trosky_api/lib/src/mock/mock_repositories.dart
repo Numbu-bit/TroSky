@@ -495,6 +495,13 @@ class MockDriverTripRepository implements DriverTripRepository {
       _run((w) => w.manifest(tripId));
 
   @override
+  Future<Result<CashAnswerResponse>> recordCash(
+    String tripId,
+    String bookingId, {
+    required bool received,
+  }) => _run((w) => w.recordCash(tripId, bookingId, received: received));
+
+  @override
   Future<Result<AlightResponse>> alight(
     String tripId,
     String bookingPassengerId,
@@ -765,6 +772,14 @@ class MockPaymentRepository implements PaymentRepository {
   final MockBackend _backend;
   final SessionTokens Function() _tokens;
   final Duration latency;
+
+  @override
+  Future<Result<PaymentOptionsResponse>> options(String bookingId) =>
+      _authenticated(
+        _tokens(),
+        latency,
+        (token) => _backend.paymentOptions(token, bookingId),
+      );
 
   @override
   Future<Result<PaymentResponse>> pay(

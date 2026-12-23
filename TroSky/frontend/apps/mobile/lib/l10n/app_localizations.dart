@@ -9184,6 +9184,12 @@ abstract class AppLocalizations {
   /// **'You weren\'t there when your vehicle came. We\'ll put you on the next one with a free seat and tell you which. There\'s nothing more to pay.'**
   String get bookingMissedWaiting;
 
+  /// The same for a booking to be paid in cash (decisions 97 and 99).
+  ///
+  /// In en, this message translates to:
+  /// **'You weren\'t there when your vehicle came. We\'ll put you on the next one with a free seat and tell you which. You pay its driver.'**
+  String get bookingMissedWaitingCash;
+
   /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
@@ -9477,6 +9483,276 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Change'**
   String get piiPhoneChange;
+
+  /// Way to pay: cash to the driver.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get payCash;
+
+  /// Under Cash on Payment.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} to the driver on the trip'**
+  String payCashDetail(String amount);
+
+  /// Price of a way to pay in the app, under it in the method sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount}, you save {saving}'**
+  String payOptionSaving(String amount, String saving);
+
+  /// Under the chosen way to pay in the app.
+  ///
+  /// In en, this message translates to:
+  /// **'You save {saving}'**
+  String payYouSave(String saving);
+
+  /// Under Cash when it is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay in the app to save {saving}'**
+  String payCashSaveHint(String saving);
+
+  /// Method sheet subtitle when paying in the app costs less.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay with MoMo or your wallet and save {saving} on the cash price.'**
+  String payMethodSheetSaving(String saving);
+
+  /// Payment button for cash.
+  ///
+  /// In en, this message translates to:
+  /// **'Book, pay {amount} in cash'**
+  String payCashButton(String amount);
+
+  /// Payment outcome for cash.
+  ///
+  /// In en, this message translates to:
+  /// **'Your seats are booked'**
+  String get payCashBookedTitle;
+
+  /// Payment outcome for cash.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay the driver {amount} in cash on the trip. Have the exact amount ready if you can.'**
+  String payCashBookedBody(String amount);
+
+  /// Cash refused, reason unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash isn\'t available for this booking.'**
+  String get payCashRefused;
+
+  /// Cash switched off.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash isn\'t available right now.'**
+  String get payCashOff;
+
+  /// Cash refused: many seats.
+  ///
+  /// In en, this message translates to:
+  /// **'This is too many seats to pay in cash.'**
+  String get payCashTooManySeats;
+
+  /// Cash refused: one cash booking at a time, until its trip ends.
+  ///
+  /// In en, this message translates to:
+  /// **'Your other cash trip isn\'t finished yet.'**
+  String get payCashAlreadyOpen;
+
+  /// Cash refused: reported unpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash is off for you for now: drivers reported cash trips that weren\'t paid.'**
+  String get payCashUnpaidBefore;
+
+  /// Cash refused: the driver can't take it.
+  ///
+  /// In en, this message translates to:
+  /// **'This trip doesn\'t take cash.'**
+  String get payCashNotTaken;
+
+  /// Cash refused: the trip has ended.
+  ///
+  /// In en, this message translates to:
+  /// **'This trip is over.'**
+  String get payCashTripOver;
+
+  /// Booking chip: to be paid to the driver.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash · Upcoming'**
+  String get bookingStatusCashUpcoming;
+
+  /// Booking chip: to be paid to the driver, trip under way.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash · On the way'**
+  String get bookingStatusCashUnderWay;
+
+  /// Fare breakdown line.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount for paying in the app'**
+  String get bookingAppDiscount;
+
+  /// An amount taken off.
+  ///
+  /// In en, this message translates to:
+  /// **'-{amount}'**
+  String bookingAmountOff(String amount);
+
+  /// Fare breakdown: how it was paid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid with'**
+  String get bookingPaidWith;
+
+  /// Booking details and ticket.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay the driver {amount} in cash on the trip.'**
+  String bookingCashDue(String amount);
+
+  /// Booking details and ticket.
+  ///
+  /// In en, this message translates to:
+  /// **'The driver said the cash wasn\'t paid. If you did pay, contact support.'**
+  String get bookingCashNotPaid;
+
+  /// Cancel sheet for an unpaid cash booking.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to refund'**
+  String get cancelCashTitle;
+
+  /// Cancel sheet for an unpaid cash booking.
+  ///
+  /// In en, this message translates to:
+  /// **'You were going to pay the driver in cash, so you haven\'t been charged.'**
+  String get cancelCashBody;
+
+  /// Shared receipt line.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount for paying in the app: -{amount}'**
+  String receiptDiscount(String amount);
+
+  /// Wallet entry: cash a driver kept, taken off the balance.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash you collected'**
+  String get walletKindCashCollected;
+
+  /// Driver manifest.
+  ///
+  /// In en, this message translates to:
+  /// **'{seats, plural, one{Collect {amount} in cash} other{Collect {amount} in cash for {seats} seats}}'**
+  String driverCashCollect(String amount, int seats);
+
+  /// Driver manifest: the cash came.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get driverCashReceived;
+
+  /// Driver manifest: the cash didn't come.
+  ///
+  /// In en, this message translates to:
+  /// **'Not paid'**
+  String get driverCashNotPaid;
+
+  /// Driver manifest.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash received: {amount}'**
+  String driverCashReceivedAmount(String amount);
+
+  /// Driver manifest.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash not paid: {amount}'**
+  String driverCashNotPaidAmount(String amount);
+
+  /// Screen reader label of a cash answer.
+  ///
+  /// In en, this message translates to:
+  /// **'{answer}: {amount} from {name}'**
+  String driverCashAnswerNamed(String answer, String amount, String name);
+
+  /// Confirms Not paid.
+  ///
+  /// In en, this message translates to:
+  /// **'Not paid {amount}?'**
+  String driverCashNotPaidTitle(String amount);
+
+  /// Confirms Not paid.
+  ///
+  /// In en, this message translates to:
+  /// **'You earn nothing for this booking, and we tell the passenger. You can change it until the trip ends.'**
+  String get driverCashNotPaidBody;
+
+  /// Complete trip dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} in cash has no answer yet and will count as received. If someone didn\'t pay, go back and tap Not paid first.'**
+  String driverCompleteTripCash(String amount);
+
+  /// Cash answer refused.
+  ///
+  /// In en, this message translates to:
+  /// **'This ride is over, so its cash can\'t be changed here. Contact the TroSky team.'**
+  String get driverCashSettled;
+
+  /// Cash answer refused.
+  ///
+  /// In en, this message translates to:
+  /// **'You can confirm cash once boarding has started.'**
+  String get driverCashNotYet;
+
+  /// Cash answer refused.
+  ///
+  /// In en, this message translates to:
+  /// **'This booking isn\'t paid in cash.'**
+  String get driverCashNotCash;
+
+  /// Declining a trip refused.
+  ///
+  /// In en, this message translates to:
+  /// **'First say whether you received the cash from the passengers aboard.'**
+  String get driverCashNotAnswered;
+
+  /// Cash answer refused.
+  ///
+  /// In en, this message translates to:
+  /// **'Another driver took this cash before you had the trip.'**
+  String get driverCashOtherDriver;
+
+  /// Withdraw screen: the balance is below zero.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe TroSky'**
+  String get driverOwedLabel;
+
+  /// Withdraw screen: the balance is below zero.
+  ///
+  /// In en, this message translates to:
+  /// **'You kept cash fares, so TroSky\'s part comes out of your balance. The {amount} is paid from your next MoMo and wallet trips, or you can pay it now.'**
+  String driverOwedBody(String amount);
+
+  /// Withdraw screen: pays what is owed.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay with MTN MoMo'**
+  String get driverOwedTopUp;
+
+  /// Delete account, a driver who owes money.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe TroSky {amount} from cash trips. Pay it before you delete your account.'**
+  String deleteAccountOwes(String amount);
 }
 
 class _AppLocalizationsDelegate

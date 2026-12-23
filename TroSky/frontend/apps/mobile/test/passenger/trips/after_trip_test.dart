@@ -84,10 +84,10 @@ void main() {
     });
 
     test('only for bookings that were paid', () {
-      expect(hasReceipt(BookingStatus.confirmed), isTrue);
-      expect(hasReceipt(BookingStatus.refunded), isTrue);
-      expect(hasReceipt(BookingStatus.pending), isFalse);
-      expect(hasReceipt(BookingStatus.expired), isFalse);
+      expect(hasReceipt(_booking(status: BookingStatus.confirmed)), isTrue);
+      expect(hasReceipt(_booking(status: BookingStatus.refunded)), isTrue);
+      expect(hasReceipt(_booking(status: BookingStatus.pending)), isFalse);
+      expect(hasReceipt(_booking(status: BookingStatus.expired)), isFalse);
     });
   });
 

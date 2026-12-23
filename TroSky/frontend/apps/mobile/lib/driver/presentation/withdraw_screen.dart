@@ -9,6 +9,8 @@ import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 import '../../app/amount_input.dart';
+import '../../app/routes.dart';
+import '../../passenger/wallet/domain/wallet_args.dart' show TopUpArgs;
 import '../../app/app_lock.dart';
 import '../../app/secure_window.dart';
 import '../../app/telemetry.dart';
@@ -222,6 +224,16 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
     }
   }
 
+  /// Pays what is owed: a wallet top-up, then the balance is read again.
+  Future<void> _topUp(PaymentMethodResponse method) async {
+    ref.read(telemetryProvider).emit(TelemetryEvent('driver_owed_top_up'));
+    await context.pushNamed(
+      AppRoute.topUp.name,
+      extra: TopUpArgs(method: method),
+    );
+    if (mounted) ref.invalidate(driverWalletProvider);
+  }
+
   String _failureText(AppFailure failure) {
     final l10n = AppLocalizations.of(context);
     return switch (failure.code) {
@@ -239,6 +251,13 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
     final l10n = AppLocalizations.of(context);
     final wallet = ref.watch(driverWalletProvider);
     final balance = wallet.value?.valueOrNull?.balance;
+    // A top-up is paid from a saved MTN MoMo number.
+    final topUpFrom = ref
+        .watch(driverPayoutMethodsProvider)
+        .value
+        ?.valueOrNull
+        ?.where((m) => m.channel == PaymentChannel.mtnMomo)
+        .firstOrNull;
     final today = ref
         .watch(driverEarningsTodayProvider)
         .value
@@ -289,6 +308,13 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
                           week: week,
                           onRetry: () => ref.invalidate(driverWalletProvider),
                         ),
+                        if (owedToTrosky(balance) case final owed?)
+                          _OwedNote(
+                            owed: owed,
+                            onTopUp: topUpFrom == null
+                                ? null
+                                : () => _topUp(topUpFrom),
+                          ),
                         // Below the card, which overlaps the header: above it,
                         // the card would cover the banner.
                         const DriverOfflineBanner(),
@@ -302,7 +328,8 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
                               ? _amountError(balance)
                               : null,
                           onChanged: () => setState(() {}),
-                          onMax: balance == null
+                          onMax:
+                              balance == null || owedToTrosky(balance) != null
                               ? null
                               : () {
                                   _amount.text = fromPesewas(
@@ -537,6 +564,11 @@ class _BalanceCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final result = wallet.value;
     final balance = result?.valueOrNull?.balance;
+    final owed = owedToTrosky(balance);
+    final label = owed == null
+        ? l10n.driverAvailableBalance
+        : l10n.driverOwedLabel;
+    final amount = owed ?? balance;
     return Container(
       padding: const EdgeInsets.all(TroskySpacing.s20),
       decoration: BoxDecoration(
@@ -548,7 +580,7 @@ class _BalanceCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            l10n.driverAvailableBalance,
+            label,
             style: TroskyTypography.body12Regular.copyWith(
               color: TroskyColors.navyA70,
             ),
@@ -559,11 +591,11 @@ class _BalanceCard extends StatelessWidget {
           else
             Semantics(
               label:
-                  '${l10n.driverAvailableBalance}: '
-                  '${balance == null ? '–' : cedis(balance)}',
+                  '$label: '
+                  '${amount == null ? '–' : cedis(amount)}',
               excludeSemantics: true,
               child: Text(
-                balance == null ? '–' : cedis(balance),
+                amount == null ? '–' : cedis(amount),
                 style: TroskyTypography.heading38ExtraBold.copyWith(
                   color: TroskyColors.onAmberNavy,
                 ),
@@ -578,6 +610,45 @@ class _BalanceCard extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Under the balance when it is below zero: why, and how it is paid.
+class _OwedNote extends StatelessWidget {
+  const _OwedNote({required this.owed, required this.onTopUp});
+
+  final String owed;
+
+  /// Null without a saved MTN MoMo number.
+  final VoidCallback? onTopUp;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: TroskySpacing.s14),
+      child: DriverCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l10n.driverOwedBody(cedis(owed)),
+              style: TroskyTypography.body13Regular.copyWith(
+                color: TroskyColors.textSecondary,
+              ),
+            ),
+            if (onTopUp != null) ...[
+              const SizedBox(height: TroskySpacing.s12),
+              TroskyButton(
+                label: l10n.driverOwedTopUp,
+                variant: TroskyButtonVariant.outline,
+                onPressed: onTopUp,
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

@@ -72,6 +72,11 @@ function Phone({ number }: { number: string | null }) {
   )
 }
 
+/** Cash is promised at first: nothing is paid until the driver has it. */
+const paidFor = (booking: Booking) =>
+  booking.status === 'confirmed' &&
+  !(booking.payment_channel === 'cash' && booking.payment_status !== 'successful')
+
 /** What cancelling does now, by the trip's state and whether it was paid. */
 function cancelConsequence(booking: Booking): string {
   const trip = booking.trip?.status
@@ -82,7 +87,7 @@ function cancelConsequence(booking: Booking): string {
     return 'They already missed a vehicle, so it is cancelled at once without a refund.'
   }
   if (trip === 'scheduled') {
-    return booking.status === 'confirmed'
+    return paidFor(booking)
       ? `It is cancelled at once, and a refund of ${formatMoney(booking.total_amount)} goes to the refund queue for approval.`
       : 'It is cancelled at once. Nothing was paid, so there is nothing to refund.'
   }
@@ -241,6 +246,9 @@ function BookingBody({ booking }: { booking: Booking }) {
           rows={[
             ['Fare', formatMoney(booking.fare_amount)],
             ['Platform fee', formatMoney(booking.platform_fee)],
+            ...(Number(booking.discount_amount) > 0
+              ? ([['Discount', `−${formatMoney(booking.discount_amount)}`]] as [string, string][])
+              : []),
             ['Total', formatMoney(booking.total_amount)],
           ]}
         />
@@ -346,12 +354,7 @@ function BookingBody({ booking }: { booking: Booking }) {
               <ConfirmFacts
                 rows={[
                   ['Passenger', booking.passengers[0]?.full_name ?? '—'],
-                  [
-                    'Paid',
-                    booking.status === 'confirmed'
-                      ? formatMoney(booking.total_amount)
-                      : 'Nothing yet',
-                  ],
+                  ['Paid', paidFor(booking) ? formatMoney(booking.total_amount) : 'Nothing yet'],
                   [
                     'Trip',
                     trip

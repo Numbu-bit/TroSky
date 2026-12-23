@@ -133,6 +133,11 @@ String driverFailureMessage(BuildContext context, AppFailure failure) {
     'NOT_DEPARTURE_TIME_YET' => l10n.driverNoShowBeforeTime,
     'PASSENGER_BOARDED' => l10n.driverNoShowBoarded,
     'TRIP_NOT_ON_THE_ROAD' => l10n.driverActionNotNow,
+    'CASH_ALREADY_SETTLED' => l10n.driverCashSettled,
+    'TRIP_NOT_BOARDING' => l10n.driverCashNotYet,
+    'NOT_A_CASH_BOOKING' => l10n.driverCashNotCash,
+    'CASH_NOT_ANSWERED' => l10n.driverCashNotAnswered,
+    'CASH_WITH_ANOTHER_DRIVER' => l10n.driverCashOtherDriver,
     'LICENSE_ALREADY_REGISTERED' => l10n.driverLicenceTaken,
     _ => failureMessage(context, failure),
   };

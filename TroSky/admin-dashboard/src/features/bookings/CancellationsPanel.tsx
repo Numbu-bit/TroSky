@@ -53,7 +53,10 @@ function Decision({
   const review = useReviewCancellation()
   const [refund, setRefund] = useState(false)
   const refundId = useId()
-  const paid = booking?.status === 'confirmed'
+  // Cash is promised at first: nothing is paid until the driver has it.
+  const paid =
+    booking?.status === 'confirmed' &&
+    !(booking.payment_channel === 'cash' && booking.payment_status !== 'successful')
   return (
     <ConfirmDialog
       open

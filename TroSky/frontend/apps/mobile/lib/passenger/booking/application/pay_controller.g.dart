@@ -106,6 +106,102 @@ final class PayOptionsProvider
 
 String _$payOptionsHash() => r'd6866e1c0dd8ab432d9392455ea050e50f2768f1';
 
+/// Whether [bookingId] can be paid in cash (`GET /bookings/{id}/
+/// payment-options`). Null: not offered (a backend without cash). An error
+/// means it couldn't be asked: cash is offered and the server decides.
+
+@ProviderFor(cashOption)
+final cashOptionProvider = CashOptionFamily._();
+
+/// Whether [bookingId] can be paid in cash (`GET /bookings/{id}/
+/// payment-options`). Null: not offered (a backend without cash). An error
+/// means it couldn't be asked: cash is offered and the server decides.
+
+final class CashOptionProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<CashOptionResponse?>,
+          CashOptionResponse?,
+          FutureOr<CashOptionResponse?>
+        >
+    with
+        $FutureModifier<CashOptionResponse?>,
+        $FutureProvider<CashOptionResponse?> {
+  /// Whether [bookingId] can be paid in cash (`GET /bookings/{id}/
+  /// payment-options`). Null: not offered (a backend without cash). An error
+  /// means it couldn't be asked: cash is offered and the server decides.
+  CashOptionProvider._({
+    required CashOptionFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: noRetry,
+         name: r'cashOptionProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$cashOptionHash();
+
+  @override
+  String toString() {
+    return r'cashOptionProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<CashOptionResponse?> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<CashOptionResponse?> create(Ref ref) {
+    final argument = this.argument as String;
+    return cashOption(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is CashOptionProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$cashOptionHash() => r'7c3a564d273a8e24afa731c93e3e024b9993e995';
+
+/// Whether [bookingId] can be paid in cash (`GET /bookings/{id}/
+/// payment-options`). Null: not offered (a backend without cash). An error
+/// means it couldn't be asked: cash is offered and the server decides.
+
+final class CashOptionFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<CashOptionResponse?>, String> {
+  CashOptionFamily._()
+    : super(
+        retry: noRetry,
+        name: r'cashOptionProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Whether [bookingId] can be paid in cash (`GET /bookings/{id}/
+  /// payment-options`). Null: not offered (a backend without cash). An error
+  /// means it couldn't be asked: cash is offered and the server decides.
+
+  CashOptionProvider call(String bookingId) =>
+      CashOptionProvider._(argument: bookingId, from: this);
+
+  @override
+  String toString() => r'cashOptionProvider';
+}
+
 /// Pays for the booking on Payment and follows a mobile money payment until
 /// the payer answers: [paymentSyncEvery], backing off after errors, paused
 /// in the background ([pause], [resume]). Reopened while the booking is
@@ -168,7 +264,7 @@ final class PayControllerProvider
   }
 }
 
-String _$payControllerHash() => r'b1341d3740a97321b6c0bcc69c798f90fca1b09a';
+String _$payControllerHash() => r'5c32cda4b267432ed05556a67698930bc9a4e17a';
 
 /// Pays for the booking on Payment and follows a mobile money payment until
 /// the payer answers: [paymentSyncEvery], backing off after errors, paused

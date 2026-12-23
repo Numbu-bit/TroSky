@@ -331,6 +331,12 @@ _ManifestEntryResponse _$ManifestEntryResponseFromJson(
       : DateTime.parse(json['alighted_at'] as String),
   bookingId: json['booking_id'] as String?,
   canRate: json['can_rate'] as bool? ?? false,
+  cashAmount: decimalStringOrNull(json['cash_amount']),
+  cashStatus: $enumDecodeNullable(
+    _$CashStatusEnumMap,
+    json['cash_status'],
+    unknownValue: JsonKey.nullForUndefinedEnumValue,
+  ),
 );
 
 Map<String, dynamic> _$ManifestEntryResponseToJson(
@@ -350,7 +356,29 @@ Map<String, dynamic> _$ManifestEntryResponseToJson(
   'alighted_at': ?instance.alightedAt?.toIso8601String(),
   'booking_id': ?instance.bookingId,
   'can_rate': instance.canRate,
+  'cash_amount': ?instance.cashAmount,
+  'cash_status': ?_$CashStatusEnumMap[instance.cashStatus],
 };
+
+const _$CashStatusEnumMap = {
+  CashStatus.due: 'due',
+  CashStatus.received: 'received',
+  CashStatus.notReceived: 'not_received',
+};
+
+_CashAnswerResponse _$CashAnswerResponseFromJson(Map<String, dynamic> json) =>
+    _CashAnswerResponse(
+      bookingId: json['booking_id'] as String,
+      amount: decimalString(json['amount']),
+      received: json['received'] as bool,
+    );
+
+Map<String, dynamic> _$CashAnswerResponseToJson(_CashAnswerResponse instance) =>
+    <String, dynamic>{
+      'booking_id': instance.bookingId,
+      'amount': instance.amount,
+      'received': instance.received,
+    };
 
 _AlightResponse _$AlightResponseFromJson(Map<String, dynamic> json) =>
     _AlightResponse(
@@ -581,6 +609,7 @@ const _$PaymentChannelEnumMap = {
   PaymentChannel.airteltigoMoney: 'airteltigo_money',
   PaymentChannel.card: 'card',
   PaymentChannel.wallet: 'wallet',
+  PaymentChannel.cash: 'cash',
 };
 
 _SeatReceiptResponse _$SeatReceiptResponseFromJson(Map<String, dynamic> json) =>

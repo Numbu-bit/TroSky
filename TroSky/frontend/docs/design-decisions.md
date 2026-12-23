@@ -1703,3 +1703,31 @@ Finishes what decision 61 left to the backend (G60 to G62).
 5. **Change phone number copies Change email** (P-24): new number and current password, then the code,
    under Privacy & security and beside the number in Personal information. The code step says where the
    code went, as it goes to the account's email until TroSky can text.
+
+## 99. Cash to the driver, and a discount for paying in the app (22 Dec 2026)
+**Status:** derived from P-07 (Payment), P-08/P-09, D3 (manifest) and D9; waiting for the owner's approval.
+
+The team wants cash allowed, but MoMo and card encouraged, because those payments can be tracked.
+
+1. **Payment (P-07):** the way to pay shows "You save ₵x" for MoMo and the wallet. In "Change", cash is
+   last, with its full price. Cash is never picked for the passenger and never remembered. When it
+   isn't possible the row says why.
+2. **After choosing cash** the seats are booked at once: "Pay the driver ₵x in cash on the trip". The
+   booking's chip says "Cash · Upcoming", not "Paid", and cancelling says there is nothing to refund.
+   There is no receipt until the driver has the money.
+3. **The driver's passenger list** shows "Collect ₵x in cash" once per booking, with Received and Not
+   paid. "Not paid" asks first, because the driver then earns nothing for that booking. Either can be changed
+   until the trip ends, also after the passenger got off. Answers wait on
+   the phone when offline, like the other trip actions (decision 65).
+4. **Completing a trip** says how much cash has no answer and that it will count as received.
+5. **Withdraw (D9)** says "You owe TroSky ₵x" when the balance is below zero, with "Pay with MTN MoMo".
+6. **New events:** `pay_tapped` {method, saves}, `driver_cash_answered` {received, ok, waiting},
+   `driver_owed_top_up`. No amounts or names.
+7. No new colours, sizes or icons: `TroskyPayMethodKind.cash` uses the kit's own.
+8. **Goldens:** new `pay_sheet_cash_390`, `pay_cash_390`, `driver_trip_cash_due_390`,
+   `driver_trip_cash_received_390`, `driver_trip_cash_not_paid_390` and `driver_withdraw_owed_390`;
+   `payment_components` changes. Generate them on Windows and copy them to the screens' `derived/`.
+9. **Missed the vehicle (decision 97):** a missed booking moves to the next vehicle with its cash still to
+   pay, to the new driver, and Trips says so. After the last miss nothing is due. If only part of a group
+   came, they pay for themselves only. Cash already handed over isn't given back for a missed seat, the
+   same rule as for money paid in the app.

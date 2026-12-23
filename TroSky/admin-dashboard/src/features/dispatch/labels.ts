@@ -1,6 +1,8 @@
 import {
   BadgeCheck,
   BadgeX,
+  Banknote,
+  BanknoteX,
   CirclePause,
   CirclePlay,
   Flag,
@@ -31,6 +33,8 @@ export const ACTION_KINDS: Record<ActionKind, { label: string; tone: Tone; icon:
   ticket_scanned: { label: 'Scanned a ticket', tone: 'neutral', icon: ScanLine },
   passenger_alighted: { label: 'Marked a passenger off', tone: 'neutral', icon: LogOut },
   passenger_no_show: { label: 'Passenger wasn’t there', tone: 'warning', icon: UserX },
+  cash_received: { label: 'Took the cash', tone: 'success', icon: Banknote },
+  cash_not_received: { label: 'Said the cash wasn’t paid', tone: 'danger', icon: BanknoteX },
 }
 
 export const ACTED_AS: Record<ActedAs, string> = {
