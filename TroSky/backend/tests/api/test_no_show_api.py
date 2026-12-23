@@ -35,7 +35,8 @@ async def _paid_and_leaving(client: AsyncClient, world: World, passenger: dict[s
     assert created.status_code == 201, created.text
     async with get_session_factory()() as session:
         await BookingService(session).confirm_booking(uuid.UUID(created.json()["id"]))
-        await TripService(session).start_trip(trip.trip_id, trip.driver_user_id)
+        started = await TripService(session).start_trip(trip.trip_id, trip.driver_user_id)
+        started.scheduled_departure_at = datetime.now(UTC)
         await session.commit()
     return created.json()
 
