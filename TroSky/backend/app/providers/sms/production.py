@@ -17,6 +17,7 @@ from app.core.config import Settings
 from app.core.exceptions import ProviderError
 from app.core.logging import get_logger
 from app.providers.sms.base import SmsSendResult
+from app.utilities.phone import mask_phone_number
 
 logger = get_logger(__name__)
 
@@ -59,7 +60,11 @@ class TwilioSmsProvider:
             raise ProviderError("Failed to reach the SMS provider.") from exc
 
         if response.status_code >= 400:
-            logger.warning("twilio_sms_send_failed", status_code=response.status_code, to=to)
+            logger.warning(
+                "twilio_sms_send_failed",
+                status_code=response.status_code,
+                to=mask_phone_number(to),
+            )
             return SmsSendResult(
                 success=False,
                 provider_reference=None,

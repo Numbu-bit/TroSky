@@ -97,6 +97,15 @@ _ACTIVE_BOOKING_STATUSES = (
 _AFTER_THE_RIDE = timedelta(days=7)
 _SMS_NAME_LENGTH = 40
 
+
+def _name_for_text(full_name: str) -> str:
+    """The name as an SOS text shows it: letters, spaces, hyphens and
+    apostrophes only. Whoever types their name chooses it, and the text goes
+    to other people: no links, numbers or offers in it."""
+    kept = "".join(c if c.isalpha() or c in "-'\u2019" else " " for c in full_name)
+    return " ".join(kept.split())[:_SMS_NAME_LENGTH]
+
+
 # Turns a share token into the address of the live trip page.
 ShareUrl = Callable[[str], str]
 
@@ -482,7 +491,7 @@ class SafetyService:
         profile = await self._session.scalar(
             select(UserProfile).where(UserProfile.user_id == user_id)
         )
-        name = " ".join((profile.full_name if profile else "").split())[:_SMS_NAME_LENGTH]
+        name = _name_for_text(profile.full_name if profile else "")
         trip = None
         if alert.trip_id is not None:
             trip = (await TripViewRepository(self._session).summaries_by_ids([alert.trip_id])).get(

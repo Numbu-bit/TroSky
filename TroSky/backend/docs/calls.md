@@ -55,7 +55,8 @@ Starting is limited to 8 calls in 10 minutes per person.
   phone can't run up the bill. The `settle_calls` job closes lapsed calls every minute.
 - Phones are told after the database has committed, never before (`app/core/after_commit.py`).
 - An app holds the socket open only while `can_be_called` is true.
-- A call not picked up leaves a "Missed call" in the other person's inbox.
+- A call not picked up leaves a "Missed call" in the other person's inbox and sends a push message, never a
+  text or an email.
 
 ## Privacy and security
 

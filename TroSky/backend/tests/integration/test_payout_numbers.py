@@ -8,6 +8,7 @@ from decimal import Decimal
 
 import pytest
 from pydantic import SecretStr
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import SmsProviderName, get_settings
@@ -18,7 +19,8 @@ from app.core.exceptions import (
     ValidationAppError,
 )
 from app.core.redis import get_redis_client
-from app.models.payments import WalletReferenceType
+from app.models.identity import OtpChallenge, OtpChannel
+from app.models.payments import WalletReferenceType, WithdrawalStatus
 from app.providers.email.sandbox import SandboxEmailProvider
 from app.providers.payments.base import PaymentChannel
 from app.providers.sms.sandbox import SandboxSmsProvider
@@ -124,6 +126,41 @@ async def test_someone_elses_code_confirms_nothing(db_session: AsyncSession, mak
         await numbers.confirm(thief.id, channel=MTN, typed=number, code=_code(number))
     with pytest.raises(ConflictError):
         await _withdraw(db_session, thief.id, number)
+
+
+async def test_a_code_that_never_went_to_the_number_confirms_nothing(
+    db_session: AsyncSession, make_user
+) -> None:
+    user, number = await _driver(db_session, make_user), international_phone()
+    numbers = _numbers(db_session)
+    await numbers.send_code(user.id, channel=MTN, typed=number)
+    await db_session.execute(
+        update(OtpChallenge).where(OtpChallenge.user_id == user.id).values(channel=OtpChannel.EMAIL)
+    )
+    with pytest.raises(OtpNotFoundError):
+        await numbers.confirm(user.id, channel=MTN, typed=number, code=_code(number))
+
+
+async def test_a_request_from_before_the_check_is_not_paid_out(
+    db_session: AsyncSession, make_user, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    user, admin = await _driver(db_session, make_user), await make_user()
+    number = international_phone()
+    monkeypatch.setattr(get_settings(), "PAYOUT_NUMBER_MUST_BE_CONFIRMED", False)
+    withdrawal = await _withdraw(db_session, user.id, number)
+    monkeypatch.setattr(get_settings(), "PAYOUT_NUMBER_MUST_BE_CONFIRMED", True)
+
+    service = WithdrawalService(db_session)
+    with pytest.raises(ConflictError) as refused:
+        await service.approve(withdrawal.id, reviewer_id=admin.id, notes=None)
+    assert refused.value.code == "PAYOUT_NUMBER_NOT_CONFIRMED"
+    assert await WalletService(db_session).get_balance(user.id) == Decimal("100.00")
+
+    numbers = _numbers(db_session)
+    await numbers.send_code(user.id, channel=MTN, typed=number)
+    await numbers.confirm(user.id, channel=MTN, typed=number, code=_code(number))
+    paid = await service.approve(withdrawal.id, reviewer_id=admin.id, notes=None)
+    assert paid.status == WithdrawalStatus.APPROVED
 
 
 @pytest.mark.parametrize(

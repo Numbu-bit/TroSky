@@ -960,8 +960,56 @@ class TestSomeoneElsesNumber:
         assert user is not None
         assert user.email is None  # nor can they reset the password by email
 
-        # The owner chooses a password, which then keeps working.
+        await self._chooses_a_password(service)
+
+    async def _chooses_a_password(self, service: AuthService) -> None:
+        """The owner chooses a password, which then keeps working."""
         await service.forgot_password(_PHONE)
         reset = _code_from(SandboxSmsProvider.get_last_message(_PHONE_E164))
         await service.reset_password_with_code(_PHONE, reset, "Owners1Pass")
         await service.login_password(_PHONE, "Owners1Pass", None, "127.0.0.1")
+
+    async def test_nor_does_a_stranger_who_proved_an_address_of_their_own_get_in(
+        self, db_session: AsyncSession, seeded_roles, require_redis: None
+    ) -> None:
+        service = await self._taken_by_a_stranger(db_session, await _get_redis(require_redis))
+        mail = SandboxEmailProvider.get_last_email("stranger@example.com")
+        assert mail is not None
+        await service.verify_otp(
+            "stranger@example.com", OtpPurpose.EMAIL_VERIFICATION, _code_from(mail.body_text)
+        )
+        strangers = await service.login_password(_PHONE, "Strangers1Pass", None, "127.0.0.1")
+
+        await service.request_login_otp(_PHONE, OtpChannel.SMS)
+        code = _code_from(SandboxSmsProvider.get_last_message(_PHONE_E164))
+        await service.login_otp(_PHONE, code, None, "127.0.0.1")
+
+        with pytest.raises(TokenReuseDetectedError):
+            await service.refresh_tokens(strangers.refresh_token)
+        with pytest.raises(InvalidCredentialsError):
+            await service.login_password(_PHONE, "Strangers1Pass", None, "127.0.0.1")
+        user = await UserRepository(db_session).get_by_phone(_PHONE_E164)
+        assert user is not None
+        assert (user.email, user.email_verified_at) == (None, None)
+        assert user.phone_verified_at is not None
+        await self._chooses_a_password(service)
+
+    async def test_a_team_member_keeps_their_sign_in(
+        self, db_session: AsyncSession, seeded_roles, require_redis: None
+    ) -> None:
+        """Their email is proven and the administrators gave the role."""
+        service = await self._taken_by_a_stranger(db_session, await _get_redis(require_redis))
+        users = UserRepository(db_session)
+        user = await users.get_by_phone(_PHONE_E164)
+        staff = await users.get_role_by_slug("staff")
+        assert user is not None
+        assert staff is not None
+        await users.assign_role(user.id, staff.id)
+        await users.mark_email_verified(user)
+
+        await service.request_login_otp(_PHONE, OtpChannel.SMS)
+        code = _code_from(SandboxSmsProvider.get_last_message(_PHONE_E164))
+        await service.login_otp(_PHONE, code, None, "127.0.0.1")
+
+        assert user.email == "stranger@example.com"
+        await service.login_password(_PHONE, "Strangers1Pass", None, "127.0.0.1")

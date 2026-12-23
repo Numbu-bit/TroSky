@@ -177,11 +177,14 @@ async def accept_booking(
     acceptance: BookingAcceptanceServiceDep,
     bookings: BookingServiceDep,
 ) -> BookingResponse:
-    """Take this passenger: they are asked to pay now. Idempotent."""
+    """Take this passenger: they are asked to pay now. Idempotent.
+    `phone_number` is always null here: drivers call through the app."""
     booking = await acceptance.accept(
         booking_id, actor_id=principal.user_id, as_admin=False, trip_id=trip_id
     )
     [response] = await booking_responses(bookings, [booking])
+    for passenger in response.passengers:
+        passenger.phone_number = None
     return response
 
 

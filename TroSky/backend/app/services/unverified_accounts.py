@@ -89,10 +89,12 @@ async def forget_unproven_details(session: AsyncSession, user: User, channel: Ot
     and an email address the proof says nothing about.
 
     Two-step sign-in goes as well, or it would lock the owner out, except on
-    the accounts that must use it: a texted code alone never opens those."""
+    the accounts that must use it: once it is set up there, a texted code
+    alone never opens them."""
     user.password_hash = NO_PASSWORD
     if channel == OtpChannel.SMS:
         user.email = None
+        user.email_verified_at = None
     await SessionRepository(session).revoke_all_sessions_for_user(
         user.id, reason="first_proof_of_contact"
     )

@@ -182,15 +182,15 @@ class Settings(BaseSettings):
     # there a sandbox payment stays pending, as no money moves.
     PAYMENTS_SANDBOX_AUTO_APPROVE_SECONDS: int = Field(default=5, ge=0)
     PAYMENTS_DEFAULT_CURRENCY: str = "GHS"
-    # Platform booking fee -- TroSky's per-booking revenue (business plan
-    # section 4A: "Bus fare: GHS 8, Platform fee: GHS 0.50"). Charged on top
-    # of the operator's fare, so the operator is always paid in full.
-    # The flat component is per seat; the percentage applies to the fare.
     # Who issues receipts (GET /bookings/{id}/receipt). The address and the
     # tax identification number are printed only once they are set.
     RECEIPT_ISSUER_NAME: str = "TroSky"
     RECEIPT_ISSUER_ADDRESS: str = ""
     RECEIPT_ISSUER_TIN: str = ""
+    # Platform booking fee -- TroSky's per-booking revenue (business plan
+    # section 4A: "Bus fare: GHS 8, Platform fee: GHS 0.50"). Charged on top
+    # of the operator's fare, so the operator is always paid in full.
+    # The flat component is per seat; the percentage applies to the fare.
     PLATFORM_FEE_FLAT_PER_SEAT: Decimal = Field(default=Decimal("0.50"), ge=0)
     PLATFORM_FEE_PERCENT: Decimal = Field(default=Decimal("0"), ge=0, le=100)
     # Off the fare for paying by MoMo, card or wallet instead of cash. TroSky
@@ -726,8 +726,11 @@ class Settings(BaseSettings):
         if self.EXPOSE_HEALTH_DETAILS:
             errors.append("EXPOSE_HEALTH_DETAILS must be false in production")
 
-        if self.PAYOUT_NUMBER_MUST_BE_CONFIRMED is False:
-            errors.append("PAYOUT_NUMBER_MUST_BE_CONFIRMED must not be false in production")
+        if not self.payout_numbers_need_a_code:
+            errors.append(
+                "PAYOUT_NUMBER_MUST_BE_CONFIRMED must be on in production: set it to true, or "
+                "SMS_PROVIDER to hubtel or twilio, which turns it on"
+            )
 
         webhook_secret = self.PAYMENTS_WEBHOOK_SIGNING_SECRET.get_secret_value()
         secrets_to_check: dict[str, str] = {

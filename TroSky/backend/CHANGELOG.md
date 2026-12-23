@@ -56,6 +56,9 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 - **Passengers and drivers no longer get each other's phone numbers.** `TripDriverResponse.phone_number` is
   always null and the manifest's is always `•••`; both stay only so that installed apps can read the
   reply. New: `can_call` on both, and `booking_id` on the manifest.
+  The answer to accepting a booking request leaves the passenger's number out too.
+- **A missed call is a push message and an inbox line only**, never a text or an email.
+- **Changing the phone number signs out the account's other devices.**
 
 ### Security
 
@@ -70,15 +73,17 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   code: `POST /wallet/payout-number/send-code` (`channel`, `phone_number`), then
   `POST /wallet/payout-number/confirm` with the `code`, which saves it as a payment method with
   `is_confirmed` true and tells the person. It applies once texts can really be sent
-  (`SMS_PROVIDER` `hubtel` or `twilio`); `PAYOUT_NUMBER_MUST_BE_CONFIRMED` overrides that, but can't be
-  false in production. Migration `20261222_0039`.
+  (`SMS_PROVIDER` `hubtel` or `twilio`); `PAYOUT_NUMBER_MUST_BE_CONFIRMED` overrides that. Production
+  doesn't start unless numbers have to be confirmed. The code always goes by text, and approving a
+  withdrawal checks the number again (409). Migration `20261222_0039`.
 - **Nobody can hold someone else's number.** Signing up with a phone number or email that another
   sign-up took but never proved by a code now replaces that sign-up, once its last code has run out.
   Accounts with a booking, money, a driver or fleet profile or a team role are never replaced.
 - **The first code entered decides whose account it is.** When a phone or email is first proven by
   signing in with a code (or resetting the password), the password, sessions, saved contacts and saved
   numbers from before are dropped, and so is an email address the code didn't prove. The person is told
-  to choose a new password (`data.type` `password_needed`). Two-step sign-in is dropped too, but never for
+  to choose a new password (`data.type` `password_needed`). The same happens when a phone is first proven
+  after the email was, so nobody can prepare an account on someone else's number. Two-step sign-in is dropped too, but never for
   admins, staff and fleet owners.
 - **At most 2 unpaid bookings at once** (`UNPAID_BOOKINGS_MAX_PER_USER`), then 409
   `TOO_MANY_HELD_BOOKINGS` with `details.limit`, `booking_ids` and `booking_references`; and 30 new

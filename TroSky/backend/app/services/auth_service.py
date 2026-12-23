@@ -323,7 +323,10 @@ class AuthService:
         if user is None:
             raise NotFoundError("No account found for this phone number or email.")
         self._assert_sent_for(challenge, user)
-        if proves_email:
+        if purpose == OtpPurpose.PHONE_VERIFICATION and user.email_verified_at is not None:
+            # Asked for after the sign-up, by whoever holds the phone.
+            await self._mark_contact_verified(user, OtpChannel.SMS)
+        elif proves_email:
             await self._users.mark_email_verified(user)
         else:
             await self._users.mark_phone_verified(user)
@@ -528,9 +531,7 @@ class AuthService:
 
         challenge = await self._otp.verify_otp(target=target, purpose=OtpPurpose.LOGIN, code=code)
         self._assert_sent_for(challenge, user)
-        first_proof = not user.is_verified
-        await self._mark_contact_verified(user, challenge.channel)
-        if first_proof:
+        if await self._mark_contact_verified(user, challenge.channel):
             await NotificationService(self._session, self._settings).notify(
                 user.id,
                 topic=NotificationTopic.ACCOUNT,
@@ -767,16 +768,28 @@ class AuthService:
         if challenge.user_id is not None and challenge.user_id != user.id:
             raise OtpNotFoundError()
 
-    async def _mark_contact_verified(self, user: User, channel: OtpChannel) -> None:
+    async def _mark_contact_verified(self, user: User, channel: OtpChannel) -> bool:
         """A code that reached the user proves the contact it was sent to,
         which also completes an account that never finished verifying. What
-        was set up on it before then may not be theirs, so it goes."""
-        if not user.is_verified:
+        was set up on it before then may not be theirs, so it goes; returns
+        whether it did.
+
+        The first text to reach the phone counts even when an email address
+        was proven before: a stranger can sign up with someone's number and
+        prove an address of their own. Not on a team account, which the
+        administrators gave its role."""
+        forgotten = not user.is_verified or (
+            channel == OtpChannel.SMS
+            and user.phone_verified_at is None
+            and not is_team(await self._users.get_roles_for_user(user.id))
+        )
+        if forgotten:
             await forget_unproven_details(self._session, user, channel)
         if channel == OtpChannel.EMAIL and user.email_verified_at is None:
             await self._users.mark_email_verified(user)
         elif channel == OtpChannel.SMS and user.phone_verified_at is None:
             await self._users.mark_phone_verified(user)
+        return forgotten
 
     async def reset_password(self, raw_token: str, new_password: str) -> None:
         """Set a new password with a long reset token -- the older form of
@@ -981,11 +994,12 @@ class AuthService:
         return channel, sent_to
 
     async def confirm_phone_change(
-        self, user_id: uuid.UUID, *, new_phone_number: str, code: str
+        self, user_id: uuid.UUID, *, session_id: uuid.UUID, new_phone_number: str, code: str
     ) -> User:
         """Switch the account to the new number with the code. It counts as
         verified only when the code was texted to it. The old number is told,
-        in case it wasn't the owner who asked."""
+        in case it wasn't the owner who asked, and every session but this one
+        is signed out."""
         number = self._new_number(new_phone_number)
         challenge = await self._otp.verify_otp(
             target=number, purpose=OtpPurpose.PHONE_CHANGE, code=code
@@ -1008,6 +1022,9 @@ class AuthService:
 
         if challenge.channel == OtpChannel.EMAIL and user.email_verified_at is None:
             await self._users.mark_email_verified(user)
+        await self._sessions.revoke_other_sessions_for_user(
+            user.id, keep_session_id=session_id, reason="phone_changed"
+        )
         await self._tell_old_number(old_number)
         await NotificationService(self._session, self._settings).notify(
             user.id,

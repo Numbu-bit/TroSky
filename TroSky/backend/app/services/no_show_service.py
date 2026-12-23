@@ -189,29 +189,37 @@ class NoShowService:
 
     async def find_next_vehicles(self, *, batch_size: int = 500) -> dict[str, int]:
         """Look again for each booking waiting for a next vehicle."""
-        moved = given_up = 0
-        for booking_id in await self._bookings.list_waiting_for_next_vehicle(limit=batch_size):
-            booking = await self._bookings.get_for_update(booking_id)
-            if (
-                booking is None
-                or booking.next_vehicle_since is None
-                or booking.status != BookingStatus.CONFIRMED
-                or await self._bookings.has_pending_cancellation(booking_id)
-            ):
-                continue  # it changed meanwhile, or the team is deciding
-            trip = await self._trips.get_by_id(booking.trip_id)
-            if trip is None:
-                continue
-            if await self._move(booking, trip):
-                moved += 1
-            elif datetime.now(UTC) - booking.next_vehicle_since > timedelta(
-                hours=self._settings.NO_SHOW_WAIT_HOURS
-            ):
-                await self._give_up(booking)
-                given_up += 1
-        if moved or given_up:
-            logger.info("no_show_bookings_handled", moved=moved, given_up=given_up)
-        return {"moved": moved, "given_up": given_up}
+        counts = {"moved": 0, "given_up": 0}
+        for booking_id in await self.waiting_bookings(limit=batch_size):
+            outcome = await self.find_next_vehicle(booking_id)
+            if outcome is not None:
+                counts[outcome] += 1
+        return counts
+
+    async def waiting_bookings(self, *, limit: int = 500) -> list[uuid.UUID]:
+        return list(await self._bookings.list_waiting_for_next_vehicle(limit=limit))
+
+    async def find_next_vehicle(self, booking_id: uuid.UUID) -> str | None:
+        """Look again for one waiting booking: ``moved``, ``given_up``, or
+        None when it goes on waiting."""
+        booking = await self._bookings.get_for_update(booking_id)
+        if (
+            booking is None
+            or booking.next_vehicle_since is None
+            or booking.status != BookingStatus.CONFIRMED
+            or await self._bookings.has_pending_cancellation(booking_id)
+        ):
+            return None  # it changed meanwhile, or the team is deciding
+        trip = await self._trips.get_by_id(booking.trip_id)
+        if trip is None:
+            return None
+        if await self._move(booking, trip):
+            return "moved"
+        waited = datetime.now(UTC) - booking.next_vehicle_since
+        if waited > timedelta(hours=self._settings.NO_SHOW_WAIT_HOURS):
+            await self._give_up(booking)
+            return "given_up"
+        return None
 
     # ------------------------------------------------------------------
     async def _assert_missed(

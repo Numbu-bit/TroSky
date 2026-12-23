@@ -67,8 +67,22 @@ def move_unanswered_bookings() -> int:
 async def _find_next_vehicles_async() -> dict[str, int]:
     redis = get_redis_client()
     async with transactional_session() as session:
-        settings = await effective_settings(session)
-        return await NoShowService(session, redis, settings).find_next_vehicles()
+        waiting = await NoShowService(session, redis).waiting_bookings()
+    counts = {"moved": 0, "given_up": 0}
+    for booking_id in waiting:
+        # Its own transaction: one that fails doesn't undo the others, whose
+        # passengers were already told of their new vehicle.
+        try:
+            async with transactional_session() as session:
+                settings = await effective_settings(session)
+                service = NoShowService(session, redis, settings)
+                outcome = await service.find_next_vehicle(booking_id)
+        except Exception:
+            logger.exception("find_next_vehicle_failed", booking_id=str(booking_id))
+            continue
+        if outcome is not None:
+            counts[outcome] += 1
+    return counts
 
 
 @celery_app.task(name="app.workers.tasks.bookings.find_next_vehicles")

@@ -195,6 +195,11 @@ class TestACall:
             await _act(client, pair.passenger, started.json()["id"], "answer"),
             await _act(client, pair.passenger, started.json()["id"], "end"),
             await client.get(trip, headers=pair.passenger),
+            # Accepting again answers the same, with the riders' names.
+            await client.post(
+                f"/api/v1/driver-trips/{world.scenario.trip_id}/bookings/{pair.booking_id}/accept",
+                headers=pair.driver,
+            ),
             await client.get(manifest, headers=pair.driver),
         ]
         for answer in answers:
@@ -246,6 +251,8 @@ class TestACall:
                 )
             ).all()
         assert told.data == {"type": "missed_call", "booking_id": pair.booking_id}
+        # Calling and hanging up over and over must not send texts or emails.
+        assert told.channel_results["sms"] == told.channel_results["email"] == "skipped_opted_out"
 
     async def test_an_answered_call_ends_at_the_limit(
         self, client: AsyncClient, pair: Pair

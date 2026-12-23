@@ -359,6 +359,8 @@ class CallService:
                 if by_driver
                 else {"type": "missed_call", "trip_id": str(call.trip_id)}
             ),
+            # Calling and hanging up again and again must not cost a text each.
+            push_only=True,
         )
 
 

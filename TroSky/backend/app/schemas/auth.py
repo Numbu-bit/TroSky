@@ -84,6 +84,8 @@ def _public_only(purpose: OtpPurpose) -> OtpPurpose:
     if purpose in (OtpPurpose.EMAIL_CHANGE, OtpPurpose.PHONE_CHANGE):
         path = purpose.value.replace("_change", "")
         raise ValueError(f"Use POST /users/me/change-{path} and its /confirm for this purpose.")
+    if purpose == OtpPurpose.PAYOUT_NUMBER:
+        raise ValueError("Use POST /wallet/payout-number/send-code and /confirm for this purpose.")
     return purpose
 
 

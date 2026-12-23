@@ -211,6 +211,7 @@ async def test_changing_the_phone_number(
 ) -> None:
     old = world.phones[world.first.driver_user_id]
     headers = await _login(client, old)
+    elsewhere = await _login(client, old)
     new = local_phone()
     e164 = "+233" + new[1:]
     base = "/api/v1/users/me/change-phone"
@@ -246,6 +247,7 @@ async def test_changing_the_phone_number(
     # Told on the old number, signed in here still, and from now on by the new.
     assert SandboxSmsProvider.get_last_message("+233" + old[1:]) is not None
     assert (await client.get("/api/v1/users/me", headers=headers)).status_code == 200
+    assert (await client.get("/api/v1/users/me", headers=elsewhere)).status_code == 401
     await _login(client, new)
     refused = await client.post(
         "/api/v1/auth/login", json={"identifier": old, "password": PASSWORD}

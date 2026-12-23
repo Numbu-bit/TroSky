@@ -285,10 +285,13 @@ async def confirm_phone_change(
 ) -> UserResponse:
     """Switch to the new number with the code; the person signs in with it
     from then on, and stays signed in here. The old number gets a text
-    saying so. Wrong, expired or used-up codes answer as
-    `POST /auth/verify-otp` does."""
+    saying so, and other devices are signed out. Wrong, expired or used-up
+    codes answer as `POST /auth/verify-otp` does."""
     await auth.confirm_phone_change(
-        principal.user_id, new_phone_number=body.new_phone_number, code=body.code
+        principal.user_id,
+        session_id=principal.session_id,
+        new_phone_number=body.new_phone_number,
+        code=body.code,
     )
     user, roles = await users.get_user_with_roles(principal.user_id)
     return await _user_response(user, roles, storage)

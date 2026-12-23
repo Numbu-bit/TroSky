@@ -109,7 +109,9 @@ class DriverAvailabilityService:
 
     async def seen(self, user_id: uuid.UUID) -> None:
         """The driver's app called: it is alive. Written once a minute at
-        most, and never waiting for a lock: a later call will do."""
+        most, and never waiting for a lock: a later call will do. Nor does it
+        hold up rows that only refer to the driver (``key_share``): the
+        driver's own tap, saved meanwhile, would deadlock with this call."""
         now = datetime.now(UTC)
         due = (
             select(Driver.id)
@@ -118,7 +120,7 @@ class DriverAvailabilityService:
                 Driver.is_online.is_(True),
                 or_(Driver.last_seen_at.is_(None), Driver.last_seen_at < now - _SEEN_STEP),
             )
-            .with_for_update(skip_locked=True)
+            .with_for_update(key_share=True, skip_locked=True)
         )
         driver_id = await self._session.scalar(due)
         if driver_id is not None:
@@ -150,7 +152,7 @@ class DriverAvailabilityService:
             )
             .order_by(last_heard.nulls_first())
             .limit(batch_size)
-            .with_for_update(skip_locked=True)
+            .with_for_update(key_share=True, skip_locked=True)
         )
         count = 0
         for driver in silent.all():

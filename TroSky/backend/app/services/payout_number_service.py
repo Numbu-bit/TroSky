@@ -95,8 +95,9 @@ class PayoutNumberService:
         challenge = await self._otp.verify_otp(
             target=number, purpose=OtpPurpose.PAYOUT_NUMBER, code=code
         )
-        if challenge.user_id != user_id:
-            # Someone else's request for the same number: as if no code.
+        if challenge.user_id != user_id or challenge.channel != OtpChannel.SMS:
+            # Someone else's request for the same number, or a code that
+            # never went to it: as if no code.
             raise OtpNotFoundError()
         if await self._users.get_by_id(user_id) is None:
             raise NotFoundError("User not found.")

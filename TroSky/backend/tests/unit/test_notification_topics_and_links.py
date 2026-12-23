@@ -261,3 +261,9 @@ class TestAccountChangeCodesStayOffThePublicEndpoints:
             VerifyOtpRequest(target="+233241234567", purpose="phone_change", code="123456")
         with pytest.raises(ValidationError, match="change-phone"):
             ResendOtpRequest(target="+233241234567", purpose="phone_change")
+
+    def test_nor_the_payout_number_purpose(self) -> None:
+        with pytest.raises(ValidationError, match="payout-number"):
+            VerifyOtpRequest(target="+233241234567", purpose="payout_number", code="123456")
+        with pytest.raises(ValidationError, match="payout-number"):
+            ResendOtpRequest(target="+233241234567", purpose="payout_number", channel="email")
