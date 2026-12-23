@@ -81,6 +81,26 @@ describe('All bookings', () => {
     expect(await within(drawer).findByText('Refund waiting')).toBeInTheDocument()
   })
 
+  it('promise no refund for cash that was never handed over', async () => {
+    const unpaid = new Set(
+      getDb()
+        .payments.filter((payment) => payment.channel === 'cash' && payment.status === 'pending')
+        .map((payment) => payment.booking_id),
+    )
+    const booking = bookingWhere(
+      (candidate, trip) => unpaid.has(candidate.id) && trip === 'scheduled',
+    )
+    const { user } = renderApp(`/bookings?booking=${booking.id}`, { as: ADMIN })
+    const drawer = await screen.findByRole('dialog')
+    expect(await within(drawer).findByLabelText('Payments')).toHaveTextContent('by Cash')
+    await user.click(within(drawer).getByRole('button', { name: 'Cancel booking' }))
+    const dialog = await screen.findByRole('alertdialog')
+    expect(within(dialog).getByText(/there is nothing to refund/)).toBeInTheDocument()
+    expect(within(dialog).getByText('Nothing yet')).toBeInTheDocument()
+    await confirmIn(user, 'Cancel booking', 'Booked twice by mistake.')
+    expect(await screen.findByText('Cancelled.')).toBeInTheDocument()
+  })
+
   it('are sent for a decision once the trip has started', async () => {
     const booking = bookingWhere(
       (candidate, trip) => candidate.status === 'confirmed' && trip === 'in_progress',
@@ -108,6 +128,35 @@ describe('All bookings', () => {
     await user.click((await within(drawer).findAllByRole('button', { name: 'Got off' }))[0]!)
     await confirmIn(user, 'Mark off')
     expect(await screen.findByText(/is marked off. The seat is free again./)).toBeInTheDocument()
+  })
+
+  it('let an admin say a passenger wasn’t there: no refund, the next vehicle', async () => {
+    const booking = bookingWhere(
+      (candidate, trip) =>
+        candidate.status === 'confirmed' &&
+        trip === 'in_progress' &&
+        candidate.passengers.every((passenger) => !passenger.alighted_at),
+    )
+    for (const passenger of booking.passengers) passenger.boarded_at = null
+    const { user } = renderApp(`/bookings?booking=${booking.id}`, { as: ADMIN })
+    const drawer = await screen.findByRole('dialog')
+    await user.click((await within(drawer).findAllByRole('button', { name: 'Not there' }))[0]!)
+    expect(within(await screen.findByRole('alertdialog')).getByText(/no refund/)).toBeVisible()
+    await confirmIn(user, 'Not there')
+    expect(await screen.findByText(/goes on the next vehicle with a free seat/)).toBeInTheDocument()
+    expect(await within(drawer).findByText(/they wait for the next/)).toBeInTheDocument()
+  })
+
+  it('say there is no refund for one who already missed a vehicle', async () => {
+    const booking = bookingWhere(
+      (candidate, trip) => candidate.status === 'confirmed' && trip === 'scheduled',
+    )
+    booking.no_show_count = 1
+    const { user } = renderApp(`/bookings?booking=${booking.id}`, { as: ADMIN })
+    const drawer = await screen.findByRole('dialog')
+    expect(await within(drawer).findByText(/They ride on this one now/)).toBeInTheDocument()
+    await user.click(within(drawer).getByRole('button', { name: 'Cancel booking' }))
+    expect(await screen.findByText(/cancelled at once without a refund/)).toBeInTheDocument()
   })
 })
 

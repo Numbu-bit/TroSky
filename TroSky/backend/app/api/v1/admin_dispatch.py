@@ -14,8 +14,17 @@ from fastapi import APIRouter, Depends, Query, Response
 
 from app.api.common_dependencies import DbSession
 from app.api.dependencies import BookingServiceDep, CurrentPrincipal, Pagination, TripServiceDep
-from app.api.trip_dependencies import AlightingServiceDep, BookingAcceptanceServiceDep
-from app.api.v1.driver_trips import alight_response, booking_request, trip_answer
+from app.api.trip_dependencies import (
+    AlightingServiceDep,
+    BookingAcceptanceServiceDep,
+    NoShowServiceDep,
+)
+from app.api.v1.driver_trips import (
+    alight_response,
+    booking_request,
+    no_show_response,
+    trip_answer,
+)
 from app.api.v1.listing import CSV_RESPONSE, ExportFormat, FormatQuery, csv_response, export_window
 from app.api.v1.views import booking_responses
 from app.core.permissions import Permission, require_permissions
@@ -29,10 +38,12 @@ from app.schemas.acceptance import (
     DeclineRequest,
     DriverActionResponse,
     MoveBookingRequest,
+    NoShowResponse,
     TripAnswerResponse,
 )
 from app.schemas.booking import BookingResponse
 from app.schemas.common import PaginatedResponse
+from app.services.system_settings_service import effective_settings
 from app.utilities.query_params import parse_enum_list
 
 router = APIRouter()
@@ -49,6 +60,7 @@ _CONTROL = Depends(require_permissions(Permission.TRIPS_MANAGE))
 async def list_booking_requests(
     acceptance: BookingAcceptanceServiceDep,
     pagination: Pagination,
+    db: DbSession,
     driver_id: uuid.UUID | None = None,
     trip_id: uuid.UUID | None = None,
 ) -> PaginatedResponse[BookingRequestResponse]:
@@ -57,8 +69,9 @@ async def list_booking_requests(
     requests, total = await acceptance.requests(
         driver_id=driver_id, trip_id=trip_id, limit=pagination.limit, offset=pagination.offset
     )
+    settings = await effective_settings(db)
     return PaginatedResponse(
-        items=[booking_request(r) for r in requests],
+        items=[booking_request(r, settings) for r in requests],
         total=total,
         limit=pagination.limit,
         offset=pagination.offset,
@@ -174,6 +187,25 @@ async def mark_passenger_off(
         stop_id=body.stop_id if body is not None else None,
     )
     return alight_response(passenger, booking)
+
+
+@router.post(
+    "/trips/{trip_id}/passengers/{booking_passenger_id}/no-show",
+    response_model=NoShowResponse,
+    dependencies=[_CONTROL],
+)
+async def mark_passenger_no_show(
+    trip_id: uuid.UUID,
+    booking_passenger_id: uuid.UUID,
+    principal: CurrentPrincipal,
+    no_shows: NoShowServiceDep,
+) -> NoShowResponse:
+    """Mark for the driver that this passenger wasn't there. They are moved
+    to the next vehicle on the same stretch, not refunded."""
+    booking = await no_shows.mark(
+        trip_id, booking_passenger_id, actor_id=principal.user_id, as_admin=True
+    )
+    return no_show_response(trip_id, booking_passenger_id, booking)
 
 
 @router.get(

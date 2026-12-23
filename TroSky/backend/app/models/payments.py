@@ -35,13 +35,21 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, Index, UniqueConstraint, text
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    Sequence,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy import Enum as PgEnum
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy.types import TIMESTAMP, Boolean, Numeric, String
+from sqlalchemy.types import TIMESTAMP, Boolean, Numeric, SmallInteger, String
 
-from app.models.base import UUIDAuditBase, enum_values
+from app.models.base import Base, UUIDAuditBase, enum_values
 from app.providers.payments.base import PaymentChannel
 
 
@@ -80,6 +88,8 @@ class WalletReferenceType(StrEnum):
     ADMIN_ADJUSTMENT = "admin_adjustment"
     TRIP_EARNING = "trip_earning"
     WITHDRAWAL = "withdrawal"
+    # Cash a driver was handed, taken from their balance.
+    CASH_COLLECTED = "cash_collected"
 
 
 class WithdrawalStatus(StrEnum):
@@ -127,6 +137,10 @@ class Payment(UUIDAuditBase):
     idempotency_key: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
     idempotency_request_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     failure_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # The driver (their account) holding a cash payment's money.
+    collected_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
     initiated_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
     version: Mapped[int] = mapped_column(nullable=False, default=1, server_default="1")
@@ -216,6 +230,37 @@ class RefundRequest(UUIDAuditBase):
     __mapper_args__ = {"version_id_col": version}  # noqa: RUF012 - SQLAlchemy special attribute
 
 
+receipt_number_seq = Sequence("receipt_number_seq", metadata=Base.metadata)
+
+
+class Receipt(UUIDAuditBase):
+    """The number given to a paid booking's receipt, the first time someone
+    asks for it: the same receipt always carries the same number."""
+
+    __tablename__ = "receipts"
+
+    booking_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("bookings.id", ondelete="RESTRICT"), nullable=False
+    )
+    number: Mapped[int] = mapped_column(
+        BigInteger,
+        receipt_number_seq,
+        server_default=receipt_number_seq.next_value(),
+        nullable=False,
+    )
+    issued_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("booking_id", name="uq_receipts_booking_id"),
+        UniqueConstraint("number", name="uq_receipts_number"),
+    )
+
+    @property
+    def label(self) -> str:
+        """As printed: ``TSR-2026-000123``."""
+        return f"TSR-{self.issued_at.year}-{self.number:06d}"
+
+
 class PaymentMethod(UUIDAuditBase):
     """A mobile money number a user saved to pay with. Only mobile money:
     a card could be saved only as a provider token, which needs a card
@@ -242,6 +287,9 @@ class PaymentMethod(UUIDAuditBase):
     is_default: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    # When the person entered the code sent to this number. Payouts go only
+    # to such a number, or to the account's own proven one.
+    verified_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
 
     __table_args__ = (
         UniqueConstraint(
@@ -275,10 +323,9 @@ class Wallet(UUIDAuditBase):
     )
     version: Mapped[int] = mapped_column(nullable=False, default=1, server_default="1")
 
-    __table_args__ = (
-        UniqueConstraint("user_id", name="uq_wallets_user_id"),
-        CheckConstraint("balance_minor_units >= 0", name="balance_non_negative"),
-    )
+    # Below zero only for a driver who owes TroSky its part of cash trips;
+    # ``WalletService.debit`` refuses any other overdraft.
+    __table_args__ = (UniqueConstraint("user_id", name="uq_wallets_user_id"),)
 
     __mapper_args__ = {"version_id_col": version}  # noqa: RUF012 - SQLAlchemy special attribute
 
@@ -314,7 +361,13 @@ class WalletTransaction(UUIDAuditBase):
 
     __table_args__ = (
         CheckConstraint("amount_minor_units > 0", name="amount_minor_units_positive"),
-        CheckConstraint("balance_after_minor_units >= 0", name="balance_after_non_negative"),
+        # Only cash a driver holds may take a wallet below zero; paying part
+        # of it back leaves it below too.
+        CheckConstraint(
+            "balance_after_minor_units >= 0 OR entry_type = 'credit' "
+            "OR reference_type::text = 'cash_collected'",
+            name="overdraft_only_for_cash",
+        ),
         UniqueConstraint(
             "wallet_id", "idempotency_key", name="uq_wallet_transactions_wallet_idempotency_key"
         ),
@@ -388,3 +441,49 @@ class WithdrawalRequest(UUIDAuditBase):
     )
 
     __mapper_args__ = {"version_id_col": version}  # noqa: RUF012 - SQLAlchemy special attribute
+
+
+class HeldEarningStatus(StrEnum):
+    HELD = "held"
+    RELEASED = "released"  # credited to the driver's wallet
+    REFUSED = "refused"
+
+
+class HeldEarning(UUIDAuditBase):
+    """The part of a driver's share for passengers whose ticket was never
+    scanned: not in the wallet until an admin releases it."""
+
+    __tablename__ = "held_earnings"
+
+    booking_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("bookings.id", ondelete="RESTRICT"), nullable=False
+    )
+    trip_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("trips.id", ondelete="RESTRICT"), nullable=False
+    )
+    driver_user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    passengers_not_scanned: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    # Held because the driver before them took the passengers' cash: paying it
+    # is real money against that driver's debt.
+    cash_with_other_driver: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default=HeldEarningStatus.HELD, server_default="held"
+    )
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    decided_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+    decision_note: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint("amount > 0", name="amount_positive"),
+        CheckConstraint("status IN ('held', 'released', 'refused')", name="status_known"),
+        UniqueConstraint("booking_id", name="uq_held_earnings_booking_id"),
+        Index("ix_held_earnings_status_created_at", "status", "created_at"),
+        Index("ix_held_earnings_driver_user_id", "driver_user_id"),
+    )

@@ -8,6 +8,7 @@ import 'package:mobile/passenger/booking/application/pay_controller.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
+import '../../helpers/fakes.dart';
 import '../search/search_helpers.dart';
 import 'payment_helpers.dart';
 
@@ -36,6 +37,9 @@ void _goldenTest(
 }
 
 const Size _frame = Size(390, 844);
+
+/// 5% off for paying in the app.
+TestWorld _discounted() => morning()..backend.digitalDiscountPercent = 5;
 
 Future<void> _tap(WidgetTester tester, String text) async {
   await tester.ensureVisible(find.text(text).last);
@@ -94,6 +98,24 @@ void main() {
       await tester.pumpAndSettle();
     },
   );
+
+  _goldenTest(
+    'P-07: the ways to pay, with the saving and cash (decision 99)',
+    'pay_sheet_cash_390',
+    (tester) async {
+      await acceptedPayment(tester, world: _discounted(), size: _frame);
+      await _tap(tester, 'Change');
+    },
+  );
+
+  _goldenTest('P-07: cash chosen (decision 99)', 'pay_cash_390', (
+    tester,
+  ) async {
+    await acceptedPayment(tester, world: _discounted(), size: _frame);
+    await _tap(tester, 'Change');
+    await tester.ensureVisible(find.text('Cash'));
+    await _tap(tester, 'Cash');
+  });
 
   _goldenTest('P-08: approve on your phone', 'pay_approve_390', (tester) async {
     final (world, _) = await acceptedPayment(tester, size: _frame);

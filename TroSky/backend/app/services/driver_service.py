@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Collection, Sequence
-from datetime import UTC, date, datetime
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -31,6 +32,8 @@ from app.models.trips import TripStatus
 from app.models.vehicles import Vehicle
 from app.providers.storage.base import ObjectStorageProvider
 from app.providers.storage.malware_scan import MalwareScanner
+from app.repositories.booking_offer_repository import BookingOfferRepository
+from app.repositories.driver_action_repository import DriverActionRepository
 from app.repositories.driver_repository import DriverRepository
 from app.repositories.trip_view_repository import (
     TripSummary,
@@ -48,6 +51,28 @@ logger = get_logger(__name__)
 
 # A driver may only be assigned to a trip (Phase 4+) while in this status.
 OPERATIONAL_STATUS = ApprovalStatus.APPROVED
+
+
+@dataclass(frozen=True, slots=True)
+class DriverPerformance:
+    days: int
+    requests_received: int
+    requests_accepted: int
+    trips_accepted: int
+    trips_cancelled: int
+
+    @property
+    def acceptance_rate(self) -> int | None:
+        """Per cent, or None with nothing to go by."""
+        return _percent(self.requests_accepted, self.requests_received)
+
+    @property
+    def cancellation_rate(self) -> int | None:
+        return _percent(self.trips_cancelled, self.trips_accepted)
+
+
+def _percent(part: int, whole: int) -> int | None:
+    return round(100 * part / whole) if whole else None
 
 
 class DriverService:
@@ -112,20 +137,45 @@ class DriverService:
         user_id: uuid.UUID,
         *,
         statuses: Collection[TripStatus] | None,
-        on_date: date | None,
+        first_day: date | None = None,
+        last_day: date | None = None,
+        latest_first: bool = False,
         limit: int,
         offset: int,
     ) -> tuple[list[TripSummary], int]:
-        """Trips this driver is currently assigned to, soonest first."""
+        """Trips this driver is currently assigned to, departing from
+        ``first_day`` to ``last_day`` (either may be open), soonest first
+        unless ``latest_first``."""
         driver = await self.get_own_profile(user_id)
-        departure_from, departure_before = day_window(on_date)
+        departure_from, _ = day_window(first_day)
+        _, departure_before = day_window(last_day)
         return await TripViewRepository(self._session).list_summaries(
             driver_id=driver.id,
             statuses=statuses,
             departure_from=departure_from,
             departure_before=departure_before,
+            latest_first=latest_first,
             limit=limit,
             offset=offset,
+        )
+
+    async def performance(self, user_id: uuid.UUID, *, days: int) -> DriverPerformance:
+        """How this driver answered requests, and kept the trips they took,
+        over the last ``days``."""
+        driver = await self.get_own_profile(user_id)
+        since = datetime.now(UTC) - timedelta(days=days)
+        accepted, asked = await BookingOfferRepository(self._session).driver_answers(
+            driver.id, user_id=user_id, since=since
+        )
+        given_back, taken = await DriverActionRepository(self._session).trips_kept(
+            driver.id, since=since
+        )
+        return DriverPerformance(
+            days=days,
+            requests_received=asked,
+            requests_accepted=accepted,
+            trips_accepted=taken,
+            trips_cancelled=given_back,
         )
 
     async def update_own_profile(self, user_id: uuid.UUID, request: DriverUpdateRequest) -> Driver:

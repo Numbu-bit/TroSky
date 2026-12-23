@@ -13,6 +13,8 @@ export const SETTING_DEFAULTS: Record<string, unknown> = {
   platform_fee_flat_per_seat: '0.50',
   platform_fee_percent: '0',
   driver_earnings_share_percent: '80.00',
+  digital_discount_percent: '5.00',
+  cash_driver_debt_limit: '50.00',
   reservation_hold_seconds: 600,
   live_update_interval_seconds: 5,
   complaint_sla_hours: { low: 72, medium: 48, high: 24, urgent: 4 },
@@ -37,6 +39,11 @@ export const FLAG_DEFS: Record<string, FlagDef> = {
   book_moving_trips: {
     description:
       'Show trips already on the road in search, bookable from stops ahead of the vehicle.',
+    default: true,
+    platformWide: true,
+  },
+  cash_payments: {
+    description: 'Let passengers pay the driver in cash.',
     default: true,
     platformWide: true,
   },

@@ -64,6 +64,9 @@ class _Trips implements DriverTripRepository {
   Future<Result<Paginated<DriverTripSummary>>> myTrips({
     List<TripStatus>? statuses,
     DateTime? day,
+    DateTime? from,
+    DateTime? to,
+    bool latestFirst = false,
     int limit = 20,
     int offset = 0,
   }) async {

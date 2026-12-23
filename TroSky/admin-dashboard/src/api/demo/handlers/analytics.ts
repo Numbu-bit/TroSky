@@ -57,6 +57,7 @@ function revenue(period: Period, scope: Scope): Schemas['RevenueResponse'] {
   const db = getDb()
   const gross = new Daily()
   const fees = new Daily()
+  const discounts = new Daily()
   const paid = new Daily()
   const refunds = new Daily()
   const attempts = new Daily()
@@ -77,7 +78,10 @@ function revenue(period: Period, scope: Scope): Schemas['RevenueResponse'] {
     const when = payment.completed_at ?? payment.created_at
     gross.add(when, payment.amount)
     paid.add(when)
-    if (booking) fees.add(when, booking.platform_fee)
+    if (booking) {
+      fees.add(when, booking.platform_fee)
+      discounts.add(when, booking.discount_amount)
+    }
     const method = byMethod.get(payment.channel) ?? new Daily()
     method.add(when, payment.amount)
     byMethod.set(payment.channel, method)
@@ -127,12 +131,22 @@ function revenue(period: Period, scope: Scope): Schemas['RevenueResponse'] {
         payments: value.payments,
       }))
   const pending = db.withdrawals.filter((payout) => payout.status === 'pending')
+  // TroSky's part (20% of the fare, and the fee) of the last days' cash:
+  // the demo's stand-in for drivers' balances below zero.
+  const owed = db.payments.reduce((total, payment) => {
+    const booking = bookingOf(payment)
+    const recent = Date.parse(payment.completed_at ?? '') > db.builtAt - 3 * DAY
+    return booking && payment.channel === 'cash' && recent
+      ? total + booking.total_amount - booking.fare_amount * 0.8
+      : total
+  }, 0)
   return {
     period: { ...period.response, city: scope.city },
     gross: grossFigure,
     refunds: moneyFigure(refunds, period),
     net: moneyFigure(net, period),
     platform_fees: moneyFigure(fees, period),
+    discounts: moneyFigure(discounts, period),
     paid_bookings: paidFigure,
     average_fare: {
       value: paidFigure.value ? (Number(grossFigure.value) / paidFigure.value).toFixed(2) : null,
@@ -159,6 +173,7 @@ function revenue(period: Period, scope: Scope): Schemas['RevenueResponse'] {
       amount: money(pending.reduce((total, payout) => total + payout.amount, 0)),
       count: pending.length,
     },
+    owed_by_drivers: money(owed),
   }
 }
 

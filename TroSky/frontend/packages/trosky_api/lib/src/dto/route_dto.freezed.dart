@@ -296,7 +296,8 @@ mixin _$FareSummaryResponse {
 @JsonKey(fromJson: decimalString) String get current;/// Per seat with nobody to share the trip: the crossed-out price.
 @JsonKey(fromJson: decimalString) String get solo;/// The lowest the per-seat price can reach if every free seat fills.
 @JsonKey(fromJson: decimalString) String get minimum;/// TroSky's fee for all [seats].
-@JsonKey(fromJson: decimalString) String get platformFee;/// What booking [seats] costs now: [current] × [seats] + [platformFee].
+@JsonKey(fromJson: decimalString) String get platformFee;/// What paying in the app, not in cash, takes off [total].
+@JsonKey(fromJson: decimalString) String get digitalDiscount;/// What booking [seats] costs now: [current] × [seats] + [platformFee].
 @JsonKey(fromJson: decimalString) String get total; String get currency;/// Seats already taken on the trip.
  int get ridersCount; int get seats;
 /// Create a copy of FareSummaryResponse
@@ -311,12 +312,12 @@ $FareSummaryResponseCopyWith<FareSummaryResponse> get copyWith => _$FareSummaryR
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is FareSummaryResponse&&(identical(other.current, current) || other.current == current)&&(identical(other.solo, solo) || other.solo == solo)&&(identical(other.minimum, minimum) || other.minimum == minimum)&&(identical(other.platformFee, platformFee) || other.platformFee == platformFee)&&(identical(other.total, total) || other.total == total)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.ridersCount, ridersCount) || other.ridersCount == ridersCount)&&(identical(other.seats, seats) || other.seats == seats));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FareSummaryResponse&&(identical(other.current, current) || other.current == current)&&(identical(other.solo, solo) || other.solo == solo)&&(identical(other.minimum, minimum) || other.minimum == minimum)&&(identical(other.platformFee, platformFee) || other.platformFee == platformFee)&&(identical(other.digitalDiscount, digitalDiscount) || other.digitalDiscount == digitalDiscount)&&(identical(other.total, total) || other.total == total)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.ridersCount, ridersCount) || other.ridersCount == ridersCount)&&(identical(other.seats, seats) || other.seats == seats));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,current,solo,minimum,platformFee,total,currency,ridersCount,seats);
+int get hashCode => Object.hash(runtimeType,current,solo,minimum,platformFee,digitalDiscount,total,currency,ridersCount,seats);
 
 
 
@@ -327,7 +328,7 @@ abstract mixin class $FareSummaryResponseCopyWith<$Res>  {
   factory $FareSummaryResponseCopyWith(FareSummaryResponse value, $Res Function(FareSummaryResponse) _then) = _$FareSummaryResponseCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(fromJson: decimalString) String current,@JsonKey(fromJson: decimalString) String solo,@JsonKey(fromJson: decimalString) String minimum,@JsonKey(fromJson: decimalString) String platformFee,@JsonKey(fromJson: decimalString) String total, String currency, int ridersCount, int seats
+@JsonKey(fromJson: decimalString) String current,@JsonKey(fromJson: decimalString) String solo,@JsonKey(fromJson: decimalString) String minimum,@JsonKey(fromJson: decimalString) String platformFee,@JsonKey(fromJson: decimalString) String digitalDiscount,@JsonKey(fromJson: decimalString) String total, String currency, int ridersCount, int seats
 });
 
 
@@ -344,12 +345,13 @@ class _$FareSummaryResponseCopyWithImpl<$Res>
 
 /// Create a copy of FareSummaryResponse
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? current = null,Object? solo = null,Object? minimum = null,Object? platformFee = null,Object? total = null,Object? currency = null,Object? ridersCount = null,Object? seats = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? current = null,Object? solo = null,Object? minimum = null,Object? platformFee = null,Object? digitalDiscount = null,Object? total = null,Object? currency = null,Object? ridersCount = null,Object? seats = null,}) {
   return _then(FareSummaryResponse(
 current: null == current ? _self.current : current // ignore: cast_nullable_to_non_nullable
 as String,solo: null == solo ? _self.solo : solo // ignore: cast_nullable_to_non_nullable
 as String,minimum: null == minimum ? _self.minimum : minimum // ignore: cast_nullable_to_non_nullable
 as String,platformFee: null == platformFee ? _self.platformFee : platformFee // ignore: cast_nullable_to_non_nullable
+as String,digitalDiscount: null == digitalDiscount ? _self.digitalDiscount : digitalDiscount // ignore: cast_nullable_to_non_nullable
 as String,total: null == total ? _self.total : total // ignore: cast_nullable_to_non_nullable
 as String,currency: null == currency ? _self.currency : currency // ignore: cast_nullable_to_non_nullable
 as String,ridersCount: null == ridersCount ? _self.ridersCount : ridersCount // ignore: cast_nullable_to_non_nullable
@@ -439,10 +441,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: decimalString)  String current, @JsonKey(fromJson: decimalString)  String solo, @JsonKey(fromJson: decimalString)  String minimum, @JsonKey(fromJson: decimalString)  String platformFee, @JsonKey(fromJson: decimalString)  String total,  String currency,  int ridersCount,  int seats)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: decimalString)  String current, @JsonKey(fromJson: decimalString)  String solo, @JsonKey(fromJson: decimalString)  String minimum, @JsonKey(fromJson: decimalString)  String platformFee, @JsonKey(fromJson: decimalString)  String digitalDiscount, @JsonKey(fromJson: decimalString)  String total,  String currency,  int ridersCount,  int seats)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _FareSummaryResponse() when $default != null:
-return $default(_that.current,_that.solo,_that.minimum,_that.platformFee,_that.total,_that.currency,_that.ridersCount,_that.seats);case _:
+return $default(_that.current,_that.solo,_that.minimum,_that.platformFee,_that.digitalDiscount,_that.total,_that.currency,_that.ridersCount,_that.seats);case _:
   return orElse();
 
 }
@@ -460,10 +462,10 @@ return $default(_that.current,_that.solo,_that.minimum,_that.platformFee,_that.t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: decimalString)  String current, @JsonKey(fromJson: decimalString)  String solo, @JsonKey(fromJson: decimalString)  String minimum, @JsonKey(fromJson: decimalString)  String platformFee, @JsonKey(fromJson: decimalString)  String total,  String currency,  int ridersCount,  int seats)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: decimalString)  String current, @JsonKey(fromJson: decimalString)  String solo, @JsonKey(fromJson: decimalString)  String minimum, @JsonKey(fromJson: decimalString)  String platformFee, @JsonKey(fromJson: decimalString)  String digitalDiscount, @JsonKey(fromJson: decimalString)  String total,  String currency,  int ridersCount,  int seats)  $default,) {final _that = this;
 switch (_that) {
 case _FareSummaryResponse():
-return $default(_that.current,_that.solo,_that.minimum,_that.platformFee,_that.total,_that.currency,_that.ridersCount,_that.seats);case _:
+return $default(_that.current,_that.solo,_that.minimum,_that.platformFee,_that.digitalDiscount,_that.total,_that.currency,_that.ridersCount,_that.seats);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -480,10 +482,10 @@ return $default(_that.current,_that.solo,_that.minimum,_that.platformFee,_that.t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: decimalString)  String current, @JsonKey(fromJson: decimalString)  String solo, @JsonKey(fromJson: decimalString)  String minimum, @JsonKey(fromJson: decimalString)  String platformFee, @JsonKey(fromJson: decimalString)  String total,  String currency,  int ridersCount,  int seats)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: decimalString)  String current, @JsonKey(fromJson: decimalString)  String solo, @JsonKey(fromJson: decimalString)  String minimum, @JsonKey(fromJson: decimalString)  String platformFee, @JsonKey(fromJson: decimalString)  String digitalDiscount, @JsonKey(fromJson: decimalString)  String total,  String currency,  int ridersCount,  int seats)?  $default,) {final _that = this;
 switch (_that) {
 case _FareSummaryResponse() when $default != null:
-return $default(_that.current,_that.solo,_that.minimum,_that.platformFee,_that.total,_that.currency,_that.ridersCount,_that.seats);case _:
+return $default(_that.current,_that.solo,_that.minimum,_that.platformFee,_that.digitalDiscount,_that.total,_that.currency,_that.ridersCount,_that.seats);case _:
   return null;
 
 }
@@ -495,7 +497,7 @@ return $default(_that.current,_that.solo,_that.minimum,_that.platformFee,_that.t
 @JsonSerializable()
 
 class _FareSummaryResponse implements FareSummaryResponse {
-  const _FareSummaryResponse({@JsonKey(fromJson: decimalString) required this.current, @JsonKey(fromJson: decimalString) required this.solo, @JsonKey(fromJson: decimalString) required this.minimum, @JsonKey(fromJson: decimalString) required this.platformFee, @JsonKey(fromJson: decimalString) required this.total, required this.currency, required this.ridersCount, required this.seats});
+  const _FareSummaryResponse({@JsonKey(fromJson: decimalString) required this.current, @JsonKey(fromJson: decimalString) required this.solo, @JsonKey(fromJson: decimalString) required this.minimum, @JsonKey(fromJson: decimalString) required this.platformFee, @JsonKey(fromJson: decimalString) this.digitalDiscount = '0.00', @JsonKey(fromJson: decimalString) required this.total, required this.currency, required this.ridersCount, required this.seats});
   factory _FareSummaryResponse.fromJson(Map<String, dynamic> json) => _$FareSummaryResponseFromJson(json);
 
 /// Per seat right now, before TroSky's platform fee.
@@ -506,6 +508,8 @@ class _FareSummaryResponse implements FareSummaryResponse {
 @override@JsonKey(fromJson: decimalString) final  String minimum;
 /// TroSky's fee for all [seats].
 @override@JsonKey(fromJson: decimalString) final  String platformFee;
+/// What paying in the app, not in cash, takes off [total].
+@override@JsonKey(fromJson: decimalString) final  String digitalDiscount;
 /// What booking [seats] costs now: [current] × [seats] + [platformFee].
 @override@JsonKey(fromJson: decimalString) final  String total;
 @override final  String currency;
@@ -526,12 +530,12 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _FareSummaryResponse&&(identical(other.current, current) || other.current == current)&&(identical(other.solo, solo) || other.solo == solo)&&(identical(other.minimum, minimum) || other.minimum == minimum)&&(identical(other.platformFee, platformFee) || other.platformFee == platformFee)&&(identical(other.total, total) || other.total == total)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.ridersCount, ridersCount) || other.ridersCount == ridersCount)&&(identical(other.seats, seats) || other.seats == seats));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _FareSummaryResponse&&(identical(other.current, current) || other.current == current)&&(identical(other.solo, solo) || other.solo == solo)&&(identical(other.minimum, minimum) || other.minimum == minimum)&&(identical(other.platformFee, platformFee) || other.platformFee == platformFee)&&(identical(other.digitalDiscount, digitalDiscount) || other.digitalDiscount == digitalDiscount)&&(identical(other.total, total) || other.total == total)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.ridersCount, ridersCount) || other.ridersCount == ridersCount)&&(identical(other.seats, seats) || other.seats == seats));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,current,solo,minimum,platformFee,total,currency,ridersCount,seats);
+int get hashCode => Object.hash(runtimeType,current,solo,minimum,platformFee,digitalDiscount,total,currency,ridersCount,seats);
 
 
 
@@ -542,7 +546,7 @@ abstract mixin class _$FareSummaryResponseCopyWith<$Res> implements $FareSummary
   factory _$FareSummaryResponseCopyWith(_FareSummaryResponse value, $Res Function(_FareSummaryResponse) _then) = __$FareSummaryResponseCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(fromJson: decimalString) String current,@JsonKey(fromJson: decimalString) String solo,@JsonKey(fromJson: decimalString) String minimum,@JsonKey(fromJson: decimalString) String platformFee,@JsonKey(fromJson: decimalString) String total, String currency, int ridersCount, int seats
+@JsonKey(fromJson: decimalString) String current,@JsonKey(fromJson: decimalString) String solo,@JsonKey(fromJson: decimalString) String minimum,@JsonKey(fromJson: decimalString) String platformFee,@JsonKey(fromJson: decimalString) String digitalDiscount,@JsonKey(fromJson: decimalString) String total, String currency, int ridersCount, int seats
 });
 
 
@@ -559,12 +563,13 @@ class __$FareSummaryResponseCopyWithImpl<$Res>
 
 /// Create a copy of FareSummaryResponse
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? current = null,Object? solo = null,Object? minimum = null,Object? platformFee = null,Object? total = null,Object? currency = null,Object? ridersCount = null,Object? seats = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? current = null,Object? solo = null,Object? minimum = null,Object? platformFee = null,Object? digitalDiscount = null,Object? total = null,Object? currency = null,Object? ridersCount = null,Object? seats = null,}) {
   return _then(_FareSummaryResponse(
 current: null == current ? _self.current : current // ignore: cast_nullable_to_non_nullable
 as String,solo: null == solo ? _self.solo : solo // ignore: cast_nullable_to_non_nullable
 as String,minimum: null == minimum ? _self.minimum : minimum // ignore: cast_nullable_to_non_nullable
 as String,platformFee: null == platformFee ? _self.platformFee : platformFee // ignore: cast_nullable_to_non_nullable
+as String,digitalDiscount: null == digitalDiscount ? _self.digitalDiscount : digitalDiscount // ignore: cast_nullable_to_non_nullable
 as String,total: null == total ? _self.total : total // ignore: cast_nullable_to_non_nullable
 as String,currency: null == currency ? _self.currency : currency // ignore: cast_nullable_to_non_nullable
 as String,ridersCount: null == ridersCount ? _self.ridersCount : ridersCount // ignore: cast_nullable_to_non_nullable
@@ -580,7 +585,8 @@ as int,
 /// @nodoc
 mixin _$FareQuoteResponse {
 
- String get tripId; String get originStopId; String get destinationStopId;@JsonKey(fromJson: decimalString) String get current;@JsonKey(fromJson: decimalString) String get solo;@JsonKey(fromJson: decimalString) String get minimum;@JsonKey(fromJson: decimalString) String get platformFee;@JsonKey(fromJson: decimalString) String get total; String get currency; int get ridersCount; int get seats;
+ String get tripId; String get originStopId; String get destinationStopId;@JsonKey(fromJson: decimalString) String get current;@JsonKey(fromJson: decimalString) String get solo;@JsonKey(fromJson: decimalString) String get minimum;@JsonKey(fromJson: decimalString) String get platformFee;/// What paying in the app, not in cash, takes off [total].
+@JsonKey(fromJson: decimalString) String get digitalDiscount;@JsonKey(fromJson: decimalString) String get total; String get currency; int get ridersCount; int get seats;
 /// Create a copy of FareQuoteResponse
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -593,12 +599,12 @@ $FareQuoteResponseCopyWith<FareQuoteResponse> get copyWith => _$FareQuoteRespons
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is FareQuoteResponse&&(identical(other.tripId, tripId) || other.tripId == tripId)&&(identical(other.originStopId, originStopId) || other.originStopId == originStopId)&&(identical(other.destinationStopId, destinationStopId) || other.destinationStopId == destinationStopId)&&(identical(other.current, current) || other.current == current)&&(identical(other.solo, solo) || other.solo == solo)&&(identical(other.minimum, minimum) || other.minimum == minimum)&&(identical(other.platformFee, platformFee) || other.platformFee == platformFee)&&(identical(other.total, total) || other.total == total)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.ridersCount, ridersCount) || other.ridersCount == ridersCount)&&(identical(other.seats, seats) || other.seats == seats));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FareQuoteResponse&&(identical(other.tripId, tripId) || other.tripId == tripId)&&(identical(other.originStopId, originStopId) || other.originStopId == originStopId)&&(identical(other.destinationStopId, destinationStopId) || other.destinationStopId == destinationStopId)&&(identical(other.current, current) || other.current == current)&&(identical(other.solo, solo) || other.solo == solo)&&(identical(other.minimum, minimum) || other.minimum == minimum)&&(identical(other.platformFee, platformFee) || other.platformFee == platformFee)&&(identical(other.digitalDiscount, digitalDiscount) || other.digitalDiscount == digitalDiscount)&&(identical(other.total, total) || other.total == total)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.ridersCount, ridersCount) || other.ridersCount == ridersCount)&&(identical(other.seats, seats) || other.seats == seats));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,tripId,originStopId,destinationStopId,current,solo,minimum,platformFee,total,currency,ridersCount,seats);
+int get hashCode => Object.hash(runtimeType,tripId,originStopId,destinationStopId,current,solo,minimum,platformFee,digitalDiscount,total,currency,ridersCount,seats);
 
 
 
@@ -609,7 +615,7 @@ abstract mixin class $FareQuoteResponseCopyWith<$Res>  {
   factory $FareQuoteResponseCopyWith(FareQuoteResponse value, $Res Function(FareQuoteResponse) _then) = _$FareQuoteResponseCopyWithImpl;
 @useResult
 $Res call({
- String tripId, String originStopId, String destinationStopId,@JsonKey(fromJson: decimalString) String current,@JsonKey(fromJson: decimalString) String solo,@JsonKey(fromJson: decimalString) String minimum,@JsonKey(fromJson: decimalString) String platformFee,@JsonKey(fromJson: decimalString) String total, String currency, int ridersCount, int seats
+ String tripId, String originStopId, String destinationStopId,@JsonKey(fromJson: decimalString) String current,@JsonKey(fromJson: decimalString) String solo,@JsonKey(fromJson: decimalString) String minimum,@JsonKey(fromJson: decimalString) String platformFee,@JsonKey(fromJson: decimalString) String digitalDiscount,@JsonKey(fromJson: decimalString) String total, String currency, int ridersCount, int seats
 });
 
 
@@ -626,7 +632,7 @@ class _$FareQuoteResponseCopyWithImpl<$Res>
 
 /// Create a copy of FareQuoteResponse
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? tripId = null,Object? originStopId = null,Object? destinationStopId = null,Object? current = null,Object? solo = null,Object? minimum = null,Object? platformFee = null,Object? total = null,Object? currency = null,Object? ridersCount = null,Object? seats = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? tripId = null,Object? originStopId = null,Object? destinationStopId = null,Object? current = null,Object? solo = null,Object? minimum = null,Object? platformFee = null,Object? digitalDiscount = null,Object? total = null,Object? currency = null,Object? ridersCount = null,Object? seats = null,}) {
   return _then(FareQuoteResponse(
 tripId: null == tripId ? _self.tripId : tripId // ignore: cast_nullable_to_non_nullable
 as String,originStopId: null == originStopId ? _self.originStopId : originStopId // ignore: cast_nullable_to_non_nullable
@@ -635,6 +641,7 @@ as String,current: null == current ? _self.current : current // ignore: cast_nul
 as String,solo: null == solo ? _self.solo : solo // ignore: cast_nullable_to_non_nullable
 as String,minimum: null == minimum ? _self.minimum : minimum // ignore: cast_nullable_to_non_nullable
 as String,platformFee: null == platformFee ? _self.platformFee : platformFee // ignore: cast_nullable_to_non_nullable
+as String,digitalDiscount: null == digitalDiscount ? _self.digitalDiscount : digitalDiscount // ignore: cast_nullable_to_non_nullable
 as String,total: null == total ? _self.total : total // ignore: cast_nullable_to_non_nullable
 as String,currency: null == currency ? _self.currency : currency // ignore: cast_nullable_to_non_nullable
 as String,ridersCount: null == ridersCount ? _self.ridersCount : ridersCount // ignore: cast_nullable_to_non_nullable
@@ -724,10 +731,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String tripId,  String originStopId,  String destinationStopId, @JsonKey(fromJson: decimalString)  String current, @JsonKey(fromJson: decimalString)  String solo, @JsonKey(fromJson: decimalString)  String minimum, @JsonKey(fromJson: decimalString)  String platformFee, @JsonKey(fromJson: decimalString)  String total,  String currency,  int ridersCount,  int seats)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String tripId,  String originStopId,  String destinationStopId, @JsonKey(fromJson: decimalString)  String current, @JsonKey(fromJson: decimalString)  String solo, @JsonKey(fromJson: decimalString)  String minimum, @JsonKey(fromJson: decimalString)  String platformFee, @JsonKey(fromJson: decimalString)  String digitalDiscount, @JsonKey(fromJson: decimalString)  String total,  String currency,  int ridersCount,  int seats)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _FareQuoteResponse() when $default != null:
-return $default(_that.tripId,_that.originStopId,_that.destinationStopId,_that.current,_that.solo,_that.minimum,_that.platformFee,_that.total,_that.currency,_that.ridersCount,_that.seats);case _:
+return $default(_that.tripId,_that.originStopId,_that.destinationStopId,_that.current,_that.solo,_that.minimum,_that.platformFee,_that.digitalDiscount,_that.total,_that.currency,_that.ridersCount,_that.seats);case _:
   return orElse();
 
 }
@@ -745,10 +752,10 @@ return $default(_that.tripId,_that.originStopId,_that.destinationStopId,_that.cu
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String tripId,  String originStopId,  String destinationStopId, @JsonKey(fromJson: decimalString)  String current, @JsonKey(fromJson: decimalString)  String solo, @JsonKey(fromJson: decimalString)  String minimum, @JsonKey(fromJson: decimalString)  String platformFee, @JsonKey(fromJson: decimalString)  String total,  String currency,  int ridersCount,  int seats)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String tripId,  String originStopId,  String destinationStopId, @JsonKey(fromJson: decimalString)  String current, @JsonKey(fromJson: decimalString)  String solo, @JsonKey(fromJson: decimalString)  String minimum, @JsonKey(fromJson: decimalString)  String platformFee, @JsonKey(fromJson: decimalString)  String digitalDiscount, @JsonKey(fromJson: decimalString)  String total,  String currency,  int ridersCount,  int seats)  $default,) {final _that = this;
 switch (_that) {
 case _FareQuoteResponse():
-return $default(_that.tripId,_that.originStopId,_that.destinationStopId,_that.current,_that.solo,_that.minimum,_that.platformFee,_that.total,_that.currency,_that.ridersCount,_that.seats);case _:
+return $default(_that.tripId,_that.originStopId,_that.destinationStopId,_that.current,_that.solo,_that.minimum,_that.platformFee,_that.digitalDiscount,_that.total,_that.currency,_that.ridersCount,_that.seats);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -765,10 +772,10 @@ return $default(_that.tripId,_that.originStopId,_that.destinationStopId,_that.cu
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String tripId,  String originStopId,  String destinationStopId, @JsonKey(fromJson: decimalString)  String current, @JsonKey(fromJson: decimalString)  String solo, @JsonKey(fromJson: decimalString)  String minimum, @JsonKey(fromJson: decimalString)  String platformFee, @JsonKey(fromJson: decimalString)  String total,  String currency,  int ridersCount,  int seats)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String tripId,  String originStopId,  String destinationStopId, @JsonKey(fromJson: decimalString)  String current, @JsonKey(fromJson: decimalString)  String solo, @JsonKey(fromJson: decimalString)  String minimum, @JsonKey(fromJson: decimalString)  String platformFee, @JsonKey(fromJson: decimalString)  String digitalDiscount, @JsonKey(fromJson: decimalString)  String total,  String currency,  int ridersCount,  int seats)?  $default,) {final _that = this;
 switch (_that) {
 case _FareQuoteResponse() when $default != null:
-return $default(_that.tripId,_that.originStopId,_that.destinationStopId,_that.current,_that.solo,_that.minimum,_that.platformFee,_that.total,_that.currency,_that.ridersCount,_that.seats);case _:
+return $default(_that.tripId,_that.originStopId,_that.destinationStopId,_that.current,_that.solo,_that.minimum,_that.platformFee,_that.digitalDiscount,_that.total,_that.currency,_that.ridersCount,_that.seats);case _:
   return null;
 
 }
@@ -780,7 +787,7 @@ return $default(_that.tripId,_that.originStopId,_that.destinationStopId,_that.cu
 @JsonSerializable()
 
 class _FareQuoteResponse extends FareQuoteResponse {
-  const _FareQuoteResponse({required this.tripId, required this.originStopId, required this.destinationStopId, @JsonKey(fromJson: decimalString) required this.current, @JsonKey(fromJson: decimalString) required this.solo, @JsonKey(fromJson: decimalString) required this.minimum, @JsonKey(fromJson: decimalString) required this.platformFee, @JsonKey(fromJson: decimalString) required this.total, required this.currency, required this.ridersCount, required this.seats}): super._();
+  const _FareQuoteResponse({required this.tripId, required this.originStopId, required this.destinationStopId, @JsonKey(fromJson: decimalString) required this.current, @JsonKey(fromJson: decimalString) required this.solo, @JsonKey(fromJson: decimalString) required this.minimum, @JsonKey(fromJson: decimalString) required this.platformFee, @JsonKey(fromJson: decimalString) this.digitalDiscount = '0.00', @JsonKey(fromJson: decimalString) required this.total, required this.currency, required this.ridersCount, required this.seats}): super._();
   factory _FareQuoteResponse.fromJson(Map<String, dynamic> json) => _$FareQuoteResponseFromJson(json);
 
 @override final  String tripId;
@@ -790,6 +797,8 @@ class _FareQuoteResponse extends FareQuoteResponse {
 @override@JsonKey(fromJson: decimalString) final  String solo;
 @override@JsonKey(fromJson: decimalString) final  String minimum;
 @override@JsonKey(fromJson: decimalString) final  String platformFee;
+/// What paying in the app, not in cash, takes off [total].
+@override@JsonKey(fromJson: decimalString) final  String digitalDiscount;
 @override@JsonKey(fromJson: decimalString) final  String total;
 @override final  String currency;
 @override final  int ridersCount;
@@ -808,12 +817,12 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _FareQuoteResponse&&(identical(other.tripId, tripId) || other.tripId == tripId)&&(identical(other.originStopId, originStopId) || other.originStopId == originStopId)&&(identical(other.destinationStopId, destinationStopId) || other.destinationStopId == destinationStopId)&&(identical(other.current, current) || other.current == current)&&(identical(other.solo, solo) || other.solo == solo)&&(identical(other.minimum, minimum) || other.minimum == minimum)&&(identical(other.platformFee, platformFee) || other.platformFee == platformFee)&&(identical(other.total, total) || other.total == total)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.ridersCount, ridersCount) || other.ridersCount == ridersCount)&&(identical(other.seats, seats) || other.seats == seats));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _FareQuoteResponse&&(identical(other.tripId, tripId) || other.tripId == tripId)&&(identical(other.originStopId, originStopId) || other.originStopId == originStopId)&&(identical(other.destinationStopId, destinationStopId) || other.destinationStopId == destinationStopId)&&(identical(other.current, current) || other.current == current)&&(identical(other.solo, solo) || other.solo == solo)&&(identical(other.minimum, minimum) || other.minimum == minimum)&&(identical(other.platformFee, platformFee) || other.platformFee == platformFee)&&(identical(other.digitalDiscount, digitalDiscount) || other.digitalDiscount == digitalDiscount)&&(identical(other.total, total) || other.total == total)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.ridersCount, ridersCount) || other.ridersCount == ridersCount)&&(identical(other.seats, seats) || other.seats == seats));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,tripId,originStopId,destinationStopId,current,solo,minimum,platformFee,total,currency,ridersCount,seats);
+int get hashCode => Object.hash(runtimeType,tripId,originStopId,destinationStopId,current,solo,minimum,platformFee,digitalDiscount,total,currency,ridersCount,seats);
 
 
 
@@ -824,7 +833,7 @@ abstract mixin class _$FareQuoteResponseCopyWith<$Res> implements $FareQuoteResp
   factory _$FareQuoteResponseCopyWith(_FareQuoteResponse value, $Res Function(_FareQuoteResponse) _then) = __$FareQuoteResponseCopyWithImpl;
 @override @useResult
 $Res call({
- String tripId, String originStopId, String destinationStopId,@JsonKey(fromJson: decimalString) String current,@JsonKey(fromJson: decimalString) String solo,@JsonKey(fromJson: decimalString) String minimum,@JsonKey(fromJson: decimalString) String platformFee,@JsonKey(fromJson: decimalString) String total, String currency, int ridersCount, int seats
+ String tripId, String originStopId, String destinationStopId,@JsonKey(fromJson: decimalString) String current,@JsonKey(fromJson: decimalString) String solo,@JsonKey(fromJson: decimalString) String minimum,@JsonKey(fromJson: decimalString) String platformFee,@JsonKey(fromJson: decimalString) String digitalDiscount,@JsonKey(fromJson: decimalString) String total, String currency, int ridersCount, int seats
 });
 
 
@@ -841,7 +850,7 @@ class __$FareQuoteResponseCopyWithImpl<$Res>
 
 /// Create a copy of FareQuoteResponse
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? tripId = null,Object? originStopId = null,Object? destinationStopId = null,Object? current = null,Object? solo = null,Object? minimum = null,Object? platformFee = null,Object? total = null,Object? currency = null,Object? ridersCount = null,Object? seats = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? tripId = null,Object? originStopId = null,Object? destinationStopId = null,Object? current = null,Object? solo = null,Object? minimum = null,Object? platformFee = null,Object? digitalDiscount = null,Object? total = null,Object? currency = null,Object? ridersCount = null,Object? seats = null,}) {
   return _then(_FareQuoteResponse(
 tripId: null == tripId ? _self.tripId : tripId // ignore: cast_nullable_to_non_nullable
 as String,originStopId: null == originStopId ? _self.originStopId : originStopId // ignore: cast_nullable_to_non_nullable
@@ -850,6 +859,7 @@ as String,current: null == current ? _self.current : current // ignore: cast_nul
 as String,solo: null == solo ? _self.solo : solo // ignore: cast_nullable_to_non_nullable
 as String,minimum: null == minimum ? _self.minimum : minimum // ignore: cast_nullable_to_non_nullable
 as String,platformFee: null == platformFee ? _self.platformFee : platformFee // ignore: cast_nullable_to_non_nullable
+as String,digitalDiscount: null == digitalDiscount ? _self.digitalDiscount : digitalDiscount // ignore: cast_nullable_to_non_nullable
 as String,total: null == total ? _self.total : total // ignore: cast_nullable_to_non_nullable
 as String,currency: null == currency ? _self.currency : currency // ignore: cast_nullable_to_non_nullable
 as String,ridersCount: null == ridersCount ? _self.ridersCount : ridersCount // ignore: cast_nullable_to_non_nullable
@@ -1497,11 +1507,10 @@ as int?,
 mixin _$TripDriverResponse {
 
  String get id; String? get fullName; String? get avatarUrl;/// 1-5, null until rated.
-@JsonKey(fromJson: decimalOrNull) double? get averageRating; int get ratingCount;/// E.164. Populated only when the caller has a confirmed/completed
-/// booking on this trip (backend gates it in the schema builder);
-/// null everywhere else. Bearer-like — never log, never render as
-/// visible text, never emit in telemetry.
- String? get phoneNumber;/// Defaults to [VerificationStatus.unverified] on an older backend
+@JsonKey(fromJson: decimalOrNull) double? get averageRating; int get ratingCount;/// Whether this passenger may call them through the app now: a paid
+/// booking, from shortly before departure until the trip is over. The
+/// backend sends nobody the driver's number.
+ bool get canCall;/// Defaults to [VerificationStatus.unverified] on an older backend
 /// that doesn't send the field.
 @JsonKey(unknownEnumValue: VerificationStatus.unverified) VerificationStatus get verificationStatus;
 /// Create a copy of TripDriverResponse
@@ -1516,12 +1525,12 @@ $TripDriverResponseCopyWith<TripDriverResponse> get copyWith => _$TripDriverResp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TripDriverResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.averageRating, averageRating) || other.averageRating == averageRating)&&(identical(other.ratingCount, ratingCount) || other.ratingCount == ratingCount)&&(identical(other.phoneNumber, phoneNumber) || other.phoneNumber == phoneNumber)&&(identical(other.verificationStatus, verificationStatus) || other.verificationStatus == verificationStatus));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TripDriverResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.averageRating, averageRating) || other.averageRating == averageRating)&&(identical(other.ratingCount, ratingCount) || other.ratingCount == ratingCount)&&(identical(other.canCall, canCall) || other.canCall == canCall)&&(identical(other.verificationStatus, verificationStatus) || other.verificationStatus == verificationStatus));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,fullName,avatarUrl,averageRating,ratingCount,phoneNumber,verificationStatus);
+int get hashCode => Object.hash(runtimeType,id,fullName,avatarUrl,averageRating,ratingCount,canCall,verificationStatus);
 
 
 
@@ -1532,7 +1541,7 @@ abstract mixin class $TripDriverResponseCopyWith<$Res>  {
   factory $TripDriverResponseCopyWith(TripDriverResponse value, $Res Function(TripDriverResponse) _then) = _$TripDriverResponseCopyWithImpl;
 @useResult
 $Res call({
- String id, String? fullName, String? avatarUrl,@JsonKey(fromJson: decimalOrNull) double? averageRating, int ratingCount, String? phoneNumber,@JsonKey(unknownEnumValue: VerificationStatus.unverified) VerificationStatus verificationStatus
+ String id, String? fullName, String? avatarUrl,@JsonKey(fromJson: decimalOrNull) double? averageRating, int ratingCount, bool canCall,@JsonKey(unknownEnumValue: VerificationStatus.unverified) VerificationStatus verificationStatus
 });
 
 
@@ -1549,15 +1558,15 @@ class _$TripDriverResponseCopyWithImpl<$Res>
 
 /// Create a copy of TripDriverResponse
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? fullName = freezed,Object? avatarUrl = freezed,Object? averageRating = freezed,Object? ratingCount = null,Object? phoneNumber = freezed,Object? verificationStatus = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? fullName = freezed,Object? avatarUrl = freezed,Object? averageRating = freezed,Object? ratingCount = null,Object? canCall = null,Object? verificationStatus = null,}) {
   return _then(TripDriverResponse(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,fullName: freezed == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
 as String?,avatarUrl: freezed == avatarUrl ? _self.avatarUrl : avatarUrl // ignore: cast_nullable_to_non_nullable
 as String?,averageRating: freezed == averageRating ? _self.averageRating : averageRating // ignore: cast_nullable_to_non_nullable
 as double?,ratingCount: null == ratingCount ? _self.ratingCount : ratingCount // ignore: cast_nullable_to_non_nullable
-as int,phoneNumber: freezed == phoneNumber ? _self.phoneNumber : phoneNumber // ignore: cast_nullable_to_non_nullable
-as String?,verificationStatus: null == verificationStatus ? _self.verificationStatus : verificationStatus // ignore: cast_nullable_to_non_nullable
+as int,canCall: null == canCall ? _self.canCall : canCall // ignore: cast_nullable_to_non_nullable
+as bool,verificationStatus: null == verificationStatus ? _self.verificationStatus : verificationStatus // ignore: cast_nullable_to_non_nullable
 as VerificationStatus,
   ));
 }
@@ -1643,10 +1652,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String? fullName,  String? avatarUrl, @JsonKey(fromJson: decimalOrNull)  double? averageRating,  int ratingCount,  String? phoneNumber, @JsonKey(unknownEnumValue: VerificationStatus.unverified)  VerificationStatus verificationStatus)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String? fullName,  String? avatarUrl, @JsonKey(fromJson: decimalOrNull)  double? averageRating,  int ratingCount,  bool canCall, @JsonKey(unknownEnumValue: VerificationStatus.unverified)  VerificationStatus verificationStatus)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TripDriverResponse() when $default != null:
-return $default(_that.id,_that.fullName,_that.avatarUrl,_that.averageRating,_that.ratingCount,_that.phoneNumber,_that.verificationStatus);case _:
+return $default(_that.id,_that.fullName,_that.avatarUrl,_that.averageRating,_that.ratingCount,_that.canCall,_that.verificationStatus);case _:
   return orElse();
 
 }
@@ -1664,10 +1673,10 @@ return $default(_that.id,_that.fullName,_that.avatarUrl,_that.averageRating,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String? fullName,  String? avatarUrl, @JsonKey(fromJson: decimalOrNull)  double? averageRating,  int ratingCount,  String? phoneNumber, @JsonKey(unknownEnumValue: VerificationStatus.unverified)  VerificationStatus verificationStatus)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String? fullName,  String? avatarUrl, @JsonKey(fromJson: decimalOrNull)  double? averageRating,  int ratingCount,  bool canCall, @JsonKey(unknownEnumValue: VerificationStatus.unverified)  VerificationStatus verificationStatus)  $default,) {final _that = this;
 switch (_that) {
 case _TripDriverResponse():
-return $default(_that.id,_that.fullName,_that.avatarUrl,_that.averageRating,_that.ratingCount,_that.phoneNumber,_that.verificationStatus);case _:
+return $default(_that.id,_that.fullName,_that.avatarUrl,_that.averageRating,_that.ratingCount,_that.canCall,_that.verificationStatus);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1684,10 +1693,10 @@ return $default(_that.id,_that.fullName,_that.avatarUrl,_that.averageRating,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String? fullName,  String? avatarUrl, @JsonKey(fromJson: decimalOrNull)  double? averageRating,  int ratingCount,  String? phoneNumber, @JsonKey(unknownEnumValue: VerificationStatus.unverified)  VerificationStatus verificationStatus)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String? fullName,  String? avatarUrl, @JsonKey(fromJson: decimalOrNull)  double? averageRating,  int ratingCount,  bool canCall, @JsonKey(unknownEnumValue: VerificationStatus.unverified)  VerificationStatus verificationStatus)?  $default,) {final _that = this;
 switch (_that) {
 case _TripDriverResponse() when $default != null:
-return $default(_that.id,_that.fullName,_that.avatarUrl,_that.averageRating,_that.ratingCount,_that.phoneNumber,_that.verificationStatus);case _:
+return $default(_that.id,_that.fullName,_that.avatarUrl,_that.averageRating,_that.ratingCount,_that.canCall,_that.verificationStatus);case _:
   return null;
 
 }
@@ -1699,7 +1708,7 @@ return $default(_that.id,_that.fullName,_that.avatarUrl,_that.averageRating,_tha
 @JsonSerializable()
 
 class _TripDriverResponse implements TripDriverResponse {
-  const _TripDriverResponse({required this.id, this.fullName, this.avatarUrl, @JsonKey(fromJson: decimalOrNull) this.averageRating, required this.ratingCount, this.phoneNumber, @JsonKey(unknownEnumValue: VerificationStatus.unverified) this.verificationStatus = VerificationStatus.unverified});
+  const _TripDriverResponse({required this.id, this.fullName, this.avatarUrl, @JsonKey(fromJson: decimalOrNull) this.averageRating, required this.ratingCount, this.canCall = false, @JsonKey(unknownEnumValue: VerificationStatus.unverified) this.verificationStatus = VerificationStatus.unverified});
   factory _TripDriverResponse.fromJson(Map<String, dynamic> json) => _$TripDriverResponseFromJson(json);
 
 @override final  String id;
@@ -1708,11 +1717,10 @@ class _TripDriverResponse implements TripDriverResponse {
 /// 1-5, null until rated.
 @override@JsonKey(fromJson: decimalOrNull) final  double? averageRating;
 @override final  int ratingCount;
-/// E.164. Populated only when the caller has a confirmed/completed
-/// booking on this trip (backend gates it in the schema builder);
-/// null everywhere else. Bearer-like — never log, never render as
-/// visible text, never emit in telemetry.
-@override final  String? phoneNumber;
+/// Whether this passenger may call them through the app now: a paid
+/// booking, from shortly before departure until the trip is over. The
+/// backend sends nobody the driver's number.
+@override@JsonKey() final  bool canCall;
 /// Defaults to [VerificationStatus.unverified] on an older backend
 /// that doesn't send the field.
 @override@JsonKey(unknownEnumValue: VerificationStatus.unverified) final  VerificationStatus verificationStatus;
@@ -1730,12 +1738,12 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TripDriverResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.averageRating, averageRating) || other.averageRating == averageRating)&&(identical(other.ratingCount, ratingCount) || other.ratingCount == ratingCount)&&(identical(other.phoneNumber, phoneNumber) || other.phoneNumber == phoneNumber)&&(identical(other.verificationStatus, verificationStatus) || other.verificationStatus == verificationStatus));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TripDriverResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.avatarUrl, avatarUrl) || other.avatarUrl == avatarUrl)&&(identical(other.averageRating, averageRating) || other.averageRating == averageRating)&&(identical(other.ratingCount, ratingCount) || other.ratingCount == ratingCount)&&(identical(other.canCall, canCall) || other.canCall == canCall)&&(identical(other.verificationStatus, verificationStatus) || other.verificationStatus == verificationStatus));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,fullName,avatarUrl,averageRating,ratingCount,phoneNumber,verificationStatus);
+int get hashCode => Object.hash(runtimeType,id,fullName,avatarUrl,averageRating,ratingCount,canCall,verificationStatus);
 
 
 
@@ -1746,7 +1754,7 @@ abstract mixin class _$TripDriverResponseCopyWith<$Res> implements $TripDriverRe
   factory _$TripDriverResponseCopyWith(_TripDriverResponse value, $Res Function(_TripDriverResponse) _then) = __$TripDriverResponseCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String? fullName, String? avatarUrl,@JsonKey(fromJson: decimalOrNull) double? averageRating, int ratingCount, String? phoneNumber,@JsonKey(unknownEnumValue: VerificationStatus.unverified) VerificationStatus verificationStatus
+ String id, String? fullName, String? avatarUrl,@JsonKey(fromJson: decimalOrNull) double? averageRating, int ratingCount, bool canCall,@JsonKey(unknownEnumValue: VerificationStatus.unverified) VerificationStatus verificationStatus
 });
 
 
@@ -1763,15 +1771,15 @@ class __$TripDriverResponseCopyWithImpl<$Res>
 
 /// Create a copy of TripDriverResponse
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? fullName = freezed,Object? avatarUrl = freezed,Object? averageRating = freezed,Object? ratingCount = null,Object? phoneNumber = freezed,Object? verificationStatus = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? fullName = freezed,Object? avatarUrl = freezed,Object? averageRating = freezed,Object? ratingCount = null,Object? canCall = null,Object? verificationStatus = null,}) {
   return _then(_TripDriverResponse(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,fullName: freezed == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
 as String?,avatarUrl: freezed == avatarUrl ? _self.avatarUrl : avatarUrl // ignore: cast_nullable_to_non_nullable
 as String?,averageRating: freezed == averageRating ? _self.averageRating : averageRating // ignore: cast_nullable_to_non_nullable
 as double?,ratingCount: null == ratingCount ? _self.ratingCount : ratingCount // ignore: cast_nullable_to_non_nullable
-as int,phoneNumber: freezed == phoneNumber ? _self.phoneNumber : phoneNumber // ignore: cast_nullable_to_non_nullable
-as String?,verificationStatus: null == verificationStatus ? _self.verificationStatus : verificationStatus // ignore: cast_nullable_to_non_nullable
+as int,canCall: null == canCall ? _self.canCall : canCall // ignore: cast_nullable_to_non_nullable
+as bool,verificationStatus: null == verificationStatus ? _self.verificationStatus : verificationStatus // ignore: cast_nullable_to_non_nullable
 as VerificationStatus,
   ));
 }

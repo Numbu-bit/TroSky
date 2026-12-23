@@ -348,9 +348,12 @@ class _AddContactSheetState extends ConsumerState<_AddContactSheet> {
             );
         setState(() {
           _saving = false;
-          _failure = failure is ValidationFailure
-              ? failure.message
-              : AppLocalizations.of(context).trustedContactsSaveFailed;
+          _failure = switch (failure) {
+            ValidationFailure() => failure.message,
+            _ when failure.code == 'EMERGENCY_CONTACTS_LIMIT_REACHED' =>
+              AppLocalizations.of(context).trustedContactsLimit,
+            _ => AppLocalizations.of(context).trustedContactsSaveFailed,
+          };
         });
     }
   }

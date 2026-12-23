@@ -15,6 +15,8 @@ import '../../../app/telemetry.dart';
 import '../../../entry/auth/presentation/failure_messages.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../booking/presentation/booking_format.dart';
+import '../../demand/application/demand_providers.dart';
+import '../../demand/presentation/waiting_list_cards.dart';
 import '../../safety/domain/safety_args.dart';
 import '../application/rate_banner_provider.dart';
 import '../application/trips_providers.dart';
@@ -68,7 +70,8 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
         if (!mounted) return;
         ref
           ..invalidate(tripsControllerProvider)
-          ..invalidate(bookingSummaryProvider);
+          ..invalidate(bookingSummaryProvider)
+          ..invalidate(waitingListProvider);
       });
     }
     _visible = visible;
@@ -90,7 +93,9 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
   }
 
   Future<void> _refresh() async {
-    ref.invalidate(bookingSummaryProvider);
+    ref
+      ..invalidate(bookingSummaryProvider)
+      ..invalidate(waitingListProvider);
     await ref.refresh(_page.future).then((_) {}, onError: (Object _) {});
   }
 
@@ -179,7 +184,10 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
       ),
       const SizedBox(height: TroskySpacing.s12),
     ];
-    final rows = _rows(l10n, page, now);
+    final rows = [
+      if (_tab == TripsTab.upcoming) const WaitingListSection(),
+      ..._rows(l10n, page, now),
+    ];
     Widget list(List<Widget> children) => RefreshIndicator(
       color: TroskyColors.green,
       onRefresh: _refresh,
@@ -363,7 +371,7 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
       when: trip == null
           ? ''
           : bookingWhen(l10n, trip.scheduledDepartureAt, now),
-      price: cedis(l10n, booking.totalAmount),
+      price: cedis(l10n, booking.amountToPay),
       status: chip.label(l10n),
       tone: chip.tag,
       struck: chip.struck,

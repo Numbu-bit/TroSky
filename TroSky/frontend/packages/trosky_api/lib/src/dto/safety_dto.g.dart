@@ -226,6 +226,7 @@ const _$ComplaintCategoryEnumMap = {
   ComplaintCategory.vehicleCondition: 'vehicle_condition',
   ComplaintCategory.safety: 'safety',
   ComplaintCategory.payment: 'payment',
+  ComplaintCategory.lostItem: 'lost_item',
   ComplaintCategory.other: 'other',
 };
 
@@ -277,6 +278,7 @@ _ComplaintMessageResponse _$ComplaintMessageResponseFromJson(
 ) => _ComplaintMessageResponse(
   id: json['id'] as String,
   body: json['body'] as String,
+  fromSupport: json['from_support'] as bool? ?? true,
   createdAt: DateTime.parse(json['created_at'] as String),
 );
 
@@ -285,5 +287,6 @@ Map<String, dynamic> _$ComplaintMessageResponseToJson(
 ) => <String, dynamic>{
   'id': instance.id,
   'body': instance.body,
+  'from_support': instance.fromSupport,
   'created_at': instance.createdAt.toIso8601String(),
 };

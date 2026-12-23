@@ -2988,7 +2988,7 @@ abstract class AppLocalizations {
   /// **'Not rated yet'**
   String get tripDetailsDriverUnrated;
 
-  /// Shown in place of Call/Message when driver_phone is missing.
+  /// Shown in place of the call button while the driver can't be called.
   ///
   /// In en, this message translates to:
   /// **'Driver contact unavailable'**
@@ -2999,12 +2999,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Call driver'**
   String get tripDetailsCallDriver;
-
-  /// Semantics label on the message icon button.
-  ///
-  /// In en, this message translates to:
-  /// **'Message driver'**
-  String get tripDetailsMessageDriver;
 
   /// Primary CTA; step17/B wires the real screen.
   ///
@@ -4048,17 +4042,11 @@ abstract class AppLocalizations {
   /// **'Something else'**
   String get tripHelpOther;
 
-  /// Trip help, lost item, when the driver's number isn't known.
+  /// Trip help, lost item.
   ///
   /// In en, this message translates to:
   /// **'Tell us what you left behind and where you were sitting. We\'ll ask the driver.'**
   String get tripHelpLostItemBody;
-
-  /// Trip help, lost item, above Call driver.
-  ///
-  /// In en, this message translates to:
-  /// **'Calling the driver is the quickest way. If you can\'t reach them, tell us and we\'ll ask.'**
-  String get tripHelpLostItemCallBody;
 
   /// Trip help: hint of the description for a lost item.
   ///
@@ -4173,6 +4161,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'We couldn\'t load the replies. Pull down to try again.'**
   String get reportDetailsRepliesError;
+
+  /// One report: heads a message the person wrote.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get reportReplyYou;
+
+  /// One report: heads a message support wrote.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky support'**
+  String get reportReplySupport;
+
+  /// One report: label of the reply box.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply to support'**
+  String get reportReplyLabel;
+
+  /// One report: hint in the reply box.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a detail or answer our question'**
+  String get reportReplyHint;
+
+  /// One report: above the reply box of a resolved report.
+  ///
+  /// In en, this message translates to:
+  /// **'Not solved yet? Write back and we\'ll open this report again.'**
+  String get reportReplyReopens;
+
+  /// One report: sends the reply.
+  ///
+  /// In en, this message translates to:
+  /// **'Send reply'**
+  String get reportReplySend;
+
+  /// One report: the reply failed to send.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t send your reply. Try again.'**
+  String get reportReplyFailed;
+
+  /// One report: support closed it meanwhile, or it was dismissed.
+  ///
+  /// In en, this message translates to:
+  /// **'This report is closed, so it takes no more replies. For something new, send a new report.'**
+  String get reportReplyClosed;
 
   /// Rate: the backend already has a rating.
   ///
@@ -4989,12 +5025,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not set'**
   String get piiNotSet;
-
-  /// P-22 note on read-only email/phone.
-  ///
-  /// In en, this message translates to:
-  /// **'Contact support to change this.'**
-  String get piiChangeViaSupport;
 
   /// P-22 primary button.
   ///
@@ -8889,6 +8919,1086 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The fare changed from {before} to {after} while you were booking.'**
   String paymentFareChanged(String before, String after);
+
+  /// Driver Withdraw (D9): pay held because a ticket wasn't scanned.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} on hold'**
+  String driverHeldTitle(String amount);
+
+  /// Driver Withdraw (D9): why pay is held and how to avoid it.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The ticket of 1 passenger wasn\'t scanned.} other{The tickets of {count} passengers weren\'t scanned.}} The TroSky team checks the trip before this is paid. Scan every ticket to be paid at once.'**
+  String driverHeldBody(int count);
+
+  /// Driver Withdraw (D9): pay held as the cash is with the driver before (decision 99).
+  ///
+  /// In en, this message translates to:
+  /// **'Another driver took the cash of some passengers before you had the trip. The TroSky team checks it before this is paid.'**
+  String get driverHeldOtherCash;
+
+  /// Driver Withdraw: title of the sheet that proves the payout number.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm this number'**
+  String get payoutCodeTitle;
+
+  /// Driver Withdraw: under the title, once the code is sent.
+  ///
+  /// In en, this message translates to:
+  /// **'We send money only to a number you have confirmed. Enter the code we texted to {number}.'**
+  String payoutCodeBody(String number);
+
+  /// Driver Withdraw: while the code is being sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending a code to {number}…'**
+  String payoutCodeSending(String number);
+
+  /// Driver Withdraw: button that checks the code, then asks for the payout.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm and withdraw'**
+  String get payoutCodeConfirm;
+
+  /// Seat selection: the server refuses more unpaid bookings.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have bookings waiting to be paid. Pay for one or cancel it, then book again.'**
+  String get errorTooManyUnpaidBookings;
+
+  /// Trusted contacts: the server's limit is reached.
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t save any more contacts. Remove one first.'**
+  String get trustedContactsLimit;
+
+  /// P-25: the server refused because of open bookings.
+  ///
+  /// In en, this message translates to:
+  /// **'You have a trip that isn\'t over, or a refund on its way. Take the trip or cancel it, and wait for any refund, before you delete your account.'**
+  String get deleteAccountOpenBookings;
+
+  /// P-25: the server refused because the wallet isn't empty.
+  ///
+  /// In en, this message translates to:
+  /// **'You still have {amount} in your wallet. Spend it on a trip, or ask the TroSky team to return it, before you delete your account.'**
+  String deleteAccountWalletBalance(String amount);
+
+  /// P-25: the server refused because some driver pay is on hold.
+  ///
+  /// In en, this message translates to:
+  /// **'The TroSky team is still checking some of your pay. You can delete your account once that is settled.'**
+  String get deleteAccountDriverHeld;
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'Not here'**
+  String get driverNoShow;
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'{name} isn\'t here'**
+  String driverNoShowNamed(String name);
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'{name} isn\'t here?'**
+  String driverNoShowTitle(String name);
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'Only if you came to {stop} and waited. Their seat is free from now on. They get no refund: TroSky puts them on the next vehicle.'**
+  String driverNoShowBody(String stop);
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as not here. Their seat is free.'**
+  String get driverNoShowDone;
+
+  /// 409 NOT_DEPARTURE_TIME_YET: 'Not here' tapped at the first stop before the trip's time.
+  ///
+  /// In en, this message translates to:
+  /// **'They still have until the departure time to be here.'**
+  String get driverNoShowBeforeTime;
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'You haven\'t reached their stop yet.'**
+  String get driverNoShowTooEarly;
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'This passenger has already boarded.'**
+  String get driverNoShowBoarded;
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'Rate'**
+  String get driverRatePassenger;
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'Rate {name}'**
+  String driverRatePassengerNamed(String name);
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'Other drivers see the average on booking requests. The passenger isn\'t told.'**
+  String get driverRatePassengerBody;
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'Anything to add? (optional)'**
+  String get driverRatePassengerHint;
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'Send rating'**
+  String get driverRatePassengerSend;
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'You can rate them once their ride is over.'**
+  String get driverRatePassengerNotYet;
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks, your rating is saved.'**
+  String get driverRatePassengerDone;
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'★ {score} ({count})'**
+  String driverRequestRating(String score, int count);
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'Rated {score} out of 5 by {count, plural, =1{1 driver} other{{count} drivers}}'**
+  String driverRequestRatingLabel(String score, int count);
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'Last 30 days'**
+  String get driverPerformanceTitle;
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'Your acceptance and cancellation rates show here once you answer requests.'**
+  String get driverPerformanceNone;
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String driverPerformancePercent(int percent);
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'Requests accepted'**
+  String get driverPerformanceAccepted;
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'{accepted} of {total}'**
+  String driverPerformanceAcceptedOf(int accepted, int total);
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'Trips given back'**
+  String get driverPerformanceCancelled;
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'{cancelled} of {total}'**
+  String driverPerformanceCancelledOf(int cancelled, int total);
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get driverHistoryAll;
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'Any date'**
+  String get driverHistoryAnyDate;
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'{from} – {to}'**
+  String driverHistoryDates(String from, String to);
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'Show every date'**
+  String get driverHistoryClearDates;
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'No trips match these filters.'**
+  String get driverHistoryNoMatch;
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'Next vehicle soon'**
+  String get bookingStatusNextVehicle;
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'You weren\'t there when your vehicle came. We\'ll put you on the next one with a free seat and tell you which. There\'s nothing more to pay.'**
+  String get bookingMissedWaiting;
+
+  /// The same for a booking to be paid in cash (decisions 97 and 99).
+  ///
+  /// In en, this message translates to:
+  /// **'You weren\'t there when your vehicle came. We\'ll put you on the next one with a free seat and tell you which. You pay its driver.'**
+  String get bookingMissedWaitingCash;
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'You weren\'t there when your vehicle came, so we moved you to {plate}. Your ticket works on this one.'**
+  String bookingMissedMovedTo(String plate);
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'You weren\'t there when your vehicle came, so we moved you to this one. Your ticket works on it.'**
+  String get bookingMissedMoved;
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'You weren\'t there when your vehicle came, so there is no refund.'**
+  String get bookingMissedEnded;
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'No refund'**
+  String get cancelNoRefundTitle;
+
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
+  ///
+  /// In en, this message translates to:
+  /// **'You already missed a vehicle on this ticket. If you cancel, the ticket ends and nothing comes back.'**
+  String get cancelNoRefundBody;
+
+  /// Title of the waiting list card under results with no seat.
+  ///
+  /// In en, this message translates to:
+  /// **'No seat? Join the waiting list'**
+  String get waitingOfferTitle;
+
+  /// What joining the waiting list does.
+  ///
+  /// In en, this message translates to:
+  /// **'{seats, plural, =1{If a seat comes free that day, we\'ll tell you in turn. We can\'t hold it, so book quickly.} other{If {seats} seats come free that day, we\'ll tell you in turn. We can\'t hold them, so book quickly.}}'**
+  String waitingOfferBody(int seats);
+
+  /// Waiting list card when the search started from the current location.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the stop you\'ll board at to join the waiting list.'**
+  String get waitingNeedsPickup;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Join the waiting list'**
+  String get waitingJoin;
+
+  /// Joining refused: seats are available (409 SEATS_AVAILABLE).
+  ///
+  /// In en, this message translates to:
+  /// **'A vehicle has free seats. Search again to see it.'**
+  String get waitingSeatsFree;
+
+  /// 409 WAITING_LIST_LIMIT.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on as many waiting lists as you can be. Leave one in Trips first.'**
+  String get waitingLimit;
+
+  /// 409 NO_ROUTE, title.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky doesn\'t run this ride yet'**
+  String get waitingNoRouteTitle;
+
+  /// 409 NO_ROUTE, body.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us you want it. We add routes where people ask for them.'**
+  String get waitingNoRouteBody;
+
+  /// Status chip of a place on the waiting list.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get waitingChip;
+
+  /// Status chip when a seat came free for them.
+  ///
+  /// In en, this message translates to:
+  /// **'Seat free'**
+  String get waitingChipOffered;
+
+  /// The day and seats waited for.
+  ///
+  /// In en, this message translates to:
+  /// **'{seats, plural, =1{{day} · 1 seat} other{{day} · {seats} seats}}'**
+  String waitingWhen(String day, int seats);
+
+  /// Place in the queue.
+  ///
+  /// In en, this message translates to:
+  /// **'{people, plural, =0{You\'re next. We\'ll tell you when a seat comes free.} =1{1 person is ahead of you.} other{{people} people are ahead of you.}}'**
+  String waitingAhead(int people);
+
+  /// A seat came free for them.
+  ///
+  /// In en, this message translates to:
+  /// **'{seats, plural, =1{A seat is free. It\'s your turn until {time}, but we can\'t hold it.} other{{seats} seats are free. It\'s your turn until {time}, but we can\'t hold them.}}'**
+  String waitingOffered(int seats, String time);
+
+  /// Button when a seat is free.
+  ///
+  /// In en, this message translates to:
+  /// **'Book now'**
+  String get waitingBook;
+
+  /// Button to stop waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the list'**
+  String get waitingLeave;
+
+  /// Cancel leaving the waiting list.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep my place'**
+  String get waitingStay;
+
+  /// Confirmation title.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the waiting list?'**
+  String get waitingLeaveTitle;
+
+  /// Confirmation body.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll lose your place. If you join again, you start at the back.'**
+  String get waitingLeaveBody;
+
+  /// Link and button that open Ask for a route.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for this route'**
+  String get routeRequestAsk;
+
+  /// App bar title.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for a route'**
+  String get routeRequestTitle;
+
+  /// Lead.
+  ///
+  /// In en, this message translates to:
+  /// **'Where would you ride if TroSky went there? We\'ll tell you when it does.'**
+  String get routeRequestIntro;
+
+  /// Label of the note field.
+  ///
+  /// In en, this message translates to:
+  /// **'When, or anything else (optional)'**
+  String get routeRequestNoteLabel;
+
+  /// Field error.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the name of the place.'**
+  String get routeRequestNameNeeded;
+
+  /// 422 SAME_PLACE.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose two different places.'**
+  String get routeRequestSamePlace;
+
+  /// Primary button.
+  ///
+  /// In en, this message translates to:
+  /// **'Send request'**
+  String get routeRequestSend;
+
+  /// Shown after sending.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you. We\'ve got your request.'**
+  String get routeRequestSent;
+
+  /// Label of the list of earlier requests.
+  ///
+  /// In en, this message translates to:
+  /// **'YOUR REQUESTS'**
+  String get routeRequestMine;
+
+  /// Load error.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your requests.'**
+  String get routeRequestLoadFailed;
+
+  /// Status chip: not decided yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked'**
+  String get routeRequestOpen;
+
+  /// Status chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned'**
+  String get routeRequestPlanned;
+
+  /// Status chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Running now'**
+  String get routeRequestAdded;
+
+  /// Status chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Not for now'**
+  String get routeRequestDeclined;
+
+  /// Title and Privacy & security row.
+  ///
+  /// In en, this message translates to:
+  /// **'Change phone number'**
+  String get changePhoneTitle;
+
+  /// Lead.
+  ///
+  /// In en, this message translates to:
+  /// **'You sign in with this number. We\'ll send a 6-digit code to confirm the new one.'**
+  String get changePhoneIntro;
+
+  /// Read-only field.
+  ///
+  /// In en, this message translates to:
+  /// **'Current number'**
+  String get changePhoneCurrentLabel;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'New phone number'**
+  String get changePhoneNewLabel;
+
+  /// 409 PHONE_UNCHANGED.
+  ///
+  /// In en, this message translates to:
+  /// **'That is already your number.'**
+  String get changePhoneSame;
+
+  /// 409 PHONE_ALREADY_REGISTERED.
+  ///
+  /// In en, this message translates to:
+  /// **'This number is already linked to another TroSky account.'**
+  String get changePhoneTaken;
+
+  /// 409 EMAIL_REQUIRED.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an email address to your account first. The code is sent there.'**
+  String get changePhoneEmailNeeded;
+
+  /// Title of the code step.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your new number'**
+  String get changePhoneVerifyTitle;
+
+  /// Primary button of the code step.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm new number'**
+  String get changePhoneConfirm;
+
+  /// Toast after the change.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number changed. Sign in with it from now on.'**
+  String get changePhoneDone;
+
+  /// Note under the phone number in Personal information.
+  ///
+  /// In en, this message translates to:
+  /// **'You sign in with this number.'**
+  String get piiPhoneNote;
+
+  /// Button beside the phone number in Personal information.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get piiPhoneChange;
+
+  /// Way to pay: cash to the driver.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get payCash;
+
+  /// Under Cash on Payment.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} to the driver on the trip'**
+  String payCashDetail(String amount);
+
+  /// Price of a way to pay in the app, under it in the method sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount}, you save {saving}'**
+  String payOptionSaving(String amount, String saving);
+
+  /// Under the chosen way to pay in the app.
+  ///
+  /// In en, this message translates to:
+  /// **'You save {saving}'**
+  String payYouSave(String saving);
+
+  /// Under Cash when it is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay in the app to save {saving}'**
+  String payCashSaveHint(String saving);
+
+  /// Method sheet subtitle when paying in the app costs less.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay with MoMo or your wallet and save {saving} on the cash price.'**
+  String payMethodSheetSaving(String saving);
+
+  /// Payment button for cash.
+  ///
+  /// In en, this message translates to:
+  /// **'Book, pay {amount} in cash'**
+  String payCashButton(String amount);
+
+  /// Payment outcome for cash.
+  ///
+  /// In en, this message translates to:
+  /// **'Your seats are booked'**
+  String get payCashBookedTitle;
+
+  /// Payment outcome for cash.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay the driver {amount} in cash on the trip. Have the exact amount ready if you can.'**
+  String payCashBookedBody(String amount);
+
+  /// Cash refused, reason unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash isn\'t available for this booking.'**
+  String get payCashRefused;
+
+  /// Cash switched off.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash isn\'t available right now.'**
+  String get payCashOff;
+
+  /// Cash refused: many seats.
+  ///
+  /// In en, this message translates to:
+  /// **'This is too many seats to pay in cash.'**
+  String get payCashTooManySeats;
+
+  /// Cash refused: one cash booking at a time, until its trip ends.
+  ///
+  /// In en, this message translates to:
+  /// **'Your other cash trip isn\'t finished yet.'**
+  String get payCashAlreadyOpen;
+
+  /// Cash refused: reported unpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash is off for you for now: drivers reported cash trips you missed or didn\'t pay for.'**
+  String get payCashUnpaidBefore;
+
+  /// Cash refused: the driver can't take it.
+  ///
+  /// In en, this message translates to:
+  /// **'This trip doesn\'t take cash.'**
+  String get payCashNotTaken;
+
+  /// Cash refused: the trip has ended.
+  ///
+  /// In en, this message translates to:
+  /// **'This trip is over.'**
+  String get payCashTripOver;
+
+  /// Booking chip: to be paid to the driver.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash · Upcoming'**
+  String get bookingStatusCashUpcoming;
+
+  /// Booking chip: to be paid to the driver, trip under way.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash · On the way'**
+  String get bookingStatusCashUnderWay;
+
+  /// Fare breakdown line.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount for paying in the app'**
+  String get bookingAppDiscount;
+
+  /// An amount taken off.
+  ///
+  /// In en, this message translates to:
+  /// **'-{amount}'**
+  String bookingAmountOff(String amount);
+
+  /// Fare breakdown: how it was paid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid with'**
+  String get bookingPaidWith;
+
+  /// Booking details and ticket.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay the driver {amount} in cash on the trip.'**
+  String bookingCashDue(String amount);
+
+  /// Booking details and ticket.
+  ///
+  /// In en, this message translates to:
+  /// **'The driver said the cash wasn\'t paid. If you did pay, contact support.'**
+  String get bookingCashNotPaid;
+
+  /// Cancel sheet for an unpaid cash booking.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to refund'**
+  String get cancelCashTitle;
+
+  /// Cancel sheet for an unpaid cash booking.
+  ///
+  /// In en, this message translates to:
+  /// **'You were going to pay the driver in cash, so you haven\'t been charged.'**
+  String get cancelCashBody;
+
+  /// Shared receipt line.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount for paying in the app: -{amount}'**
+  String receiptDiscount(String amount);
+
+  /// Wallet entry: cash a driver kept, taken off the balance.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash you collected'**
+  String get walletKindCashCollected;
+
+  /// Driver manifest.
+  ///
+  /// In en, this message translates to:
+  /// **'{seats, plural, one{Collect {amount} in cash} other{Collect {amount} in cash for {seats} seats}}'**
+  String driverCashCollect(String amount, int seats);
+
+  /// Driver manifest: the cash came.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get driverCashReceived;
+
+  /// Driver manifest: the cash didn't come.
+  ///
+  /// In en, this message translates to:
+  /// **'Not paid'**
+  String get driverCashNotPaid;
+
+  /// Driver manifest.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash received: {amount}'**
+  String driverCashReceivedAmount(String amount);
+
+  /// Driver manifest.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash not paid: {amount}'**
+  String driverCashNotPaidAmount(String amount);
+
+  /// Screen reader label of a cash answer.
+  ///
+  /// In en, this message translates to:
+  /// **'{answer}: {amount} from {name}'**
+  String driverCashAnswerNamed(String answer, String amount, String name);
+
+  /// Confirms Not paid.
+  ///
+  /// In en, this message translates to:
+  /// **'Not paid {amount}?'**
+  String driverCashNotPaidTitle(String amount);
+
+  /// Confirms Not paid.
+  ///
+  /// In en, this message translates to:
+  /// **'You earn nothing for this booking, and we tell the passenger. You can change it until the trip ends.'**
+  String get driverCashNotPaidBody;
+
+  /// Complete trip dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} in cash has no answer yet and will count as received. If someone didn\'t pay, go back and tap Not paid first.'**
+  String driverCompleteTripCash(String amount);
+
+  /// Cash and missed vehicles (decisions 97 and 99).
+  ///
+  /// In en, this message translates to:
+  /// **'Passengers not there'**
+  String get bookingNotThere;
+
+  /// Cash and missed vehicles (decisions 97 and 99).
+  ///
+  /// In en, this message translates to:
+  /// **'Passengers not there: -{amount}'**
+  String receiptNotThere(String amount);
+
+  /// Cash and missed vehicles (decisions 97 and 99).
+  ///
+  /// In en, this message translates to:
+  /// **'You said you received this booking\'s cash, so someone was there. If nobody paid you, choose Not paid first.'**
+  String get driverCashAlreadyReceived;
+
+  /// Cash and missed vehicles (decisions 97 and 99).
+  ///
+  /// In en, this message translates to:
+  /// **'They missed your vehicle, so the driver of their next one collects this cash.'**
+  String get driverCashNextDriver;
+
+  /// Cash answer refused.
+  ///
+  /// In en, this message translates to:
+  /// **'This ride is over, so its cash can\'t be changed here. Contact the TroSky team.'**
+  String get driverCashSettled;
+
+  /// Cash answer refused.
+  ///
+  /// In en, this message translates to:
+  /// **'You can confirm cash once boarding has started.'**
+  String get driverCashNotYet;
+
+  /// Cash answer refused.
+  ///
+  /// In en, this message translates to:
+  /// **'This booking isn\'t paid in cash.'**
+  String get driverCashNotCash;
+
+  /// Declining a trip refused.
+  ///
+  /// In en, this message translates to:
+  /// **'First say whether you received the cash from the passengers aboard.'**
+  String get driverCashNotAnswered;
+
+  /// Cash answer refused.
+  ///
+  /// In en, this message translates to:
+  /// **'Another driver took this cash before you had the trip.'**
+  String get driverCashOtherDriver;
+
+  /// Withdraw screen: the balance is below zero.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe TroSky'**
+  String get driverOwedLabel;
+
+  /// Withdraw screen: the balance is below zero.
+  ///
+  /// In en, this message translates to:
+  /// **'You kept cash fares, so TroSky\'s part comes out of your balance. The {amount} is paid from your next MoMo and wallet trips, or you can pay it now.'**
+  String driverOwedBody(String amount);
+
+  /// Withdraw screen: pays what is owed.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay with MTN MoMo'**
+  String get driverOwedTopUp;
+
+  /// Delete account, a driver who owes money.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe TroSky {amount} from cash trips. Pay it before you delete your account.'**
+  String deleteAccountOwes(String amount);
+
+  /// Call screen, while this phone rings.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming call'**
+  String get callIncoming;
+
+  /// Call screen, before their phone rings.
+  ///
+  /// In en, this message translates to:
+  /// **'Calling…'**
+  String get callCalling;
+
+  /// Call screen, while their phone rings.
+  ///
+  /// In en, this message translates to:
+  /// **'Ringing…'**
+  String get callRinging;
+
+  /// Call screen, picked up but no sound yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get callConnecting;
+
+  /// Call screen, one of the two is offline for the moment.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection lost. Reconnecting…'**
+  String get callReconnecting;
+
+  /// Call screen, who the other person is.
+  ///
+  /// In en, this message translates to:
+  /// **'Your driver'**
+  String get callYourDriver;
+
+  /// Call screen, who the other person is.
+  ///
+  /// In en, this message translates to:
+  /// **'Your passenger'**
+  String get callYourPassenger;
+
+  /// Call screen, small text under the state.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone numbers stay private.'**
+  String get callNumbersHidden;
+
+  /// Call screen button.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get callAnswer;
+
+  /// Call screen button.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get callDecline;
+
+  /// Call screen button.
+  ///
+  /// In en, this message translates to:
+  /// **'End call'**
+  String get callHangUp;
+
+  /// Call screen toggle for the microphone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get callMute;
+
+  /// Call screen toggle for the loudspeaker.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaker'**
+  String get callSpeaker;
+
+  /// Call screen button that keeps the call going behind the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the app'**
+  String get callMinimise;
+
+  /// Call screen button after an unanswered or failed call.
+  ///
+  /// In en, this message translates to:
+  /// **'Call again'**
+  String get callAgain;
+
+  /// Call screen button after a call.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get callClose;
+
+  /// Call screen button when the microphone is blocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get callOpenSettings;
+
+  /// Call screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Call ended'**
+  String get callEnded;
+
+  /// Call screen, the other person declined.
+  ///
+  /// In en, this message translates to:
+  /// **'They can\'t talk right now.'**
+  String get callDeclined;
+
+  /// Call screen.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer.'**
+  String get callNoAnswer;
+
+  /// Call screen, the caller stopped ringing.
+  ///
+  /// In en, this message translates to:
+  /// **'They hung up.'**
+  String get callGaveUp;
+
+  /// Call screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Answered on your other phone.'**
+  String get callElsewhere;
+
+  /// Call screen.
+  ///
+  /// In en, this message translates to:
+  /// **'They\'re on another call. Try again shortly.'**
+  String get callBusy;
+
+  /// Call screen, too early or too late.
+  ///
+  /// In en, this message translates to:
+  /// **'You can call each other from shortly before departure until the trip ends.'**
+  String get callClosed;
+
+  /// Call screen, the server has no call service.
+  ///
+  /// In en, this message translates to:
+  /// **'Calls aren\'t available yet.'**
+  String get callUnavailable;
+
+  /// Call screen, microphone refused.
+  ///
+  /// In en, this message translates to:
+  /// **'TroSky needs the microphone for calls. Allow it in your phone\'s settings, then try again.'**
+  String get callNoMicrophone;
+
+  /// Call screen.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Check your internet and try again.'**
+  String get callOffline;
+
+  /// Call screen, rate limited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many calls in a short time. Try again in a few minutes.'**
+  String get callTooMany;
+
+  /// Call screen, the connection went.
+  ///
+  /// In en, this message translates to:
+  /// **'The call was cut off.'**
+  String get callLost;
+
+  /// Call screen.
+  ///
+  /// In en, this message translates to:
+  /// **'The call didn\'t go through. Try again.'**
+  String get callFailed;
+
+  /// Notification title. No names: it shows on a locked phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your driver is calling'**
+  String get callNotifyDriver;
+
+  /// Notification title. No names: it shows on a locked phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your passenger is calling'**
+  String get callNotifyPassenger;
+
+  /// Notification body for an incoming call.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to answer in TroSky.'**
+  String get callNotifyBody;
+
+  /// Notification title during a call.
+  ///
+  /// In en, this message translates to:
+  /// **'Call in progress'**
+  String get callNotifyOngoing;
+
+  /// Notification body during a call.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to return to it.'**
+  String get callNotifyReturn;
+
+  /// Bar at the top while a call goes on behind the app.
+  ///
+  /// In en, this message translates to:
+  /// **'On a call with {name}. Tap to return.'**
+  String callReturn(String name);
+
+  /// Bar at the top while this phone rings behind the app.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is calling. Tap to answer.'**
+  String callReturnIncoming(String name);
+
+  /// Screen reader label of the phone icon by a passenger.
+  ///
+  /// In en, this message translates to:
+  /// **'Call {name}'**
+  String driverCallNamed(String name);
 }
 
 class _AppLocalizationsDelegate

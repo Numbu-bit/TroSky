@@ -14,7 +14,9 @@ Events (the SSE ``event:`` name; ``data:`` is JSON):
 * ``booking.*``, ``trip.*``, ``passenger.*`` -- drivers' answers and what
   followed (``booking.awaiting_acceptance``, ``booking.accepted``,
   ``booking.moved``, ``booking.not_accepted``, ``trip.accepted``,
-  ``trip.declined``, ``passenger.alighted``), for ``trips:manage`` or
+  ``trip.declined``, ``passenger.alighted``,
+  ``passenger.no_show``, ``booking.awaiting_next_vehicle``,
+  ``booking.ended_after_no_show``), for ``trips:manage`` or
   ``trips:monitor_live`` (topic ``dispatch``)
 * ``booking.created``, ``booking.confirmed`` (paid), ``booking.cancelled``,
   ``booking.expired`` (an unpaid hold ran out) -- passengers' bookings. Every

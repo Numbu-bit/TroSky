@@ -29,7 +29,8 @@ from app.models.bookings import (
     SeatReservation,
 )
 from app.models.drivers import Driver
-from app.models.identity import User, UserProfile
+from app.models.feedback import PassengerRating
+from app.models.identity import UserProfile
 from app.models.payments import Payment, PaymentStatus
 from app.models.routes import Route, RouteStop, Stop
 from app.models.tickets import Ticket, TicketStatus
@@ -97,18 +98,22 @@ class TripSummary:
 class ManifestEntry:
     ticket_id: uuid.UUID
     booking_passenger_id: uuid.UUID
+    booking_id: uuid.UUID
     booking_reference: str
     seat_id: uuid.UUID
     seat_label: str
     passenger_full_name: str
-    # The passenger's own number if one was given at booking, otherwise the
-    # number of the account that booked the seat.
-    phone_number: str
     pickup_stop_name: str
     dropoff_stop_name: str
     boarded: bool
     boarded_at: datetime | None
     alighted_at: datetime | None
+    # The ride is over, and whether the driver has rated whoever booked.
+    can_rate: bool
+    rated: bool
+    # For the whole booking, when it is paid in cash.
+    cash_amount: Decimal | None
+    cash_status: str | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,6 +138,13 @@ def day_window(on_date: date | None) -> tuple[datetime | None, datetime | None]:
     start = datetime.combine(on_date, time.min, tzinfo=UTC)
     return start, start + timedelta(days=1)
 
+
+# How a cash payment stands, as the driver sees it.
+_CASH_STATUS = {
+    PaymentStatus.PENDING: "due",
+    PaymentStatus.SUCCESSFUL: "received",
+    PaymentStatus.FAILED: "not_received",
+}
 
 _origin = aliased(Stop, name="origin_stop")
 _destination = aliased(Stop, name="destination_stop")
@@ -282,10 +294,12 @@ class TripViewRepository:
         statuses: Collection[TripStatus] | None = None,
         departure_from: datetime | None = None,
         departure_before: datetime | None = None,
+        latest_first: bool = False,
         limit: int,
         offset: int,
     ) -> tuple[list[TripSummary], int]:
-        """Trips matching every given filter, soonest departure first."""
+        """Trips matching every given filter, soonest departure first (or
+        ``latest_first``)."""
         conditions: list[ColumnElement[bool]] = []
         if driver_id is not None:
             conditions.append(TripDriverAssignment.driver_id == driver_id)
@@ -307,7 +321,12 @@ class TripViewRepository:
             await self._session.execute(
                 _joined(*_summary_columns())
                 .where(*conditions)
-                .order_by(Trip.scheduled_departure_at, Trip.id)
+                .order_by(
+                    Trip.scheduled_departure_at.desc()
+                    if latest_first
+                    else Trip.scheduled_departure_at,
+                    Trip.id,
+                )
                 .limit(limit)
                 .offset(offset)
             )
@@ -380,24 +399,28 @@ class TripViewRepository:
                 select(
                     Ticket.id,
                     BookingPassenger.id.label("booking_passenger_id"),
+                    Booking.id.label("booking_id"),
                     Booking.booking_reference,
+                    Booking.status.label("booking_status"),
                     BookingPassenger.seat_id,
                     VehicleSeat.seat_number,
                     BookingPassenger.full_name,
-                    func.coalesce(BookingPassenger.phone_number, User.phone_number).label(
-                        "phone_number"
-                    ),
                     _pickup.name.label("pickup_stop_name"),
                     _dropoff.name.label("dropoff_stop_name"),
                     Ticket.status,
                     Ticket.validated_at,
                     BookingPassenger.alighted_at,
+                    select(PassengerRating.id)
+                    .where(PassengerRating.booking_id == Booking.id)
+                    .exists()
+                    .label("rated"),
+                    Payment.amount.label("cash_amount"),
+                    Payment.status.label("cash_status"),
                 )
                 .select_from(Ticket)
                 .join(Booking, Booking.id == Ticket.booking_id)
                 .join(BookingPassenger, BookingPassenger.id == Ticket.booking_passenger_id)
                 .join(VehicleSeat, VehicleSeat.id == BookingPassenger.seat_id)
-                .join(User, User.id == Booking.passenger_id)
                 .join(Trip, Trip.id == Ticket.trip_id)
                 .join(Route, Route.id == Trip.route_id)
                 # A booking with no boarding stop rides from the route's start,
@@ -414,6 +437,15 @@ class TripViewRepository:
                 .outerjoin(
                     RouteStop, and_(RouteStop.route_id == Route.id, RouteStop.stop_id == _pickup.id)
                 )
+                # At most one per booking (PaymentRepository.cash_for_booking).
+                .outerjoin(
+                    Payment,
+                    and_(
+                        Payment.booking_id == Booking.id,
+                        Payment.channel == PaymentChannel.CASH,
+                        Payment.status.in_(list(_CASH_STATUS)),
+                    ),
+                )
                 .where(Ticket.trip_id == trip_id, Ticket.status != TicketStatus.REVOKED)
                 .order_by(
                     RouteStop.sequence_number.nulls_first(),
@@ -426,16 +458,20 @@ class TripViewRepository:
             ManifestEntry(
                 ticket_id=row.id,
                 booking_passenger_id=row.booking_passenger_id,
+                booking_id=row.booking_id,
                 booking_reference=row.booking_reference,
                 seat_id=row.seat_id,
                 seat_label=row.seat_number,
                 passenger_full_name=row.full_name,
-                phone_number=row.phone_number,
                 pickup_stop_name=row.pickup_stop_name,
                 dropoff_stop_name=row.dropoff_stop_name,
                 boarded=row.status == TicketStatus.VALIDATED,
                 boarded_at=row.validated_at,
                 alighted_at=row.alighted_at,
+                can_rate=row.booking_status == BookingStatus.COMPLETED and not row.rated,
+                rated=row.rated,
+                cash_amount=row.cash_amount,
+                cash_status=_CASH_STATUS.get(row.cash_status),
             )
             for row in rows
         ]

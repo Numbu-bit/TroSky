@@ -63,6 +63,22 @@ const SETTINGS: Record<
     min: 0,
     max: 100,
   },
+  digital_discount_percent: {
+    title: 'Discount for MoMo, card and wallet',
+    help: 'Taken off the fare when a passenger doesn’t pay in cash. TroSky bears it, not the driver.',
+    kind: 'decimal',
+    unit: '%',
+    min: 0,
+    max: 50,
+  },
+  cash_driver_debt_limit: {
+    title: 'Cash debt limit for drivers',
+    help: 'A driver who owes TroSky this much from cash trips gets no more of them until they pay it back.',
+    kind: 'decimal',
+    unit: 'GH₵',
+    min: 0.01,
+    max: 10_000,
+  },
   reservation_hold_seconds: {
     title: 'Seat hold',
     help: 'How long a seat waits for payment (FR-007).',
@@ -491,7 +507,7 @@ function SettingEditor({ setting }: { setting: Setting }) {
 function FlagRow({ flag }: { flag: Flag }) {
   const queryClient = useQueryClient()
   const id = useId()
-  const platformWide = flag.key === 'fare_sharing' || flag.key === 'book_moving_trips'
+  const platformWide = ['fare_sharing', 'book_moving_trips', 'cash_payments'].includes(flag.key)
   const [pending, setPending] = useState<{ enabled?: boolean; rollout_percent?: number } | null>(
     null,
   )

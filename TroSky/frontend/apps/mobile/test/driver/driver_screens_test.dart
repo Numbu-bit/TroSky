@@ -166,6 +166,42 @@ void main() {
     expect(find.text('Trip completed.'), findsWidgets);
   });
 
+  testWidgets('Past trips: cancelled ones alone, then over some days', (
+    tester,
+  ) async {
+    await openDriverHome(tester);
+    await tester.tap(find.text('Trips'));
+    await settle(tester);
+    await tester.tap(find.text('Past'));
+    await settle(tester);
+    expect(find.text('Any date'), findsOneWidget);
+    final completed = find.text('Done');
+    final cancelled = find.text('Cancelled');
+    final done = completed.evaluate().length;
+    expect(done, greaterThan(1)); // The filter itself, and the trips.
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Cancelled'));
+    await settle(tester);
+    expect(completed, findsOneWidget);
+    expect(cancelled, findsNWidgets(2));
+
+    // The day picker: today alone, when nothing was cancelled.
+    await tester.tap(find.text('Any date'));
+    await tester.pumpAndSettle();
+    final today = '${DateTime.now().day}';
+    await tester.tap(find.text(today).last);
+    await tester.pump();
+    await tester.tap(find.text(today).last);
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('No trips match these filters.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Show every date'));
+    await settle(tester);
+    expect(find.text('Any date'), findsOneWidget);
+    expect(cancelled, findsNWidgets(2));
+  });
+
   testWidgets('Earnings: the week card, the chart and today\'s trips', (
     tester,
   ) async {
@@ -256,6 +292,10 @@ void main() {
         tester.getSemantics(find.text('Driver ratings')).toStringDeep(),
         contains('Safety: 4.9 out of 5'),
       );
+      expect(find.text('92%'), findsOneWidget);
+      expect(find.text('46 of 50'), findsOneWidget);
+      expect(find.text('Trips given back'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('GHA-DL-0482913'), 200);
       expect(find.text('GHA-DL-0482913'), findsOneWidget);
       expect(find.text('Police clearance'), findsOneWidget);
       expect(find.text('Pending'), findsOneWidget);

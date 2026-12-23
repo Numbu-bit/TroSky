@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import (
 from sqlalchemy.pool import NullPool
 
 from app.core.admin_events import publish_announced
+from app.core.after_commit import run_after_commit
 from app.core.audit import attach_to_session
 from app.core.config import Settings, get_settings
 from app.core.logging import get_logger
@@ -108,6 +109,7 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
             yield session
             await session.commit()
             await publish_announced(session)
+            await run_after_commit(session)
         except Exception:
             if session.info.pop(_KEEP_ON_FAILURE, False):
                 try:
@@ -132,6 +134,7 @@ async def transactional_session() -> AsyncGenerator[AsyncSession, None]:
         async with session.begin():
             yield session
         await publish_announced(session)
+        await run_after_commit(session)
 
 
 async def dispose_engine() -> None:

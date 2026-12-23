@@ -65,13 +65,22 @@ DEFAULT_RULES: dict[str, RateLimitRule] = {
     "account:change_email_confirm": RateLimitRule(
         "account:change_email_confirm", limit=10, window_seconds=300
     ),
+    "account:change_phone": RateLimitRule("account:change_phone", limit=5, window_seconds=3600),
+    "account:change_phone_confirm": RateLimitRule(
+        "account:change_phone_confirm", limit=10, window_seconds=300
+    ),
     # Two photos each, and the app asks for at most three tries a day.
     "identity:ghana_card": RateLimitRule("identity:ghana_card", limit=5, window_seconds=86400),
     "payments:initiate": RateLimitRule("payments:initiate", limit=10, window_seconds=300),
     "wallet:withdraw": RateLimitRule("wallet:withdraw", limit=10, window_seconds=3600),
+    # Each is a text TroSky pays for.
+    "wallet:payout_code": RateLimitRule("wallet:payout_code", limit=5, window_seconds=3600),
+    "wallet:payout_confirm": RateLimitRule("wallet:payout_confirm", limit=10, window_seconds=300),
     "tickets:validate": RateLimitRule("tickets:validate", limit=60, window_seconds=60),
     # A passenger scanning the driver's code: a few tries per boarding.
     "tickets:board": RateLimitRule("tickets:board", limit=10, window_seconds=60),
+    # Each answer tells the passenger. A full bus, with some put right.
+    "driver_trips:cash": RateLimitRule("driver_trips:cash", limit=60, window_seconds=600),
     # The driver's phone fetches a fresh code every rotation.
     "tickets:boarding_code": RateLimitRule("tickets:boarding_code", limit=30, window_seconds=60),
     "drivers:availability": RateLimitRule("drivers:availability", limit=20, window_seconds=60),
@@ -79,6 +88,9 @@ DEFAULT_RULES: dict[str, RateLimitRule] = {
     "drivers:document_upload": RateLimitRule(
         "drivers:document_upload", limit=10, window_seconds=3600
     ),
+    # Ringing someone's phone: enough to try again, too few to pester.
+    "calls:start": RateLimitRule("calls:start", limit=8, window_seconds=600),
+    "calls:act": RateLimitRule("calls:act", limit=60, window_seconds=60),
     "sos:trigger": RateLimitRule("sos:trigger", limit=10, window_seconds=600),
     "tracking:location_publish": RateLimitRule(
         "tracking:location_publish", limit=30, window_seconds=60
@@ -87,7 +99,16 @@ DEFAULT_RULES: dict[str, RateLimitRule] = {
     "tracking:nearby": RateLimitRule("tracking:nearby", limit=60, window_seconds=60),
     # Public: anyone with a shared link polls this, so it is limited per IP.
     "shared_trips:read": RateLimitRule("shared_trips:read", limit=120, window_seconds=60),
+    "bookings:create": RateLimitRule("bookings:create", limit=30, window_seconds=3600),
     "bookings:share": RateLimitRule("bookings:share", limit=20, window_seconds=3600),
+    # Each builds a PDF.
+    "bookings:receipt": RateLimitRule("bookings:receipt", limit=20, window_seconds=3600),
+    # A driver rating the passengers of a full trip, with room for more.
+    "passengers:rate": RateLimitRule("passengers:rate", limit=60, window_seconds=3600),
+    "waiting_list:join": RateLimitRule("waiting_list:join", limit=30, window_seconds=3600),
+    "route_requests:ask": RateLimitRule("route_requests:ask", limit=10, window_seconds=86400),
+    # Writing back to support on a report.
+    "complaints:reply": RateLimitRule("complaints:reply", limit=20, window_seconds=3600),
     # Phone number -> driver name: slow enough that it cannot be used to
     # walk the phone-number space.
     "fleets:driver_lookup": RateLimitRule("fleets:driver_lookup", limit=30, window_seconds=300),

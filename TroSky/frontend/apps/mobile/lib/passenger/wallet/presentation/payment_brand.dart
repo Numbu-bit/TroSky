@@ -15,6 +15,7 @@ String paymentBrandName(AppLocalizations l10n, PaymentChannel channel) =>
       PaymentChannel.airteltigoMoney => l10n.walletBrandAirteltigo,
       PaymentChannel.card => l10n.walletBrandVisa,
       PaymentChannel.wallet => l10n.walletBrandWallet,
+      PaymentChannel.cash => l10n.payCash,
     };
 
 /// The network's official logo (owner, 17 Dec 2026), or a coloured tile
@@ -53,7 +54,9 @@ PaymentBrand? _officialLogo(PaymentChannel channel) => switch (channel) {
   PaymentChannel.mtnMomo => PaymentBrand.mtnMomo,
   PaymentChannel.telecelCash => PaymentBrand.telecelCash,
   PaymentChannel.card => PaymentBrand.visa,
-  PaymentChannel.airteltigoMoney || PaymentChannel.wallet => null,
+  PaymentChannel.airteltigoMoney ||
+  PaymentChannel.wallet ||
+  PaymentChannel.cash => null,
 };
 
 Color _tileColor(PaymentChannel channel) => switch (channel) {
@@ -62,6 +65,7 @@ Color _tileColor(PaymentChannel channel) => switch (channel) {
   PaymentChannel.airteltigoMoney => TroskyColors.telecelRed,
   PaymentChannel.card => TroskyColors.visaNavy,
   PaymentChannel.wallet => TroskyColors.navyDeep,
+  PaymentChannel.cash => TroskyColors.green,
 };
 
 String _initial(PaymentChannel channel) => switch (channel) {
@@ -70,4 +74,5 @@ String _initial(PaymentChannel channel) => switch (channel) {
   PaymentChannel.airteltigoMoney => 'A',
   PaymentChannel.card => 'V',
   PaymentChannel.wallet => 'W',
+  PaymentChannel.cash => 'C',
 };

@@ -19,6 +19,11 @@ class _FailingDrivers implements DriverRepository {
       const Err(NetworkFailure());
 
   @override
+  Future<Result<DriverPerformanceResponse>> performance({
+    int days = 30,
+  }) async => const Err(NetworkFailure());
+
+  @override
   Future<Result<List<VehicleDocumentResponse>>> myDocuments() async =>
       const Err(NetworkFailure());
 

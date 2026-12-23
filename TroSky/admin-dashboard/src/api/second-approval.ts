@@ -17,4 +17,5 @@ export function isSecondApproval(answer: unknown): answer is SecondApproval {
   )
 }
 
-export const SENT_FOR_APPROVAL = 'Sent to another admin to approve. Nothing changes until they do.'
+export const SENT_FOR_APPROVAL =
+  'Not done yet: another admin has to approve it, under Second approvals.'

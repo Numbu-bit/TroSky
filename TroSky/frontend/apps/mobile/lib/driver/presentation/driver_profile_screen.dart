@@ -67,6 +67,7 @@ class _DriverProfileScreenState extends ConsumerState<DriverProfileScreen> {
     final section = switch (route) {
       AppRoute.changePassword => ProfileSection.changePassword,
       AppRoute.changeEmail => ProfileSection.changeEmail,
+      AppRoute.changePhone => ProfileSection.changePhone,
       AppRoute.devices => ProfileSection.devices,
       _ => null,
     };
@@ -121,6 +122,7 @@ class _DriverProfileScreenState extends ConsumerState<DriverProfileScreen> {
                   ref
                     ..invalidate(driverProfileProvider)
                     ..invalidate(driverRatingProvider)
+                    ..invalidate(driverPerformanceProvider)
                     ..invalidate(driverDocumentsProvider)
                     ..invalidate(driverAssignmentsProvider)
                     ..invalidate(unreadCountProvider);
@@ -130,6 +132,8 @@ class _DriverProfileScreenState extends ConsumerState<DriverProfileScreen> {
                   padding: const EdgeInsets.all(TroskySpacing.s14),
                   children: [
                     const _RatingsCard(),
+                    const SizedBox(height: TroskySpacing.s12),
+                    const _PerformanceCard(),
                     const SizedBox(height: TroskySpacing.s12),
                     const _LicenceCard(),
                     const SizedBox(height: TroskySpacing.s12),
@@ -441,7 +445,7 @@ class _RatingsCard extends ConsumerWidget {
                   Column(
                     children: [
                       Text(
-                        _score(average),
+                        driverScore(average),
                         style: TroskyTypography.heading42ExtraBoldH100.copyWith(
                           color: TroskyColors.amber,
                         ),
@@ -486,10 +490,103 @@ class _RatingsCard extends ConsumerWidget {
   }
 }
 
-/// "4.80" as "4.8": the scores come as Decimal strings.
-String _score(String decimal) {
-  final value = double.tryParse(decimal);
-  return value == null ? decimal : value.toStringAsFixed(1);
+/// "Last 30 days": how many requests the driver accepted, and how many
+/// trips they gave back (decision 97).
+class _PerformanceCard extends ConsumerWidget {
+  const _PerformanceCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return DriverCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          DriverCardTitle(l10n.driverPerformanceTitle),
+          const SizedBox(height: TroskySpacing.s14),
+          _cardBody(
+            ref.watch(driverPerformanceProvider),
+            () => ref.invalidate(driverPerformanceProvider),
+            (performance) {
+              final accepted = performance.acceptanceRate;
+              final cancelled = performance.cancellationRate;
+              if (accepted == null && cancelled == null) {
+                return _emptyLine(l10n.driverPerformanceNone);
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (accepted != null)
+                    Expanded(
+                      child: _Rate(
+                        percent: accepted,
+                        label: l10n.driverPerformanceAccepted,
+                        detail: l10n.driverPerformanceAcceptedOf(
+                          performance.requestsAccepted,
+                          performance.requestsReceived,
+                        ),
+                      ),
+                    ),
+                  if (accepted != null && cancelled != null)
+                    const SizedBox(width: TroskySpacing.s16),
+                  if (cancelled != null)
+                    Expanded(
+                      child: _Rate(
+                        percent: cancelled,
+                        label: l10n.driverPerformanceCancelled,
+                        detail: l10n.driverPerformanceCancelledOf(
+                          performance.tripsCancelled,
+                          performance.tripsAccepted,
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Rate extends StatelessWidget {
+  const _Rate({
+    required this.percent,
+    required this.label,
+    required this.detail,
+  });
+
+  final int percent;
+  final String label;
+  final String detail;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          AppLocalizations.of(context).driverPerformancePercent(percent),
+          style: TroskyTypography.heading24ExtraBold.copyWith(
+            color: TroskyColors.textPrimary,
+          ),
+        ),
+        Text(
+          label,
+          style: TroskyTypography.body13Medium.copyWith(
+            color: TroskyColors.textPrimary,
+          ),
+        ),
+        Text(
+          detail,
+          style: TroskyTypography.body12Regular.copyWith(
+            color: TroskyColors.textSecondary,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _RatingBar extends StatelessWidget {
@@ -501,7 +598,7 @@ class _RatingBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final shown = _score(score);
+    final shown = driverScore(score);
     final fraction = ((double.tryParse(score) ?? 0) / 5).clamp(0.0, 1.0);
     return Semantics(
       label: l10n.driverProfileRatingBar(label, shown),

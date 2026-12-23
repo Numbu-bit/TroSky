@@ -167,6 +167,7 @@ export function tripDetail(trip: TripRec): Schemas['TripDetailResponse'] {
           average_rating: rating?.average ?? null,
           rating_count: rating?.count ?? 0,
           verification_status: verificationOf(driver.status),
+          can_call: false,
         }
       : null,
     riders_count: seats.booked,
@@ -190,8 +191,8 @@ export function sosAlert(alert: SosRec): Schemas['SosAlertResponse'] {
   return {
     id: alert.id,
     trip_id: alert.trip_id,
-    reason: null,
     triggered_by: alert.triggered_by,
+    reason: null,
     status: alert.status,
     acknowledged_by: alert.acknowledged_by,
     acknowledged_at: alert.acknowledged_at,
@@ -299,7 +300,6 @@ export function vehicleResponse(vehicle: VehicleRec): Schemas['VehicleResponse']
   return {
     id: vehicle.id,
     fleet_id: vehicle.fleet_id,
-    is_active: true,
     registration_number: vehicle.registration_number,
     vehicle_type: vehicle.vehicle_type,
     make: vehicle.make,
@@ -307,6 +307,7 @@ export function vehicleResponse(vehicle: VehicleRec): Schemas['VehicleResponse']
     year: vehicle.year,
     capacity: vehicle.capacity,
     status: vehicle.status,
+    is_active: true,
     created_at: vehicle.created_at,
   }
 }
@@ -419,7 +420,8 @@ export function payment(record: PaymentRec): Schemas['PaymentResponse'] {
 }
 
 export function booking(record: BookingRec): Schemas['BookingResponse'] {
-  const { trips, routes, stops, vehicles } = index()
+  const { trips, routes, stops, vehicles, paymentsByBooking } = index()
+  const payment = paymentsByBooking.get(record.id)?.at(-1)
   const trip = trips.get(record.trip_id)!
   const route = routes.get(trip.route_id)!
   const routeStopList = routeStops(route)
@@ -434,7 +436,12 @@ export function booking(record: BookingRec): Schemas['BookingResponse'] {
     destination_stop_id: route.stop_ids[record.destination_index] ?? null,
     fare_amount: money(record.fare_amount),
     platform_fee: money(record.platform_fee),
+    digital_discount: money(record.digital_discount),
+    discount_amount: money(record.discount_amount),
     total_amount: money(record.total_amount),
+    payment_channel: payment?.channel ?? null,
+    payment_status: payment?.status ?? null,
+    cash_amount: payment?.channel === 'cash' ? money(payment.amount) : null,
     expires_at: record.expires_at,
     created_at: record.created_at,
     passengers: record.passengers.map((passenger) => ({
@@ -453,5 +460,7 @@ export function booking(record: BookingRec): Schemas['BookingResponse'] {
     },
     boarding_stop_name: routeStopList[record.origin_index]?.name ?? null,
     alighting_stop_name: routeStopList[record.destination_index]?.name ?? null,
+    no_show_count: record.no_show_count ?? 0,
+    awaiting_next_vehicle: record.awaiting_next_vehicle ?? false,
   }
 }

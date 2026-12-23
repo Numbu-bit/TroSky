@@ -27,7 +27,7 @@ from enum import StrEnum
 from sqlalchemy import CheckConstraint, ForeignKey, Index, UniqueConstraint
 from sqlalchemy import Enum as PgEnum
 from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy.types import TIMESTAMP, Integer, Numeric, String
+from sqlalchemy.types import TIMESTAMP, Integer, Numeric, SmallInteger, String
 
 from app.models.base import UUIDAuditBase, enum_values
 
@@ -100,14 +100,23 @@ class Booking(UUIDAuditBase):
     )
     passenger_count: Mapped[int] = mapped_column(Integer, nullable=False)
     # fare_amount is the operator's share, platform_fee is TroSky's, and
-    # total_amount is what the passenger actually pays (fare + fee). Kept as
-    # three stored columns rather than deriving the split at read time so a
-    # later change to the fee schedule never rewrites historical revenue.
+    # total_amount is what the passenger actually pays (fare + fee, less
+    # discount_amount, which TroSky bears). Stored columns rather than a split
+    # derived at read time, so a later change to the fee schedule never
+    # rewrites historical revenue.
     fare_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, server_default="0")
     platform_fee: Mapped[Decimal] = mapped_column(
         Numeric(12, 2), nullable=False, server_default="0"
     )
     total_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    # What paying by MoMo, card or wallet takes off, fixed at booking time so
+    # the price shown is the price charged; and what was taken off (0 for cash).
+    digital_discount: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False, default=Decimal("0.00"), server_default="0"
+    )
+    discount_amount: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False, default=Decimal("0.00"), server_default="0"
+    )
     # What these seats would have cost with nobody to share the trip with,
     # at booking time: what "you saved" is measured against. NULL for
     # bookings made before it was recorded (treated as no saving).
@@ -118,6 +127,16 @@ class Booking(UUIDAuditBase):
     # Every live-trip link shared for this booking before this moment no
     # longer opens (DELETE /bookings/{id}/share).
     share_links_revoked_at: Mapped[datetime | None] = mapped_column(
+        TIMESTAMP(timezone=True), nullable=True
+    )
+    # Times the vehicle came and nobody on the booking was there: it is then
+    # moved to the next vehicle, not refunded (see ``NoShowService``).
+    no_show_count: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, default=0, server_default="0"
+    )
+    # Set while such a booking waits for a next vehicle with room; it still
+    # points at the trip that was missed.
+    next_vehicle_since: Mapped[datetime | None] = mapped_column(
         TIMESTAMP(timezone=True), nullable=True
     )
     version: Mapped[int] = mapped_column(nullable=False, default=1, server_default="1")
@@ -131,12 +150,20 @@ class Booking(UUIDAuditBase):
         CheckConstraint("total_amount >= 0", name="total_amount_non_negative"),
         CheckConstraint("fare_amount >= 0", name="fare_amount_non_negative"),
         CheckConstraint("platform_fee >= 0", name="platform_fee_non_negative"),
+        CheckConstraint("digital_discount >= 0", name="digital_discount_non_negative"),
+        CheckConstraint("discount_amount >= 0", name="discount_amount_non_negative"),
         CheckConstraint("solo_fare_amount >= 0", name="solo_fare_amount_non_negative"),
         Index("ix_bookings_passenger_id", "passenger_id"),
         Index("ix_bookings_trip_id", "trip_id"),
         Index("ix_bookings_trip_segment", "trip_id", "origin_stop_id", "destination_stop_id"),
         Index("ix_bookings_status", "status"),
         Index("ix_bookings_status_expires_at", "status", "expires_at"),
+        CheckConstraint("no_show_count >= 0", name="no_show_count_non_negative"),
+        Index(
+            "ix_bookings_next_vehicle_since",
+            "next_vehicle_since",
+            postgresql_where=next_vehicle_since.is_not(None),
+        ),
     )
 
     __mapper_args__ = {"version_id_col": version}  # noqa: RUF012 - SQLAlchemy special attribute
@@ -165,6 +192,12 @@ class BookingPassenger(UUIDAuditBase):
         nullable=True,
     )
     alighted_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    # The vehicle came and they weren't there: never set with ``alighted_at``.
+    # Cleared when the booking is moved to the next vehicle.
+    no_show_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+    no_show_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
 

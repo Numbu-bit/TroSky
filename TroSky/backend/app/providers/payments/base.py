@@ -31,6 +31,8 @@ class PaymentChannel(StrEnum):
     AIRTELTIGO_MONEY = "airteltigo_money"
     CARD = "card"
     WALLET = "wallet"
+    # Handed to the driver; no provider either (app.services.cash_service).
+    CASH = "cash"
 
 
 class PaymentProviderStatus(StrEnum):

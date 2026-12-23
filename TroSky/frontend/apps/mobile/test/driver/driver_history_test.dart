@@ -51,6 +51,9 @@ class _Repo implements DriverTripRepository {
   Future<Result<Paginated<DriverTripSummary>>> myTrips({
     List<TripStatus>? statuses,
     DateTime? day,
+    DateTime? from,
+    DateTime? to,
+    bool latestFirst = false,
     int limit = 20,
     int offset = 0,
   }) async {
@@ -58,8 +61,12 @@ class _Repo implements DriverTripRepository {
     if (failure case final failure?) return Err(failure);
     final all = [
       for (final t in trips)
-        if (statuses!.contains(t.status)) t,
+        if (statuses!.contains(t.status) &&
+            (from == null || !t.scheduledDepartureAt.isBefore(from)) &&
+            (to == null || t.scheduledDepartureAt.isBefore(dayAfter(to))))
+          t,
     ]..sort((a, b) => a.scheduledDepartureAt.compareTo(b.scheduledDepartureAt));
+    if (latestFirst) all.setAll(0, all.reversed.toList());
     return Ok(
       Paginated(
         items: all.skip(offset).take(limit).toList(),
@@ -170,6 +177,39 @@ void main() {
     });
   });
 
+  test(
+    'past trips by status and day, both days included; cleared again',
+    () async {
+      final provider = driverTripsListProvider(DriverTripsList.past);
+      final container = _container(
+        _Repo([
+          for (var i = 1; i <= 6; i++)
+            _trip(
+              i,
+              _now.subtract(Duration(days: i)),
+              i.isEven ? TripStatus.completed : TripStatus.cancelled,
+            ),
+        ]),
+      );
+      container.listen(provider, (_, _) {});
+      Future<List<String>> shown() async => [
+        for (final trip in (await container.read(
+          provider.future,
+        )).valueOrNull!.items)
+          trip.tripId,
+      ];
+      final filter = container.read(driverHistoryFilterProvider.notifier);
+      filter.status(TripStatus.completed);
+      expect(await shown(), ['trip-2', 'trip-4', 'trip-6']);
+      filter.dates(DateTime(2026, 12, 12), DateTime(2026, 12, 14));
+      expect(await shown(), ['trip-2', 'trip-4']);
+      filter.status(null);
+      expect(await shown(), ['trip-2', 'trip-3', 'trip-4']);
+      filter.dates(null, null);
+      expect(await shown(), hasLength(6));
+    },
+  );
+
   test('upcoming: only trips after today; old ones that never ran are '
       'skipped', () async {
     final provider = driverTripsListProvider(DriverTripsList.upcoming);
@@ -276,7 +316,8 @@ void main() {
 
     await tester.tap(find.text('Past'));
     await settle(tester);
-    expect(find.text('Cancelled'), findsOneWidget);
+    // The filter, and the trip.
+    expect(find.text('Cancelled'), findsNWidgets(2));
     await reveal(tester, find.text('Show more'), DriverTripsScreen);
     await tester.ensureVisible(find.text('Show more'));
     await tester.pump();

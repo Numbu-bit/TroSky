@@ -28,6 +28,7 @@ from app.core.logging import get_logger
 from app.models.bookings import Booking
 from app.models.fraud import TicketScanAttempt, TicketScanOutcome
 from app.models.tickets import Ticket, TicketStatus
+from app.models.trips import Trip
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.ticket_repository import TicketRepository
 from app.repositories.trip_repository import TripRepository
@@ -38,6 +39,10 @@ logger = get_logger(__name__)
 # How long past scheduled departure a ticket remains presentable if the
 # trip has no explicit scheduled arrival time to anchor expiry to instead.
 _DEFAULT_TICKET_VALIDITY = timedelta(hours=6)
+
+
+def _expires_at(trip: Trip) -> datetime:
+    return trip.scheduled_arrival_at or (trip.scheduled_departure_at + _DEFAULT_TICKET_VALIDITY)
 
 
 def normalise_ticket_reference(typed: str) -> str:
@@ -64,9 +69,7 @@ class TicketService:
         trip = await self._trips.get_by_id(booking.trip_id)
         if trip is None:
             raise NotFoundError("Trip not found.")
-        expires_at = trip.scheduled_arrival_at or (
-            trip.scheduled_departure_at + _DEFAULT_TICKET_VALIDITY
-        )
+        expires_at = _expires_at(trip)
 
         passengers = await self._bookings.list_passengers(booking.id)
         tickets = [
@@ -80,6 +83,18 @@ class TicketService:
         ]
         logger.info("tickets_issued", booking_id=str(booking.id), count=len(tickets))
         return tickets
+
+    async def move_tickets(self, booking: Booking, trip: Trip) -> None:
+        """The booking rides on ``trip`` now: its tickets work there, and
+        only there. They keep their references; the QR changes with the
+        expiry."""
+        for ticket in await self._tickets.list_for_booking(booking.id):
+            ticket.trip_id = trip.id
+            ticket.expires_at = _expires_at(trip)
+            ticket.status = TicketStatus.ISSUED
+            ticket.revoked_at = None
+            ticket.revoked_reason = None
+        await self._session.flush()
 
     def get_qr_token(self, ticket: Ticket) -> str:
         return encode_qr_token(

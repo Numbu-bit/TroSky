@@ -28,6 +28,7 @@ export const CATEGORY: Record<ComplaintCategory, string> = {
   vehicle_condition: 'Vehicle condition',
   safety: 'Safety',
   payment: 'Payment',
+  lost_item: 'Lost item',
   other: 'Other',
 }
 

@@ -17,6 +17,9 @@ enum TroskyPayMethodKind {
 
   /// MTN Mobile Money: the MTN MoMo logo (P9).
   momo,
+
+  /// Cash to the driver: a pale green square with a banknote.
+  cash,
 }
 
 /// The MTN MoMo logo of the Wallet's payment methods (P9): MoMo's own app
@@ -34,7 +37,7 @@ class TroskyMomoLogo extends StatelessWidget {
 }
 
 /// The square for a payment method: the wallet's navy tile (P-07, 44 px,
-/// radius 12) or the MoMo logo at the same size.
+/// radius 12), the MoMo logo or the cash tile at the same size.
 class TroskyPayMethodIcon extends StatelessWidget {
   const TroskyPayMethodIcon({super.key, required this.kind, this.size = 44});
 
@@ -54,6 +57,16 @@ class TroskyPayMethodIcon extends StatelessWidget {
       child: TroskyIcons.wallet(color: TroskyColors.white, size: 20),
     ),
     TroskyPayMethodKind.momo => TroskyMomoLogo(size: size),
+    TroskyPayMethodKind.cash => Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: TroskyColors.greenA10,
+        borderRadius: BorderRadius.circular(TroskyRadii.r12),
+      ),
+      alignment: Alignment.center,
+      child: TroskyIcons.banknote(color: TroskyColors.green, size: 20),
+    ),
   };
 }
 
@@ -70,6 +83,7 @@ class TroskyPayWithCard extends StatelessWidget {
     required this.action,
     required this.onPressed,
     this.detailColor,
+    this.highlight,
   });
 
   /// "Pay with"; shown in capitals.
@@ -83,6 +97,9 @@ class TroskyPayWithCard extends StatelessWidget {
   final String detail;
   final Color? detailColor;
 
+  /// "You save ₵0.80", in green under [detail].
+  final String? highlight;
+
   /// "Change".
   final String action;
   final VoidCallback? onPressed;
@@ -92,7 +109,7 @@ class TroskyPayWithCard extends StatelessWidget {
     final radius = BorderRadius.circular(TroskyRadii.r16);
     return Semantics(
       button: true,
-      label: '$label: $title, $detail. $action',
+      label: '${['$label: $title', detail, ?highlight].join(', ')}. $action',
       excludeSemantics: true,
       child: Material(
         color: TroskyColors.surface,
@@ -135,6 +152,13 @@ class TroskyPayWithCard extends StatelessWidget {
                               color: detailColor ?? TroskyColors.textSecondary,
                             ),
                           ),
+                          if (highlight case final highlight?)
+                            Text(
+                              highlight,
+                              style: TroskyTypography.body12Medium.copyWith(
+                                color: TroskyColors.textGreen,
+                              ),
+                            ),
                         ],
                       ),
                     ),
@@ -169,6 +193,7 @@ class TroskyPayMethodOption extends StatelessWidget {
     required this.selected,
     required this.onPressed,
     this.note,
+    this.highlight,
   });
 
   final TroskyPayMethodKind kind;
@@ -178,6 +203,9 @@ class TroskyPayMethodOption extends StatelessWidget {
   final VoidCallback onPressed;
   final String? note;
 
+  /// What this way saves, in green under [detail]; hidden by a [note].
+  final String? highlight;
+
   @override
   Widget build(BuildContext context) {
     final enabled = note == null;
@@ -186,7 +214,7 @@ class TroskyPayMethodOption extends StatelessWidget {
       checked: selected,
       button: true,
       enabled: enabled,
-      label: [title, detail, ?note].join(', '),
+      label: [title, detail, ?(note ?? highlight)].join(', '),
       excludeSemantics: true,
       child: InkWell(
         onTap: enabled ? onPressed : null,
@@ -231,6 +259,13 @@ class TroskyPayMethodOption extends StatelessWidget {
                           note,
                           style: TroskyTypography.body12Medium.copyWith(
                             color: TroskyColors.textRedOnTint,
+                          ),
+                        )
+                      else if (highlight case final highlight?)
+                        Text(
+                          highlight,
+                          style: TroskyTypography.body12Medium.copyWith(
+                            color: TroskyColors.textGreen,
                           ),
                         ),
                     ],

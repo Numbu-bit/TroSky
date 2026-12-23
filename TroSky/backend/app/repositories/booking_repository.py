@@ -29,8 +29,16 @@ from app.models.bookings import (
     ReservationStatus,
     SeatReservation,
 )
+from app.models.payments import Payment
 from app.models.trips import Trip, TripStatus
-from app.repositories.seat_holds import booking_aboard, lapsed_hold, seat_taken
+from app.providers.payments.base import PaymentChannel
+from app.repositories.payment_repository import unpaid_cash_bookings
+from app.repositories.seat_holds import (
+    HOLDING_STATUSES,
+    booking_aboard,
+    lapsed_hold,
+    seat_taken,
+)
 from app.repositories.trip_view_repository import ACTIVE_TRIP_STATUSES
 from app.utilities.references import readable_code
 
@@ -63,6 +71,7 @@ class BookingRepository:
         idempotency_key: uuid.UUID | None,
         idempotency_request_hash: str | None,
         solo_fare_amount: Decimal | None = None,
+        digital_discount: Decimal = Decimal("0.00"),
         status: BookingStatus = BookingStatus.PENDING,
     ) -> Booking:
         booking = Booking(
@@ -77,6 +86,7 @@ class BookingRepository:
             platform_fee=platform_fee,
             total_amount=total_amount,
             solo_fare_amount=solo_fare_amount,
+            digital_discount=digital_discount,
             expires_at=expires_at,
             idempotency_key=idempotency_key,
             idempotency_request_hash=idempotency_request_hash,
@@ -124,7 +134,8 @@ class BookingRepository:
         to trips still ahead (``upcoming=True``) or behind them (``False``).
 
         "Upcoming" means the trip has not finished: it departs now or later,
-        or is under way (boarding, in progress, paused). Upcoming bookings
+        or is under way (boarding, in progress, paused). So is a booking that
+        missed its trip and waits for the next vehicle. Upcoming bookings
         come soonest first, past ones most recent first, and unfiltered ones
         newest booking first.
         """
@@ -137,6 +148,11 @@ class BookingRepository:
             ahead = or_(
                 Trip.scheduled_departure_at >= datetime.now(UTC),
                 Trip.status.in_(ACTIVE_TRIP_STATUSES),
+                # Missed that trip, and still to ride on the next one.
+                and_(
+                    Booking.next_vehicle_since.is_not(None),
+                    Booking.status == BookingStatus.CONFIRMED,
+                ),
             )
             stmt = stmt.where(ahead if upcoming else not_(ahead))
             departure = Trip.scheduled_departure_at
@@ -227,6 +243,7 @@ class BookingRepository:
             .where(
                 BookingPassenger.booking_id == Booking.id,
                 BookingPassenger.alighted_at.is_(None),
+                BookingPassenger.no_show_at.is_(None),
             )
             .exists()
         )
@@ -293,13 +310,23 @@ class BookingRepository:
             await self._session.execute(
                 select(
                     func.count(Booking.id),
-                    func.coalesce(func.sum(Booking.total_amount), 0),
+                    # Cash: what was asked for, less than the price when some
+                    # of the group weren't there.
+                    func.coalesce(func.sum(func.coalesce(Payment.amount, Booking.total_amount)), 0),
                     func.coalesce(func.sum(saved), 0),
                 )
                 .join(Trip, Trip.id == Booking.trip_id)
+                .outerjoin(
+                    Payment,
+                    and_(
+                        Payment.booking_id == Booking.id,
+                        Payment.channel == PaymentChannel.CASH,
+                    ),
+                )
                 .where(
                     Booking.passenger_id == passenger_id,
                     Booking.status.in_([BookingStatus.CONFIRMED, BookingStatus.COMPLETED]),
+                    Booking.id.not_in(unpaid_cash_bookings()),
                     Trip.scheduled_departure_at >= start,
                     Trip.scheduled_departure_at < end,
                 )
@@ -390,6 +417,18 @@ class BookingRepository:
                 reservation.released_at = now
         await self._session.flush()
 
+    async def release_seat(self, booking_id: uuid.UUID, seat_id: uuid.UUID) -> None:
+        """One passenger's seat is given up; the booking's others stay."""
+        now = datetime.now(UTC)
+        for reservation in await self.list_reservations_for_booking(booking_id):
+            if reservation.seat_id == seat_id and reservation.status in (
+                ReservationStatus.HELD,
+                ReservationStatus.CONFIRMED,
+            ):
+                reservation.status = ReservationStatus.RELEASED
+                reservation.released_at = now
+        await self._session.flush()
+
     async def release_reservations_for_booking(
         self, booking_id: uuid.UUID, *, new_status: ReservationStatus
     ) -> None:
@@ -404,7 +443,8 @@ class BookingRepository:
     async def list_open_for_trip_for_update(self, trip_id: uuid.UUID) -> list[Booking]:
         """Bookings still holding seats on the trip (awaiting acceptance,
         unpaid, awaiting payment or paid), locked for the caller's
-        transaction."""
+        transaction. One that missed the trip and waits for the next vehicle
+        is no longer on it."""
         result = await self._session.execute(
             select(Booking)
             .where(
@@ -417,9 +457,23 @@ class BookingRepository:
                         BookingStatus.CONFIRMED,
                     ]
                 ),
+                Booking.next_vehicle_since.is_(None),
             )
             .order_by(Booking.created_at)
             .with_for_update()
+        )
+        return list(result.scalars().all())
+
+    async def unpaid_holds(self, passenger_id: uuid.UUID) -> list[Booking]:
+        """The person's bookings holding seats without being paid for."""
+        result = await self._session.execute(
+            select(Booking)
+            .where(
+                Booking.passenger_id == passenger_id,
+                Booking.status.in_(HOLDING_STATUSES),
+                or_(Booking.expires_at.is_(None), Booking.expires_at > datetime.now(UTC)),
+            )
+            .order_by(Booking.created_at)
         )
         return list(result.scalars().all())
 
@@ -443,7 +497,10 @@ class BookingRepository:
                                 BookingStatus.CONFIRMED,
                             ]
                         ),
-                        Trip.status.not_in([TripStatus.COMPLETED, TripStatus.CANCELLED]),
+                        or_(
+                            Trip.status.not_in([TripStatus.COMPLETED, TripStatus.CANCELLED]),
+                            Booking.next_vehicle_since.is_not(None),
+                        ),
                     ),
                 ),
             )
@@ -452,12 +509,42 @@ class BookingRepository:
         return list(result.scalars().all())
 
     async def list_confirmed_for_trip(self, trip_id: uuid.UUID) -> list[Booking]:
+        """Paid bookings riding on the trip. One that missed it and waits for
+        the next vehicle is not: the trip ending must not complete it."""
         result = await self._session.execute(
             select(Booking).where(
-                Booking.trip_id == trip_id, Booking.status == BookingStatus.CONFIRMED
+                Booking.trip_id == trip_id,
+                Booking.status == BookingStatus.CONFIRMED,
+                Booking.next_vehicle_since.is_(None),
             )
         )
         return list(result.scalars().all())
+
+    async def list_waiting_for_next_vehicle(self, *, limit: int) -> list[uuid.UUID]:
+        """Paid bookings that missed their vehicle and wait for the next, the
+        longest wait first. Not locked: the caller locks each, then re-reads
+        it."""
+        result = await self._session.execute(
+            select(Booking.id)
+            .where(
+                Booking.next_vehicle_since.is_not(None),
+                Booking.status == BookingStatus.CONFIRMED,
+            )
+            .order_by(Booking.next_vehicle_since)
+            .limit(limit)
+        )
+        return list(result.scalars().all())
+
+    async def has_pending_cancellation(self, booking_id: uuid.UUID) -> bool:
+        found = await self._session.scalar(
+            select(CancellationRequest.id)
+            .where(
+                CancellationRequest.booking_id == booking_id,
+                CancellationRequest.status == CancellationStatus.PENDING,
+            )
+            .limit(1)
+        )
+        return found is not None
 
     async def find_expirable_bookings(self, *, limit: int) -> list[Booking]:
         """Row-locks (``FOR UPDATE SKIP LOCKED``) a batch of expired,
@@ -547,20 +634,3 @@ class BookingRepository:
         request.decided_at = decided_at
         request.decision_notes = decision_notes
         await self._session.flush()
-
-    async def user_has_boarding_booking(self, *, user_id: uuid.UUID, trip_id: uuid.UUID) -> bool:
-        """``True`` when ``user_id`` holds a confirmed/completed booking on
-        ``trip_id`` — the access gate for the driver phone number on
-        ``TripDriverResponse``. ``COMPLETED`` keeps the number visible
-        until the booking is archived so a just-finished trip still lets
-        the passenger call the driver about a lost item."""
-        row = await self._session.execute(
-            select(Booking.id)
-            .where(
-                Booking.passenger_id == user_id,
-                Booking.trip_id == trip_id,
-                Booking.status.in_((BookingStatus.CONFIRMED, BookingStatus.COMPLETED)),
-            )
-            .limit(1)
-        )
-        return row.first() is not None

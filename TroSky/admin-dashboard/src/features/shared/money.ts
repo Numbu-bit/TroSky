@@ -10,6 +10,7 @@ export const CHANNEL_LABELS: Record<Channel, string> = {
   airteltigo_money: 'AirtelTigo Money',
   card: 'Debit card',
   wallet: 'TroSky wallet',
+  cash: 'Cash',
 }
 
 export const PAYMENT_STATUS: Record<Schemas['PaymentStatus'], { tone: Tone; label: string }> = {

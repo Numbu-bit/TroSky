@@ -47,6 +47,8 @@ class SettingsUpdateRequest(RequestModel):
     platform_fee_flat_per_seat: Decimal | None = None
     platform_fee_percent: Decimal | None = None
     driver_earnings_share_percent: Decimal | None = None
+    digital_discount_percent: Decimal | None = None
+    cash_driver_debt_limit: Decimal | None = None
     reservation_hold_seconds: int | None = None
     live_update_interval_seconds: int | None = None
     complaint_sla_hours: dict[str, int] | None = Field(

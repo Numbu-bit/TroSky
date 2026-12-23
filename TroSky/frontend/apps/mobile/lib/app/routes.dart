@@ -48,6 +48,7 @@ import '../passenger/account/presentation/devices_screen.dart';
 import '../passenger/account/presentation/about_screen.dart';
 import '../passenger/account/presentation/change_email_screen.dart';
 import '../passenger/account/presentation/change_password_screen.dart';
+import '../passenger/account/presentation/change_phone_screen.dart';
 import '../passenger/account/presentation/delete_account_screen.dart';
 import '../passenger/account/presentation/ghana_card_screen.dart';
 import '../passenger/account/presentation/language_screen.dart';
@@ -55,6 +56,7 @@ import '../passenger/account/presentation/personal_info_screen.dart';
 import '../passenger/account/presentation/profile_screen.dart';
 import '../passenger/account/presentation/reset_password_screen.dart';
 import '../passenger/account/presentation/trusted_contacts_screen.dart';
+import '../passenger/demand/presentation/route_request_screen.dart';
 import '../passenger/favourites/presentation/favourites_screen.dart';
 import '../passenger/subscribe/presentation/subscribe_screen.dart';
 import '../passenger/notifications/presentation/notifications_screen.dart';
@@ -107,6 +109,10 @@ enum AppRoute {
 
   /// Search Results (P-03); `extra` is a [JourneySearch].
   searchResults('/search/results'),
+
+  /// Ask for a route TroSky doesn't run (derived); `extra` may be a
+  /// [RouteRequestArgs].
+  routeRequest('/route-request'),
 
   /// Seat Selection (P-05); `extra` is a [SeatSelectionArgs].
   seatSelection('/seats'),
@@ -176,6 +182,12 @@ enum AppRoute {
   /// Change email, step b (P-24b) — OTP verify. `extra` is a
   /// [ChangeEmailVerifyArgs]. Gated by `ACCOUNT_ENABLED`.
   changeEmailVerify('/profile/change-email/verify'),
+
+  /// Change phone number (derived from P-24): the new number and the
+  /// current password, then the code; the second's `extra` is a
+  /// [ChangePhoneVerifyArgs]. Gated by `ACCOUNT_ENABLED`.
+  changePhone('/profile/change-phone'),
+  changePhoneVerify('/profile/change-phone/verify'),
 
   /// Delete account (P-25) — type-to-confirm + password. Gated by
   /// `ACCOUNT_ENABLED`.
@@ -364,6 +376,14 @@ GoRouter router(Ref ref) {
         builder: (context, state) =>
             SearchResultsScreen(search: state.extra! as JourneySearch),
       ),
+      route(
+        AppRoute.routeRequest,
+        (context, state) => RouteRequestScreen(
+          args: state.extra is RouteRequestArgs
+              ? state.extra! as RouteRequestArgs
+              : const RouteRequestArgs(),
+        ),
+      ),
       GoRoute(
         path: AppRoute.seatSelection.path,
         name: AppRoute.seatSelection.name,
@@ -519,6 +539,25 @@ GoRouter router(Ref ref) {
         },
         builder: (context, state) => ChangeEmailVerifyScreen(
           args: state.extra! as ChangeEmailVerifyArgs,
+        ),
+      ),
+      GoRoute(
+        path: AppRoute.changePhone.path,
+        name: AppRoute.changePhone.name,
+        redirect: (context, state) => accountOn ? null : AppRoute.profile.path,
+        builder: (context, state) => const ChangePhoneScreen(),
+      ),
+      GoRoute(
+        path: AppRoute.changePhoneVerify.path,
+        name: AppRoute.changePhoneVerify.name,
+        redirect: (context, state) {
+          if (!accountOn) return AppRoute.profile.path;
+          return state.extra is ChangePhoneVerifyArgs
+              ? null
+              : AppRoute.changePhone.path;
+        },
+        builder: (context, state) => ChangePhoneVerifyScreen(
+          args: state.extra! as ChangePhoneVerifyArgs,
         ),
       ),
       GoRoute(

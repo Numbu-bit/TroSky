@@ -11,11 +11,12 @@ import uuid
 from collections.abc import Collection
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import ColumnElement, and_, func, or_, select
+from sqlalchemy import ColumnElement, and_, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.models.drivers import Driver
 from app.models.identity import (
     Permission,
     Role,
@@ -84,6 +85,38 @@ class UserRepository:
         )
         result = await self._session.execute(stmt)
         return result.scalar_one_or_none()
+
+    async def lock(self, user_id: uuid.UUID) -> None:
+        """Hold the account's row for the rest of the transaction, so that
+        what counts the person's things and adds one (bookings, contacts)
+        runs one at a time. Doesn't hold up rows that only refer to it."""
+        await self._session.execute(
+            select(User.id).where(User.id == user_id).with_for_update(key_share=True)
+        )
+
+    async def unverified_holders(self, phone_number: str | None, email: str | None) -> list[User]:
+        """Accounts holding this phone number or email that never proved
+        either of theirs, locked."""
+        held = []
+        if phone_number is not None:
+            held.append(User.phone_number == phone_number)
+        if email is not None:
+            held.append(User.email == email)
+        if not held:
+            return []
+        rows = await self._session.execute(
+            select(User)
+            .where(
+                or_(*held),
+                User.deleted_at.is_(None),
+                User.phone_verified_at.is_(None),
+                User.email_verified_at.is_(None),
+            )
+            .options(selectinload(User.profile))
+            .order_by(User.id)
+            .with_for_update(of=User)
+        )
+        return list(rows.scalars().all())
 
     async def contacts_taken(self, phone_number: str, email: str | None) -> tuple[bool, bool]:
         """Whether an account already has this phone number, and this email:
@@ -208,6 +241,23 @@ class UserRepository:
                 await self._session.flush()
         except IntegrityError as exc:
             raise DuplicateUserError("email") from exc
+
+    async def update_phone(self, user: User, phone_number: str, *, proven: bool) -> None:
+        """Give the account a new number. ``proven``: a code sent to that
+        number came back."""
+        old_number, user.phone_number = user.phone_number, phone_number
+        user.phone_verified_at = datetime.now(UTC) if proven else None
+        try:
+            async with self._session.begin_nested():
+                await self._session.flush()
+        except IntegrityError as exc:
+            raise DuplicateUserError("phone number") from exc
+        # A driver's record keeps its own copy, unless they gave another.
+        await self._session.execute(
+            update(Driver)
+            .where(Driver.user_id == user.id, Driver.phone_number == old_number)
+            .values(phone_number=phone_number)
+        )
 
     async def update_password(self, user: User, password_hash: str) -> None:
         user.password_hash = password_hash

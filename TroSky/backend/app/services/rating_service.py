@@ -1,7 +1,7 @@
 """Post-trip ratings: a passenger rates the trip once their booking has
 actually completed (``BookingStatus.COMPLETED``, set by
 ``TripService.end_trip`` — never earlier, so a rating can't be left for a
-trip that hasn't happened yet)."""
+trip that hasn't happened yet). Then the driver may rate them too."""
 
 from __future__ import annotations
 
@@ -14,9 +14,13 @@ from app.core.admin_events import announce
 from app.core.exceptions import ConflictError, NotFoundError
 from app.core.logging import get_logger
 from app.models.bookings import BookingStatus
-from app.models.feedback import Rating
+from app.models.feedback import PassengerRating, Rating
 from app.repositories.booking_repository import BookingRepository
-from app.repositories.feedback_repository import RatingAlreadyExistsError, RatingRepository
+from app.repositories.feedback_repository import (
+    PassengerRatingRepository,
+    RatingAlreadyExistsError,
+    RatingRepository,
+)
 from app.repositories.trip_repository import TripRepository
 
 logger = get_logger(__name__)
@@ -26,6 +30,7 @@ class RatingService:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
         self._ratings = RatingRepository(session)
+        self._passenger_ratings = PassengerRatingRepository(session)
         self._bookings = BookingRepository(session)
         self._trips = TripRepository(session)
 
@@ -71,6 +76,40 @@ class RatingService:
             score=score,
         )
         logger.info("booking_rated", booking_id=str(booking_id), score=score)
+        return rating
+
+    async def rate_passenger(
+        self,
+        trip_id: uuid.UUID,
+        booking_id: uuid.UUID,
+        *,
+        driver_id: uuid.UUID,
+        score: int,
+        comment: str | None,
+    ) -> PassengerRating:
+        """The trip's driver rates whoever booked, once their ride is over.
+        The caller has checked that ``driver_id`` drove the trip."""
+        booking = await self._bookings.get_by_id(booking_id)
+        if booking is None or booking.trip_id != trip_id:
+            raise NotFoundError("Booking not found on this trip.")
+        if booking.status != BookingStatus.COMPLETED:
+            raise ConflictError(
+                "A passenger can be rated once their ride is over.", code="BOOKING_NOT_COMPLETED"
+            )
+        try:
+            rating = await self._passenger_ratings.create(
+                booking_id=booking.id,
+                trip_id=trip_id,
+                passenger_id=booking.passenger_id,
+                driver_id=driver_id,
+                score=score,
+                comment=comment,
+            )
+        except RatingAlreadyExistsError as exc:
+            raise ConflictError(
+                "You have already rated this passenger.", code="ALREADY_RATED"
+            ) from exc
+        logger.info("passenger_rated", booking_id=str(booking_id), score=score)
         return rating
 
     async def get_rating_for_booking(self, booking_id: uuid.UUID) -> Rating | None:

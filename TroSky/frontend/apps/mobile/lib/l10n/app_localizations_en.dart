@@ -1737,9 +1737,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tripDetailsCallDriver => 'Call driver';
 
   @override
-  String get tripDetailsMessageDriver => 'Message driver';
-
-  @override
   String get tripDetailsTrackTrip => 'Track trip';
 
   @override
@@ -2341,10 +2338,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Tell us what you left behind and where you were sitting. We\'ll ask the driver.';
 
   @override
-  String get tripHelpLostItemCallBody =>
-      'Calling the driver is the quickest way. If you can\'t reach them, tell us and we\'ll ask.';
-
-  @override
   String get tripHelpLostItemHint =>
       'What did you lose, what does it look like, and where were you sitting?';
 
@@ -2406,6 +2399,32 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reportDetailsRepliesError =>
       'We couldn\'t load the replies. Pull down to try again.';
+
+  @override
+  String get reportReplyYou => 'You';
+
+  @override
+  String get reportReplySupport => 'TroSky support';
+
+  @override
+  String get reportReplyLabel => 'Reply to support';
+
+  @override
+  String get reportReplyHint => 'Add a detail or answer our question';
+
+  @override
+  String get reportReplyReopens =>
+      'Not solved yet? Write back and we\'ll open this report again.';
+
+  @override
+  String get reportReplySend => 'Send reply';
+
+  @override
+  String get reportReplyFailed => 'We couldn\'t send your reply. Try again.';
+
+  @override
+  String get reportReplyClosed =>
+      'This report is closed, so it takes no more replies. For something new, send a new report.';
 
   @override
   String get rateAlready => 'You\'ve already rated this trip.';
@@ -2874,9 +2893,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get piiNotSet => 'Not set';
-
-  @override
-  String get piiChangeViaSupport => 'Contact support to change this.';
 
   @override
   String get piiSave => 'Save changes';
@@ -5252,5 +5268,713 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String paymentFareChanged(String before, String after) {
     return 'The fare changed from $before to $after while you were booking.';
+  }
+
+  @override
+  String driverHeldTitle(String amount) {
+    return '$amount on hold';
+  }
+
+  @override
+  String driverHeldBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The tickets of $count passengers weren\'t scanned.',
+      one: 'The ticket of 1 passenger wasn\'t scanned.',
+    );
+    return '$_temp0 The TroSky team checks the trip before this is paid. Scan every ticket to be paid at once.';
+  }
+
+  @override
+  String get driverHeldOtherCash =>
+      'Another driver took the cash of some passengers before you had the trip. The TroSky team checks it before this is paid.';
+
+  @override
+  String get payoutCodeTitle => 'Confirm this number';
+
+  @override
+  String payoutCodeBody(String number) {
+    return 'We send money only to a number you have confirmed. Enter the code we texted to $number.';
+  }
+
+  @override
+  String payoutCodeSending(String number) {
+    return 'Sending a code to $number…';
+  }
+
+  @override
+  String get payoutCodeConfirm => 'Confirm and withdraw';
+
+  @override
+  String get errorTooManyUnpaidBookings =>
+      'You already have bookings waiting to be paid. Pay for one or cancel it, then book again.';
+
+  @override
+  String get trustedContactsLimit =>
+      'You can\'t save any more contacts. Remove one first.';
+
+  @override
+  String get deleteAccountOpenBookings =>
+      'You have a trip that isn\'t over, or a refund on its way. Take the trip or cancel it, and wait for any refund, before you delete your account.';
+
+  @override
+  String deleteAccountWalletBalance(String amount) {
+    return 'You still have $amount in your wallet. Spend it on a trip, or ask the TroSky team to return it, before you delete your account.';
+  }
+
+  @override
+  String get deleteAccountDriverHeld =>
+      'The TroSky team is still checking some of your pay. You can delete your account once that is settled.';
+
+  @override
+  String get driverNoShow => 'Not here';
+
+  @override
+  String driverNoShowNamed(String name) {
+    return '$name isn\'t here';
+  }
+
+  @override
+  String driverNoShowTitle(String name) {
+    return '$name isn\'t here?';
+  }
+
+  @override
+  String driverNoShowBody(String stop) {
+    return 'Only if you came to $stop and waited. Their seat is free from now on. They get no refund: TroSky puts them on the next vehicle.';
+  }
+
+  @override
+  String get driverNoShowDone => 'Marked as not here. Their seat is free.';
+
+  @override
+  String get driverNoShowBeforeTime =>
+      'They still have until the departure time to be here.';
+
+  @override
+  String get driverNoShowTooEarly => 'You haven\'t reached their stop yet.';
+
+  @override
+  String get driverNoShowBoarded => 'This passenger has already boarded.';
+
+  @override
+  String get driverRatePassenger => 'Rate';
+
+  @override
+  String driverRatePassengerNamed(String name) {
+    return 'Rate $name';
+  }
+
+  @override
+  String get driverRatePassengerBody =>
+      'Other drivers see the average on booking requests. The passenger isn\'t told.';
+
+  @override
+  String get driverRatePassengerHint => 'Anything to add? (optional)';
+
+  @override
+  String get driverRatePassengerSend => 'Send rating';
+
+  @override
+  String get driverRatePassengerNotYet =>
+      'You can rate them once their ride is over.';
+
+  @override
+  String get driverRatePassengerDone => 'Thanks, your rating is saved.';
+
+  @override
+  String driverRequestRating(String score, int count) {
+    return '★ $score ($count)';
+  }
+
+  @override
+  String driverRequestRatingLabel(String score, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count drivers',
+      one: '1 driver',
+    );
+    return 'Rated $score out of 5 by $_temp0';
+  }
+
+  @override
+  String get driverPerformanceTitle => 'Last 30 days';
+
+  @override
+  String get driverPerformanceNone =>
+      'Your acceptance and cancellation rates show here once you answer requests.';
+
+  @override
+  String driverPerformancePercent(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get driverPerformanceAccepted => 'Requests accepted';
+
+  @override
+  String driverPerformanceAcceptedOf(int accepted, int total) {
+    return '$accepted of $total';
+  }
+
+  @override
+  String get driverPerformanceCancelled => 'Trips given back';
+
+  @override
+  String driverPerformanceCancelledOf(int cancelled, int total) {
+    return '$cancelled of $total';
+  }
+
+  @override
+  String get driverHistoryAll => 'All';
+
+  @override
+  String get driverHistoryAnyDate => 'Any date';
+
+  @override
+  String driverHistoryDates(String from, String to) {
+    return '$from – $to';
+  }
+
+  @override
+  String get driverHistoryClearDates => 'Show every date';
+
+  @override
+  String get driverHistoryNoMatch => 'No trips match these filters.';
+
+  @override
+  String get bookingStatusNextVehicle => 'Next vehicle soon';
+
+  @override
+  String get bookingMissedWaiting =>
+      'You weren\'t there when your vehicle came. We\'ll put you on the next one with a free seat and tell you which. There\'s nothing more to pay.';
+
+  @override
+  String get bookingMissedWaitingCash =>
+      'You weren\'t there when your vehicle came. We\'ll put you on the next one with a free seat and tell you which. You pay its driver.';
+
+  @override
+  String bookingMissedMovedTo(String plate) {
+    return 'You weren\'t there when your vehicle came, so we moved you to $plate. Your ticket works on this one.';
+  }
+
+  @override
+  String get bookingMissedMoved =>
+      'You weren\'t there when your vehicle came, so we moved you to this one. Your ticket works on it.';
+
+  @override
+  String get bookingMissedEnded =>
+      'You weren\'t there when your vehicle came, so there is no refund.';
+
+  @override
+  String get cancelNoRefundTitle => 'No refund';
+
+  @override
+  String get cancelNoRefundBody =>
+      'You already missed a vehicle on this ticket. If you cancel, the ticket ends and nothing comes back.';
+
+  @override
+  String get waitingOfferTitle => 'No seat? Join the waiting list';
+
+  @override
+  String waitingOfferBody(int seats) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seats,
+      locale: localeName,
+      other:
+          'If $seats seats come free that day, we\'ll tell you in turn. We can\'t hold them, so book quickly.',
+      one:
+          'If a seat comes free that day, we\'ll tell you in turn. We can\'t hold it, so book quickly.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get waitingNeedsPickup =>
+      'Choose the stop you\'ll board at to join the waiting list.';
+
+  @override
+  String get waitingJoin => 'Join the waiting list';
+
+  @override
+  String get waitingSeatsFree =>
+      'A vehicle has free seats. Search again to see it.';
+
+  @override
+  String get waitingLimit =>
+      'You\'re on as many waiting lists as you can be. Leave one in Trips first.';
+
+  @override
+  String get waitingNoRouteTitle => 'TroSky doesn\'t run this ride yet';
+
+  @override
+  String get waitingNoRouteBody =>
+      'Tell us you want it. We add routes where people ask for them.';
+
+  @override
+  String get waitingChip => 'Waiting';
+
+  @override
+  String get waitingChipOffered => 'Seat free';
+
+  @override
+  String waitingWhen(String day, int seats) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seats,
+      locale: localeName,
+      other: '$day · $seats seats',
+      one: '$day · 1 seat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String waitingAhead(int people) {
+    String _temp0 = intl.Intl.pluralLogic(
+      people,
+      locale: localeName,
+      other: '$people people are ahead of you.',
+      one: '1 person is ahead of you.',
+      zero: 'You\'re next. We\'ll tell you when a seat comes free.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String waitingOffered(int seats, String time) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seats,
+      locale: localeName,
+      other:
+          '$seats seats are free. It\'s your turn until $time, but we can\'t hold them.',
+      one:
+          'A seat is free. It\'s your turn until $time, but we can\'t hold it.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get waitingBook => 'Book now';
+
+  @override
+  String get waitingLeave => 'Leave the list';
+
+  @override
+  String get waitingStay => 'Keep my place';
+
+  @override
+  String get waitingLeaveTitle => 'Leave the waiting list?';
+
+  @override
+  String get waitingLeaveBody =>
+      'You\'ll lose your place. If you join again, you start at the back.';
+
+  @override
+  String get routeRequestAsk => 'Ask for this route';
+
+  @override
+  String get routeRequestTitle => 'Ask for a route';
+
+  @override
+  String get routeRequestIntro =>
+      'Where would you ride if TroSky went there? We\'ll tell you when it does.';
+
+  @override
+  String get routeRequestNoteLabel => 'When, or anything else (optional)';
+
+  @override
+  String get routeRequestNameNeeded => 'Enter the name of the place.';
+
+  @override
+  String get routeRequestSamePlace => 'Choose two different places.';
+
+  @override
+  String get routeRequestSend => 'Send request';
+
+  @override
+  String get routeRequestSent => 'Thank you. We\'ve got your request.';
+
+  @override
+  String get routeRequestMine => 'YOUR REQUESTS';
+
+  @override
+  String get routeRequestLoadFailed => 'We couldn\'t load your requests.';
+
+  @override
+  String get routeRequestOpen => 'Asked';
+
+  @override
+  String get routeRequestPlanned => 'Planned';
+
+  @override
+  String get routeRequestAdded => 'Running now';
+
+  @override
+  String get routeRequestDeclined => 'Not for now';
+
+  @override
+  String get changePhoneTitle => 'Change phone number';
+
+  @override
+  String get changePhoneIntro =>
+      'You sign in with this number. We\'ll send a 6-digit code to confirm the new one.';
+
+  @override
+  String get changePhoneCurrentLabel => 'Current number';
+
+  @override
+  String get changePhoneNewLabel => 'New phone number';
+
+  @override
+  String get changePhoneSame => 'That is already your number.';
+
+  @override
+  String get changePhoneTaken =>
+      'This number is already linked to another TroSky account.';
+
+  @override
+  String get changePhoneEmailNeeded =>
+      'Add an email address to your account first. The code is sent there.';
+
+  @override
+  String get changePhoneVerifyTitle => 'Confirm your new number';
+
+  @override
+  String get changePhoneConfirm => 'Confirm new number';
+
+  @override
+  String get changePhoneDone =>
+      'Phone number changed. Sign in with it from now on.';
+
+  @override
+  String get piiPhoneNote => 'You sign in with this number.';
+
+  @override
+  String get piiPhoneChange => 'Change';
+
+  @override
+  String get payCash => 'Cash';
+
+  @override
+  String payCashDetail(String amount) {
+    return '$amount to the driver on the trip';
+  }
+
+  @override
+  String payOptionSaving(String amount, String saving) {
+    return '$amount, you save $saving';
+  }
+
+  @override
+  String payYouSave(String saving) {
+    return 'You save $saving';
+  }
+
+  @override
+  String payCashSaveHint(String saving) {
+    return 'Pay in the app to save $saving';
+  }
+
+  @override
+  String payMethodSheetSaving(String saving) {
+    return 'Pay with MoMo or your wallet and save $saving on the cash price.';
+  }
+
+  @override
+  String payCashButton(String amount) {
+    return 'Book, pay $amount in cash';
+  }
+
+  @override
+  String get payCashBookedTitle => 'Your seats are booked';
+
+  @override
+  String payCashBookedBody(String amount) {
+    return 'Pay the driver $amount in cash on the trip. Have the exact amount ready if you can.';
+  }
+
+  @override
+  String get payCashRefused => 'Cash isn\'t available for this booking.';
+
+  @override
+  String get payCashOff => 'Cash isn\'t available right now.';
+
+  @override
+  String get payCashTooManySeats => 'This is too many seats to pay in cash.';
+
+  @override
+  String get payCashAlreadyOpen => 'Your other cash trip isn\'t finished yet.';
+
+  @override
+  String get payCashUnpaidBefore =>
+      'Cash is off for you for now: drivers reported cash trips you missed or didn\'t pay for.';
+
+  @override
+  String get payCashNotTaken => 'This trip doesn\'t take cash.';
+
+  @override
+  String get payCashTripOver => 'This trip is over.';
+
+  @override
+  String get bookingStatusCashUpcoming => 'Cash · Upcoming';
+
+  @override
+  String get bookingStatusCashUnderWay => 'Cash · On the way';
+
+  @override
+  String get bookingAppDiscount => 'Discount for paying in the app';
+
+  @override
+  String bookingAmountOff(String amount) {
+    return '-$amount';
+  }
+
+  @override
+  String get bookingPaidWith => 'Paid with';
+
+  @override
+  String bookingCashDue(String amount) {
+    return 'Pay the driver $amount in cash on the trip.';
+  }
+
+  @override
+  String get bookingCashNotPaid =>
+      'The driver said the cash wasn\'t paid. If you did pay, contact support.';
+
+  @override
+  String get cancelCashTitle => 'Nothing to refund';
+
+  @override
+  String get cancelCashBody =>
+      'You were going to pay the driver in cash, so you haven\'t been charged.';
+
+  @override
+  String receiptDiscount(String amount) {
+    return 'Discount for paying in the app: -$amount';
+  }
+
+  @override
+  String get walletKindCashCollected => 'Cash you collected';
+
+  @override
+  String driverCashCollect(String amount, int seats) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seats,
+      locale: localeName,
+      other: 'Collect $amount in cash for $seats seats',
+      one: 'Collect $amount in cash',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get driverCashReceived => 'Received';
+
+  @override
+  String get driverCashNotPaid => 'Not paid';
+
+  @override
+  String driverCashReceivedAmount(String amount) {
+    return 'Cash received: $amount';
+  }
+
+  @override
+  String driverCashNotPaidAmount(String amount) {
+    return 'Cash not paid: $amount';
+  }
+
+  @override
+  String driverCashAnswerNamed(String answer, String amount, String name) {
+    return '$answer: $amount from $name';
+  }
+
+  @override
+  String driverCashNotPaidTitle(String amount) {
+    return 'Not paid $amount?';
+  }
+
+  @override
+  String get driverCashNotPaidBody =>
+      'You earn nothing for this booking, and we tell the passenger. You can change it until the trip ends.';
+
+  @override
+  String driverCompleteTripCash(String amount) {
+    return '$amount in cash has no answer yet and will count as received. If someone didn\'t pay, go back and tap Not paid first.';
+  }
+
+  @override
+  String get bookingNotThere => 'Passengers not there';
+
+  @override
+  String receiptNotThere(String amount) {
+    return 'Passengers not there: -$amount';
+  }
+
+  @override
+  String get driverCashAlreadyReceived =>
+      'You said you received this booking\'s cash, so someone was there. If nobody paid you, choose Not paid first.';
+
+  @override
+  String get driverCashNextDriver =>
+      'They missed your vehicle, so the driver of their next one collects this cash.';
+
+  @override
+  String get driverCashSettled =>
+      'This ride is over, so its cash can\'t be changed here. Contact the TroSky team.';
+
+  @override
+  String get driverCashNotYet =>
+      'You can confirm cash once boarding has started.';
+
+  @override
+  String get driverCashNotCash => 'This booking isn\'t paid in cash.';
+
+  @override
+  String get driverCashNotAnswered =>
+      'First say whether you received the cash from the passengers aboard.';
+
+  @override
+  String get driverCashOtherDriver =>
+      'Another driver took this cash before you had the trip.';
+
+  @override
+  String get driverOwedLabel => 'You owe TroSky';
+
+  @override
+  String driverOwedBody(String amount) {
+    return 'You kept cash fares, so TroSky\'s part comes out of your balance. The $amount is paid from your next MoMo and wallet trips, or you can pay it now.';
+  }
+
+  @override
+  String get driverOwedTopUp => 'Pay with MTN MoMo';
+
+  @override
+  String deleteAccountOwes(String amount) {
+    return 'You owe TroSky $amount from cash trips. Pay it before you delete your account.';
+  }
+
+  @override
+  String get callIncoming => 'Incoming call';
+
+  @override
+  String get callCalling => 'Calling…';
+
+  @override
+  String get callRinging => 'Ringing…';
+
+  @override
+  String get callConnecting => 'Connecting…';
+
+  @override
+  String get callReconnecting => 'Connection lost. Reconnecting…';
+
+  @override
+  String get callYourDriver => 'Your driver';
+
+  @override
+  String get callYourPassenger => 'Your passenger';
+
+  @override
+  String get callNumbersHidden => 'Your phone numbers stay private.';
+
+  @override
+  String get callAnswer => 'Answer';
+
+  @override
+  String get callDecline => 'Decline';
+
+  @override
+  String get callHangUp => 'End call';
+
+  @override
+  String get callMute => 'Mute';
+
+  @override
+  String get callSpeaker => 'Speaker';
+
+  @override
+  String get callMinimise => 'Use the app';
+
+  @override
+  String get callAgain => 'Call again';
+
+  @override
+  String get callClose => 'Close';
+
+  @override
+  String get callOpenSettings => 'Open settings';
+
+  @override
+  String get callEnded => 'Call ended';
+
+  @override
+  String get callDeclined => 'They can\'t talk right now.';
+
+  @override
+  String get callNoAnswer => 'No answer.';
+
+  @override
+  String get callGaveUp => 'They hung up.';
+
+  @override
+  String get callElsewhere => 'Answered on your other phone.';
+
+  @override
+  String get callBusy => 'They\'re on another call. Try again shortly.';
+
+  @override
+  String get callClosed =>
+      'You can call each other from shortly before departure until the trip ends.';
+
+  @override
+  String get callUnavailable => 'Calls aren\'t available yet.';
+
+  @override
+  String get callNoMicrophone =>
+      'TroSky needs the microphone for calls. Allow it in your phone\'s settings, then try again.';
+
+  @override
+  String get callOffline => 'No connection. Check your internet and try again.';
+
+  @override
+  String get callTooMany =>
+      'Too many calls in a short time. Try again in a few minutes.';
+
+  @override
+  String get callLost => 'The call was cut off.';
+
+  @override
+  String get callFailed => 'The call didn\'t go through. Try again.';
+
+  @override
+  String get callNotifyDriver => 'Your driver is calling';
+
+  @override
+  String get callNotifyPassenger => 'Your passenger is calling';
+
+  @override
+  String get callNotifyBody => 'Tap to answer in TroSky.';
+
+  @override
+  String get callNotifyOngoing => 'Call in progress';
+
+  @override
+  String get callNotifyReturn => 'Tap to return to it.';
+
+  @override
+  String callReturn(String name) {
+    return 'On a call with $name. Tap to return.';
+  }
+
+  @override
+  String callReturnIncoming(String name) {
+    return '$name is calling. Tap to answer.';
+  }
+
+  @override
+  String driverCallNamed(String name) {
+    return 'Call $name';
   }
 }

@@ -9,7 +9,9 @@ from decimal import Decimal
 from pydantic import Field, field_validator, model_validator
 
 from app.models.bookings import BookingStatus, CancellationStatus
+from app.models.payments import PaymentStatus
 from app.models.trips import TripStatus
+from app.providers.payments.base import PaymentChannel
 from app.schemas.common import ApiModel, RequestModel
 
 
@@ -95,7 +97,22 @@ class BookingResponse(ApiModel):
     destination_stop_id: uuid.UUID | None
     fare_amount: Decimal
     platform_fee: Decimal
-    total_amount: Decimal
+    digital_discount: Decimal = Field(
+        ..., description="What paying by MoMo, card or wallet takes off, instead of cash."
+    )
+    discount_amount: Decimal = Field(..., description="What was taken off. 0 until it is paid.")
+    total_amount: Decimal = Field(..., description="fare + platform fee - discount_amount.")
+    payment_channel: PaymentChannel | None = Field(
+        default=None, description="How it was last paid for, or tried. ``cash``: to the driver."
+    )
+    payment_status: PaymentStatus | None = Field(
+        default=None, description="For cash, ``pending`` until the driver has the money."
+    )
+    cash_amount: Decimal | None = Field(
+        default=None,
+        description="Paid in cash: how much the driver collects. Less than total_amount when "
+        "part of a group missed the vehicle. None: not paid in cash.",
+    )
     expires_at: datetime | None
     created_at: datetime
     passengers: list[BookingPassengerResponse]
@@ -108,6 +125,31 @@ class BookingResponse(ApiModel):
         default=None,
         description="Where this booking gets off: its destination stop, or the route's end.",
     )
+    no_show_count: int = Field(
+        default=0,
+        description=(
+            "Times the vehicle came and nobody was there. Above 0, the booking isn't refunded "
+            "when cancelled; it was moved to the next vehicle, or ended (cancelled)."
+        ),
+    )
+    awaiting_next_vehicle: bool = Field(
+        default=False,
+        description="Missed its vehicle; ``trip`` is the one missed until a next one has room.",
+    )
+
+
+class CashOption(ApiModel):
+    available: bool
+    code: str | None = Field(default=None, description="Why not, e.g. CASH_ALREADY_OPEN.")
+    reason: str | None = Field(default=None, description="The same, to show the passenger.")
+    total: Decimal
+
+
+class PaymentOptionsResponse(ApiModel):
+    currency: str
+    digital_discount: Decimal = Field(..., description="Off for MoMo, card or wallet.")
+    digital_total: Decimal
+    cash: CashOption
 
 
 class CancelBookingRequest(RequestModel):

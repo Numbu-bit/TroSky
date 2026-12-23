@@ -62,6 +62,18 @@ class TestDeepLinks:
                 f"/search?origin_stop_id={STOP}&origin_stop_name=Madina"
                 f"&destination_stop_id={OTHER_STOP}&destination_stop_name=Shell%20%26%20Kofi%27s",
             ),
+            # A seat came free: the same search, on that day.
+            (
+                {
+                    "action": "seat_free",
+                    "origin_stop_id": STOP,
+                    "destination_stop_id": OTHER_STOP,
+                    "travel_date": "2026-12-24",
+                },
+                f"/search?origin_stop_id={STOP}&destination_stop_id={OTHER_STOP}"
+                "&travel_date=2026-12-24",
+            ),
+            ({"action": "route_added"}, "/search"),
             # A name never goes without its id.
             (
                 {"booking_id": BOOKING, "stop_name": "Madina", "action": "onward_trips"},
@@ -236,10 +248,22 @@ class TestFavouritePlaceRequests:
             FavouritePlaceUpdateRequest(longitude=-0.2)
 
 
-class TestEmailChangeCodesStayOffThePublicEndpoints:
+class TestAccountChangeCodesStayOffThePublicEndpoints:
     def test_verify_and_resend_refuse_the_email_change_purpose(self) -> None:
         with pytest.raises(ValidationError, match="change-email"):
             VerifyOtpRequest(target="a@gmail.com", purpose="email_change", code="123456")
         with pytest.raises(ValidationError, match="change-email"):
             ResendOtpRequest(target="a@gmail.com", purpose="email_change")
         assert VerifyOtpRequest(target="a@gmail.com", purpose="registration", code="123456")
+
+    def test_nor_the_phone_change_purpose(self) -> None:
+        with pytest.raises(ValidationError, match="change-phone"):
+            VerifyOtpRequest(target="+233241234567", purpose="phone_change", code="123456")
+        with pytest.raises(ValidationError, match="change-phone"):
+            ResendOtpRequest(target="+233241234567", purpose="phone_change")
+
+    def test_nor_the_payout_number_purpose(self) -> None:
+        with pytest.raises(ValidationError, match="payout-number"):
+            VerifyOtpRequest(target="+233241234567", purpose="payout_number", code="123456")
+        with pytest.raises(ValidationError, match="payout-number"):
+            ResendOtpRequest(target="+233241234567", purpose="payout_number", channel="email")

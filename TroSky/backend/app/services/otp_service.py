@@ -32,7 +32,7 @@ from app.models.identity import OtpChallenge, OtpChannel, OtpPurpose
 from app.providers.email.base import EmailProvider, EmailSendResult
 from app.providers.sms.base import SmsProvider, SmsSendResult
 from app.repositories.otp_repository import OtpRepository
-from app.utilities.phone import InvalidPhoneNumberError, normalize_phone_number
+from app.utilities.phone import InvalidPhoneNumberError, mask_phone_number, normalize_phone_number
 
 logger = get_logger(__name__)
 
@@ -52,8 +52,26 @@ _MESSAGES: dict[OtpPurpose, tuple[str, str]] = {
         "Your TroSky code to confirm this email address is {code}. It expires in {minutes} "
         "minutes. If you did not ask to change your email, ignore this message.",
     ),
+    OtpPurpose.PAYOUT_NUMBER: (
+        "Confirm your payout number",
+        "Your TroSky code to receive payouts on this number is {code}. It expires in {minutes} "
+        "minutes. Never share it. If you did not ask for it, ignore this message.",
+    ),
+    OtpPurpose.PHONE_CHANGE: (
+        "Confirm your new TroSky phone number",
+        "Your TroSky code to change your phone number is {code}. It expires in {minutes} "
+        "minutes. If you did not ask for this, do not share it with anyone.",
+    ),
 }
 _DEFAULT_MESSAGE = ("Your TroSky verification code", _OTP_MESSAGE_TEMPLATE)
+
+
+def _masked(target: str) -> str:
+    """For the log: enough to tell two targets apart, not to reach anyone."""
+    if "@" in target:
+        name, _, domain = target.partition("@")
+        return f"{name[:1]}•••@{domain}"
+    return mask_phone_number(target)
 
 
 def normalize_otp_target(target: str) -> str:
@@ -122,6 +140,9 @@ class OtpService:
         # Created with its expiry, so the count can never be left without one.
         await self._redis.set(key, "0", nx=True, ex=_DAY_SECONDS)
         if await self._redis.incr(key) > self._settings.OTP_MAX_PER_DAY:
+            # No code went out: asking again must get this answer once more,
+            # not "wait a minute", which the apps read as one just sent.
+            await self._redis.delete(self._cooldown_key(target, purpose))
             raise RateLimitExceededError(
                 "Too many codes requested today. Please try again tomorrow.",
                 details={"cooldown_seconds": max(await self._redis.ttl(key), 1)},
@@ -175,7 +196,9 @@ class OtpService:
             max_attempts=self._settings.OTP_MAX_ATTEMPTS,
         )
 
-        logger.info("otp_requested", target=target, purpose=purpose.value, channel=channel.value)
+        logger.info(
+            "otp_requested", target=_masked(target), purpose=purpose.value, channel=channel.value
+        )
         return challenge
 
     async def _deliver(
@@ -229,5 +252,5 @@ class OtpService:
             raise OtpInvalidError()
 
         await self._repo.consume(challenge)
-        logger.info("otp_verified", target=target, purpose=purpose.value)
+        logger.info("otp_verified", target=_masked(target), purpose=purpose.value)
         return challenge

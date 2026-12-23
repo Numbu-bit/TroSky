@@ -568,6 +568,564 @@ as String?,
 
 
 /// @nodoc
+mixin _$CashOptionResponse {
+
+ bool get available;/// Why not (`CASH_OFF`, `CASH_TOO_MANY_SEATS`, `CASH_ALREADY_OPEN`,
+/// `CASH_UNPAID_BEFORE`, `CASH_NOT_TAKEN_BY_DRIVER`,
+/// `CASH_TRIP_OVER`); null when it can.
+ String? get code;/// The same in words, in English. Shown only for a [code] the app
+/// doesn't know.
+ String? get reason;/// What the driver is handed: no discount.
+@JsonKey(fromJson: decimalString) String get total;
+/// Create a copy of CashOptionResponse
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$CashOptionResponseCopyWith<CashOptionResponse> get copyWith => _$CashOptionResponseCopyWithImpl<CashOptionResponse>(this as CashOptionResponse, _$identity);
+
+  /// Serializes this CashOptionResponse to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CashOptionResponse&&(identical(other.available, available) || other.available == available)&&(identical(other.code, code) || other.code == code)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.total, total) || other.total == total));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,available,code,reason,total);
+
+
+
+}
+
+/// @nodoc
+abstract mixin class $CashOptionResponseCopyWith<$Res>  {
+  factory $CashOptionResponseCopyWith(CashOptionResponse value, $Res Function(CashOptionResponse) _then) = _$CashOptionResponseCopyWithImpl;
+@useResult
+$Res call({
+ bool available, String? code, String? reason,@JsonKey(fromJson: decimalString) String total
+});
+
+
+
+
+}
+/// @nodoc
+class _$CashOptionResponseCopyWithImpl<$Res>
+    implements $CashOptionResponseCopyWith<$Res> {
+  _$CashOptionResponseCopyWithImpl(this._self, this._then);
+
+  final CashOptionResponse _self;
+  final $Res Function(CashOptionResponse) _then;
+
+/// Create a copy of CashOptionResponse
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? available = null,Object? code = freezed,Object? reason = freezed,Object? total = null,}) {
+  return _then(CashOptionResponse(
+available: null == available ? _self.available : available // ignore: cast_nullable_to_non_nullable
+as bool,code: freezed == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
+as String?,reason: freezed == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
+as String?,total: null == total ? _self.total : total // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [CashOptionResponse].
+extension CashOptionResponsePatterns on CashOptionResponse {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _CashOptionResponse value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _CashOptionResponse() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _CashOptionResponse value)  $default,){
+final _that = this;
+switch (_that) {
+case _CashOptionResponse():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _CashOptionResponse value)?  $default,){
+final _that = this;
+switch (_that) {
+case _CashOptionResponse() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool available,  String? code,  String? reason, @JsonKey(fromJson: decimalString)  String total)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _CashOptionResponse() when $default != null:
+return $default(_that.available,_that.code,_that.reason,_that.total);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool available,  String? code,  String? reason, @JsonKey(fromJson: decimalString)  String total)  $default,) {final _that = this;
+switch (_that) {
+case _CashOptionResponse():
+return $default(_that.available,_that.code,_that.reason,_that.total);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool available,  String? code,  String? reason, @JsonKey(fromJson: decimalString)  String total)?  $default,) {final _that = this;
+switch (_that) {
+case _CashOptionResponse() when $default != null:
+return $default(_that.available,_that.code,_that.reason,_that.total);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _CashOptionResponse implements CashOptionResponse {
+  const _CashOptionResponse({required this.available, this.code, this.reason, @JsonKey(fromJson: decimalString) required this.total});
+  factory _CashOptionResponse.fromJson(Map<String, dynamic> json) => _$CashOptionResponseFromJson(json);
+
+@override final  bool available;
+/// Why not (`CASH_OFF`, `CASH_TOO_MANY_SEATS`, `CASH_ALREADY_OPEN`,
+/// `CASH_UNPAID_BEFORE`, `CASH_NOT_TAKEN_BY_DRIVER`,
+/// `CASH_TRIP_OVER`); null when it can.
+@override final  String? code;
+/// The same in words, in English. Shown only for a [code] the app
+/// doesn't know.
+@override final  String? reason;
+/// What the driver is handed: no discount.
+@override@JsonKey(fromJson: decimalString) final  String total;
+
+/// Create a copy of CashOptionResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$CashOptionResponseCopyWith<_CashOptionResponse> get copyWith => __$CashOptionResponseCopyWithImpl<_CashOptionResponse>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$CashOptionResponseToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CashOptionResponse&&(identical(other.available, available) || other.available == available)&&(identical(other.code, code) || other.code == code)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.total, total) || other.total == total));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,available,code,reason,total);
+
+
+
+}
+
+/// @nodoc
+abstract mixin class _$CashOptionResponseCopyWith<$Res> implements $CashOptionResponseCopyWith<$Res> {
+  factory _$CashOptionResponseCopyWith(_CashOptionResponse value, $Res Function(_CashOptionResponse) _then) = __$CashOptionResponseCopyWithImpl;
+@override @useResult
+$Res call({
+ bool available, String? code, String? reason,@JsonKey(fromJson: decimalString) String total
+});
+
+
+
+
+}
+/// @nodoc
+class __$CashOptionResponseCopyWithImpl<$Res>
+    implements _$CashOptionResponseCopyWith<$Res> {
+  __$CashOptionResponseCopyWithImpl(this._self, this._then);
+
+  final _CashOptionResponse _self;
+  final $Res Function(_CashOptionResponse) _then;
+
+/// Create a copy of CashOptionResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? available = null,Object? code = freezed,Object? reason = freezed,Object? total = null,}) {
+  return _then(_CashOptionResponse(
+available: null == available ? _self.available : available // ignore: cast_nullable_to_non_nullable
+as bool,code: freezed == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
+as String?,reason: freezed == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
+as String?,total: null == total ? _self.total : total // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$PaymentOptionsResponse {
+
+ String get currency;@JsonKey(fromJson: decimalString) String get digitalDiscount;@JsonKey(fromJson: decimalString) String get digitalTotal; CashOptionResponse get cash;
+/// Create a copy of PaymentOptionsResponse
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PaymentOptionsResponseCopyWith<PaymentOptionsResponse> get copyWith => _$PaymentOptionsResponseCopyWithImpl<PaymentOptionsResponse>(this as PaymentOptionsResponse, _$identity);
+
+  /// Serializes this PaymentOptionsResponse to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PaymentOptionsResponse&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.digitalDiscount, digitalDiscount) || other.digitalDiscount == digitalDiscount)&&(identical(other.digitalTotal, digitalTotal) || other.digitalTotal == digitalTotal)&&(identical(other.cash, cash) || other.cash == cash));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,currency,digitalDiscount,digitalTotal,cash);
+
+
+
+}
+
+/// @nodoc
+abstract mixin class $PaymentOptionsResponseCopyWith<$Res>  {
+  factory $PaymentOptionsResponseCopyWith(PaymentOptionsResponse value, $Res Function(PaymentOptionsResponse) _then) = _$PaymentOptionsResponseCopyWithImpl;
+@useResult
+$Res call({
+ String currency,@JsonKey(fromJson: decimalString) String digitalDiscount,@JsonKey(fromJson: decimalString) String digitalTotal, CashOptionResponse cash
+});
+
+
+$CashOptionResponseCopyWith<$Res> get cash;
+
+}
+/// @nodoc
+class _$PaymentOptionsResponseCopyWithImpl<$Res>
+    implements $PaymentOptionsResponseCopyWith<$Res> {
+  _$PaymentOptionsResponseCopyWithImpl(this._self, this._then);
+
+  final PaymentOptionsResponse _self;
+  final $Res Function(PaymentOptionsResponse) _then;
+
+/// Create a copy of PaymentOptionsResponse
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? currency = null,Object? digitalDiscount = null,Object? digitalTotal = null,Object? cash = null,}) {
+  return _then(PaymentOptionsResponse(
+currency: null == currency ? _self.currency : currency // ignore: cast_nullable_to_non_nullable
+as String,digitalDiscount: null == digitalDiscount ? _self.digitalDiscount : digitalDiscount // ignore: cast_nullable_to_non_nullable
+as String,digitalTotal: null == digitalTotal ? _self.digitalTotal : digitalTotal // ignore: cast_nullable_to_non_nullable
+as String,cash: null == cash ? _self.cash : cash // ignore: cast_nullable_to_non_nullable
+as CashOptionResponse,
+  ));
+}
+/// Create a copy of PaymentOptionsResponse
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$CashOptionResponseCopyWith<$Res> get cash {
+  
+  return $CashOptionResponseCopyWith<$Res>(_self.cash, (value) {
+    return _then(_self.copyWith(cash: value));
+  });
+}
+}
+
+
+/// Adds pattern-matching-related methods to [PaymentOptionsResponse].
+extension PaymentOptionsResponsePatterns on PaymentOptionsResponse {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _PaymentOptionsResponse value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _PaymentOptionsResponse() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _PaymentOptionsResponse value)  $default,){
+final _that = this;
+switch (_that) {
+case _PaymentOptionsResponse():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _PaymentOptionsResponse value)?  $default,){
+final _that = this;
+switch (_that) {
+case _PaymentOptionsResponse() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String currency, @JsonKey(fromJson: decimalString)  String digitalDiscount, @JsonKey(fromJson: decimalString)  String digitalTotal,  CashOptionResponse cash)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _PaymentOptionsResponse() when $default != null:
+return $default(_that.currency,_that.digitalDiscount,_that.digitalTotal,_that.cash);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String currency, @JsonKey(fromJson: decimalString)  String digitalDiscount, @JsonKey(fromJson: decimalString)  String digitalTotal,  CashOptionResponse cash)  $default,) {final _that = this;
+switch (_that) {
+case _PaymentOptionsResponse():
+return $default(_that.currency,_that.digitalDiscount,_that.digitalTotal,_that.cash);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String currency, @JsonKey(fromJson: decimalString)  String digitalDiscount, @JsonKey(fromJson: decimalString)  String digitalTotal,  CashOptionResponse cash)?  $default,) {final _that = this;
+switch (_that) {
+case _PaymentOptionsResponse() when $default != null:
+return $default(_that.currency,_that.digitalDiscount,_that.digitalTotal,_that.cash);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _PaymentOptionsResponse implements PaymentOptionsResponse {
+  const _PaymentOptionsResponse({required this.currency, @JsonKey(fromJson: decimalString) required this.digitalDiscount, @JsonKey(fromJson: decimalString) required this.digitalTotal, required this.cash});
+  factory _PaymentOptionsResponse.fromJson(Map<String, dynamic> json) => _$PaymentOptionsResponseFromJson(json);
+
+@override final  String currency;
+@override@JsonKey(fromJson: decimalString) final  String digitalDiscount;
+@override@JsonKey(fromJson: decimalString) final  String digitalTotal;
+@override final  CashOptionResponse cash;
+
+/// Create a copy of PaymentOptionsResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$PaymentOptionsResponseCopyWith<_PaymentOptionsResponse> get copyWith => __$PaymentOptionsResponseCopyWithImpl<_PaymentOptionsResponse>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$PaymentOptionsResponseToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PaymentOptionsResponse&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.digitalDiscount, digitalDiscount) || other.digitalDiscount == digitalDiscount)&&(identical(other.digitalTotal, digitalTotal) || other.digitalTotal == digitalTotal)&&(identical(other.cash, cash) || other.cash == cash));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,currency,digitalDiscount,digitalTotal,cash);
+
+
+
+}
+
+/// @nodoc
+abstract mixin class _$PaymentOptionsResponseCopyWith<$Res> implements $PaymentOptionsResponseCopyWith<$Res> {
+  factory _$PaymentOptionsResponseCopyWith(_PaymentOptionsResponse value, $Res Function(_PaymentOptionsResponse) _then) = __$PaymentOptionsResponseCopyWithImpl;
+@override @useResult
+$Res call({
+ String currency,@JsonKey(fromJson: decimalString) String digitalDiscount,@JsonKey(fromJson: decimalString) String digitalTotal, CashOptionResponse cash
+});
+
+
+@override $CashOptionResponseCopyWith<$Res> get cash;
+
+}
+/// @nodoc
+class __$PaymentOptionsResponseCopyWithImpl<$Res>
+    implements _$PaymentOptionsResponseCopyWith<$Res> {
+  __$PaymentOptionsResponseCopyWithImpl(this._self, this._then);
+
+  final _PaymentOptionsResponse _self;
+  final $Res Function(_PaymentOptionsResponse) _then;
+
+/// Create a copy of PaymentOptionsResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? currency = null,Object? digitalDiscount = null,Object? digitalTotal = null,Object? cash = null,}) {
+  return _then(_PaymentOptionsResponse(
+currency: null == currency ? _self.currency : currency // ignore: cast_nullable_to_non_nullable
+as String,digitalDiscount: null == digitalDiscount ? _self.digitalDiscount : digitalDiscount // ignore: cast_nullable_to_non_nullable
+as String,digitalTotal: null == digitalTotal ? _self.digitalTotal : digitalTotal // ignore: cast_nullable_to_non_nullable
+as String,cash: null == cash ? _self.cash : cash // ignore: cast_nullable_to_non_nullable
+as CashOptionResponse,
+  ));
+}
+
+/// Create a copy of PaymentOptionsResponse
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$CashOptionResponseCopyWith<$Res> get cash {
+  
+  return $CashOptionResponseCopyWith<$Res>(_self.cash, (value) {
+    return _then(_self.copyWith(cash: value));
+  });
+}
+}
+
+
+/// @nodoc
 mixin _$WalletTopupRequest {
 
  String get amount; String? get paymentMethodId; PaymentChannel? get channel; String? get payerPhoneNumber;
@@ -1886,8 +2444,9 @@ as bool?,
 /// @nodoc
 mixin _$WalletTransactionResponse {
 
- String get id;@JsonKey(unknownEnumValue: WalletEntryType.debit) WalletEntryType get entryType;@JsonKey(fromJson: decimalString) String get amount;@JsonKey(fromJson: decimalString) String get balanceAfter;@JsonKey(unknownEnumValue: WalletReferenceType.adminAdjustment) WalletReferenceType get referenceType;/// Points to the booking for `bookingPayment`/`refund`, to the trip
-/// for `tripEarning`, to the withdrawal for `withdrawal`.
+ String get id;@JsonKey(unknownEnumValue: WalletEntryType.debit) WalletEntryType get entryType;@JsonKey(fromJson: decimalString) String get amount;@JsonKey(fromJson: decimalString) String get balanceAfter;@JsonKey(unknownEnumValue: WalletReferenceType.adminAdjustment) WalletReferenceType get referenceType;/// Points to the booking for `tripEarning` and `cashCollected`, to the
+/// payment for `bookingPayment`, to the refund request for `refund`, to the withdrawal
+/// for `withdrawal`.
  String? get referenceId; String get description; DateTime get createdAt;
 /// Create a copy of WalletTransactionResponse
 /// with the given fields replaced by the non-null parameter values.
@@ -2093,8 +2652,9 @@ class _WalletTransactionResponse implements WalletTransactionResponse {
 @override@JsonKey(fromJson: decimalString) final  String amount;
 @override@JsonKey(fromJson: decimalString) final  String balanceAfter;
 @override@JsonKey(unknownEnumValue: WalletReferenceType.adminAdjustment) final  WalletReferenceType referenceType;
-/// Points to the booking for `bookingPayment`/`refund`, to the trip
-/// for `tripEarning`, to the withdrawal for `withdrawal`.
+/// Points to the booking for `tripEarning` and `cashCollected`, to the
+/// payment for `bookingPayment`, to the refund request for `refund`, to the withdrawal
+/// for `withdrawal`.
 @override final  String? referenceId;
 @override final  String description;
 @override final  DateTime createdAt;

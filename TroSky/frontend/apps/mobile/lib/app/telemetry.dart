@@ -200,8 +200,11 @@ const Map<String, Set<String>> _telemetrySchema = {
   'driver_trip_started': {},
   'driver_trip_step': {'step', 'ok', 'waiting'},
   'driver_passenger_dropped': {'ok', 'waiting'},
+  'driver_passenger_no_show': {'ok', 'waiting'},
+  'driver_passenger_rated': {'ok'},
+  'driver_cash_answered': {'received', 'ok', 'waiting'},
   // Decision 65: an action made without a connection reached the server
-  // later. `step` is start, pause, resume, end or dropOff.
+  // later. `step` is start, pause, resume, end, dropOff or noShow.
   'driver_trip_action_sent_later': {'step', 'ok'},
   'driver_gps_started': {},
   'driver_gps_refused': {'code'},
@@ -211,8 +214,10 @@ const Map<String, Set<String>> _telemetrySchema = {
   'driver_goal_saved': {'removed'},
   'driver_gps_fake': {},
   'driver_withdraw_check_failed': {'reason'},
+  'driver_owed_top_up': {},
   'driver_statement_shared': {'kind', 'trips', 'ok'},
   'driver_trips_tab': {'tab'},
+  'driver_history_filter': {'status', 'dates'},
   'driver_request_opened': {},
   'driver_request_answered': {'accepted', 'ok', 'reason'},
   'driver_trip_answered': {'accepted', 'ok', 'reason'},
@@ -232,6 +237,7 @@ const Map<String, Set<String>> _telemetrySchema = {
   'driver_sos_tapped': {'from'},
   'driver_withdraw_opened': {},
   'driver_withdraw_max': {},
+  'driver_payout_number_confirm': {'ok', 'reason'},
   'driver_withdraw_requested': {'channel', 'ok', 'reason'},
   'driver_onboarding_opened': {},
   'driver_onboarding_submitted': {'ok'},
@@ -295,6 +301,22 @@ const Map<String, Set<String>> _telemetrySchema = {
   'email_change_confirmed': {},
   'email_change_failed': {'reason'},
 
+  // Change phone number: the same rule, `reason` only.
+  'phone_change_opened': {},
+  'phone_change_submitted': {},
+  'phone_change_code_resent': {},
+  'phone_change_confirmed': {},
+  'phone_change_failed': {'reason'},
+
+  // The waiting list and asking for a route: never which stops or places.
+  'waiting_list_joined': {'seats'},
+  'waiting_list_join_failed': {'reason'},
+  'waiting_list_book': {},
+  'waiting_list_left': {},
+  'route_request_opened': {},
+  'route_request_sent': {},
+  'route_request_failed': {'reason'},
+
   // Favourites
   'favourites_opened': {'from'},
   'favourite_deleted': {'kind'},
@@ -329,6 +351,17 @@ const Map<String, Set<String>> _telemetrySchema = {
   'safety_pref_warning_shown': {},
   'safety_pref_warning_confirmed': {},
 
+  // Calls through the app. Never a name, an id or what was said. `reason`
+  // is a CallEnd, `seconds` how long they talked.
+  'driver_call_passenger_tapped': {},
+  'call_started': {'to'},
+  'call_incoming_shown': {'from'},
+  'call_answered': {},
+  'call_connected': {},
+  'call_muted': {'on'},
+  'call_speaker': {'on'},
+  'call_over': {'reason', 'outgoing', 'seconds'},
+
   // Safety
   'rate_opened': {'from'},
   'rate_star_selected': {'stars'},
@@ -341,9 +374,10 @@ const Map<String, Set<String>> _telemetrySchema = {
   'trip_help_opened': {},
   'trip_help_submitted': {'topic'},
   'trip_help_failed': {'reason'},
-  'trip_help_call_driver': {},
   'my_reports_opened': {},
-  'receipt_shared': {},
+  'receipt_shared': {'format'},
+  'report_reply_sent': {},
+  'report_reply_failed': {'reason'},
   'book_again_tapped': {},
   'sos_opened': {'from'},
   'sos_hold_started': {},
@@ -368,7 +402,6 @@ const Map<String, Set<String>> _telemetrySchema = {
   'track_trip_share_tapped': {},
   'track_trip_sos_tapped': {},
   'track_trip_call_driver_tapped': {},
-  'track_trip_message_driver_tapped': {},
 
   // Tickets
   'ticket_fetch_failed': {'reason'},
@@ -385,12 +418,14 @@ const Map<String, Set<String>> _telemetrySchema = {
   // Trips
   'trip_details_opened': {'from'},
   'trip_call_driver_tapped': {},
-  'trip_message_driver_tapped': {},
   'trip_track_tapped': {},
   'trip_cancel_tapped': {},
   'rate_banner_shown': {'booking_id_hash'},
   'rate_banner_tapped': {'booking_id_hash'},
   'rate_banner_dismissed': {'booking_id_hash'},
+
+  // Paying for a booking: which way, and whether it took the discount.
+  'pay_tapped': {'method', 'saves'},
 
   // Wallet
   'wallet_opened': {'from'},

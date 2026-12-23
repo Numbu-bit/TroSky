@@ -145,6 +145,34 @@ export const QUEUES: Queue[] = [
       ).total,
   },
   {
+    key: 'held-pay',
+    label: 'Driver pay on hold to decide',
+    to: '/held-pay',
+    permissions: ['withdrawals:review'],
+    count: async () =>
+      (
+        await unwrap(
+          api.GET('/api/v1/admin/held-earnings', {
+            params: { query: { earning_status: 'held', ...one } },
+          }),
+        )
+      ).total,
+  },
+  {
+    key: 'second-approvals',
+    label: 'Money actions waiting for a second admin',
+    to: '/second-approvals',
+    permissions: ['withdrawals:review', 'wallet:adjust', 'system_settings:manage'],
+    count: async () =>
+      (
+        await unwrap(
+          api.GET('/api/v1/admin/second-approvals', {
+            params: { query: { status: 'pending', ...one } },
+          }),
+        )
+      ).total,
+  },
+  {
     key: 'complaints',
     label: 'Complaints open or in review',
     to: '/complaints?status=open,in_review',

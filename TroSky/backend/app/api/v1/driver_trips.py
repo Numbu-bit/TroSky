@@ -10,11 +10,13 @@ acted on — see ``TripService._resolve_assigned_driver_id``.
 from __future__ import annotations
 
 import uuid
+from dataclasses import asdict
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, status
 
 from app.api.auth_dependencies import get_current_principal
+from app.api.common_dependencies import DbSession
 from app.api.dependencies import (
     BookingServiceDep,
     CurrentPrincipal,
@@ -23,9 +25,21 @@ from app.api.dependencies import (
     TrackingServiceDep,
     TripServiceDep,
 )
-from app.api.tracking_dependencies import BoardingServiceDep, TripAutopilotDep
-from app.api.trip_dependencies import AlightingServiceDep, BookingAcceptanceServiceDep
+from app.api.payment_dependencies import CashServiceDep
+from app.api.tracking_dependencies import (
+    BoardingServiceDep,
+    DriverAvailabilityServiceDep,
+    TripAutopilotDep,
+)
+from app.api.trip_dependencies import (
+    AlightingServiceDep,
+    BookingAcceptanceServiceDep,
+    NoShowServiceDep,
+    RatingServiceDep,
+)
+from app.api.v1.calls import CallServiceDep
 from app.api.v1.views import booking_responses
+from app.core.config import Settings
 from app.core.permissions import SystemRole, require_roles
 from app.core.ratelimit import rate_limit
 from app.models.bookings import Booking, BookingPassenger
@@ -35,7 +49,10 @@ from app.schemas.acceptance import (
     AlightRequest,
     AlightResponse,
     BookingRequestResponse,
+    CashRecordedResponse,
     DeclineRequest,
+    NoShowResponse,
+    RecordCashRequest,
     TripAnswerResponse,
 )
 from app.schemas.booking import BookingResponse
@@ -46,6 +63,7 @@ from app.schemas.driver import (
     SeatReceiptResponse,
     TripPaymentsResponse,
 )
+from app.schemas.feedback import PassengerRatingResponse, RatePassengerRequest
 from app.schemas.ticket import TicketResponse, ValidateTicketRequest
 from app.schemas.tracking import LiveLocationResponse, LocationPingRequest
 from app.schemas.trip import (
@@ -55,6 +73,7 @@ from app.schemas.trip import (
     TripResponse,
 )
 from app.services.driver_share import driver_share
+from app.services.system_settings_service import effective_settings
 
 router = APIRouter(dependencies=[Depends(require_roles(SystemRole.DRIVER))])
 
@@ -70,7 +89,7 @@ def trip_answer(assignment: TripDriverAssignment) -> TripAnswerResponse:
     )
 
 
-def booking_request(request: BookingRequest) -> BookingRequestResponse:
+def booking_request(request: BookingRequest, settings: Settings) -> BookingRequestResponse:
     seconds_left = int((request.expires_at - datetime.now(UTC)).total_seconds())
     return BookingRequestResponse(
         offer_id=request.offer_id,
@@ -90,9 +109,11 @@ def booking_request(request: BookingRequest) -> BookingRequestResponse:
         destination_stop_name=request.destination_stop_name,
         fare_amount=request.fare_amount,
         attempt=request.attempt,
-        driver_earning=driver_share(request.fare_amount),
+        driver_earning=driver_share(request.fare_amount, settings),
         distance_km=request.distance_km,
         duration_minutes=request.duration_minutes,
+        passenger_rating=request.passenger_rating,
+        passenger_rating_count=request.passenger_rating_count,
     )
 
 
@@ -100,17 +121,24 @@ def booking_request(request: BookingRequest) -> BookingRequestResponse:
 async def list_booking_requests(
     principal: CurrentPrincipal,
     acceptance: BookingAcceptanceServiceDep,
+    availability: DriverAvailabilityServiceDep,
     pagination: Pagination,
+    db: DbSession,
     trip_id: uuid.UUID | None = Query(default=None, description="Only this trip's."),
 ) -> PaginatedResponse[BookingRequestResponse]:
     """Bookings waiting for this driver to accept or decline them, the
     nearest deadline first. A booking still unanswered at ``expires_at``
-    goes to another vehicle; the passenger pays only once it is accepted."""
+    goes to another vehicle; the passenger pays only once it is accepted.
+
+    Calling this also says the app is alive: an online driver whose app is
+    silent for ``DRIVER_SILENT_OFFLINE_MINUTES`` is taken offline."""
+    await availability.seen(principal.user_id)
     requests, total = await acceptance.requests_for_driver(
         principal.user_id, trip_id=trip_id, limit=pagination.limit, offset=pagination.offset
     )
+    settings = await effective_settings(db)
     return PaginatedResponse(
-        items=[booking_request(r) for r in requests],
+        items=[booking_request(r, settings) for r in requests],
         total=total,
         limit=pagination.limit,
         offset=pagination.offset,
@@ -149,11 +177,14 @@ async def accept_booking(
     acceptance: BookingAcceptanceServiceDep,
     bookings: BookingServiceDep,
 ) -> BookingResponse:
-    """Take this passenger: they are asked to pay now. Idempotent."""
+    """Take this passenger: they are asked to pay now. Idempotent.
+    `phone_number` is always null here: drivers call through the app."""
     booking = await acceptance.accept(
         booking_id, actor_id=principal.user_id, as_admin=False, trip_id=trip_id
     )
     [response] = await booking_responses(bookings, [booking])
+    for passenger in response.passengers:
+        passenger.phone_number = None
     return response
 
 
@@ -177,6 +208,30 @@ async def decline_booking(
     return MessageResponse(message="Booking declined.")
 
 
+@router.post(
+    "/{trip_id}/bookings/{booking_id}/cash",
+    response_model=CashRecordedResponse,
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("driver_trips:cash"))],
+)
+async def record_cash(
+    trip_id: uuid.UUID,
+    booking_id: uuid.UUID,
+    body: RecordCashRequest,
+    principal: CurrentPrincipal,
+    cash: CashServiceDep,
+) -> CashRecordedResponse:
+    """Say whether this booking's cash was handed over, from boarding until
+    the trip ends; the passenger is told. Say nothing and the trip ending
+    counts as received. Received cash is taken from your balance, where your
+    share of the fare is credited. Not received: neither happens."""
+    payment = await cash.record(
+        trip_id, booking_id, actor_id=principal.user_id, received=body.received
+    )
+    return CashRecordedResponse(
+        booking_id=booking_id, amount=payment.amount, received=body.received
+    )
+
+
 @router.post("/{trip_id}/passengers/{booking_passenger_id}/alight", response_model=AlightResponse)
 async def mark_passenger_off(
     trip_id: uuid.UUID,
@@ -196,6 +251,63 @@ async def mark_passenger_off(
         stop_id=body.stop_id if body is not None else None,
     )
     return alight_response(passenger, booking)
+
+
+@router.post("/{trip_id}/passengers/{booking_passenger_id}/no-show", response_model=NoShowResponse)
+async def mark_passenger_no_show(
+    trip_id: uuid.UUID,
+    booking_passenger_id: uuid.UUID,
+    principal: CurrentPrincipal,
+    no_shows: NoShowServiceDep,
+) -> NoShowResponse:
+    """The vehicle came and this passenger wasn't there. Their seat is free
+    from now on. They aren't refunded: once everyone on the booking is
+    marked, it moves to the next vehicle on the same stretch, or ends when
+    that was their last chance. Idempotent.
+
+    409 ``TRIP_NOT_ON_THE_ROAD``, ``NOT_AT_PICKUP_YET`` before the vehicle
+    reaches their stop, ``PASSENGER_BOARDED`` once their ticket is
+    scanned."""
+    booking = await no_shows.mark(
+        trip_id, booking_passenger_id, actor_id=principal.user_id, as_admin=False
+    )
+    return no_show_response(trip_id, booking_passenger_id, booking)
+
+
+def no_show_response(
+    trip_id: uuid.UUID, booking_passenger_id: uuid.UUID, booking: Booking
+) -> NoShowResponse:
+    return NoShowResponse(
+        booking_passenger_id=booking_passenger_id,
+        booking_id=booking.id,
+        booking_status=booking.status,
+        moved_to_next_vehicle=booking.trip_id != trip_id,
+        awaiting_next_vehicle=booking.next_vehicle_since is not None,
+    )
+
+
+@router.post(
+    "/{trip_id}/bookings/{booking_id}/passenger-rating",
+    response_model=PassengerRatingResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("passengers:rate"))],
+)
+async def rate_passenger(
+    trip_id: uuid.UUID,
+    booking_id: uuid.UUID,
+    body: RatePassengerRequest,
+    principal: CurrentPrincipal,
+    trips: TripServiceDep,
+    ratings: RatingServiceDep,
+) -> PassengerRatingResponse:
+    """Rate whoever made this booking, 1 to 5, once their ride is over. Only
+    the trip's driver, once per booking (409 ``ALREADY_RATED``). Drivers see
+    the average on booking requests; the passenger isn't told."""
+    driver_id = await trips.assert_is_assigned_driver(trip_id, principal.user_id)
+    rating = await ratings.rate_passenger(
+        trip_id, booking_id, driver_id=driver_id, score=body.score, comment=body.comment
+    )
+    return PassengerRatingResponse.model_validate(rating)
 
 
 def alight_response(passenger: BookingPassenger, booking: Booking) -> AlightResponse:
@@ -266,6 +378,7 @@ async def report_location(
     tracking: TrackingServiceDep,
     alighting: AlightingServiceDep,
     autopilot: TripAutopilotDep,
+    availability: DriverAvailabilityServiceDep,
 ) -> LiveLocationResponse:
     """A driver's phone pushes a GPS ping while the trip is in progress, and
     (unless ``TRIP_AUTO_STATUS_ENABLED`` is off) also while it is paused and
@@ -274,6 +387,7 @@ async def report_location(
     trip's actively assigned driver, same guard as
     start/pause/resume/end/validate."""
     await trips.assert_is_assigned_driver(trip_id, principal.user_id)
+    await availability.seen(principal.user_id)
     recorded_at = body.recorded_at or datetime.now(UTC)
     if recorded_at.tzinfo is None:
         recorded_at = recorded_at.replace(tzinfo=UTC)  # a phone that sent no zone: UTC
@@ -381,15 +495,28 @@ async def get_boarding_code(
 
 @router.get("/{trip_id}/passengers", response_model=list[ManifestEntryResponse])
 async def list_trip_passengers(
-    trip_id: uuid.UUID, principal: CurrentPrincipal, trips: TripServiceDep
+    trip_id: uuid.UUID,
+    principal: CurrentPrincipal,
+    trips: TripServiceDep,
+    calls: CallServiceDep,
 ) -> list[ManifestEntryResponse]:
     """The trip's passenger manifest, in pickup order along the route. Only
     the trip's assigned driver may see it (403 otherwise). ``boarded``
     becomes true once the passenger's ticket is scanned with
-    ``POST /driver-trips/{trip_id}/tickets/validate``. Phone numbers are
-    masked."""
+    ``POST /driver-trips/{trip_id}/tickets/validate``. Passengers' phone
+    numbers are never sent: call one with ``POST /calls`` while ``can_call``
+    is true."""
     entries = await trips.get_manifest(trip_id, principal.user_id)
-    return [ManifestEntryResponse.model_validate(entry) for entry in entries]
+    callable_bookings = await calls.bookings_open_to_calls(trip_id)
+    return [
+        ManifestEntryResponse.model_validate(
+            {
+                **asdict(entry),
+                "can_call": entry.alighted_at is None and entry.booking_id in callable_bookings,
+            }
+        )
+        for entry in entries
+    ]
 
 
 @router.get("/{trip_id}/payments", response_model=TripPaymentsResponse)

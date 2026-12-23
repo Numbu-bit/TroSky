@@ -43,6 +43,20 @@ class RatingResponse(ApiModel):
     created_at: datetime
 
 
+class RatePassengerRequest(RequestModel):
+    score: int = Field(..., ge=1, le=5)
+    comment: str | None = Field(default=None, max_length=500)
+
+
+class PassengerRatingResponse(ApiModel):
+    id: uuid.UUID
+    booking_id: uuid.UUID
+    trip_id: uuid.UUID
+    score: int
+    comment: str | None
+    created_at: datetime
+
+
 class DriverRatingSummaryResponse(ApiModel):
     driver_id: uuid.UUID
     average_score: Decimal | None
@@ -77,11 +91,18 @@ class ComplaintResponse(ApiModel):
 
 
 class ComplaintMessageResponse(ApiModel):
-    """A message from TroSky support about the complaint."""
+    """One message in the conversation about the complaint."""
 
     id: uuid.UUID
     body: str
+    from_support: bool = Field(
+        ..., description="True: TroSky support wrote it. False: the person who filed it did."
+    )
     created_at: datetime
+
+
+class ComplaintReplyRequest(RequestModel):
+    body: str = Field(..., min_length=1, max_length=2000)
 
 
 class ComplaintDecisionRequest(RequestModel):

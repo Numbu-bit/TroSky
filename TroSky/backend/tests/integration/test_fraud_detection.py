@@ -16,6 +16,7 @@ import pytest
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.exceptions import (
     InvalidStateTransitionError,
     NotFoundError,
@@ -24,6 +25,7 @@ from app.core.exceptions import (
     WalletFrozenError,
 )
 from app.models.bookings import BookingStatus, BookingStatusHistory
+from app.models.driver_actions import ActedAs, DriverActionKind
 from app.models.fraud import BlockedDevice, FraudFlag, FraudFlagEvent, FraudFlagStatus
 from app.models.identity import UserSession
 from app.models.payments import (
@@ -37,6 +39,8 @@ from app.models.tickets import Ticket
 from app.models.tracking import TripLocation
 from app.models.trips import Trip, TripStatus
 from app.providers.payments.base import PaymentChannel
+from app.repositories.driver_action_repository import DriverActionRepository
+from app.repositories.payment_repository import CASH_NOT_RECEIVED
 from app.services.fraud_rules import DETECTORS, RULES, Detection, RuleConfig, risk_score
 from app.services.fraud_service import FraudService
 from app.services.ticket_service import TicketService
@@ -213,7 +217,10 @@ class TestTheRules:
 
         assert found[f"shared_momo_number:{number}"].observed == 3
 
-    async def test_reservations_left_to_expire(self, db_session: AsyncSession, make_user) -> None:
+    async def test_reservations_left_to_expire(
+        self, db_session: AsyncSession, make_user, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(get_settings(), "UNPAID_BOOKINGS_MAX_PER_USER", 100)
         scenario = await _scenario(db_session, make_user, seats=10)
         passenger, patient = await make_user(), await make_user()
         for seat in range(5, 10):  # held, not expired
@@ -314,6 +321,77 @@ class TestTheRules:
         [mine] = [d for d in found.values() if d.entity_id == str(scenario.driver_id)]
         assert mine.observed == Decimal("0.2")  # 2 of 10
         assert mine.subject_user_id == scenario.driver_user_id
+
+    async def test_a_driver_often_saying_cash_never_came(
+        self, db_session: AsyncSession, make_user
+    ) -> None:
+        scenario = await _scenario(db_session, make_user, seats=4)
+        actions = DriverActionRepository(db_session)
+        # Four reported; the driver took the last one back.
+        for seat in range(4):
+            passenger = await make_user()
+            booking = await book(db_session, passenger.id, scenario, seat=seat)
+            db_session.add(
+                Payment(
+                    user_id=passenger.id,
+                    booking_id=booking.id,
+                    purpose=PaymentPurpose.BOOKING_PAYMENT,
+                    channel=PaymentChannel.CASH,
+                    amount=Decimal("10.00"),
+                    status=PaymentStatus.FAILED if seat < 3 else PaymentStatus.SUCCESSFUL,
+                    failure_reason=CASH_NOT_RECEIVED if seat < 3 else None,
+                    internal_reference=f"PAY-{uuid.uuid4().hex[:12]}",
+                )
+            )
+            for _ in range(2):  # said twice, counted once
+                await actions.record(
+                    kind=DriverActionKind.CASH_NOT_RECEIVED,
+                    trip_id=scenario.trip_id,
+                    driver_id=scenario.driver_id,
+                    acted_as=ActedAs.DRIVER,
+                    actor_id=scenario.driver_user_id,
+                    booking_id=booking.id,
+                )
+
+        found = await _found(db_session, "cash_not_received")
+
+        [mine] = [d for d in found.values() if d.entity_id == str(scenario.driver_id)]
+        assert mine.observed == 3
+        assert mine.amount_at_risk == Decimal("30.00")
+        assert mine.subject_user_id == scenario.driver_user_id
+
+    async def test_a_driver_often_saying_cash_passengers_were_not_there(
+        self, db_session: AsyncSession, make_user
+    ) -> None:
+        scenario = await _scenario(db_session, make_user, seats=5)
+        # The fifth paid in the app.
+        for seat in range(5):
+            passenger = await make_user()
+            booking = await book(db_session, passenger.id, scenario, seat=seat)
+            db_session.add(
+                Payment(
+                    user_id=passenger.id,
+                    booking_id=booking.id,
+                    purpose=PaymentPurpose.BOOKING_PAYMENT,
+                    channel=PaymentChannel.CASH if seat < 4 else PaymentChannel.WALLET,
+                    amount=Decimal("10.00"),
+                    status=PaymentStatus.PENDING,
+                    internal_reference=f"PAY-{uuid.uuid4().hex[:12]}",
+                )
+            )
+            await DriverActionRepository(db_session).record(
+                kind=DriverActionKind.PASSENGER_NO_SHOW,
+                trip_id=scenario.trip_id,
+                driver_id=scenario.driver_id,
+                acted_as=ActedAs.DRIVER,
+                actor_id=scenario.driver_user_id,
+                booking_id=booking.id,
+            )
+
+        found = await _found(db_session, "cash_no_shows")
+
+        [mine] = [d for d in found.values() if d.entity_id == str(scenario.driver_id)]
+        assert (mine.observed, mine.amount_at_risk) == (4, Decimal("40.00"))
 
     async def test_unusual_top_ups(self, db_session: AsyncSession, make_user) -> None:
         big, small = await make_user(), await make_user()

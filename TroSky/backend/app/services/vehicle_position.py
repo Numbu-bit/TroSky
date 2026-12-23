@@ -5,6 +5,7 @@ for each candidate) and passengers' arrival (has it reached their stop?)."""
 from __future__ import annotations
 
 import uuid
+from datetime import datetime, timedelta
 
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -46,6 +47,25 @@ def pickup_passed(
         return False  # no position reported yet: nothing says it is behind
     km = geometry.km_until(stop_id, *where)
     return km is not None and km < -PASSED_STOP_TOLERANCE_KM
+
+
+def reaches_stop_at(
+    trip: Trip, geometry: RouteGeometry, stop_id: uuid.UUID, now: datetime
+) -> datetime:
+    """About when the vehicle gets to ``stop_id``: from when it left (or
+    will; one running late leaves now at the earliest) and the route's own
+    minutes to that stop."""
+    leaves = trip.actual_departure_at or max(trip.scheduled_departure_at, now)
+    return leaves + timedelta(minutes=geometry.minutes_from_start(stop_id) or 0)
+
+
+def long_overdue(trip: Trip, now: datetime, settings: Settings) -> bool:
+    """Still to leave so long after its time that nobody knows when it will,
+    or whether it will at all (when the operations team is alerted)."""
+    late = now - trip.scheduled_departure_at
+    return trip.status in (TripStatus.SCHEDULED, TripStatus.BOARDING) and late > timedelta(
+        minutes=settings.TRIP_NOT_STARTED_ALERT_MINUTES
+    )
 
 
 def has_reached(geometry: RouteGeometry, stop_id: uuid.UUID, where: tuple[float, float]) -> bool:

@@ -2220,7 +2220,8 @@ as DateTime,
 /// @nodoc
 mixin _$ComplaintMessageResponse {
 
- String get id; String get body; DateTime get createdAt;
+ String get id; String get body;/// False for what the person wrote back.
+ bool get fromSupport; DateTime get createdAt;
 /// Create a copy of ComplaintMessageResponse
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2233,12 +2234,12 @@ $ComplaintMessageResponseCopyWith<ComplaintMessageResponse> get copyWith => _$Co
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ComplaintMessageResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.body, body) || other.body == body)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ComplaintMessageResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.body, body) || other.body == body)&&(identical(other.fromSupport, fromSupport) || other.fromSupport == fromSupport)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,body,createdAt);
+int get hashCode => Object.hash(runtimeType,id,body,fromSupport,createdAt);
 
 
 
@@ -2249,7 +2250,7 @@ abstract mixin class $ComplaintMessageResponseCopyWith<$Res>  {
   factory $ComplaintMessageResponseCopyWith(ComplaintMessageResponse value, $Res Function(ComplaintMessageResponse) _then) = _$ComplaintMessageResponseCopyWithImpl;
 @useResult
 $Res call({
- String id, String body, DateTime createdAt
+ String id, String body, bool fromSupport, DateTime createdAt
 });
 
 
@@ -2266,11 +2267,12 @@ class _$ComplaintMessageResponseCopyWithImpl<$Res>
 
 /// Create a copy of ComplaintMessageResponse
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? body = null,Object? createdAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? body = null,Object? fromSupport = null,Object? createdAt = null,}) {
   return _then(ComplaintMessageResponse(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,body: null == body ? _self.body : body // ignore: cast_nullable_to_non_nullable
-as String,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as String,fromSupport: null == fromSupport ? _self.fromSupport : fromSupport // ignore: cast_nullable_to_non_nullable
+as bool,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,
   ));
 }
@@ -2356,10 +2358,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String body,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String body,  bool fromSupport,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ComplaintMessageResponse() when $default != null:
-return $default(_that.id,_that.body,_that.createdAt);case _:
+return $default(_that.id,_that.body,_that.fromSupport,_that.createdAt);case _:
   return orElse();
 
 }
@@ -2377,10 +2379,10 @@ return $default(_that.id,_that.body,_that.createdAt);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String body,  DateTime createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String body,  bool fromSupport,  DateTime createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _ComplaintMessageResponse():
-return $default(_that.id,_that.body,_that.createdAt);case _:
+return $default(_that.id,_that.body,_that.fromSupport,_that.createdAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2397,10 +2399,10 @@ return $default(_that.id,_that.body,_that.createdAt);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String body,  DateTime createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String body,  bool fromSupport,  DateTime createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _ComplaintMessageResponse() when $default != null:
-return $default(_that.id,_that.body,_that.createdAt);case _:
+return $default(_that.id,_that.body,_that.fromSupport,_that.createdAt);case _:
   return null;
 
 }
@@ -2412,11 +2414,13 @@ return $default(_that.id,_that.body,_that.createdAt);case _:
 @JsonSerializable()
 
 class _ComplaintMessageResponse implements ComplaintMessageResponse {
-  const _ComplaintMessageResponse({required this.id, required this.body, required this.createdAt});
+  const _ComplaintMessageResponse({required this.id, required this.body, this.fromSupport = true, required this.createdAt});
   factory _ComplaintMessageResponse.fromJson(Map<String, dynamic> json) => _$ComplaintMessageResponseFromJson(json);
 
 @override final  String id;
 @override final  String body;
+/// False for what the person wrote back.
+@override@JsonKey() final  bool fromSupport;
 @override final  DateTime createdAt;
 
 /// Create a copy of ComplaintMessageResponse
@@ -2432,12 +2436,12 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ComplaintMessageResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.body, body) || other.body == body)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ComplaintMessageResponse&&(identical(other.id, id) || other.id == id)&&(identical(other.body, body) || other.body == body)&&(identical(other.fromSupport, fromSupport) || other.fromSupport == fromSupport)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,body,createdAt);
+int get hashCode => Object.hash(runtimeType,id,body,fromSupport,createdAt);
 
 
 
@@ -2448,7 +2452,7 @@ abstract mixin class _$ComplaintMessageResponseCopyWith<$Res> implements $Compla
   factory _$ComplaintMessageResponseCopyWith(_ComplaintMessageResponse value, $Res Function(_ComplaintMessageResponse) _then) = __$ComplaintMessageResponseCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String body, DateTime createdAt
+ String id, String body, bool fromSupport, DateTime createdAt
 });
 
 
@@ -2465,11 +2469,12 @@ class __$ComplaintMessageResponseCopyWithImpl<$Res>
 
 /// Create a copy of ComplaintMessageResponse
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? body = null,Object? createdAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? body = null,Object? fromSupport = null,Object? createdAt = null,}) {
   return _then(_ComplaintMessageResponse(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,body: null == body ? _self.body : body // ignore: cast_nullable_to_non_nullable
-as String,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as String,fromSupport: null == fromSupport ? _self.fromSupport : fromSupport // ignore: cast_nullable_to_non_nullable
+as bool,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,
   ));
 }

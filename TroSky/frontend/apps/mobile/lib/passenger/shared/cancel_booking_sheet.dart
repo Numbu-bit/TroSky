@@ -90,7 +90,12 @@ class _CancelBookingSheetState extends ConsumerState<CancelBookingSheet> {
   };
 
   /// A "paid" booking is one the backend would refund on cancel.
-  bool get _paid => widget.booking.status == BookingStatus.confirmed;
+  bool get _paid =>
+      widget.booking.status == BookingStatus.confirmed && !_cashOpen;
+
+  /// Booked to pay the driver in cash, who doesn't have it: nothing to
+  /// refund.
+  bool get _cashOpen => widget.booking.cashDue || widget.booking.cashNotPaid;
 
   Future<void> _confirm() async {
     final reason = _reason;
@@ -180,6 +185,16 @@ class _CancelBookingSheetState extends ConsumerState<CancelBookingSheet> {
               TroskyRefundBox(
                 title: l10n.cancelReviewTitle,
                 body: l10n.cancelReviewBody,
+              )
+            else if (_paid && widget.booking.noShowCount > 0)
+              TroskyRefundBox(
+                title: l10n.cancelNoRefundTitle,
+                body: l10n.cancelNoRefundBody,
+              )
+            else if (_cashOpen)
+              TroskyRefundBox(
+                title: l10n.cancelCashTitle,
+                body: l10n.cancelCashBody,
               )
             else if (_paid)
               TroskyRefundBox(

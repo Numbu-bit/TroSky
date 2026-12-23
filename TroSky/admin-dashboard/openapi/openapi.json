@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "TroSky Backend",
-  "description": "TroSky: Smart Public Transport Platform for Ghana \u2014 backend API. Monetary values are GHS minor units (pesewas). All timestamps are UTC unless explicitly documented otherwise.",
+  "description": "TroSky: Smart Public Transport Platform for Ghana — backend API. Monetary values are GHS minor units (pesewas). All timestamps are UTC unless explicitly documented otherwise.",
   "version": "0.1.0"
  },
  "paths": {
@@ -78,7 +78,7 @@
      "health"
     ],
     "summary": "Health Details",
-    "description": "Verbose health/version info. Restricted: disabled entirely in\nproduction (``EXPOSE_HEALTH_DETAILS=false``) and never returns secrets,\ncredentials, or infrastructure internals \u2014 only booleans and version\nmetadata already visible on the public OpenAPI schema.",
+    "description": "Verbose health/version info. Restricted: disabled entirely in\nproduction (``EXPOSE_HEALTH_DETAILS=false``) and never returns secrets,\ncredentials, or infrastructure internals — only booleans and version\nmetadata already visible on the public OpenAPI schema.",
     "operationId": "health_details_health_details_get",
     "responses": {
      "200": {
@@ -100,7 +100,7 @@
      "auth"
     ],
     "summary": "Register",
-    "description": "Register a passenger, driver, or fleet-owner account. Never creates\nan administrator account \u2014 see README security notes.",
+    "description": "Register a passenger, driver, or fleet-owner account. Never creates\nan administrator account — see README security notes.",
     "operationId": "register_api_v1_auth_register_post",
     "requestBody": {
      "content": {
@@ -826,7 +826,7 @@
      "auth"
     ],
     "summary": "Issue Websocket Ticket",
-    "description": "A one-time ticket for opening a WebSocket without putting the access\ntoken in its URL: ``wss://\u2026/api/v1/ws/trips/{id}/track?ticket=<ticket>``.\n\nIt opens one socket and is used up by it (a second socket with the same\nticket is closed with 1008 \"Invalid or expired ticket\"), and dies unused\nafter ``expires_in`` seconds (60). Ask for a new one for every\nconnection, reconnects included. The socket then stays open for as long\nas this session is signed in and allowed to watch the trip.\n\nThe admin dashboard opens its live stream the same way:\n``GET /admin/stream?ticket=<ticket>``.",
+    "description": "A one-time ticket for opening a WebSocket without putting the access\ntoken in its URL: ``wss://…/api/v1/ws/trips/{id}/track?ticket=<ticket>``.\n\nIt opens one socket and is used up by it (a second socket with the same\nticket is closed with 1008 \"Invalid or expired ticket\"), and dies unused\nafter ``expires_in`` seconds (60). Ask for a new one for every\nconnection, reconnects included. The socket then stays open for as long\nas this session is signed in and allowed to watch the trip.\n\nThe admin dashboard opens its live stream the same way:\n``GET /admin/stream?ticket=<ticket>``.",
     "operationId": "issue_websocket_ticket_api_v1_auth_ws_ticket_post",
     "responses": {
      "201": {
@@ -1175,6 +1175,100 @@
     ]
    }
   },
+  "/api/v1/users/me/change-phone": {
+   "post": {
+    "tags": [
+     "users"
+    ],
+    "summary": "Change Phone",
+    "description": "Start changing the account's phone number: proves the current\npassword, then sends a code (`channel` says where: texted to the new\nnumber, or emailed to the account's address). The current number stays\nin use until `POST /users/me/change-phone/confirm`. Call again to\nresend. 401 `INVALID_CREDENTIALS`; 409 `PHONE_UNCHANGED`,\n`PHONE_ALREADY_REGISTERED` or `EMAIL_REQUIRED`; 422\n`INVALID_PHONE_NUMBER`; 429 within the resend cooldown.",
+    "operationId": "change_phone_api_v1_users_me_change_phone_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ChangePhoneRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PhoneChangeStartedResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/users/me/change-phone/confirm": {
+   "post": {
+    "tags": [
+     "users"
+    ],
+    "summary": "Confirm Phone Change",
+    "description": "Switch to the new number with the code; the person signs in with it\nfrom then on, and stays signed in here. The old number gets a text\nsaying so. Wrong, expired or used-up codes answer as\n`POST /auth/verify-otp` does.",
+    "operationId": "confirm_phone_change_api_v1_users_me_change_phone_confirm_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ChangePhoneConfirmRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
   "/api/v1/users/me/emergency-contacts": {
    "get": {
     "tags": [
@@ -1352,7 +1446,7 @@
      "users"
     ],
     "summary": "Register Device",
-    "description": "Registers (or refreshes) this device's push token. Idempotent per\n``(user, device_id)`` \u2014 calling it again just updates the token.",
+    "description": "Registers (or refreshes) this device's push token. Idempotent per\n``(user, device_id)`` — calling it again just updates the token.",
     "operationId": "register_device_api_v1_users_me_devices_post",
     "requestBody": {
      "content": {
@@ -2025,7 +2119,7 @@
      "drivers"
     ],
     "summary": "Register Driver",
-    "description": "Create this account's driver verification profile and grant it the\n``driver`` role (status starts ``pending``; see\n``/api/v1/admin/drivers/pending`` for the review flow).\n\nAny signed-in account may call this \u2014 that is what lets one TroSky\nlogin be a passenger and a driver at once. The role takes effect\nimmediately: ``get_current_principal`` reloads roles from the database\non every request, so the existing access token keeps working.",
+    "description": "Create this account's driver verification profile and grant it the\n``driver`` role (status starts ``pending``; see\n``/api/v1/admin/drivers/pending`` for the review flow).\n\nAny signed-in account may call this — that is what lets one TroSky\nlogin be a passenger and a driver at once. The role takes effect\nimmediately: ``get_current_principal`` reloads roles from the database\non every request, so the existing access token keeps working.",
     "operationId": "register_driver_api_v1_drivers_me_post",
     "requestBody": {
      "content": {
@@ -2365,13 +2459,66 @@
     ]
    }
   },
+  "/api/v1/drivers/me/performance": {
+   "get": {
+    "tags": [
+     "drivers"
+    ],
+    "summary": "Get My Performance",
+    "description": "How you answer booking requests and keep the trips you take.\n``acceptance_rate`` is the share of requests you accepted: declined and\nunanswered ones count against it. ``cancellation_rate`` is the share of\ntrips you took on and then gave back. Both are per cent, and null with\nnothing to go by.",
+    "operationId": "get_my_performance_api_v1_drivers_me_performance_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "days",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 365,
+       "minimum": 1,
+       "description": "How far back to look.",
+       "default": 30,
+       "title": "Days"
+      },
+      "description": "How far back to look."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MyPerformanceResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/drivers/me/trips": {
    "get": {
     "tags": [
      "drivers"
     ],
     "summary": "List My Trips",
-    "description": "Trips this driver is assigned to, soonest departure first.\n``seats_booked`` counts paid seats (the manifest); ``boarded_count`` the\ntickets scanned so far.",
+    "description": "Trips this driver is assigned to, soonest departure first unless\n``order=desc``. ``date`` is short for the same ``from`` and ``to``.\n``seats_booked`` counts paid seats (the manifest); ``boarded_count`` the\ntickets scanned so far.",
     "operationId": "list_my_trips_api_v1_drivers_me_trips_get",
     "security": [
      {
@@ -2415,6 +2562,60 @@
        "title": "Date"
       },
       "description": "Only trips departing on this day (YYYY-MM-DD)."
+     },
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Trips departing on this day or later.",
+       "title": "From"
+      },
+      "description": "Trips departing on this day or later."
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Trips departing on this day or earlier.",
+       "title": "To"
+      },
+      "description": "Trips departing on this day or earlier."
+     },
+     {
+      "name": "order",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "asc",
+        "desc"
+       ],
+       "type": "string",
+       "description": "By departure: asc is soonest first, desc latest first.",
+       "default": "asc",
+       "title": "Order"
+      },
+      "description": "By departure: asc is soonest first, desc latest first."
      },
      {
       "name": "limit",
@@ -4305,7 +4506,7 @@
      "routes"
     ],
     "summary": "Get Trip",
-    "description": "A trip with its route, vehicle, driver and how full it is. Public\nexcept for the driver phone number, which is only emitted for callers\nwho have a confirmed/completed booking on this trip.",
+    "description": "A trip with its route, vehicle, driver and how full it is. Public\nexcept for ``driver.can_call``, which depends on who asks. The driver's\nphone number is never sent, to anyone.",
     "operationId": "get_trip_api_v1_trips__trip_id__get",
     "parameters": [
      {
@@ -4525,7 +4726,7 @@
      "driver-trips"
     ],
     "summary": "List Booking Requests",
-    "description": "Bookings waiting for this driver to accept or decline them, the\nnearest deadline first. A booking still unanswered at ``expires_at``\ngoes to another vehicle; the passenger pays only once it is accepted.",
+    "description": "Bookings waiting for this driver to accept or decline them, the\nnearest deadline first. A booking still unanswered at ``expires_at``\ngoes to another vehicle; the passenger pays only once it is accepted.\n\nCalling this also says the app is alive: an online driver whose app is\nsilent for ``DRIVER_SILENT_OFFLINE_MINUTES`` is taken offline.",
     "operationId": "list_booking_requests_api_v1_driver_trips_booking_requests_get",
     "security": [
      {
@@ -4836,6 +5037,75 @@
     }
    }
   },
+  "/api/v1/driver-trips/{trip_id}/bookings/{booking_id}/cash": {
+   "post": {
+    "tags": [
+     "driver-trips"
+    ],
+    "summary": "Record Cash",
+    "description": "Say whether this booking's cash was handed over, from boarding until\nthe trip ends; the passenger is told. Say nothing and the trip ending\ncounts as received. Received cash is taken from your balance, where your\nshare of the fare is credited. Not received: neither happens.",
+    "operationId": "record_cash_api_v1_driver_trips__trip_id__bookings__booking_id__cash_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "trip_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Trip Id"
+      }
+     },
+     {
+      "name": "booking_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Booking Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RecordCashRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CashRecordedResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/driver-trips/{trip_id}/passengers/{booking_passenger_id}/alight": {
    "post": {
     "tags": [
@@ -4895,6 +5165,134 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/AlightResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/driver-trips/{trip_id}/passengers/{booking_passenger_id}/no-show": {
+   "post": {
+    "tags": [
+     "driver-trips"
+    ],
+    "summary": "Mark Passenger No Show",
+    "description": "The vehicle came and this passenger wasn't there. Their seat is free\nfrom now on. They aren't refunded: once everyone on the booking is\nmarked, it moves to the next vehicle on the same stretch, or ends when\nthat was their last chance. Idempotent.\n\n409 ``TRIP_NOT_ON_THE_ROAD``, ``NOT_AT_PICKUP_YET`` before the vehicle\nreaches their stop, ``PASSENGER_BOARDED`` once their ticket is\nscanned.",
+    "operationId": "mark_passenger_no_show_api_v1_driver_trips__trip_id__passengers__booking_passenger_id__no_show_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "trip_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Trip Id"
+      }
+     },
+     {
+      "name": "booking_passenger_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Booking Passenger Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NoShowResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/driver-trips/{trip_id}/bookings/{booking_id}/passenger-rating": {
+   "post": {
+    "tags": [
+     "driver-trips"
+    ],
+    "summary": "Rate Passenger",
+    "description": "Rate whoever made this booking, 1 to 5, once their ride is over. Only\nthe trip's driver, once per booking (409 ``ALREADY_RATED``). Drivers see\nthe average on booking requests; the passenger isn't told.",
+    "operationId": "rate_passenger_api_v1_driver_trips__trip_id__bookings__booking_id__passenger_rating_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "trip_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Trip Id"
+      }
+     },
+     {
+      "name": "booking_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Booking Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RatePassengerRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PassengerRatingResponse"
         }
        }
       }
@@ -5191,7 +5589,7 @@
      "driver-trips"
     ],
     "summary": "Validate Ticket",
-    "description": "Boards a passenger: verifies the scanned QR code's signature, that\nit actually belongs to this trip, and that it hasn't already been used,\nexpired, or been revoked \u2014 then marks it validated. Restricted to the\ntrip's actively assigned driver, same guard as start/pause/resume/end.\n\nWhen the code can't be scanned, send the ``ticket_reference`` shown\nunder it instead of ``qr_token``: the same checks follow.",
+    "description": "Boards a passenger: verifies the scanned QR code's signature, that\nit actually belongs to this trip, and that it hasn't already been used,\nexpired, or been revoked — then marks it validated. Restricted to the\ntrip's actively assigned driver, same guard as start/pause/resume/end.\n\nWhen the code can't be scanned, send the ``ticket_reference`` shown\nunder it instead of ``qr_token``: the same checks follow.",
     "operationId": "validate_ticket_api_v1_driver_trips__trip_id__tickets_validate_post",
     "security": [
      {
@@ -5299,7 +5697,7 @@
      "driver-trips"
     ],
     "summary": "List Trip Passengers",
-    "description": "The trip's passenger manifest, in pickup order along the route. Only\nthe trip's assigned driver may see it (403 otherwise). ``boarded``\nbecomes true once the passenger's ticket is scanned with\n``POST /driver-trips/{trip_id}/tickets/validate``. Phone numbers are\nmasked.",
+    "description": "The trip's passenger manifest, in pickup order along the route. Only\nthe trip's assigned driver may see it (403 otherwise). ``boarded``\nbecomes true once the passenger's ticket is scanned with\n``POST /driver-trips/{trip_id}/tickets/validate``. Passengers' phone\nnumbers are never sent: call one with ``POST /calls`` while ``can_call``\nis true.",
     "operationId": "list_trip_passengers_api_v1_driver_trips__trip_id__passengers_get",
     "security": [
      {
@@ -5837,13 +6235,58 @@
     }
    }
   },
+  "/api/v1/bookings/{booking_id}/receipt": {
+   "get": {
+    "tags": [
+     "bookings"
+    ],
+    "summary": "Get Booking Receipt",
+    "description": "A numbered PDF receipt for a booking you paid for: the fare, TroSky's\nfee, how it was paid, and what was refunded since. The number stays the\nsame however often you ask. 409 ``BOOKING_NOT_PAID`` before payment. Only\nfor the passenger who booked (404 for anyone else).",
+    "operationId": "get_booking_receipt_api_v1_bookings__booking_id__receipt_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "booking_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Booking Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The receipt, a PDF.",
+      "content": {
+       "application/pdf": {}
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/bookings/{booking_id}/cancel": {
    "post": {
     "tags": [
      "bookings"
     ],
     "summary": "Cancel Booking",
-    "description": "Cancels a booking. If the trip hasn't started yet, this is decided\nimmediately (refund-eligible if the booking was already paid); once\nboarding/departure has begun it's queued for admin review instead.\n\nA refund-eligible cancellation only opens a ``RefundRequest`` here \u2014\nactually releasing money still needs a separate admin approval\n(``POST /admin/refund-requests/{id}/approve``), never happens\nautomatically as a side effect of the passenger's own cancel call.",
+    "description": "Cancels a booking. If the trip hasn't started yet, this is decided\nimmediately (refund-eligible if the booking was already paid); once\nboarding/departure has begun it's queued for admin review instead.\n\nA refund-eligible cancellation only opens a ``RefundRequest`` here —\nactually releasing money still needs a separate admin approval\n(``POST /admin/refund-requests/{id}/approve``), never happens\nautomatically as a side effect of the passenger's own cancel call.",
     "operationId": "cancel_booking_api_v1_bookings__booking_id__cancel_post",
     "security": [
      {
@@ -5896,13 +6339,62 @@
     }
    }
   },
+  "/api/v1/bookings/{booking_id}/payment-options": {
+   "get": {
+    "tags": [
+     "bookings"
+    ],
+    "summary": "Get Payment Options",
+    "description": "What this booking costs by MoMo, card or wallet (with the discount for\nthem) and in cash, and whether cash is on offer for it.",
+    "operationId": "get_payment_options_api_v1_bookings__booking_id__payment_options_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "booking_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Booking Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaymentOptionsResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/bookings/{booking_id}/pay": {
    "post": {
     "tags": [
      "bookings"
     ],
     "summary": "Pay For Booking",
-    "description": "Initiates payment for a held booking. Wallet payments are debited\nand confirmed synchronously; every other channel returns a\n``processing`` payment that is later confirmed by that channel's\nwebhook (``POST /payments/webhooks/{channel}``) \u2014 never by this\nresponse.",
+    "description": "Initiates payment for a held booking. Wallet payments are debited\nand confirmed synchronously; every other channel returns a\n``processing`` payment that is later confirmed by that channel's\nwebhook (``POST /payments/webhooks/{channel}``) — never by this\nresponse.\n\n``cash`` confirms the booking at once, its payment ``pending`` until the\ndriver has the money. 409 with the code in ``GET\n/bookings/{id}/payment-options`` when cash isn't on offer. Every other\nchannel is charged ``digital_discount`` less.",
     "operationId": "pay_for_booking_api_v1_bookings__booking_id__pay_post",
     "security": [
      {
@@ -6041,7 +6533,7 @@
      "bookings"
     ],
     "summary": "List Booking Tickets",
-    "description": "One ticket per booked seat, issued automatically once the booking is\nconfirmed (see ``BookingService.confirm_booking``) \u2014 empty until then.",
+    "description": "One ticket per booked seat, issued automatically once the booking is\nconfirmed (see ``BookingService.confirm_booking``) — empty until then.",
     "operationId": "list_booking_tickets_api_v1_bookings__booking_id__tickets_get",
     "security": [
      {
@@ -6094,7 +6586,7 @@
      "bookings"
     ],
     "summary": "Rate Booking",
-    "description": "Rates the trip once the booking has completed \u2014 see\n``TripService.end_trip``, the only thing that ever moves a booking to\n``COMPLETED``. ``score`` is the overall rating; ``safety``,\n``cleanliness``, ``professionalism`` and ``timeliness`` are optional.",
+    "description": "Rates the trip once the booking has completed — see\n``TripService.end_trip``, the only thing that ever moves a booking to\n``COMPLETED``. ``score`` is the overall rating; ``safety``,\n``cleanliness``, ``professionalism`` and ``timeliness`` are optional.",
     "operationId": "rate_booking_api_v1_bookings__booking_id__rating_post",
     "security": [
      {
@@ -6176,6 +6668,421 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/RatingResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/waiting-list": {
+   "get": {
+    "tags": [
+     "demand"
+    ],
+    "summary": "List Waiting",
+    "description": "The rides the caller is waiting for.",
+    "operationId": "list_waiting_api_v1_waiting_list_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/WaitingListEntryResponse"
+         },
+         "type": "array",
+         "title": "Response List Waiting Api V1 Waiting List Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "demand"
+    ],
+    "summary": "Join Waiting List",
+    "description": "Wait for seats on a stretch whose vehicles are full that day. When\nenough come free the person is told, in turn; the seats aren't held.\n409 `SEATS_AVAILABLE` (`details.trip_id`) when a vehicle has room now,\n`ALREADY_WAITING`, `WAITING_LIST_LIMIT`, or `NO_ROUTE` when no route\njoins the stops (offer `POST /route-requests`). 422 `TIME_IS_PAST`,\n`TOO_FAR_AHEAD`.",
+    "operationId": "join_waiting_list_api_v1_waiting_list_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/JoinWaitingListRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WaitingListEntryResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/waiting-list/{entry_id}": {
+   "delete": {
+    "tags": [
+     "demand"
+    ],
+    "summary": "Leave Waiting List",
+    "description": "Stop waiting. Safe to repeat.",
+    "operationId": "leave_waiting_list_api_v1_waiting_list__entry_id__delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "entry_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Entry Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/route-requests": {
+   "post": {
+    "tags": [
+     "demand"
+    ],
+    "summary": "Request Route",
+    "description": "Ask for a ride TroSky doesn't run. Asking for the same one again\nupdates the note. They are told if it is added.",
+    "operationId": "request_route_api_v1_route_requests_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RouteRequestCreateRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RouteRequestResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/route-requests/mine": {
+   "get": {
+    "tags": [
+     "demand"
+    ],
+    "summary": "List My Route Requests",
+    "operationId": "list_my_route_requests_api_v1_route_requests_mine_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/RouteRequestResponse"
+         },
+         "type": "array",
+         "title": "Response List My Route Requests Api V1 Route Requests Mine Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/calls": {
+   "post": {
+    "tags": [
+     "calls"
+    ],
+    "summary": "Start Call",
+    "description": "Ring the other person on a booking. Errors: 503 `CALLS_UNAVAILABLE`\n(no call service set up), 409 `CALLS_CLOSED` (too early, trip over or\npassenger off), `CALLEE_BUSY`, or `CALL_INCOMING` (they are ringing you:\nanswer `details.call_id`).",
+    "operationId": "start_call_api_v1_calls_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StartCallRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CallJoinResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/calls/current": {
+   "get": {
+    "tags": [
+     "calls"
+    ],
+    "summary": "Current Call",
+    "description": "The call you are in or being rung for, else null, and whether to\nlisten for more.",
+    "operationId": "current_call_api_v1_calls_current_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CurrentCallResponse"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/calls/{call_id}": {
+   "get": {
+    "tags": [
+     "calls"
+    ],
+    "summary": "Get Call",
+    "operationId": "get_call_api_v1_calls__call_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "call_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Call Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CallResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/calls/{call_id}/answer": {
+   "post": {
+    "tags": [
+     "calls"
+    ],
+    "summary": "Answer Call",
+    "description": "Pick up. 409 `CALL_OVER` when it has stopped ringing.",
+    "operationId": "answer_call_api_v1_calls__call_id__answer_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "call_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Call Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CallJoinResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/calls/{call_id}/end": {
+   "post": {
+    "tags": [
+     "calls"
+    ],
+    "summary": "End Call",
+    "description": "Hang up, decline, or stop ringing: `status` says which it was. A call\nalready over is returned as it is.",
+    "operationId": "end_call_api_v1_calls__call_id__end_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "call_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Call Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CallResponse"
         }
        }
       }
@@ -6350,7 +7257,7 @@
      "payments"
     ],
     "summary": "Sync Payment",
-    "description": "Manually re-polls the provider for a payment stuck pending \u2014 the\npassenger-facing fallback for a delayed webhook (ownership-checked via\n``get_payment`` first; the sync call itself trusts the id after that).",
+    "description": "Manually re-polls the provider for a payment stuck pending — the\npassenger-facing fallback for a delayed webhook (ownership-checked via\n``get_payment`` first; the sync call itself trusts the id after that).",
     "operationId": "sync_payment_api_v1_payments__payment_id__sync_post",
     "security": [
      {
@@ -6562,13 +7469,107 @@
     }
    }
   },
+  "/api/v1/wallet/payout-number/send-code": {
+   "post": {
+    "tags": [
+     "payments"
+    ],
+    "summary": "Send Payout Number Code",
+    "description": "Text a code to a Ghana mobile money number, to prove it is the\ncaller's before payouts go to it. Call again to resend: 429 within the\ncooldown, or after 10 codes to one number in a day. 409\n``PAYMENT_METHODS_LIMIT_REACHED`` when no more numbers can be saved.",
+    "operationId": "send_payout_number_code_api_v1_wallet_payout_number_send_code_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PayoutNumberRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PayoutNumberCodeResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/wallet/payout-number/confirm": {
+   "post": {
+    "tags": [
+     "payments"
+    ],
+    "summary": "Confirm Payout Number",
+    "description": "Confirm the number with the code. It is saved among the caller's\npayment methods with ``is_confirmed`` true. Wrong, expired or used-up\ncodes answer as ``POST /auth/verify-otp`` does.",
+    "operationId": "confirm_payout_number_api_v1_wallet_payout_number_confirm_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ConfirmPayoutNumberRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaymentMethodResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
   "/api/v1/wallet/withdrawals": {
    "post": {
     "tags": [
      "payments"
     ],
     "summary": "Request Withdrawal",
-    "description": "Requests a payout of the caller's own wallet balance to a mobile\nmoney number. The wallet is not debited yet \u2014 only once an admin\napproves the request (``POST /admin/withdrawals/{id}/approve``).\n\nSend an ``Idempotency-Key``: a resend after a lost answer then returns\nthe first request, never a second payout (409 with the same key and\nanother amount, network or number). Requests waiting for approval count\nagainst the balance: 409 ``WITHDRAWAL_EXCEEDS_BALANCE``, with\n``details.awaiting_approval``, when they'd ask for more than it holds.",
+    "description": "Requests a payout of the caller's own wallet balance to a mobile\nmoney number. The wallet is not debited yet — only once an admin\napproves the request (``POST /admin/withdrawals/{id}/approve``).\n\nSend an ``Idempotency-Key``: a resend after a lost answer then returns\nthe first request, never a second payout (409 with the same key and\nanother amount, network or number). Requests waiting for approval count\nagainst the balance: 409 ``WITHDRAWAL_EXCEEDS_BALANCE``, with\n``details.awaiting_approval``, when they'd ask for more than it holds.\n\n409 ``PAYOUT_NUMBER_NOT_CONFIRMED`` when the number is neither the\naccount's own proven one nor confirmed with a code: send one with\n``POST /wallet/payout-number/send-code``, confirm it, then send this\nrequest again.",
     "operationId": "request_withdrawal_api_v1_wallet_withdrawals_post",
     "security": [
      {
@@ -6670,6 +7671,84 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/PaginatedResponse_WithdrawalResponse_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/wallet/held-earnings": {
+   "get": {
+    "tags": [
+     "payments"
+    ],
+    "summary": "List My Held Earnings",
+    "description": "The calling driver's pay for passengers whose ticket was not scanned,\nnewest first: ``held`` until the team releases it to the wallet or\nrefuses it.",
+    "operationId": "list_my_held_earnings_api_v1_wallet_held_earnings_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "earning_status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/HeldEarningStatus"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Earning Status"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 20,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedResponse_HeldEarningResponse_"
         }
        }
       }
@@ -7227,7 +8306,7 @@
      "complaints"
     ],
     "summary": "List Complaint Messages",
-    "description": "Messages from TroSky support about your complaint, oldest first. Each\nnew one also arrives as a notification.",
+    "description": "The conversation about your complaint, oldest first: messages from\nTroSky support and your own replies (``from_support``). Each new message\nfrom support also arrives as a notification.",
     "operationId": "list_complaint_messages_api_v1_complaints__complaint_id__messages_get",
     "security": [
      {
@@ -7257,6 +8336,63 @@
           "$ref": "#/components/schemas/ComplaintMessageResponse"
          },
          "title": "Response List Complaint Messages Api V1 Complaints  Complaint Id  Messages Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "complaints"
+    ],
+    "summary": "Reply To Complaint",
+    "description": "Write to TroSky support about a complaint you filed. Writing on a\nresolved one opens it again; a dismissed one answers 409\n``COMPLAINT_CLOSED``.",
+    "operationId": "reply_to_complaint_api_v1_complaints__complaint_id__messages_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "complaint_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Complaint Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ComplaintReplyRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ComplaintMessageResponse"
         }
        }
       }
@@ -7463,7 +8599,7 @@
      "safety"
     ],
     "summary": "Trigger Sos",
-    "description": "Triggers an emergency alert for the caller's own participation in\nthis trip and immediately SMSes every registered emergency contact \u2014\nnever gated by notification preferences (see\n``SafetyService._notify_emergency_contacts``).\n\nSend an ``Idempotency-Key``: a resend after a lost answer then returns\nthe first alert, and the contacts aren't texted twice.",
+    "description": "Triggers an emergency alert for the caller's own participation in\nthis trip, also for a week after getting off. Every emergency contact is\ntexted at once, whatever the notification preferences say: who it is, the\nvehicle's plate, the position and, on a paid booking, a link that follows\nthe trip live. TroSky's on-call phones are texted and the vehicle's fleet\nowner is notified.\n\nSend an ``Idempotency-Key``: a resend after a lost answer then returns\nthe first alert, and the contacts aren't texted twice.",
     "operationId": "trigger_sos_api_v1_trips__trip_id__sos_post",
     "security": [
      {
@@ -9244,7 +10380,7 @@
      "admin"
     ],
     "summary": "Approve Refund Request",
-    "description": "Approving immediately processes the payout (wallet credit, or a call\nto the payment provider's refund endpoint) \u2014 there is no separate\n\"process\" step for the MVP.",
+    "description": "Approving immediately processes the payout (wallet credit, or a call\nto the payment provider's refund endpoint) — there is no separate\n\"process\" step for the MVP.",
     "operationId": "approve_refund_request_api_v1_admin_refund_requests__refund_id__approve_post",
     "security": [
      {
@@ -9844,6 +10980,219 @@
     }
    }
   },
+  "/api/v1/admin/held-earnings": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "List Held Earnings",
+    "description": "Drivers' pay for passengers whose ticket was never scanned, newest\nfirst.",
+    "operationId": "list_held_earnings_api_v1_admin_held_earnings_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "earning_status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/HeldEarningStatus"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Earning Status"
+      }
+     },
+     {
+      "name": "driver_user_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Driver User Id"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 20,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedResponse_AdminHeldEarningResponse_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/held-earnings/{held_id}/release": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Release Held Earning",
+    "description": "The passengers did travel: credit the driver's wallet. 409\n``HELD_EARNING_DECIDED`` once decided; 403 ``OWN_WALLET`` on the admin's\nown earnings.",
+    "operationId": "release_held_earning_api_v1_admin_held_earnings__held_id__release_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "held_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Held Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WithdrawalDecisionRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AdminHeldEarningResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/held-earnings/{held_id}/refuse": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Refuse Held Earning",
+    "description": "Nobody travelled: the driver isn't paid. The passenger's fare is not\nrefunded by this. Answers as releasing does.",
+    "operationId": "refuse_held_earning_api_v1_admin_held_earnings__held_id__refuse_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "held_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Held Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WithdrawalDecisionRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AdminHeldEarningResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/admin/withdrawals": {
    "get": {
     "tags": [
@@ -9944,7 +11293,7 @@
      "admin"
     ],
     "summary": "Approve Withdrawal",
-    "description": "Approving debits the requester's wallet immediately \u2014 see\n``WithdrawalService`` for why that happens at approval, not request or\ncompletion, time.\n\nA payout of ``SECOND_APPROVAL_FROM_AMOUNT`` (GH\u20b51,000) or more needs two\nadmins: the first gets **202** with the second approval it waits for\n(the payout stays ``pending``); a different admin sending this request,\nor approving it in ``/admin/second-approvals``, approves it. The same\nadmin twice: 403 ``SECOND_ADMIN_REQUIRED``. 403 ``OWN_WITHDRAWAL`` on the\nadmin's own withdrawal, here and on reject, complete and fail: another\nadmin has to act.",
+    "description": "Approving debits the requester's wallet immediately — see\n``WithdrawalService`` for why that happens at approval, not request or\ncompletion, time.\n\nA payout of ``SECOND_APPROVAL_FROM_AMOUNT`` (GH₵1,000) or more needs two\nadmins: the first gets **202** with the second approval it waits for\n(the payout stays ``pending``); a different admin sending this request,\nor approving it in ``/admin/second-approvals``, approves it. The same\nadmin twice: 403 ``SECOND_ADMIN_REQUIRED``. 403 ``OWN_WITHDRAWAL`` on the\nadmin's own withdrawal, here and on reject, complete and fail: another\nadmin has to act.",
     "operationId": "approve_withdrawal_api_v1_admin_withdrawals__withdrawal_id__approve_post",
     "security": [
      {
@@ -10072,7 +11421,7 @@
      "admin"
     ],
     "summary": "Complete Withdrawal",
-    "description": "Confirms the payout was actually sent by some other means \u2014 this\ncodebase has no automated mobile-money disbursement to call (see the\n``WithdrawalRequest`` model docstring).",
+    "description": "Confirms the payout was actually sent by some other means — this\ncodebase has no automated mobile-money disbursement to call (see the\n``WithdrawalRequest`` model docstring).",
     "operationId": "complete_withdrawal_api_v1_admin_withdrawals__withdrawal_id__complete_post",
     "security": [
      {
@@ -10131,7 +11480,7 @@
      "admin"
     ],
     "summary": "Fail Withdrawal",
-    "description": "The approved payout could not be completed \u2014 reverses the debit.",
+    "description": "The approved payout could not be completed — reverses the debit.",
     "operationId": "fail_withdrawal_api_v1_admin_withdrawals__withdrawal_id__fail_post",
     "security": [
      {
@@ -11535,7 +12884,7 @@
      "admin"
     ],
     "summary": "Update System Settings",
-    "description": "Change any settings at once (``null`` restores a default). They are\nchecked together; nothing is saved if one is invalid. Fees, the payment\nhold, the driver's share and the live-update interval apply to new\nbookings and trips within 30 seconds.\n\nA change that includes a fee or the drivers' share\n(``platform_fee_flat_per_seat``, ``platform_fee_percent``,\n``driver_earnings_share_percent``) is checked, then waits for a second\nadmin: **202** with the request, and nothing in it is saved until it is\napproved.",
+    "description": "Change any settings at once (``null`` restores a default). They are\nchecked together; nothing is saved if one is invalid. Fees, the payment\nhold, the driver's share and the live-update interval apply to new\nbookings and trips within 30 seconds.\n\nA change that includes a fee, the drivers' share or the discount\n(``platform_fee_flat_per_seat``, ``platform_fee_percent``,\n``driver_earnings_share_percent``, ``digital_discount_percent``) is\nchecked, then waits for a second\nadmin: **202** with the request, and nothing in it is saved until it is\napproved.",
     "operationId": "update_system_settings_api_v1_admin_settings_patch",
     "requestBody": {
      "content": {
@@ -11756,7 +13105,7 @@
      "admin"
     ],
     "summary": "Adjust User Wallet",
-    "description": "Credit or debit a wallet by hand, with a reason (shown to the user as\nthe transaction's description, and kept in the audit log). A debit may\nnot take the balance below zero. Send an ``Idempotency-Key`` so a retry\ndoes not adjust twice. 403 ``OWN_WALLET`` on the admin's own wallet:\nanother admin has to make it.\n\nFrom ``SECOND_APPROVAL_FROM_AMOUNT`` (GH\u20b51,000) the adjustment waits for\na second admin: **202** with the request; the wallet changes when it is\napproved (``/admin/second-approvals``).",
+    "description": "Credit or debit a wallet by hand, with a reason (shown to the user as\nthe transaction's description, and kept in the audit log). A debit may\nnot take the balance below zero. Send an ``Idempotency-Key`` so a retry\ndoes not adjust twice. 403 ``OWN_WALLET`` on the admin's own wallet:\nanother admin has to make it.\n\nFrom ``SECOND_APPROVAL_FROM_AMOUNT`` (GH₵1,000) the adjustment waits for\na second admin: **202** with the request; the wallet changes when it is\napproved (``/admin/second-approvals``).",
     "operationId": "adjust_user_wallet_api_v1_admin_wallets__user_id__adjustments_post",
     "security": [
      {
@@ -11842,7 +13191,7 @@
      "admin"
     ],
     "summary": "List Second Approvals",
-    "description": "Money actions that need a second admin, newest first: wallet\nadjustments and payouts from GH\u20b51,000, and changes to fees or the\ndrivers' share. Only the kinds this admin may decide (``wallet:adjust``,\n``withdrawals:review``, ``system_settings:manage``).",
+    "description": "Money actions that need a second admin, newest first: wallet\nadjustments and payouts from GH₵1,000, and changes to fees or the\ndrivers' share. Only the kinds this admin may decide (``wallet:adjust``,\n``withdrawals:review``, ``system_settings:manage``).",
     "operationId": "list_second_approvals_api_v1_admin_second_approvals_get",
     "security": [
      {
@@ -15918,6 +17267,65 @@
     }
    }
   },
+  "/api/v1/admin/trips/{trip_id}/passengers/{booking_passenger_id}/no-show": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Mark Passenger No Show",
+    "description": "Mark for the driver that this passenger wasn't there. They are moved\nto the next vehicle on the same stretch, not refunded.",
+    "operationId": "mark_passenger_no_show_api_v1_admin_trips__trip_id__passengers__booking_passenger_id__no_show_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "trip_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Trip Id"
+      }
+     },
+     {
+      "name": "booking_passenger_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Booking Passenger Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NoShowResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/admin/driver-actions": {
    "get": {
     "tags": [
@@ -16114,6 +17522,247 @@
       }
      }
     }
+   }
+  },
+  "/api/v1/admin/waiting-list": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Waiting Totals",
+    "description": "How many people wait for each stretch and day, most seats first:\nwhere another vehicle would fill.",
+    "operationId": "waiting_totals_api_v1_admin_waiting_list_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 20,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedResponse_WaitingGroupResponse_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/route-requests": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Route Request Totals",
+    "description": "The rides passengers asked for, by how many people want each.",
+    "operationId": "route_request_totals_api_v1_admin_route_requests_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/RouteRequestStatus"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 20,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedResponse_RouteRequestGroupResponse_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/route-requests/notes": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Route Request Notes",
+    "description": "What people wrote when asking for one ride, newest first, unnamed.",
+    "operationId": "route_request_notes_api_v1_admin_route_requests_notes_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "pair_key",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "minLength": 5,
+       "maxLength": 260,
+       "title": "Pair Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "title": "Response Route Request Notes Api V1 Admin Route Requests Notes Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/route-requests/decision": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Decide Route Request",
+    "description": "Set a requested ride's status for everyone who asked. `added` tells\nthem it runs now. 404 when nobody asked for it.",
+    "operationId": "decide_route_request_api_v1_admin_route_requests_decision_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RouteRequestDecisionRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RouteRequestDecisionResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
    }
   },
   "/api/v1/admin/ghana-card-verifications": {
@@ -16584,9 +18233,6 @@
        }
       }
      },
-     "429": {
-      "description": "Too many messages from this connection."
-     },
      "422": {
       "description": "Validation Error",
       "content": {
@@ -16596,6 +18242,9 @@
         }
        }
       }
+     },
+     "429": {
+      "description": "Too many messages from this connection."
      }
     }
    }
@@ -17418,7 +19067,7 @@
       },
       "type": "array",
       "title": "Notes",
-      "description": "Internal notes and messages to the passenger, oldest first."
+      "description": "Internal notes, messages to the person who filed it and their replies ('reply'), oldest first."
      }
     },
     "type": "object",
@@ -18194,6 +19843,102 @@
      "created_at"
     ],
     "title": "AdminFleetResponse"
+   },
+   "AdminHeldEarningResponse": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "booking_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Booking Id"
+     },
+     "trip_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Trip Id"
+     },
+     "amount": {
+      "type": "string",
+      "title": "Amount"
+     },
+     "passengers_not_scanned": {
+      "type": "integer",
+      "title": "Passengers Not Scanned"
+     },
+     "cash_with_other_driver": {
+      "type": "boolean",
+      "title": "Cash With Other Driver",
+      "description": "Held because the driver before them took the passengers' cash."
+     },
+     "status": {
+      "$ref": "#/components/schemas/HeldEarningStatus"
+     },
+     "decided_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided At"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "driver_user_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Driver User Id"
+     },
+     "decided_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided By"
+     },
+     "decision_note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decision Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "booking_id",
+     "trip_id",
+     "amount",
+     "passengers_not_scanned",
+     "cash_with_other_driver",
+     "status",
+     "decided_at",
+     "created_at",
+     "driver_user_id",
+     "decided_by",
+     "decision_note"
+    ],
+    "title": "AdminHeldEarningResponse"
    },
    "AdminMeResponse": {
     "properties": {
@@ -20085,14 +21830,14 @@
      },
      "latitude": {
       "type": "number",
-      "maximum": 90.0,
-      "minimum": -90.0,
+      "maximum": 90,
+      "minimum": -90,
       "title": "Latitude"
      },
      "longitude": {
       "type": "number",
-      "maximum": 180.0,
-      "minimum": -180.0,
+      "maximum": 180,
+      "minimum": -180,
       "title": "Longitude"
      }
     },
@@ -20308,8 +22053,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 90.0,
-        "minimum": -90.0
+        "maximum": 90,
+        "minimum": -90
        },
        {
         "type": "null"
@@ -20322,8 +22067,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 180.0,
-        "minimum": -180.0
+        "maximum": 180,
+        "minimum": -180
        },
        {
         "type": "null"
@@ -20532,6 +22277,22 @@
       ],
       "title": "Duration Minutes",
       "description": "How long that takes on the timetable, else the whole route's time."
+     },
+     "passenger_rating": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Passenger Rating",
+      "description": "How drivers rated whoever booked, on average. None: not rated yet."
+     },
+     "passenger_rating_count": {
+      "type": "integer",
+      "title": "Passenger Rating Count"
      }
     },
     "type": "object",
@@ -20555,7 +22316,9 @@
      "attempt",
      "driver_earning",
      "distance_km",
-     "duration_minutes"
+     "duration_minutes",
+     "passenger_rating",
+     "passenger_rating_count"
     ],
     "title": "BookingRequestResponse",
     "description": "A booking waiting for its driver (or an admin) to accept it."
@@ -20615,9 +22378,54 @@
       "type": "string",
       "title": "Platform Fee"
      },
+     "digital_discount": {
+      "type": "string",
+      "title": "Digital Discount",
+      "description": "What paying by MoMo, card or wallet takes off, instead of cash."
+     },
+     "discount_amount": {
+      "type": "string",
+      "title": "Discount Amount",
+      "description": "What was taken off. 0 until it is paid."
+     },
      "total_amount": {
       "type": "string",
-      "title": "Total Amount"
+      "title": "Total Amount",
+      "description": "fare + platform fee - discount_amount."
+     },
+     "payment_channel": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PaymentChannel"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "How it was last paid for, or tried. ``cash``: to the driver."
+     },
+     "payment_status": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PaymentStatus"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "For cash, ``pending`` until the driver has the money."
+     },
+     "cash_amount": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cash Amount",
+      "description": "Paid in cash: how much the driver collects. Less than total_amount when part of a group missed the vehicle. None: not paid in cash."
      },
      "expires_at": {
       "anyOf": [
@@ -20676,6 +22484,18 @@
       ],
       "title": "Alighting Stop Name",
       "description": "Where this booking gets off: its destination stop, or the route's end."
+     },
+     "no_show_count": {
+      "type": "integer",
+      "title": "No Show Count",
+      "description": "Times the vehicle came and nobody was there. Above 0, the booking isn't refunded when cancelled; it was moved to the next vehicle, or ended (cancelled).",
+      "default": 0
+     },
+     "awaiting_next_vehicle": {
+      "type": "boolean",
+      "title": "Awaiting Next Vehicle",
+      "description": "Missed its vehicle; ``trip`` is the one missed until a next one has room.",
+      "default": false
      }
     },
     "type": "object",
@@ -20689,6 +22509,8 @@
      "destination_stop_id",
      "fare_amount",
      "platform_fee",
+     "digital_discount",
+     "discount_amount",
      "total_amount",
      "expires_at",
      "created_at",
@@ -20803,6 +22625,230 @@
     ],
     "title": "BookingTripSummaryResponse",
     "description": "The trip a booking is for, enough for a booking card."
+   },
+   "CallJoinResponse": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "trip_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Trip Id"
+     },
+     "booking_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Booking Id"
+     },
+     "status": {
+      "$ref": "#/components/schemas/CallStatus"
+     },
+     "direction": {
+      "type": "string",
+      "enum": [
+       "incoming",
+       "outgoing"
+      ],
+      "title": "Direction"
+     },
+     "other_party": {
+      "type": "string",
+      "enum": [
+       "driver",
+       "passenger"
+      ],
+      "title": "Other Party"
+     },
+     "other_party_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Other Party Name",
+      "description": "Their first name."
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At",
+      "description": "When it stops ringing; once answered, when it will be ended."
+     },
+     "answered_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answered At"
+     },
+     "ended_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ended At"
+     },
+     "join_url": {
+      "type": "string",
+      "title": "Join Url",
+      "description": "The LiveKit server to connect to."
+     },
+     "join_token": {
+      "type": "string",
+      "title": "Join Token",
+      "description": "For this person and this call only. Never log it."
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "trip_id",
+     "booking_id",
+     "status",
+     "direction",
+     "other_party",
+     "other_party_name",
+     "created_at",
+     "expires_at",
+     "answered_at",
+     "ended_at",
+     "join_url",
+     "join_token"
+    ],
+    "title": "CallJoinResponse"
+   },
+   "CallResponse": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "trip_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Trip Id"
+     },
+     "booking_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Booking Id"
+     },
+     "status": {
+      "$ref": "#/components/schemas/CallStatus"
+     },
+     "direction": {
+      "type": "string",
+      "enum": [
+       "incoming",
+       "outgoing"
+      ],
+      "title": "Direction"
+     },
+     "other_party": {
+      "type": "string",
+      "enum": [
+       "driver",
+       "passenger"
+      ],
+      "title": "Other Party"
+     },
+     "other_party_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Other Party Name",
+      "description": "Their first name."
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At",
+      "description": "When it stops ringing; once answered, when it will be ended."
+     },
+     "answered_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answered At"
+     },
+     "ended_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ended At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "trip_id",
+     "booking_id",
+     "status",
+     "direction",
+     "other_party",
+     "other_party_name",
+     "created_at",
+     "expires_at",
+     "answered_at",
+     "ended_at"
+    ],
+    "title": "CallResponse"
+   },
+   "CallStatus": {
+    "type": "string",
+    "enum": [
+     "ringing",
+     "answered",
+     "ended",
+     "declined",
+     "missed",
+     "cancelled"
+    ],
+    "title": "CallStatus"
    },
    "CancelBookingRequest": {
     "properties": {
@@ -20980,6 +23026,72 @@
     ],
     "title": "CancellationStatus"
    },
+   "CashOption": {
+    "properties": {
+     "available": {
+      "type": "boolean",
+      "title": "Available"
+     },
+     "code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Code",
+      "description": "Why not, e.g. CASH_ALREADY_OPEN."
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason",
+      "description": "The same, to show the passenger."
+     },
+     "total": {
+      "type": "string",
+      "title": "Total"
+     }
+    },
+    "type": "object",
+    "required": [
+     "available",
+     "total"
+    ],
+    "title": "CashOption"
+   },
+   "CashRecordedResponse": {
+    "properties": {
+     "booking_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Booking Id"
+     },
+     "amount": {
+      "type": "string",
+      "title": "Amount"
+     },
+     "received": {
+      "type": "boolean",
+      "title": "Received"
+     }
+    },
+    "type": "object",
+    "required": [
+     "booking_id",
+     "amount",
+     "received"
+    ],
+    "title": "CashRecordedResponse"
+   },
    "CategoryCount": {
     "properties": {
      "category": {
@@ -21073,6 +23185,56 @@
      "new_password"
     ],
     "title": "ChangePasswordRequest"
+   },
+   "ChangePhoneConfirmRequest": {
+    "properties": {
+     "new_phone_number": {
+      "type": "string",
+      "maxLength": 32,
+      "minLength": 5,
+      "title": "New Phone Number",
+      "description": "The number being changed to."
+     },
+     "code": {
+      "type": "string",
+      "maxLength": 10,
+      "minLength": 4,
+      "title": "Code"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "new_phone_number",
+     "code"
+    ],
+    "title": "ChangePhoneConfirmRequest"
+   },
+   "ChangePhoneRequest": {
+    "properties": {
+     "new_phone_number": {
+      "type": "string",
+      "maxLength": 32,
+      "minLength": 5,
+      "title": "New Phone Number",
+      "examples": [
+       "+233201234567"
+      ]
+     },
+     "current_password": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Current Password"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "new_phone_number",
+     "current_password"
+    ],
+    "title": "ChangePhoneRequest"
    },
    "ChannelTotalResponse": {
     "properties": {
@@ -21519,6 +23681,7 @@
      "vehicle_condition",
      "safety",
      "payment",
+     "lost_item",
      "other"
     ],
     "title": "ComplaintCategory"
@@ -21553,6 +23716,11 @@
       "type": "string",
       "title": "Body"
      },
+     "from_support": {
+      "type": "boolean",
+      "title": "From Support",
+      "description": "True: TroSky support wrote it. False: the person who filed it did."
+     },
      "created_at": {
       "type": "string",
       "format": "date-time",
@@ -21563,23 +23731,30 @@
     "required": [
      "id",
      "body",
+     "from_support",
      "created_at"
     ],
     "title": "ComplaintMessageResponse",
-    "description": "A message from TroSky support about the complaint."
+    "description": "One message in the conversation about the complaint."
    },
    "ComplaintNoteKind": {
     "type": "string",
     "enum": [
      "internal",
-     "message"
+     "message",
+     "reply"
     ],
     "title": "ComplaintNoteKind"
    },
    "ComplaintNoteRequest": {
     "properties": {
      "kind": {
-      "$ref": "#/components/schemas/ComplaintNoteKind",
+      "type": "string",
+      "enum": [
+       "internal",
+       "message"
+      ],
+      "title": "Kind",
       "description": "'internal' for the team; 'message' is sent to the passenger."
      },
      "body": {
@@ -21661,6 +23836,22 @@
     ],
     "title": "ComplaintPriority",
     "description": "How soon a complaint must be resolved: each priority has its own\nresolution time (the ``complaint_sla_hours`` setting)."
+   },
+   "ComplaintReplyRequest": {
+    "properties": {
+     "body": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Body"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "body"
+    ],
+    "title": "ComplaintReplyRequest"
    },
    "ComplaintResponse": {
     "properties": {
@@ -21920,6 +24111,39 @@
     "type": "object",
     "title": "CompleteWithdrawalRequest"
    },
+   "ConfirmPayoutNumberRequest": {
+    "properties": {
+     "channel": {
+      "$ref": "#/components/schemas/PaymentChannel"
+     },
+     "phone_number": {
+      "type": "string",
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Phone Number",
+      "examples": [
+       "0241234567"
+      ]
+     },
+     "code": {
+      "type": "string",
+      "maxLength": 10,
+      "minLength": 4,
+      "title": "Code",
+      "examples": [
+       "482913"
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "channel",
+     "phone_number",
+     "code"
+    ],
+    "title": "ConfirmPayoutNumberRequest"
+   },
    "CountFigure": {
     "properties": {
      "value": {
@@ -21978,6 +24202,31 @@
      "value"
     ],
     "title": "CountPoint"
+   },
+   "CurrentCallResponse": {
+    "properties": {
+     "call": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CallResponse"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "can_be_called": {
+      "type": "boolean",
+      "title": "Can Be Called",
+      "description": "Whether anyone may ring you now: you have a paid booking, or passengers, on a trip that is on or about to start. An app holds `/ws/calls` open only while this is true."
+     }
+    },
+    "type": "object",
+    "required": [
+     "call",
+     "can_be_called"
+    ],
+    "title": "CurrentCallResponse"
    },
    "DailyPerformance": {
     "properties": {
@@ -22803,7 +25052,10 @@
      "booking_declined",
      "booking_unanswered",
      "ticket_scanned",
-     "passenger_alighted"
+     "passenger_alighted",
+     "passenger_no_show",
+     "cash_received",
+     "cash_not_received"
     ],
     "title": "DriverActionKind"
    },
@@ -23278,7 +25530,7 @@
      "phone_number": {
       "type": "string",
       "title": "Phone Number",
-      "description": "Masked, e.g. +23324\u2022\u2022\u20224567."
+      "description": "Masked, e.g. +23324•••4567."
      },
      "approval_status": {
       "$ref": "#/components/schemas/ApprovalStatus"
@@ -23735,7 +25987,7 @@
       "anyOf": [
        {
         "type": "integer",
-        "minimum": 0.0
+        "minimum": 0
        },
        {
         "type": "null"
@@ -23875,7 +26127,7 @@
       "anyOf": [
        {
         "type": "integer",
-        "minimum": 0.0
+        "minimum": 0
        },
        {
         "type": "null"
@@ -24177,8 +26429,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 90.0,
-        "minimum": -90.0
+        "maximum": 90,
+        "minimum": -90
        },
        {
         "type": "string"
@@ -24193,8 +26445,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 180.0,
-        "minimum": -180.0
+        "maximum": 180,
+        "minimum": -180
        },
        {
         "type": "string"
@@ -24391,6 +26643,11 @@
       "title": "Total",
       "description": "What booking those seats costs now: current x seats + platform_fee."
      },
+     "digital_discount": {
+      "type": "string",
+      "title": "Digital Discount",
+      "description": "Off ``total`` when paying by MoMo, card or wallet instead of cash."
+     },
      "currency": {
       "type": "string",
       "title": "Currency"
@@ -24427,6 +26684,7 @@
      "minimum",
      "platform_fee",
      "total",
+     "digital_discount",
      "currency",
      "riders_count",
      "seats",
@@ -24463,6 +26721,11 @@
       "title": "Total",
       "description": "What booking those seats costs now: current x seats + platform_fee."
      },
+     "digital_discount": {
+      "type": "string",
+      "title": "Digital Discount",
+      "description": "Off ``total`` when paying by MoMo, card or wallet instead of cash."
+     },
      "currency": {
       "type": "string",
       "title": "Currency"
@@ -24484,6 +26747,7 @@
      "minimum",
      "platform_fee",
      "total",
+     "digital_discount",
      "currency",
      "riders_count",
      "seats"
@@ -24528,8 +26792,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 90.0,
-        "minimum": -90.0
+        "maximum": 90,
+        "minimum": -90
        },
        {
         "type": "null"
@@ -24541,8 +26805,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 180.0,
-        "minimum": -180.0
+        "maximum": 180,
+        "minimum": -180
        },
        {
         "type": "null"
@@ -24668,8 +26932,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 90.0,
-        "minimum": -90.0
+        "maximum": 90,
+        "minimum": -90
        },
        {
         "type": "null"
@@ -24681,8 +26945,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 180.0,
-        "minimum": -180.0
+        "maximum": 180,
+        "minimum": -180
        },
        {
         "type": "null"
@@ -24885,8 +27149,8 @@
       "anyOf": [
        {
         "type": "integer",
-        "maximum": 100.0,
-        "minimum": 0.0
+        "maximum": 100,
+        "minimum": 0
        },
        {
         "type": "null"
@@ -25416,8 +27680,8 @@
      },
      "risk_score": {
       "type": "integer",
-      "maximum": 100.0,
-      "minimum": 0.0,
+      "maximum": 100,
+      "minimum": 0,
       "title": "Risk Score"
      },
      "entity_type": {
@@ -25719,8 +27983,8 @@
      },
      "risk_score": {
       "type": "integer",
-      "maximum": 100.0,
-      "minimum": 0.0,
+      "maximum": 100,
+      "minimum": 0,
       "title": "Risk Score"
      },
      "entity_type": {
@@ -25985,8 +28249,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 1000000.0,
-        "minimum": 0.0
+        "maximum": 1000000,
+        "minimum": 0
        },
        {
         "type": "string"
@@ -26001,8 +28265,8 @@
       "anyOf": [
        {
         "type": "integer",
-        "maximum": 129600.0,
-        "minimum": 5.0
+        "maximum": 129600,
+        "minimum": 5
        },
        {
         "type": "null"
@@ -26573,7 +28837,7 @@
        }
       ],
       "title": "Card Number",
-      "description": "Masked: GHA-\u2022\u2022\u2022\u2022\u20226789-0. Null before a card is sent."
+      "description": "Masked: GHA-•••••6789-0. Null before a card is sent."
      },
      "rejection_reason": {
       "anyOf": [
@@ -26714,6 +28978,81 @@
      "redis"
     ],
     "title": "HealthDetailResponse"
+   },
+   "HeldEarningResponse": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "booking_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Booking Id"
+     },
+     "trip_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Trip Id"
+     },
+     "amount": {
+      "type": "string",
+      "title": "Amount"
+     },
+     "passengers_not_scanned": {
+      "type": "integer",
+      "title": "Passengers Not Scanned"
+     },
+     "cash_with_other_driver": {
+      "type": "boolean",
+      "title": "Cash With Other Driver",
+      "description": "Held because the driver before them took the passengers' cash."
+     },
+     "status": {
+      "$ref": "#/components/schemas/HeldEarningStatus"
+     },
+     "decided_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided At"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "booking_id",
+     "trip_id",
+     "amount",
+     "passengers_not_scanned",
+     "cash_with_other_driver",
+     "status",
+     "decided_at",
+     "created_at"
+    ],
+    "title": "HeldEarningResponse",
+    "description": "Driver pay waiting for the team, as no ticket was scanned or another\ndriver has the cash."
+   },
+   "HeldEarningStatus": {
+    "type": "string",
+    "enum": [
+     "held",
+     "released",
+     "refused"
+    ],
+    "title": "HeldEarningStatus"
    },
    "IncidentDecisionRequest": {
     "properties": {
@@ -27042,6 +29381,65 @@
      "renew_by"
     ],
     "title": "InsuranceStandingResponse"
+   },
+   "JoinWaitingListRequest": {
+    "properties": {
+     "origin_stop_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Origin Stop Id"
+     },
+     "destination_stop_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Destination Stop Id"
+     },
+     "travel_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Travel Date"
+     },
+     "departure_after": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Departure After",
+      "description": "Earliest the vehicle may reach the pickup; the whole day if left out."
+     },
+     "departure_before": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Departure Before"
+     },
+     "seats": {
+      "type": "integer",
+      "maximum": 10,
+      "minimum": 1,
+      "title": "Seats",
+      "default": 1
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "origin_stop_id",
+     "destination_stop_id",
+     "travel_date"
+    ],
+    "title": "JoinWaitingListRequest"
    },
    "LinkedBooking": {
     "properties": {
@@ -27479,21 +29877,21 @@
     "properties": {
      "latitude": {
       "type": "number",
-      "maximum": 90.0,
-      "minimum": -90.0,
+      "maximum": 90,
+      "minimum": -90,
       "title": "Latitude"
      },
      "longitude": {
       "type": "number",
-      "maximum": 180.0,
-      "minimum": -180.0,
+      "maximum": 180,
+      "minimum": -180,
       "title": "Longitude"
      },
      "speed_kmh": {
       "anyOf": [
        {
         "type": "number",
-        "minimum": 0.0
+        "minimum": 0
        },
        {
         "type": "string"
@@ -27508,8 +29906,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 360.0,
-        "minimum": 0.0
+        "maximum": 360,
+        "minimum": 0
        },
        {
         "type": "string"
@@ -27524,7 +29922,7 @@
       "anyOf": [
        {
         "type": "number",
-        "minimum": 0.0
+        "minimum": 0
        },
        {
         "type": "string"
@@ -27602,6 +30000,12 @@
       "title": "Booking Passenger Id",
       "description": "Who to mark off: POST .../passengers/{booking_passenger_id}/alight."
      },
+     "booking_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Booking Id",
+      "description": "Whom to call (POST /calls), and whose cash to answer for."
+     },
      "booking_reference": {
       "type": "string",
       "title": "Booking Reference"
@@ -27619,10 +30023,16 @@
       "type": "string",
       "title": "Passenger Full Name"
      },
+     "can_call": {
+      "type": "boolean",
+      "title": "Can Call",
+      "description": "Offer the driver a Call button for them now."
+     },
      "phone_number": {
       "type": "string",
       "title": "Phone Number",
-      "description": "Masked, e.g. +23324\u2022\u2022\u20224567."
+      "description": "Always `•••`: the driver calls through the app (`POST /calls`) and never sees a passenger's number. Kept for apps installed before that.",
+      "default": "•••"
      },
      "pickup_stop_name": {
       "type": "string",
@@ -27660,22 +30070,62 @@
       ],
       "title": "Alighted At",
       "description": "When they got off; their seat is free from then on. None: aboard."
+     },
+     "can_rate": {
+      "type": "boolean",
+      "title": "Can Rate",
+      "description": "Their ride is over and nobody rated them for it yet: POST .../bookings/{booking_id}/passenger-rating."
+     },
+     "rated": {
+      "type": "boolean",
+      "title": "Rated"
+     },
+     "cash_amount": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cash Amount",
+      "description": "Cash to collect for the whole booking, not per seat. None: paid another way. Say it came, or didn't: POST .../bookings/{booking_id}/cash."
+     },
+     "cash_status": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "due",
+         "received",
+         "not_received"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cash Status"
      }
     },
     "type": "object",
     "required": [
      "ticket_id",
      "booking_passenger_id",
+     "booking_id",
      "booking_reference",
      "seat_id",
      "seat_label",
      "passenger_full_name",
-     "phone_number",
+     "can_call",
      "pickup_stop_name",
      "dropoff_stop_name",
      "boarded",
      "boarded_at",
-     "alighted_at"
+     "alighted_at",
+     "can_rate",
+     "rated"
     ],
     "title": "ManifestEntryResponse"
    },
@@ -27708,7 +30158,7 @@
       "type": "string",
       "title": "Number",
       "examples": [
-       "+23324\u2022\u2022\u20220201"
+       "+23324•••0201"
       ]
      },
      "label": {
@@ -28000,6 +30450,65 @@
      "trip_id"
     ],
     "title": "MoveBookingRequest"
+   },
+   "MyPerformanceResponse": {
+    "properties": {
+     "days": {
+      "type": "integer",
+      "title": "Days"
+     },
+     "requests_received": {
+      "type": "integer",
+      "title": "Requests Received"
+     },
+     "requests_accepted": {
+      "type": "integer",
+      "title": "Requests Accepted"
+     },
+     "acceptance_rate": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Acceptance Rate",
+      "description": "Per cent."
+     },
+     "trips_accepted": {
+      "type": "integer",
+      "title": "Trips Accepted"
+     },
+     "trips_cancelled": {
+      "type": "integer",
+      "title": "Trips Cancelled"
+     },
+     "cancellation_rate": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cancellation Rate",
+      "description": "Per cent."
+     }
+    },
+    "type": "object",
+    "required": [
+     "days",
+     "requests_received",
+     "requests_accepted",
+     "acceptance_rate",
+     "trips_accepted",
+     "trips_cancelled",
+     "cancellation_rate"
+    ],
+    "title": "MyPerformanceResponse"
    },
    "NearbyStopResponse": {
     "properties": {
@@ -28324,6 +30833,43 @@
     ],
     "title": "NextTripResponse"
    },
+   "NoShowResponse": {
+    "properties": {
+     "booking_passenger_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Booking Passenger Id"
+     },
+     "booking_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Booking Id"
+     },
+     "booking_status": {
+      "$ref": "#/components/schemas/BookingStatus",
+      "description": "cancelled: that was their last chance and the ticket ended."
+     },
+     "moved_to_next_vehicle": {
+      "type": "boolean",
+      "title": "Moved To Next Vehicle",
+      "description": "They ride on another vehicle now. No refund either way."
+     },
+     "awaiting_next_vehicle": {
+      "type": "boolean",
+      "title": "Awaiting Next Vehicle",
+      "description": "They will be put on the next vehicle with room."
+     }
+    },
+    "type": "object",
+    "required": [
+     "booking_passenger_id",
+     "booking_id",
+     "booking_status",
+     "moved_to_next_vehicle",
+     "awaiting_next_vehicle"
+    ],
+    "title": "NoShowResponse"
+   },
    "NotificationCategory": {
     "type": "string",
     "enum": [
@@ -28602,6 +31148,36 @@
     "title": "NotificationTopic",
     "description": "What a notification is about, and so which switch silences it."
    },
+   "OfferedTripResponse": {
+    "properties": {
+     "trip_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Trip Id"
+     },
+     "route_name": {
+      "type": "string",
+      "title": "Route Name"
+     },
+     "scheduled_departure_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Scheduled Departure At"
+     },
+     "available_seats": {
+      "type": "integer",
+      "title": "Available Seats"
+     }
+    },
+    "type": "object",
+    "required": [
+     "trip_id",
+     "route_name",
+     "scheduled_departure_at",
+     "available_seats"
+    ],
+    "title": "OfferedTripResponse"
+   },
    "OtpChannel": {
     "type": "string",
     "enum": [
@@ -28649,7 +31225,9 @@
      "password_reset",
      "phone_verification",
      "email_verification",
-     "email_change"
+     "email_change",
+     "payout_number",
+     "phone_change"
     ],
     "title": "OtpPurpose"
    },
@@ -28844,6 +31422,37 @@
      "offset"
     ],
     "title": "PaginatedResponse[AdminFleetResponse]"
+   },
+   "PaginatedResponse_AdminHeldEarningResponse_": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/AdminHeldEarningResponse"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "offset": {
+      "type": "integer",
+      "title": "Offset"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "limit",
+     "offset"
+    ],
+    "title": "PaginatedResponse[AdminHeldEarningResponse]"
    },
    "PaginatedResponse_AdminPaymentResponse_": {
     "properties": {
@@ -29310,6 +31919,37 @@
     ],
     "title": "PaginatedResponse[GhanaCardRequestResponse]"
    },
+   "PaginatedResponse_HeldEarningResponse_": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/HeldEarningResponse"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "offset": {
+      "type": "integer",
+      "title": "Offset"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "limit",
+     "offset"
+    ],
+    "title": "PaginatedResponse[HeldEarningResponse]"
+   },
    "PaginatedResponse_IncidentResponse_": {
     "properties": {
      "items": {
@@ -29433,6 +32073,37 @@
      "offset"
     ],
     "title": "PaginatedResponse[RefundRequestResponse]"
+   },
+   "PaginatedResponse_RouteRequestGroupResponse_": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/RouteRequestGroupResponse"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "offset": {
+      "type": "integer",
+      "title": "Offset"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "limit",
+     "offset"
+    ],
+    "title": "PaginatedResponse[RouteRequestGroupResponse]"
    },
    "PaginatedResponse_RouteResponse_": {
     "properties": {
@@ -29651,6 +32322,37 @@
     ],
     "title": "PaginatedResponse[VehicleResponse]"
    },
+   "PaginatedResponse_WaitingGroupResponse_": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/WaitingGroupResponse"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "offset": {
+      "type": "integer",
+      "title": "Offset"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "limit",
+     "offset"
+    ],
+    "title": "PaginatedResponse[WaitingGroupResponse]"
+   },
    "PaginatedResponse_WalletTransactionResponse_": {
     "properties": {
      "items": {
@@ -29816,8 +32518,8 @@
      },
      "vehicle_count": {
       "type": "integer",
-      "maximum": 10000.0,
-      "minimum": 1.0,
+      "maximum": 10000,
+      "minimum": 1,
       "title": "Vehicle Count",
       "description": "How many vehicles they own."
      },
@@ -29901,6 +32603,55 @@
      "full_name"
     ],
     "title": "PassengerInput"
+   },
+   "PassengerRatingResponse": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "booking_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Booking Id"
+     },
+     "trip_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Trip Id"
+     },
+     "score": {
+      "type": "integer",
+      "title": "Score"
+     },
+     "comment": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Comment"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "booking_id",
+     "trip_id",
+     "score",
+     "comment",
+     "created_at"
+    ],
+    "title": "PassengerRatingResponse"
    },
    "PauseTripRequest": {
     "properties": {
@@ -30020,7 +32771,8 @@
      "telecel_cash",
      "airteltigo_money",
      "card",
-     "wallet"
+     "wallet",
+     "cash"
     ],
     "title": "PaymentChannel"
    },
@@ -30082,7 +32834,7 @@
       "type": "string",
       "title": "Masked Number",
       "examples": [
-       "+23324\u2022\u2022\u20224567"
+       "+23324•••4567"
       ]
      },
      "label": {
@@ -30100,6 +32852,11 @@
       "type": "boolean",
       "title": "Is Default"
      },
+     "is_confirmed": {
+      "type": "boolean",
+      "title": "Is Confirmed",
+      "description": "The person entered a code sent to it, so payouts may go to it."
+     },
      "created_at": {
       "type": "string",
       "format": "date-time",
@@ -30113,6 +32870,7 @@
      "masked_number",
      "label",
      "is_default",
+     "is_confirmed",
      "created_at"
     ],
     "title": "PaymentMethodResponse"
@@ -30147,6 +32905,34 @@
     "additionalProperties": false,
     "type": "object",
     "title": "PaymentMethodUpdateRequest"
+   },
+   "PaymentOptionsResponse": {
+    "properties": {
+     "currency": {
+      "type": "string",
+      "title": "Currency"
+     },
+     "digital_discount": {
+      "type": "string",
+      "title": "Digital Discount",
+      "description": "Off for MoMo, card or wallet."
+     },
+     "digital_total": {
+      "type": "string",
+      "title": "Digital Total"
+     },
+     "cash": {
+      "$ref": "#/components/schemas/CashOption"
+     }
+    },
+    "type": "object",
+    "required": [
+     "currency",
+     "digital_discount",
+     "digital_total",
+     "cash"
+    ],
+    "title": "PaymentOptionsResponse"
    },
    "PaymentPurpose": {
     "type": "string",
@@ -30279,6 +33065,50 @@
     ],
     "title": "PaymentStatus"
    },
+   "PayoutNumberCodeResponse": {
+    "properties": {
+     "masked_number": {
+      "type": "string",
+      "title": "Masked Number",
+      "examples": [
+       "+23324•••4567"
+      ]
+     },
+     "expires_in_seconds": {
+      "type": "integer",
+      "title": "Expires In Seconds"
+     }
+    },
+    "type": "object",
+    "required": [
+     "masked_number",
+     "expires_in_seconds"
+    ],
+    "title": "PayoutNumberCodeResponse"
+   },
+   "PayoutNumberRequest": {
+    "properties": {
+     "channel": {
+      "$ref": "#/components/schemas/PaymentChannel"
+     },
+     "phone_number": {
+      "type": "string",
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Phone Number",
+      "examples": [
+       "0241234567"
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "channel",
+     "phone_number"
+    ],
+    "title": "PayoutNumberRequest"
+   },
    "PendingWithdrawals": {
     "properties": {
      "amount": {
@@ -30376,6 +33206,34 @@
     ],
     "title": "Permission",
     "description": "Fine-grained permission slugs enforced for sensitive administrative\nand cross-tenant actions. Assigned to roles via ``role_permissions``."
+   },
+   "PhoneChangeStartedResponse": {
+    "properties": {
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "channel": {
+      "$ref": "#/components/schemas/OtpChannel",
+      "description": "sms: the code went to the new number; email: to the account's address."
+     },
+     "otp_sent_to": {
+      "type": "string",
+      "title": "Otp Sent To"
+     },
+     "expires_in_seconds": {
+      "type": "integer",
+      "title": "Expires In Seconds"
+     }
+    },
+    "type": "object",
+    "required": [
+     "message",
+     "channel",
+     "otp_sent_to",
+     "expires_in_seconds"
+    ],
+    "title": "PhoneChangeStartedResponse"
    },
    "PlatformOverviewResponse": {
     "properties": {
@@ -30481,8 +33339,8 @@
     "properties": {
      "score": {
       "type": "integer",
-      "maximum": 5.0,
-      "minimum": 1.0,
+      "maximum": 5,
+      "minimum": 1,
       "title": "Score",
       "description": "The overall rating."
      },
@@ -30502,8 +33360,8 @@
       "anyOf": [
        {
         "type": "integer",
-        "maximum": 5.0,
-        "minimum": 1.0
+        "maximum": 5,
+        "minimum": 1
        },
        {
         "type": "null"
@@ -30515,8 +33373,8 @@
       "anyOf": [
        {
         "type": "integer",
-        "maximum": 5.0,
-        "minimum": 1.0
+        "maximum": 5,
+        "minimum": 1
        },
        {
         "type": "null"
@@ -30528,8 +33386,8 @@
       "anyOf": [
        {
         "type": "integer",
-        "maximum": 5.0,
-        "minimum": 1.0
+        "maximum": 5,
+        "minimum": 1
        },
        {
         "type": "null"
@@ -30541,8 +33399,8 @@
       "anyOf": [
        {
         "type": "integer",
-        "maximum": 5.0,
-        "minimum": 1.0
+        "maximum": 5,
+        "minimum": 1
        },
        {
         "type": "null"
@@ -30557,6 +33415,34 @@
      "score"
     ],
     "title": "RateBookingRequest"
+   },
+   "RatePassengerRequest": {
+    "properties": {
+     "score": {
+      "type": "integer",
+      "maximum": 5,
+      "minimum": 1,
+      "title": "Score"
+     },
+     "comment": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Comment"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "score"
+    ],
+    "title": "RatePassengerRequest"
    },
    "RatingCount": {
     "properties": {
@@ -30704,6 +33590,20 @@
      "redis"
     ],
     "title": "ReadinessResponse"
+   },
+   "RecordCashRequest": {
+    "properties": {
+     "received": {
+      "type": "boolean",
+      "title": "Received"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "received"
+    ],
+    "title": "RecordCashRequest"
    },
    "RecoveryCodesResponse": {
     "properties": {
@@ -30967,8 +33867,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 90.0,
-        "minimum": -90.0
+        "maximum": 90,
+        "minimum": -90
        },
        {
         "type": "null"
@@ -30984,8 +33884,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 180.0,
-        "minimum": -180.0
+        "maximum": 180,
+        "minimum": -180
        },
        {
         "type": "null"
@@ -31103,8 +34003,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 90.0,
-        "minimum": -90.0
+        "maximum": 90,
+        "minimum": -90
        },
        {
         "type": "null"
@@ -31116,8 +34016,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 180.0,
-        "minimum": -180.0
+        "maximum": 180,
+        "minimum": -180
        },
        {
         "type": "null"
@@ -31248,7 +34148,7 @@
       "anyOf": [
        {
         "type": "number",
-        "exclusiveMinimum": 0.0
+        "exclusiveMinimum": 0
        },
        {
         "type": "string"
@@ -31379,6 +34279,10 @@
       "$ref": "#/components/schemas/MoneyFigure",
       "description": "TroSky's fees within gross."
      },
+     "discounts": {
+      "$ref": "#/components/schemas/MoneyFigure",
+      "description": "Given for paying by MoMo, card or wallet; not in gross."
+     },
      "paid_bookings": {
       "$ref": "#/components/schemas/CountFigure"
      },
@@ -31424,6 +34328,11 @@
      "pending_withdrawals": {
       "$ref": "#/components/schemas/PendingWithdrawals",
       "description": "Now, not per period."
+     },
+     "owed_by_drivers": {
+      "type": "string",
+      "title": "Owed By Drivers",
+      "description": "TroSky's part of cash trips drivers haven't paid back yet, now."
      }
     },
     "type": "object",
@@ -31433,6 +34342,7 @@
      "refunds",
      "net",
      "platform_fees",
+     "discounts",
      "paid_bookings",
      "average_fare",
      "failed_payment_rate",
@@ -31440,7 +34350,8 @@
      "by_route",
      "by_fleet",
      "by_hour",
-     "pending_withdrawals"
+     "pending_withdrawals",
+     "owed_by_drivers"
     ],
     "title": "RevenueResponse"
    },
@@ -31598,7 +34509,7 @@
       "anyOf": [
        {
         "type": "number",
-        "minimum": 0.0
+        "minimum": 0
        },
        {
         "type": "string"
@@ -31613,7 +34524,7 @@
       "anyOf": [
        {
         "type": "integer",
-        "exclusiveMinimum": 0.0
+        "exclusiveMinimum": 0
        },
        {
         "type": "null"
@@ -31736,6 +34647,189 @@
     ],
     "title": "RouteDetailResponse"
    },
+   "RouteRequestCreateRequest": {
+    "properties": {
+     "origin_name": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 2,
+      "title": "Origin Name",
+      "examples": [
+       "Kasoa Toll Booth"
+      ]
+     },
+     "destination_name": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 2,
+      "title": "Destination Name",
+      "examples": [
+       "Tema Community 1"
+      ]
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note",
+      "description": "When they'd travel, or anything else that helps."
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "origin_name",
+     "destination_name"
+    ],
+    "title": "RouteRequestCreateRequest"
+   },
+   "RouteRequestDecisionRequest": {
+    "properties": {
+     "pair_key": {
+      "type": "string",
+      "maxLength": 260,
+      "minLength": 5,
+      "title": "Pair Key"
+     },
+     "status": {
+      "$ref": "#/components/schemas/RouteRequestStatus"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "pair_key",
+     "status"
+    ],
+    "title": "RouteRequestDecisionRequest"
+   },
+   "RouteRequestDecisionResponse": {
+    "properties": {
+     "changed": {
+      "type": "integer",
+      "title": "Changed",
+      "description": "How many people's requests this changed."
+     }
+    },
+    "type": "object",
+    "required": [
+     "changed"
+    ],
+    "title": "RouteRequestDecisionResponse"
+   },
+   "RouteRequestGroupResponse": {
+    "properties": {
+     "pair_key": {
+      "type": "string",
+      "title": "Pair Key",
+      "description": "Names the ride in the notes and decision requests."
+     },
+     "origin_name": {
+      "type": "string",
+      "title": "Origin Name"
+     },
+     "destination_name": {
+      "type": "string",
+      "title": "Destination Name"
+     },
+     "status": {
+      "$ref": "#/components/schemas/RouteRequestStatus"
+     },
+     "people": {
+      "type": "integer",
+      "title": "People"
+     },
+     "first_asked_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "First Asked At"
+     },
+     "last_asked_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Last Asked At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "pair_key",
+     "origin_name",
+     "destination_name",
+     "status",
+     "people",
+     "first_asked_at",
+     "last_asked_at"
+    ],
+    "title": "RouteRequestGroupResponse"
+   },
+   "RouteRequestResponse": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "origin_name": {
+      "type": "string",
+      "title": "Origin Name"
+     },
+     "destination_name": {
+      "type": "string",
+      "title": "Destination Name"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "status": {
+      "$ref": "#/components/schemas/RouteRequestStatus"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "origin_name",
+     "destination_name",
+     "note",
+     "status",
+     "created_at",
+     "updated_at"
+    ],
+    "title": "RouteRequestResponse"
+   },
+   "RouteRequestStatus": {
+    "type": "string",
+    "enum": [
+     "open",
+     "planned",
+     "added",
+     "declined"
+    ],
+    "title": "RouteRequestStatus"
+   },
    "RouteResponse": {
     "properties": {
      "id": {
@@ -31852,7 +34946,7 @@
       "anyOf": [
        {
         "type": "number",
-        "minimum": 0.0
+        "minimum": 0
        },
        {
         "type": "string"
@@ -31933,7 +35027,7 @@
       "anyOf": [
        {
         "type": "number",
-        "exclusiveMinimum": 0.0
+        "exclusiveMinimum": 0
        },
        {
         "type": "string"
@@ -31948,7 +35042,7 @@
       "anyOf": [
        {
         "type": "integer",
-        "exclusiveMinimum": 0.0
+        "exclusiveMinimum": 0
        },
        {
         "type": "null"
@@ -32309,12 +35403,12 @@
      },
      "row_number": {
       "type": "integer",
-      "exclusiveMinimum": 0.0,
+      "exclusiveMinimum": 0,
       "title": "Row Number"
      },
      "column_number": {
       "type": "integer",
-      "exclusiveMinimum": 0.0,
+      "exclusiveMinimum": 0,
       "title": "Column Number"
      },
      "seat_type": {
@@ -32347,12 +35441,12 @@
      },
      "rows": {
       "type": "integer",
-      "exclusiveMinimum": 0.0,
+      "exclusiveMinimum": 0,
       "title": "Rows"
      },
      "columns": {
       "type": "integer",
-      "exclusiveMinimum": 0.0,
+      "exclusiveMinimum": 0,
       "title": "Columns"
      },
      "seats": {
@@ -32890,6 +35984,34 @@
        }
       ],
       "title": "Driver Earnings Share Percent"
+     },
+     "digital_discount_percent": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Digital Discount Percent"
+     },
+     "cash_driver_debt_limit": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cash Driver Debt Limit"
      },
      "reservation_hold_seconds": {
       "anyOf": [
@@ -33595,6 +36717,22 @@
     ],
     "title": "SosTripResponse"
    },
+   "StartCallRequest": {
+    "properties": {
+     "booking_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Booking Id",
+      "description": "Yours, to call its driver; or one on your trip, to call its passenger."
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "booking_id"
+    ],
+    "title": "StartCallRequest"
+   },
    "StepUpResponse": {
     "properties": {
      "verified_until": {
@@ -33631,14 +36769,14 @@
      },
      "latitude": {
       "type": "number",
-      "maximum": 90.0,
-      "minimum": -90.0,
+      "maximum": 90,
+      "minimum": -90,
       "title": "Latitude"
      },
      "longitude": {
       "type": "number",
-      "maximum": 180.0,
-      "minimum": -180.0,
+      "maximum": 180,
+      "minimum": -180,
       "title": "Longitude"
      },
      "address": {
@@ -33856,8 +36994,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 90.0,
-        "minimum": -90.0
+        "maximum": 90,
+        "minimum": -90
        },
        {
         "type": "null"
@@ -33869,8 +37007,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 180.0,
-        "minimum": -180.0
+        "maximum": 180,
+        "minimum": -180
        },
        {
         "type": "null"
@@ -34457,8 +37595,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 90.0,
-        "minimum": -90.0
+        "maximum": 90,
+        "minimum": -90
        },
        {
         "type": "null"
@@ -34470,8 +37608,8 @@
       "anyOf": [
        {
         "type": "number",
-        "maximum": 180.0,
-        "minimum": -180.0
+        "maximum": 180,
+        "minimum": -180
        },
        {
         "type": "null"
@@ -34690,7 +37828,7 @@
       "anyOf": [
        {
         "type": "number",
-        "minimum": 0.0
+        "minimum": 0
        },
        {
         "type": "string"
@@ -34930,10 +38068,16 @@
        }
       ],
       "title": "Phone Number",
-      "description": "Driver's E.164 phone number: their work number if they gave one, else the number they signed up with. Non-null only for callers with a confirmed/completed booking on this trip; null otherwise.",
+      "description": "Always null: passengers call the driver through the app (`POST /calls`) and never see their number. Kept for apps installed before that.",
       "examples": [
        null
       ]
+     },
+     "can_call": {
+      "type": "boolean",
+      "title": "Can Call",
+      "description": "Offer the caller a Call button: they have a paid booking on this trip and calls are open for it now. Call with `POST /calls`.",
+      "default": false
      },
      "verification_status": {
       "$ref": "#/components/schemas/VerificationStatus",
@@ -35408,8 +38552,8 @@
       "anyOf": [
        {
         "type": "integer",
-        "maximum": 10080.0,
-        "minimum": 5.0
+        "maximum": 10080,
+        "minimum": 5
        },
        {
         "type": "null"
@@ -36175,8 +39319,8 @@
       "anyOf": [
        {
         "type": "integer",
-        "maximum": 2100.0,
-        "minimum": 1970.0
+        "maximum": 2100,
+        "minimum": 1970
        },
        {
         "type": "null"
@@ -36186,8 +39330,8 @@
      },
      "capacity": {
       "type": "integer",
-      "maximum": 200.0,
-      "exclusiveMinimum": 0.0,
+      "maximum": 200,
+      "exclusiveMinimum": 0,
       "title": "Capacity"
      }
     },
@@ -36346,8 +39490,8 @@
       "anyOf": [
        {
         "type": "integer",
-        "maximum": 2100.0,
-        "minimum": 1970.0
+        "maximum": 2100,
+        "minimum": 1970
        },
        {
         "type": "null"
@@ -36359,8 +39503,8 @@
       "anyOf": [
        {
         "type": "integer",
-        "maximum": 200.0,
-        "exclusiveMinimum": 0.0
+        "maximum": 200,
+        "exclusiveMinimum": 0
        },
        {
         "type": "null"
@@ -36422,6 +39566,168 @@
     ],
     "title": "VerifyOtpRequest"
    },
+   "WaitingGroupResponse": {
+    "properties": {
+     "origin_stop_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Origin Stop Id"
+     },
+     "origin_stop_name": {
+      "type": "string",
+      "title": "Origin Stop Name"
+     },
+     "destination_stop_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Destination Stop Id"
+     },
+     "destination_stop_name": {
+      "type": "string",
+      "title": "Destination Stop Name"
+     },
+     "travel_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Travel Date"
+     },
+     "people": {
+      "type": "integer",
+      "title": "People"
+     },
+     "seats": {
+      "type": "integer",
+      "title": "Seats"
+     },
+     "waiting_since": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Waiting Since"
+     }
+    },
+    "type": "object",
+    "required": [
+     "origin_stop_id",
+     "origin_stop_name",
+     "destination_stop_id",
+     "destination_stop_name",
+     "travel_date",
+     "people",
+     "seats",
+     "waiting_since"
+    ],
+    "title": "WaitingGroupResponse"
+   },
+   "WaitingListEntryResponse": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "status": {
+      "$ref": "#/components/schemas/WaitingStatus",
+      "description": "offered: a seat is free and it is their turn until offer_expires_at."
+     },
+     "origin_stop_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Origin Stop Id"
+     },
+     "origin_stop_name": {
+      "type": "string",
+      "title": "Origin Stop Name"
+     },
+     "destination_stop_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Destination Stop Id"
+     },
+     "destination_stop_name": {
+      "type": "string",
+      "title": "Destination Stop Name"
+     },
+     "travel_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Travel Date"
+     },
+     "wanted_from": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Wanted From"
+     },
+     "wanted_until": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Wanted Until"
+     },
+     "seats": {
+      "type": "integer",
+      "title": "Seats"
+     },
+     "people_ahead": {
+      "type": "integer",
+      "title": "People Ahead"
+     },
+     "offered_trip": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/OfferedTripResponse"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "offer_expires_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Offer Expires At"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "status",
+     "origin_stop_id",
+     "origin_stop_name",
+     "destination_stop_id",
+     "destination_stop_name",
+     "travel_date",
+     "wanted_from",
+     "wanted_until",
+     "seats",
+     "people_ahead",
+     "offered_trip",
+     "offer_expires_at",
+     "created_at"
+    ],
+    "title": "WaitingListEntryResponse"
+   },
+   "WaitingStatus": {
+    "type": "string",
+    "enum": [
+     "waiting",
+     "offered",
+     "booked",
+     "left",
+     "expired"
+    ],
+    "title": "WaitingStatus"
+   },
    "WalletAdjustmentRequest": {
     "properties": {
      "direction": {
@@ -36436,7 +39742,7 @@
       "anyOf": [
        {
         "type": "number",
-        "exclusiveMinimum": 0.0
+        "exclusiveMinimum": 0
        },
        {
         "type": "string"
@@ -36537,7 +39843,8 @@
      "refund",
      "admin_adjustment",
      "trip_earning",
-     "withdrawal"
+     "withdrawal",
+     "cash_collected"
     ],
     "title": "WalletReferenceType"
    },
@@ -36600,7 +39907,7 @@
       "anyOf": [
        {
         "type": "number",
-        "exclusiveMinimum": 0.0
+        "exclusiveMinimum": 0
        },
        {
         "type": "string"

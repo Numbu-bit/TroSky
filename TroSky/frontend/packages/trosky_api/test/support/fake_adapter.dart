@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
-/// What a [FakeAdapter] answers: a status and a JSON body, or an exception
+/// What a [FakeAdapter] answers: a status and a JSON body (or raw bytes), or an exception
 /// to throw (e.g. a connection error).
 class FakeReply {
   const FakeReply(this.status, [this.body, this.headers = const {}])
@@ -42,6 +42,13 @@ class FakeAdapter implements HttpClientAdapter {
     sentHeaders.add(Map.of(options.headers));
     final reply = await handler(options);
     if (reply.error != null) throw reply.error!;
+    if (reply.body case final Uint8List bytes) {
+      return ResponseBody.fromBytes(
+        bytes,
+        reply.status,
+        headers: reply.headers,
+      );
+    }
     return ResponseBody.fromString(
       reply.body == null ? '' : jsonEncode(reply.body),
       reply.status,

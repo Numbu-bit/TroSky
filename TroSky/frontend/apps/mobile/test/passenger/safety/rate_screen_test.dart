@@ -1,5 +1,7 @@
 // Widget tests for P-14 Rate.
 
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -90,6 +92,9 @@ class _FakeBookings implements BookingRepository {
       const Err(NetworkFailure());
   @override
   Future<Result<void>> revokeShareLinks(String bookingId) async =>
+      const Err(NetworkFailure());
+  @override
+  Future<Result<Uint8List>> receipt(String bookingId) async =>
       const Err(NetworkFailure());
 }
 

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Collection
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import ROUND_DOWN, Decimal
 
@@ -44,6 +44,7 @@ from app.providers.payments.base import PaymentChannel
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.driver_action_repository import DriverActionRepository
 from app.repositories.driver_repository import DriverRepository
+from app.repositories.payment_repository import PaymentRepository
 from app.repositories.route_geometry import RouteGeometryRepository
 from app.repositories.trip_repository import TripRepository
 from app.repositories.trip_view_repository import (
@@ -54,13 +55,9 @@ from app.repositories.trip_view_repository import (
 )
 from app.repositories.vehicle_repository import VehicleRepository
 from app.services.alighting_service import AlightingService
+from app.services.cash_service import CashService
 from app.services.driver_availability_service import DriverAvailabilityService
 from app.services.notification_service import NotificationService
-from app.utilities.phone import (
-    InvalidPhoneNumberError,
-    mask_phone_number,
-    normalize_phone_number,
-)
 
 logger = get_logger(__name__)
 
@@ -153,6 +150,7 @@ class TripService:
         self._actions = DriverActionRepository(session)
         self._geometries = RouteGeometryRepository(session)
         self._alighting = AlightingService(session, settings=self._settings)
+        self._cash = CashService(session, self._settings)
         self._notifications = NotificationService(session, self._settings)
 
     # ------------------------------------------------------------------
@@ -255,6 +253,18 @@ class TripService:
         if not accept and trip.status not in (TripStatus.SCHEDULED, TripStatus.BOARDING):
             raise InvalidStateTransitionError(
                 "A trip already on the road cannot be declined.", code="TRIP_ALREADY_STARTED"
+            )
+        if (
+            not accept
+            and not as_admin
+            and trip.status == TripStatus.BOARDING
+            and await PaymentRepository(self._session).has_unanswered_cash_aboard(trip_id)
+        ):
+            # Else cash they took would be nobody's, or the next driver's.
+            raise ConflictError(
+                "Say whether you received the cash from the passengers aboard before you decline "
+                "this trip.",
+                code="CASH_NOT_ANSWERED",
             )
         await self._trips.record_response(
             assignment, response=wanted, responded_by=actor_id, reason=reason
@@ -458,6 +468,12 @@ class TripService:
         await self._trips.record_event(
             trip.id, TripEventType.TRIP_CANCELLED, {"reason": reason} if reason else None
         )
+        # Those who already got off had their ride: their cash is settled as
+        # at any trip's end.
+        driver = await self._trips.get_driver_for_trip(trip.id)
+        await self._cash.settle_trip(
+            trip.id, driver_user_id=driver.user_id if driver is not None else None
+        )
         return trip
 
     # ------------------------------------------------------------------
@@ -478,16 +494,12 @@ class TripService:
         return driver.id
 
     async def get_manifest(self, trip_id: uuid.UUID, user_id: uuid.UUID) -> list[ManifestEntry]:
-        """The trip's passenger list, for its assigned driver only. Phone
-        numbers are masked: the driver sees enough to confirm a passenger,
-        not enough to call them."""
+        """The trip's passenger list, for its assigned driver only. It has no
+        phone numbers: the driver calls through the app (``CallService``)."""
         if await self._trips.get_by_id(trip_id) is None:
             raise NotFoundError("Trip not found.")
         await self._resolve_assigned_driver_id(trip_id, user_id)
-        return [
-            replace(entry, phone_number=mask_phone_number(_international(entry.phone_number)))
-            for entry in await self._views.list_manifest(trip_id)
-        ]
+        return await self._views.list_manifest(trip_id)
 
     async def get_receipts(self, trip_id: uuid.UUID, user_id: uuid.UUID) -> TripReceipts:
         """What the trip's passengers paid, seat by seat and by payment
@@ -625,6 +637,10 @@ class TripService:
     # admin got there first.
     # ------------------------------------------------------------------
     async def begin_boarding(self, trip_id: uuid.UUID, *, reason: str) -> Trip | None:
+        # Every scan comes here holding its booking: only the first needs the
+        # trip's lock, and waiting for it could deadlock with a cash answer.
+        if await self._trips.current_status(trip_id) not in (None, TripStatus.SCHEDULED):
+            return None
         trip = await self._locked(trip_id)
         if trip.status != TripStatus.SCHEDULED:
             return None
@@ -856,6 +872,11 @@ class TripService:
                 driver_user_id=who.driver_user_id,
                 stop_id=booking.destination_stop_id or last_stop,
             )
+        # Also the cash of those who got off earlier: until now the driver
+        # could still say it never came.
+        await self._cash.settle_trip(
+            trip.id, driver_user_id=who.driver_user_id, told=not who.automatic
+        )
         # Remaining downstream effects that depend on later phases
         # (fleet-owner revenue share, settlement batching, a "trip
         # completed" passenger notification, analytics) are not yet
@@ -893,12 +914,3 @@ class TripService:
             raise InvalidStateTransitionError(
                 f"Cannot transition a trip from '{current.value}' to '{target.value}'."
             )
-
-
-def _international(phone: str) -> str:
-    """``+233...`` form, so masking keeps the same digits whichever way the
-    number was typed at booking."""
-    try:
-        return normalize_phone_number(phone)
-    except InvalidPhoneNumberError:
-        return phone

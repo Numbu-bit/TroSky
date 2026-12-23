@@ -13,6 +13,7 @@ from app.core.exceptions import (
     FileValidationError,
     InvalidCredentialsError,
     NotFoundError,
+    ValidationAppError,
 )
 from app.core.logging import get_logger
 from app.core.security import verify_password_async
@@ -53,9 +54,27 @@ from app.services.account_closure import AccountClosure
 from app.services.document_service import store_uploaded_document
 from app.services.driver_account_closure import DriverAccountClosure
 from app.utilities.geo import wkb_to_latlng
-from app.utilities.phone import normalize_phone_number
+from app.utilities.phone import InvalidPhoneNumberError, normalize_phone_number
 
 logger = get_logger(__name__)
+
+
+def _contact_number(typed: str) -> str:
+    """An emergency contact's number: Ghanaian, as each one is texted at
+    TroSky's cost and texts abroad are what SMS fraud lives off."""
+    try:
+        number = normalize_phone_number(typed)
+    except InvalidPhoneNumberError as exc:
+        raise ValidationAppError(
+            "Enter a valid phone number.", details={"field": "phone_number"}
+        ) from exc
+    if not number.startswith("+233"):
+        raise ValidationAppError(
+            "Emergency contacts need a Ghana phone number (+233).",
+            details={"field": "phone_number"},
+        )
+    return number
+
 
 _DEFAULT_PLACE_LABELS = {FavouritePlaceKind.HOME: "Home", FavouritePlaceKind.WORK: "Work"}
 
@@ -69,8 +88,9 @@ _AVATAR_TYPES = {"image/jpeg", "image/png"}
 
 
 class UserService:
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(self, session: AsyncSession, settings: Settings | None = None) -> None:
         self._session = session
+        self._settings = settings or get_settings()
         self._users = UserRepository(session)
         self._contacts = EmergencyContactRepository(session)
         self._preferences = NotificationPreferenceRepository(session)
@@ -132,10 +152,20 @@ class UserService:
     async def create_emergency_contact(
         self, user_id: uuid.UUID, request: EmergencyContactCreateRequest
     ) -> EmergencyContact:
+        number = _contact_number(request.phone_number)
+        # One at a time per person, so two sent together count each other.
+        await self._users.lock(user_id)
+        limit = self._settings.EMERGENCY_CONTACTS_MAX_PER_USER
+        if len(await self._contacts.list_for_user(user_id)) >= limit:
+            raise ConflictError(
+                f"You can have up to {limit} emergency contacts. Remove one to add another.",
+                code="EMERGENCY_CONTACTS_LIMIT_REACHED",
+                details={"limit": limit},
+            )
         return await self._contacts.create(
             user_id=user_id,
             name=request.name,
-            phone_number=normalize_phone_number(request.phone_number),
+            phone_number=number,
             relationship_label=request.relationship_label,
             is_primary=request.is_primary,
         )
@@ -148,7 +178,7 @@ class UserService:
             raise NotFoundError("Emergency contact not found.")
         fields = request.model_dump(exclude_unset=True)
         if "phone_number" in fields and fields["phone_number"] is not None:
-            fields["phone_number"] = normalize_phone_number(fields["phone_number"])
+            fields["phone_number"] = _contact_number(fields["phone_number"])
         await self._contacts.update(contact, **fields)
         return contact
 

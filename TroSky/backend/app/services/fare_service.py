@@ -87,6 +87,13 @@ class FareService:
         split = full_route_fare if riders_count <= 0 else full_route_fare / Decimal(riders_count)
         return self._quantize(max(split, self._settings.FARE_MINIMUM_AMOUNT))
 
+    def digital_discount(self, fare_amount: Decimal) -> Decimal:
+        """Off the fare for paying by MoMo, card or wallet, to the pesewa."""
+        percent = self._settings.DIGITAL_DISCOUNT_PERCENT
+        return (fare_amount * percent / Decimal("100")).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+
     def platform_fee(self, fare_amount: Decimal, seat_count: int) -> Decimal:
         """TroSky's cut, charged on top of the operator's fare.
 

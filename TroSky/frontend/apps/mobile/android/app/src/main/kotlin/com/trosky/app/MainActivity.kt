@@ -8,10 +8,13 @@ import io.flutter.plugin.common.MethodChannel
 // FlutterFragmentActivity, not FlutterActivity: local_auth (the app lock)
 // shows Android's biometric prompt as a fragment and fails without one.
 class MainActivity : FlutterFragmentActivity() {
+    private val callDevice by lazy { CallDevice(this) }
     private val secureWindowChannel = "com.trosky.app/secure_window"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CallDevice.CHANNEL)
+            .setMethodCallHandler(callDevice::handle)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, secureWindowChannel)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -33,5 +36,11 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    override fun onDestroy() {
+        // Closing the app ends its call; its service must not outlive it.
+        callDevice.end()
+        super.onDestroy()
     }
 }

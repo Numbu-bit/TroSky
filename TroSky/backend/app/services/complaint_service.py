@@ -1,16 +1,22 @@
 """Complaints: filing, and the support team's workflow -- assignment,
-priority, review, internal notes, messages to the passenger, decisions."""
+priority, review, internal notes, messages to the person who filed it and
+their replies, decisions."""
 
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.admin_events import announce
-from app.core.exceptions import InvalidStateTransitionError, NotFoundError, ValidationAppError
+from app.core.exceptions import (
+    ConflictError,
+    InvalidStateTransitionError,
+    NotFoundError,
+    ValidationAppError,
+)
 from app.core.logging import get_logger
 from app.core.permissions import Permission, SystemRole
 from app.models.feedback import (
@@ -33,6 +39,9 @@ _TERMINAL_STATUSES = frozenset({ComplaintStatus.RESOLVED, ComplaintStatus.DISMIS
 _STARTING_PRIORITY = {ComplaintCategory.SAFETY: ComplaintPriority.HIGH}
 # A push notification shows the start of a message; the app shows it all.
 _PREVIEW_CHARACTERS = 200
+
+# The same words from the same person this soon: one reply, sent twice.
+_SAME_REPLY = timedelta(minutes=10)
 
 
 class ComplaintService:
@@ -199,17 +208,66 @@ class ComplaintService:
         self._announce_update(complaint)
         return note
 
+    async def reply(
+        self, complaint_id: uuid.UUID, *, author_id: uuid.UUID, body: str
+    ) -> ComplaintNote:
+        """The person who filed the complaint writes to the support team. A
+        resolved complaint is open again: they have more to say about it. A
+        dismissed one stays closed."""
+        complaint = await self._complaints.get_for_update(complaint_id)
+        if complaint is None or complaint.filed_by != author_id:
+            raise NotFoundError("Complaint not found.")
+        if complaint.status == ComplaintStatus.DISMISSED:
+            raise ConflictError(
+                "This report is closed. Send a new one if you still need help.",
+                code="COMPLAINT_CLOSED",
+            )
+        again = await self._session.scalar(
+            select(ComplaintNote)
+            .where(ComplaintNote.complaint_id == complaint.id)
+            .order_by(ComplaintNote.created_at.desc())
+            .limit(1)
+        )
+        if (
+            again is not None
+            and (again.author_id, again.body) == (author_id, body)
+            and datetime.now(UTC) - again.created_at < _SAME_REPLY
+        ):
+            return again  # the app never got the answer, and sent it again
+        reopened = complaint.status == ComplaintStatus.RESOLVED
+        if reopened:
+            # The team's answer stays readable in ``resolution_notes`` until
+            # they decide again.
+            complaint.status = ComplaintStatus.IN_REVIEW
+            complaint.resolved_at = None
+            complaint.resolved_by = None
+        note = ComplaintNote(
+            # The moment it was written, not the transaction's start: the
+            # conversation is shown in this order.
+            created_at=datetime.now(UTC),
+            complaint_id=complaint.id,
+            author_id=author_id,
+            kind=ComplaintNoteKind.REPLY,
+            body=body,
+        )
+        self._session.add(note)
+        await self._session.flush()
+        logger.info("complaint_reply", complaint_id=str(complaint.id), reopened=reopened)
+        self._announce_update(complaint)
+        return note
+
     async def list_messages(
         self, complaint_id: uuid.UUID, *, requesting_user_id: uuid.UUID
     ) -> list[ComplaintNote]:
-        """The support team's messages on the caller's own complaint, oldest
-        first. Internal notes are never shown."""
+        """The conversation on the caller's own complaint, oldest first: the
+        support team's messages and the caller's replies. Internal notes are
+        never shown."""
         await self.get_complaint(complaint_id, requesting_user_id=requesting_user_id)
         result = await self._session.execute(
             select(ComplaintNote)
             .where(
                 ComplaintNote.complaint_id == complaint_id,
-                ComplaintNote.kind == ComplaintNoteKind.MESSAGE,
+                ComplaintNote.kind.in_((ComplaintNoteKind.MESSAGE, ComplaintNoteKind.REPLY)),
             )
             .order_by(ComplaintNote.created_at, ComplaintNote.id)
         )

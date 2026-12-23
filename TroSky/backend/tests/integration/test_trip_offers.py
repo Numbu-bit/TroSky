@@ -254,6 +254,26 @@ class TestVehiclesAlreadyOnTheRoad:
         # 5 km of the 20 km route at 30 km/h: 10 minutes.
         assert offer.vehicle_eta_to_pickup_minutes == 10
 
+    async def test_a_bus_that_left_before_the_time_searched_is_found(
+        self, db_session: AsyncSession, make_user, require_redis: None
+    ) -> None:
+        """What the app does: search from now, for a stop along the way."""
+        scenario = await _scenario(db_session, make_user, minutes_from_now=-5)
+        await _on_the_road_at(db_session, scenario, 5.65)  # halfway to Legon
+        now = datetime.now(UTC).time().replace(tzinfo=None)
+
+        offers, _ = await _search(db_session, scenario, departure_after=now)
+        assert _offer_for(offers, scenario).vehicle_eta_to_pickup_minutes == 10
+
+        # From its first stop, which it has left, it can't be caught.
+        offers, total = await _search(
+            db_session,
+            scenario,
+            origin_stop_id=scenario.stop_ids[MADINA],
+            departure_after=now,
+        )
+        assert (offers, total) == ([], 0)
+
     async def test_a_bus_past_the_pickup_is_flagged_and_listed_last(
         self, db_session: AsyncSession, make_user, require_redis: None
     ) -> None:

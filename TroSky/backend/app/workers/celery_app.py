@@ -30,6 +30,7 @@ celery_app = Celery(
         "app.workers.tasks.identity",
         "app.workers.tasks.accounts",
         "app.workers.tasks.website",
+        "app.workers.tasks.calls",
         # Phase 9+: "app.workers.tasks.notifications",
     ],
 )
@@ -68,6 +69,18 @@ celery_app.conf.beat_schedule = {
         "task": "app.workers.tasks.bookings.move_unanswered_bookings",
         "schedule": 15.0,  # seconds — the passenger is waiting for an answer
     },
+    "find-next-vehicles": {
+        "task": "app.workers.tasks.bookings.find_next_vehicles",
+        "schedule": 60.0,  # seconds -- they missed one vehicle already
+    },
+    "offer-free-seats": {
+        "task": "app.workers.tasks.bookings.offer_free_seats",
+        "schedule": 30.0,  # seconds -- a seat that came free goes quickly
+    },
+    "take-silent-drivers-offline": {
+        "task": "app.workers.tasks.trips.take_silent_drivers_offline",
+        "schedule": 120.0,  # seconds -- against a limit of half an hour
+    },
     "reconcile-pending-payments": {
         "task": "app.workers.tasks.payments.reconcile_pending_payments",
         "schedule": 120.0,  # seconds — a fallback path, not the primary one
@@ -75,6 +88,10 @@ celery_app.conf.beat_schedule = {
     "apply-trip-timeouts": {
         "task": "app.workers.tasks.trips.apply_trip_timeouts",
         "schedule": 60.0,  # seconds -- trips change status on their own
+    },
+    "settle-calls": {
+        "task": "app.workers.tasks.calls.settle_calls",
+        "schedule": 60.0,  # seconds -- unanswered calls, and ones past the limit
     },
     "detect-fraud": {
         "task": "app.workers.tasks.fraud.detect_fraud",

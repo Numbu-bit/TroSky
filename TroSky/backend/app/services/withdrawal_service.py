@@ -31,8 +31,9 @@ from app.models.payments import WalletReferenceType, WithdrawalRequest, Withdraw
 from app.providers.payments.base import PaymentChannel
 from app.repositories.payment_repository import PaymentRepository
 from app.repositories.wallet_repository import WalletRepository
+from app.services.payout_number_service import PayoutNumberService
 from app.services.wallet_service import WalletService
-from app.utilities.phone import InvalidPhoneNumberError, normalize_phone_number
+from app.utilities.phone import InvalidPhoneNumberError, mask_phone_number, normalize_phone_number
 
 logger = get_logger(__name__)
 
@@ -122,6 +123,10 @@ class WithdrawalService:
                     "awaiting_approval": f"{waiting:.2f}",
                 },
             )
+        # Last, so that nobody is asked for a code only to be refused.
+        await self._refuse_unconfirmed(
+            user_id, number, "Confirm this number with the code we send to it, then ask again."
+        )
 
         withdrawal = await self._withdrawals.create_withdrawal_request(
             user_id=user_id,
@@ -133,6 +138,16 @@ class WithdrawalService:
         )
         logger.info("withdrawal_requested", withdrawal_id=str(withdrawal.id), amount=str(amount))
         return withdrawal
+
+    async def _refuse_unconfirmed(self, user_id: uuid.UUID, number: str, message: str) -> None:
+        if self._settings.payout_numbers_need_a_code and not await PayoutNumberService.is_confirmed(
+            self._session, user_id, number
+        ):
+            raise ConflictError(
+                message,
+                code="PAYOUT_NUMBER_NOT_CONFIRMED",
+                details={"masked_number": mask_phone_number(number)},
+            )
 
     async def _refuse_if_frozen(self, user_id: uuid.UUID) -> None:
         """No payout from a wallet frozen while fraud is looked into."""
@@ -192,6 +207,13 @@ class WithdrawalService:
             raise InvalidStateTransitionError(
                 f"Cannot approve a withdrawal request in status '{withdrawal.status.value}'."
             )
+        # Asked for before numbers had to be confirmed, or no longer theirs.
+        await self._refuse_unconfirmed(
+            withdrawal.user_id,
+            withdrawal.destination_phone_number,
+            "This number was never confirmed by its owner. Reject the request: they can confirm "
+            "the number in the app and ask again.",
+        )
 
         await self._wallets.debit(
             withdrawal.user_id,

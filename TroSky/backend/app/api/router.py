@@ -23,7 +23,9 @@ from app.api.v1 import (
     admin_stream,
     auth,
     bookings,
+    calls,
     complaints,
+    demand,
     driver_trips,
     drivers,
     fleets,
@@ -60,6 +62,10 @@ api_router.include_router(fleets.router, tags=["fleets"])
 api_router.include_router(routes.router, tags=["routes"])
 api_router.include_router(driver_trips.router, prefix="/driver-trips", tags=["driver-trips"])
 api_router.include_router(bookings.router, prefix="/bookings", tags=["bookings"])
+# demand.router declares its own full paths (/waiting-list, /route-requests).
+api_router.include_router(demand.router, tags=["demand"])
+# calls.router declares its own full paths (/calls, /ws/calls).
+api_router.include_router(calls.router, tags=["calls"])
 # payments.router declares its own full paths (/payments, /wallet) for the
 # same reason as fleets/routes above.
 api_router.include_router(payments.router, tags=["payments"])
@@ -103,6 +109,9 @@ api_router.include_router(
 )
 api_router.include_router(
     admin_dispatch.router, prefix="/admin", tags=["admin"], dependencies=_AUDITED
+)
+api_router.include_router(
+    demand.admin_router, prefix="/admin", tags=["admin"], dependencies=_AUDITED
 )
 api_router.include_router(
     identity.admin_router, prefix="/admin", tags=["admin"], dependencies=_AUDITED

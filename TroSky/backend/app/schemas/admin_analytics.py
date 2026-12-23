@@ -77,6 +77,9 @@ class RevenueResponse(ApiModel):
     refunds: MoneyFigure = Field(..., description="Refunds paid out, by payout date.")
     net: MoneyFigure = Field(..., description="gross - refunds.")
     platform_fees: MoneyFigure = Field(..., description="TroSky's fees within gross.")
+    discounts: MoneyFigure = Field(
+        ..., description="Given for paying by MoMo, card or wallet; not in gross."
+    )
     paid_bookings: CountFigure
     average_fare: Compared = Field(..., description="gross / paid bookings.")
     failed_payment_rate: Compared = Field(
@@ -87,6 +90,9 @@ class RevenueResponse(ApiModel):
     by_fleet: list[RevenueSliceResponse] = Field(..., description="Top 20, this period.")
     by_hour: list[RevenueSliceResponse] = Field(..., description="Ghana time, this period.")
     pending_withdrawals: PendingWithdrawals = Field(..., description="Now, not per period.")
+    owed_by_drivers: Decimal = Field(
+        ..., description="TroSky's part of cash trips drivers haven't paid back yet, now."
+    )
 
 
 # -------------------------------------------------------------- user growth

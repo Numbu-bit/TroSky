@@ -142,6 +142,7 @@ enum ComplaintCategory {
   vehicleCondition,
   safety,
   payment,
+  lostItem,
   other,
 }
 
@@ -194,13 +195,16 @@ abstract class ComplaintResponse with _$ComplaintResponse {
       _$ComplaintResponseFromJson(json);
 }
 
-/// `ComplaintMessageResponse`: a message from TroSky support about a
-/// complaint.
+/// `ComplaintMessageResponse`: one message about a complaint, from TroSky
+/// support or from the person who filed it.
 @freezed
 abstract class ComplaintMessageResponse with _$ComplaintMessageResponse {
   const factory ComplaintMessageResponse({
     required String id,
     required String body,
+
+    /// False for what the person wrote back.
+    @Default(true) bool fromSupport,
     required DateTime createdAt,
   }) = _ComplaintMessageResponse;
 

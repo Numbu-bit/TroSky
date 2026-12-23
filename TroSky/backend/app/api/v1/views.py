@@ -6,7 +6,7 @@ import uuid
 from collections.abc import Sequence
 
 from app.core.config import get_settings
-from app.models.bookings import Booking
+from app.models.bookings import Booking, BookingStatus
 from app.models.drivers import Driver
 from app.models.identity import UserProfile
 from app.models.payments import PaymentMethod
@@ -112,6 +112,7 @@ def payment_method_response(method: PaymentMethod) -> PaymentMethodResponse:
         masked_number=mask_phone_number(method.phone_number),
         label=method.label,
         is_default=method.is_default,
+        is_confirmed=method.verified_at is not None,
         created_at=method.created_at,
     )
 
@@ -128,7 +129,16 @@ def booking_response(view: BookingView) -> BookingResponse:
         destination_stop_id=booking.destination_stop_id,
         fare_amount=booking.fare_amount,
         platform_fee=booking.platform_fee,
+        digital_discount=booking.digital_discount,
+        discount_amount=booking.discount_amount,
         total_amount=booking.total_amount,
+        payment_channel=view.payment.channel if view.payment is not None else None,
+        payment_status=view.payment.status if view.payment is not None else None,
+        cash_amount=(
+            view.payment.amount
+            if view.payment is not None and view.payment.channel == PaymentChannel.CASH
+            else None
+        ),
         expires_at=booking.expires_at,
         created_at=booking.created_at,
         passengers=[BookingPassengerResponse.model_validate(p) for p in view.passengers],
@@ -146,6 +156,10 @@ def booking_response(view: BookingView) -> BookingResponse:
         ),
         boarding_stop_name=view.boarding_stop_name,
         alighting_stop_name=view.alighting_stop_name,
+        no_show_count=booking.no_show_count,
+        awaiting_next_vehicle=(
+            booking.next_vehicle_since is not None and booking.status == BookingStatus.CONFIRMED
+        ),
     )
 
 

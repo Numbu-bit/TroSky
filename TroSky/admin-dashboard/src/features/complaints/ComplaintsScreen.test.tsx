@@ -106,6 +106,21 @@ describe('Complaints', () => {
     expect(items[1]).toHaveTextContent('Sent to the passenger')
   })
 
+  it('show what the passenger wrote back', async () => {
+    const complaint = openComplaint()
+    complaint.notes.push({
+      id: '00000000-0000-4000-8000-0000000000aa',
+      kind: 'reply',
+      body: 'It has a red strap.',
+      author_id: complaint.filed_by,
+      created_at: new Date().toISOString(),
+    })
+    renderApp(`/complaints/${complaint.id}`, { as: ADMIN })
+    const text = await screen.findByText('It has a red strap.')
+    expect(text.closest('li')).toHaveTextContent('From the passenger')
+    expect(text.closest('li')).not.toHaveTextContent('Internal note')
+  })
+
   it('are resolved with a note, then closed to changes', async () => {
     const complaint = openComplaint()
     const { user } = renderApp(`/complaints/${complaint.id}`, { as: ADMIN })

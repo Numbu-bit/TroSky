@@ -138,3 +138,22 @@ bool looksLikeEmail(String value) {
   final match = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
   return match.hasMatch(trimmed);
 }
+
+/// `phone_change_failed` reason for [failure], at either step.
+String reasonForChangePhoneFailure(AppFailure failure) => switch (failure) {
+  NetworkFailure() || TimeoutFailure() => EmailChangeReason.network,
+  ServerFailure() => EmailChangeReason.server5xx,
+  _ => switch (failure.code) {
+    'INVALID_CREDENTIALS' => EmailChangeReason.wrongPassword,
+    'PHONE_UNCHANGED' => EmailChangeReason.sameAsCurrent,
+    'PHONE_ALREADY_REGISTERED' => EmailChangeReason.alreadyInUse,
+    'EMAIL_REQUIRED' => 'email_required',
+    'OTP_INVALID' || 'OTP_NOT_FOUND' => EmailChangeReason.wrongCode,
+    'OTP_EXPIRED' => EmailChangeReason.expiredCode,
+    'OTP_ATTEMPTS_EXCEEDED' => EmailChangeReason.tooManyAttempts,
+    _ =>
+      failure is RateLimitedFailure
+          ? EmailChangeReason.rateLimited
+          : EmailChangeReason.server4xx,
+  },
+};

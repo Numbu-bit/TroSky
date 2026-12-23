@@ -47,7 +47,7 @@ from app.core.security import (
     verify_password_async,
 )
 from app.models.fraud import BlockedDevice
-from app.models.identity import OtpChannel, OtpPurpose, User, UserSession
+from app.models.identity import OtpChallenge, OtpChannel, OtpPurpose, User, UserSession
 from app.models.notifications import NotificationTopic
 from app.providers.email.base import EmailProvider
 from app.providers.sms.base import SmsProvider
@@ -66,8 +66,13 @@ from app.services.mfa_service import MfaService
 from app.services.notification_service import NotificationService
 from app.services.otp_service import OtpService, normalize_otp_target
 from app.services.session_limits import is_team, session_ended, why_ended
+from app.services.unverified_accounts import forget_unproven_details, release_unverified_holder
 from app.utilities.password_policy import PasswordPolicyError, validate_password_policy
-from app.utilities.phone import InvalidPhoneNumberError, normalize_phone_number
+from app.utilities.phone import (
+    InvalidPhoneNumberError,
+    mask_phone_number,
+    normalize_phone_number,
+)
 from app.utilities.regions import country_at, country_names
 
 logger = get_logger(__name__)
@@ -204,6 +209,13 @@ class AuthService:
         phone_taken, email_taken = await self._users.contacts_taken(
             request.phone_number, request.email
         )
+        # Someone who never entered a code doesn't keep the owner out.
+        if (phone_taken or email_taken) and await release_unverified_holder(
+            self._session, phone_number=request.phone_number, email=request.email
+        ):
+            phone_taken, email_taken = await self._users.contacts_taken(
+                request.phone_number, request.email
+            )
         if phone_taken:
             raise ConflictError(
                 "An account with this phone number already exists.", code="PHONE_ALREADY_REGISTERED"
@@ -310,7 +322,11 @@ class AuthService:
         user = await self._resolve_user(target)
         if user is None:
             raise NotFoundError("No account found for this phone number or email.")
-        if proves_email:
+        self._assert_sent_for(challenge, user)
+        if purpose == OtpPurpose.PHONE_VERIFICATION and user.email_verified_at is not None:
+            # Asked for after the sign-up, by whoever holds the phone.
+            await self._mark_contact_verified(user, OtpChannel.SMS)
+        elif proves_email:
             await self._users.mark_email_verified(user)
         else:
             await self._users.mark_phone_verified(user)
@@ -514,7 +530,18 @@ class AuthService:
         self._assert_login_allowed(user)
 
         challenge = await self._otp.verify_otp(target=target, purpose=OtpPurpose.LOGIN, code=code)
-        await self._mark_contact_verified(user, challenge.channel)
+        self._assert_sent_for(challenge, user)
+        if await self._mark_contact_verified(user, challenge.channel):
+            await NotificationService(self._session, self._settings).notify(
+                user.id,
+                topic=NotificationTopic.ACCOUNT,
+                title="Choose a new password",
+                body=(
+                    "You confirmed your account by signing in with a code, so the password "
+                    "typed at sign-up no longer works. Use Forgot password to choose one."
+                ),
+                data={"type": "password_needed"},
+            )
         await self._ask_for_authenticator_code(user)
         await self._users.record_login_success(user)
         return await self._issue_token_pair(user, device, ip_address, user_agent)
@@ -717,6 +744,7 @@ class AuthService:
         challenge = await self._otp.verify_otp(
             target=target, purpose=OtpPurpose.PASSWORD_RESET, code=code
         )
+        self._assert_sent_for(challenge, user)
         await self._mark_contact_verified(user, challenge.channel)
         await self._users.update_password(user, await hash_password_async(new_password))
         await self._sessions.revoke_all_sessions_for_user(user.id, reason="password_reset")
@@ -733,13 +761,35 @@ class AuthService:
                 details={"violations": exc.violations},
             ) from None
 
-    async def _mark_contact_verified(self, user: User, channel: OtpChannel) -> None:
+    @staticmethod
+    def _assert_sent_for(challenge: OtpChallenge, user: User) -> None:
+        """A code is for the account that asked, not for whoever holds the
+        number or address by now: those can change hands within its minutes."""
+        if challenge.user_id is not None and challenge.user_id != user.id:
+            raise OtpNotFoundError()
+
+    async def _mark_contact_verified(self, user: User, channel: OtpChannel) -> bool:
         """A code that reached the user proves the contact it was sent to,
-        which also completes an account that never finished verifying."""
+        which also completes an account that never finished verifying. What
+        was set up on it before then may not be theirs, so it goes; returns
+        whether it did.
+
+        The first text to reach the phone counts even when an email address
+        was proven before: a stranger can sign up with someone's number and
+        prove an address of their own. Not on a team account, which the
+        administrators gave its role."""
+        forgotten = not user.is_verified or (
+            channel == OtpChannel.SMS
+            and user.phone_verified_at is None
+            and not is_team(await self._users.get_roles_for_user(user.id))
+        )
+        if forgotten:
+            await forget_unproven_details(self._session, user, channel)
         if channel == OtpChannel.EMAIL and user.email_verified_at is None:
             await self._users.mark_email_verified(user)
         elif channel == OtpChannel.SMS and user.phone_verified_at is None:
             await self._users.mark_phone_verified(user)
+        return forgotten
 
     async def reset_password(self, raw_token: str, new_password: str) -> None:
         """Set a new password with a long reset token -- the older form of
@@ -887,3 +937,113 @@ class AuthService:
             )
         except Exception:
             logger.warning("email_change_notice_failed", exc_info=True)
+
+    @staticmethod
+    def _new_number(raw: str) -> str:
+        try:
+            return normalize_phone_number(raw)
+        except InvalidPhoneNumberError:
+            raise ValidationAppError(
+                "Enter a valid phone number.", code="INVALID_PHONE_NUMBER"
+            ) from None
+
+    async def _refuse_taken_number(self, number: str, user: User) -> None:
+        taken = await self._users.get_by_phone(number)
+        if taken is None or taken.id == user.id:
+            return
+        # As at sign-up: one who never entered a code doesn't keep it.
+        if (
+            not await release_unverified_holder(self._session, phone_number=number)
+            or await self._users.get_by_phone(number) is not None
+        ):
+            raise ConflictError(
+                "An account with this phone number already exists.",
+                code="PHONE_ALREADY_REGISTERED",
+            )
+
+    async def start_phone_change(
+        self, user_id: uuid.UUID, *, new_phone_number: str, current_password: str
+    ) -> tuple[OtpChannel, str]:
+        """Send a code to the new number, proving the current password first.
+        Where codes go by email (``OTP_DELIVERY_CHANNEL``) it goes to the
+        account's address instead: that proves the owner, not the number.
+        Returns the channel and where the code went."""
+        user = await self._user_with_password(user_id, current_password)
+        number = self._new_number(new_phone_number)
+        if user.phone_number == number:
+            raise ConflictError("That is already your phone number.", code="PHONE_UNCHANGED")
+        if self._codes_by_email and user.email is None:
+            raise ConflictError(
+                "Add an email address first: verification codes are sent by email.",
+                code="EMAIL_REQUIRED",
+            )
+        await self._refuse_taken_number(number, user)
+        channel, sent_to = (
+            (OtpChannel.EMAIL, user.email)
+            if self._codes_by_email and user.email is not None
+            else (OtpChannel.SMS, number)
+        )
+        await self._otp.request_otp(
+            target=number,
+            channel=channel,
+            purpose=OtpPurpose.PHONE_CHANGE,
+            user_id=user.id,
+            deliver_to=sent_to,
+        )
+        logger.info("phone_change_requested", user_id=str(user.id))
+        return channel, sent_to
+
+    async def confirm_phone_change(
+        self, user_id: uuid.UUID, *, session_id: uuid.UUID, new_phone_number: str, code: str
+    ) -> User:
+        """Switch the account to the new number with the code. It counts as
+        verified only when the code was texted to it. The old number is told,
+        in case it wasn't the owner who asked, and every session but this one
+        is signed out."""
+        number = self._new_number(new_phone_number)
+        challenge = await self._otp.verify_otp(
+            target=number, purpose=OtpPurpose.PHONE_CHANGE, code=code
+        )
+        if challenge.user_id != user_id:
+            # Someone else's request for the same number: as if no code.
+            raise OtpNotFoundError()
+        user = await self._users.get_by_id(user_id)
+        if user is None:
+            raise NotFoundError("User not found.")
+        await self._refuse_taken_number(number, user)
+        old_number = user.phone_number
+        try:
+            await self._users.update_phone(user, number, proven=challenge.channel == OtpChannel.SMS)
+        except DuplicateUserError:
+            raise ConflictError(
+                "An account with this phone number already exists.",
+                code="PHONE_ALREADY_REGISTERED",
+            ) from None
+
+        if challenge.channel == OtpChannel.EMAIL and user.email_verified_at is None:
+            await self._users.mark_email_verified(user)
+        await self._sessions.revoke_other_sessions_for_user(
+            user.id, keep_session_id=session_id, reason="phone_changed"
+        )
+        await self._tell_old_number(old_number)
+        await NotificationService(self._session, self._settings).notify(
+            user.id,
+            topic=NotificationTopic.ACCOUNT,
+            title="Your phone number was changed",
+            body=f"Your TroSky account now uses {mask_phone_number(number)}. "
+            "Sign in with it from now on.",
+            data={"type": "phone_changed"},
+        )
+        logger.info("phone_changed", user_id=str(user.id))
+        return user
+
+    async def _tell_old_number(self, old_number: str) -> None:
+        """Best effort: a text that fails must not undo a confirmed change."""
+        try:
+            await self._sms_provider.send_sms(
+                old_number,
+                "The phone number on your TroSky account was just changed, so this number is no "
+                "longer used for it. If this wasn't you, contact TroSky support at once.",
+            )
+        except Exception:
+            logger.warning("phone_change_notice_failed", exc_info=True)

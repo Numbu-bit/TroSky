@@ -6,6 +6,7 @@ import 'package:mobile/passenger/safety/presentation/my_reports_screen.dart';
 import 'package:mobile/passenger/safety/presentation/trip_help_screen.dart';
 import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_core/trosky_core.dart';
+import 'package:trosky_ui/trosky_ui.dart';
 
 import '../trips/trips_helpers.dart';
 import 'reports_helpers.dart';
@@ -33,6 +34,10 @@ Future<void> _openHelp(
 
 const _what = 'I left a black umbrella under seat 4.';
 
+TroskyButton _sendReply(WidgetTester tester) => tester.widget<TroskyButton>(
+  find.widgetWithText(TroskyButton, 'Send reply'),
+);
+
 void main() {
   group('Get help with this trip', () {
     testWidgets('a lost item is filed on the booking, then My reports', (
@@ -55,7 +60,7 @@ void main() {
 
       final filed = safety.filed.single;
       expect(filed.bookingId, isNotNull);
-      expect(filed.category, ComplaintCategory.other);
+      expect(filed.category, ComplaintCategory.lostItem);
       expect(filed.subject, startsWith('Lost item (TS-'));
       expect(filed.description, _what);
       expect(find.byType(TripHelpScreen), findsNothing);
@@ -181,6 +186,61 @@ void main() {
       );
       expect(find.text('Your umbrella is at the Tema office.'), findsOneWidget);
       expect(find.textContaining('No reply yet'), findsNothing);
+    });
+
+    testWidgets('write back: it shows under You, and the box empties', (
+      tester,
+    ) async {
+      final safety = someReports();
+      await openReports(tester, safety, id: 'r1', size: const Size(390, 1200));
+      expect(find.text('TroSky support'), findsOneWidget);
+      expect(_sendReply(tester).onPressed, isNull); // Nothing typed yet.
+      await tester.enterText(find.byType(TextField), '  It has a red strap. ');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Send reply'));
+      await tester.pumpAndSettle();
+      expect(safety.written, ['It has a red strap.']);
+      expect(find.text('You'), findsOneWidget);
+      expect(find.text('It has a red strap.'), findsOneWidget);
+      expect(_sendReply(tester).onPressed, isNull);
+    });
+
+    testWidgets('a reply that fails stays typed, then sends', (tester) async {
+      final safety = someReports();
+      await openReports(tester, safety, id: 'r1', size: const Size(390, 1200));
+      safety.failures.add(const NetworkFailure());
+      await tester.enterText(find.byType(TextField), 'Any news?');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Send reply'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining("couldn't send your reply"), findsOneWidget);
+      expect(find.text('Any news?'), findsOneWidget);
+      await tester.tap(find.text('Send reply'));
+      await tester.pumpAndSettle();
+      expect(safety.written, ['Any news?']);
+      expect(find.textContaining("couldn't send your reply"), findsNothing);
+    });
+
+    testWidgets('resolved: writing back opens it again', (tester) async {
+      await openReports(
+        tester,
+        someReports(),
+        id: 'r2',
+        size: const Size(390, 1200),
+      );
+      expect(find.textContaining('open this report again'), findsOneWidget);
+      expect(find.byType(TextField), findsOneWidget);
+    });
+
+    testWidgets('closed by support: no box, and why', (tester) async {
+      await openReports(
+        tester,
+        someReports(),
+        id: 'r3',
+        size: const Size(390, 1200),
+      );
+      expect(find.byType(TextField), findsNothing);
+      expect(find.textContaining('takes no more replies'), findsOneWidget);
     });
 
     testWidgets("the replies didn't load: the report shows, and says so", (

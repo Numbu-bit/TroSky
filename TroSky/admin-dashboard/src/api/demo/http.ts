@@ -82,6 +82,8 @@ export interface Context {
 const STEP_UP = new Set([
   'POST /admin/wallets/:userId/adjustments',
   'POST /admin/withdrawals/:withdrawalId/approve',
+  'POST /admin/held-earnings/:heldId/release',
+  'POST /admin/second-approvals/:approvalId/approve',
   'PATCH /admin/settings',
   'POST /admin/admins',
   'PATCH /admin/admins/:adminId',

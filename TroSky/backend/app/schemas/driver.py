@@ -45,6 +45,16 @@ class DriverResponse(ApiModel):
     created_at: datetime
 
 
+class MyPerformanceResponse(ApiModel):
+    days: int
+    requests_received: int
+    requests_accepted: int
+    acceptance_rate: int | None = Field(..., description="Per cent.")
+    trips_accepted: int
+    trips_cancelled: int
+    cancellation_rate: int | None = Field(..., description="Per cent.")
+
+
 class DriverAvailabilityRequest(RequestModel):
     online: bool
 

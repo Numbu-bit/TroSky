@@ -7,8 +7,9 @@ for that trip. Admin review lives in ``app.api.v1.admin``.
 from __future__ import annotations
 
 import uuid
+from functools import partial
 
-from fastapi import APIRouter, Depends, File, UploadFile, status
+from fastapi import APIRouter, Depends, File, Request, UploadFile, status
 
 from app.api.auth_dependencies import get_current_principal
 from app.api.dependencies import (
@@ -18,6 +19,7 @@ from app.api.dependencies import (
     SafetyServiceDep,
     StorageProviderDep,
 )
+from app.api.v1.shared_trips import trip_share_url
 from app.api.v1.views import incident_response
 from app.core.permissions import Permission
 from app.core.ratelimit import rate_limit
@@ -107,15 +109,18 @@ async def upload_incident_photo(
 )
 async def trigger_sos(
     trip_id: uuid.UUID,
+    request: Request,
     body: TriggerSosRequest,
     principal: CurrentPrincipal,
     service: SafetyServiceDep,
     idempotency_key: OptionalIdempotencyKey,
 ) -> SosAlertResponse:
     """Triggers an emergency alert for the caller's own participation in
-    this trip and immediately SMSes every registered emergency contact —
-    never gated by notification preferences (see
-    ``SafetyService._notify_emergency_contacts``).
+    this trip, also for a week after getting off. Every emergency contact is
+    texted at once, whatever the notification preferences say: who it is, the
+    vehicle's plate, the position and, on a paid booking, a link that follows
+    the trip live. TroSky's on-call phones are texted and the vehicle's fleet
+    owner is notified.
 
     Send an ``Idempotency-Key``: a resend after a lost answer then returns
     the first alert, and the contacts aren't texted twice."""
@@ -126,6 +131,7 @@ async def trigger_sos(
         longitude=body.longitude,
         reason=body.reason,
         idempotency_key=idempotency_key,
+        share_url=partial(trip_share_url, request),
     )
     return SosAlertResponse.model_validate(alert)
 

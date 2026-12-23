@@ -21,9 +21,11 @@ import '../../trips/application/trips_providers.dart';
 import '../application/booking_watch.dart';
 import '../application/pay_controller.dart';
 import '../../../app/secure_window.dart';
+import '../../../app/telemetry.dart';
 import '../domain/pay_method.dart';
 import '../domain/payment_args.dart';
 import 'booking_format.dart';
+import 'cash_text.dart';
 import 'pay_method_sheet.dart';
 import 'pay_views.dart';
 
@@ -34,8 +36,9 @@ export '../domain/payment_args.dart';
 /// move to another vehicle, the driver's acceptance (then the time left to
 /// pay) or that no driver accepted, as [BookingWatchController] reads them
 /// from the server. Once accepted the passenger pays ([PayController]):
-/// from the wallet at once, or by MTN MoMo, approved on the phone (P-08);
-/// then the outcome (P-09).
+/// from the wallet at once, by MTN MoMo, approved on the phone (P-08), or in
+/// cash to the driver on the trip; then the outcome (P-09). Paying in the
+/// app shows what it saves over cash.
 class PaymentScreen extends ConsumerStatefulWidget {
   const PaymentScreen({super.key, required this.args});
 
@@ -277,17 +280,39 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   }
 
   /// The method shown: the one picked, else the one used last or the best
-  /// fit for [amount].
-  PayMethod _chosen(PayOptions? options, String amount) =>
-      _method ?? options?.initial(amount) ?? const WalletPay();
+  /// fit for [booking]'s price in the app.
+  PayMethod _chosen(PayOptions? options, BookingResponse booking) =>
+      _method ??
+      options?.initial(booking.priceWith(const WalletPay())) ??
+      const WalletPay();
+
+  /// What the booking costs as things stand: what was charged once a payment
+  /// started, else the price with the method shown, else the full price.
+  String _price(BookingWatch watch, PayFlow pay) {
+    if (pay.payment case final payment?) return payment.amount;
+    final booking = watch.booking;
+    if (watch.stage != PaymentStage.accepted) return booking.fullTotal;
+    return booking.priceWith(
+      pay.method ?? _chosen(ref.read(payOptionsProvider).value, booking),
+    );
+  }
 
   /// Pays with the method shown. The controller ignores a second tap.
   void _payNow() {
     final booking = ref.read(_watch).booking;
-    final method = _chosen(
-      ref.read(payOptionsProvider).value,
-      booking.totalAmount,
-    );
+    final method = _chosen(ref.read(payOptionsProvider).value, booking);
+    ref
+        .read(telemetryProvider)
+        .emit(
+          TelemetryEvent('pay_tapped', {
+            'method': switch (method) {
+              WalletPay() => 'wallet',
+              MomoPay() => 'momo',
+              CashPay() => 'cash',
+            },
+            'saves': booking.savesInApp && method is! CashPay,
+          }),
+        );
     ref.read(_pay.notifier).pay(method);
   }
 
@@ -305,8 +330,8 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     final picked = await showPayMethodSheet(
       context,
       options: options,
-      chosen: _chosen(options, booking.totalAmount),
-      amount: booking.totalAmount,
+      chosen: _chosen(options, booking),
+      booking: booking,
     );
     if (!mounted) return;
     ref.read(_pay.notifier).reset();
@@ -347,7 +372,11 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     final stage = watch.stage;
     // Kept while the booking is to be paid, so "Change method" after a
     // failure still has the wallet and the numbers.
-    if (stage == PaymentStage.accepted) ref.watch(payOptionsProvider);
+    if (stage == PaymentStage.accepted) {
+      ref
+        ..watch(payOptionsProvider)
+        ..watch(cashOptionProvider(watch.booking.id));
+    }
     final paying = switch (pay.stage) {
       PayStage.idle || PayStage.paying => false,
       _ => true,
@@ -356,10 +385,8 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     final error =
         _error ??
         switch (pay) {
-          PayFlow(stage: PayStage.idle, :final error?) => failureMessage(
-            context,
-            error,
-          ),
+          PayFlow(stage: PayStage.idle, :final error?) =>
+            cashRefusalText(l10n, error.code) ?? failureMessage(context, error),
           _ => null,
         };
     return TroskySecureScreen(
@@ -411,7 +438,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                         if (_fareChange(l10n, watch) case final change?
                             when !paying)
                           ..._banner(change, TroskyStatusTone.info),
-                        _card(l10n, watch),
+                        _card(l10n, watch, pay),
                         if (paying)
                           _payStage(l10n, watch, pay)
                         else
@@ -447,7 +474,13 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                         ],
                         if (stage == PaymentStage.accepted && !paying) ...[
                           const SizedBox(height: TroskySpacing.s14),
-                          FareBreakdownCard(booking: watch.booking),
+                          FareBreakdownCard(
+                            booking: watch.booking,
+                            toPayWith: _chosen(
+                              ref.read(payOptionsProvider).value,
+                              watch.booking,
+                            ),
+                          ),
                         ],
                       ],
                     ),
@@ -504,7 +537,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     return l10n.paymentFareChanged(cedis(l10n, quoted), cedis(l10n, fare));
   }
 
-  Widget _card(AppLocalizations l10n, BookingWatch watch) {
+  Widget _card(AppLocalizations l10n, BookingWatch watch, PayFlow pay) {
     final booking = watch.booking;
     final trip = booking.trip;
     final moved = watch.stage == PaymentStage.moved;
@@ -540,7 +573,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
         ),
         TroskyTripFact(
           l10n.paymentTotal,
-          cedis(l10n, booking.totalAmount),
+          cedis(l10n, _price(watch, pay)),
           valueColor: TroskyColors.textGreenOnTint,
         ),
       ],
@@ -574,9 +607,11 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   /// "PAY WITH" (P-07): the method shown, its balance or number, "Change".
   Widget _payWith(AppLocalizations l10n, BookingWatch watch, PayFlow pay) {
     final options = ref.watch(payOptionsProvider);
-    final amount = watch.booking.totalAmount;
+    final booking = watch.booking;
+    final amount = booking.priceWith(const WalletPay());
     final value = options.value;
-    final method = _chosen(value, amount);
+    final method = _chosen(value, booking);
+    final saving = cedis(l10n, booking.digitalDiscount);
     final wallet = value?.wallet;
     final covers = value?.walletCovers(amount) ?? true;
     final (kind, title, detail) = switch (method) {
@@ -597,6 +632,11 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
         l10n.payMomo,
         momoDetail(method),
       ),
+      CashPay() => (
+        TroskyPayMethodKind.cash,
+        l10n.payCash,
+        l10n.payCashDetail(cedis(l10n, booking.fullTotal)),
+      ),
     };
     return TroskyPayWithCard(
       label: l10n.payWithLabel,
@@ -606,6 +646,11 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       detailColor: method is WalletPay && !covers
           ? TroskyColors.textRedOnTint
           : TroskyColors.textSecondary,
+      highlight: !booking.savesInApp
+          ? null
+          : method is CashPay
+          ? l10n.payCashSaveHint(saving)
+          : l10n.payYouSave(saving),
       action: l10n.payChange,
       onPressed: pay.stage == PayStage.paying ? null : _changeMethod,
     );
@@ -617,15 +662,21 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     if (pay.stage != PayStage.idle) return false;
     final options = ref.read(payOptionsProvider);
     if (options.isLoading && !options.hasValue) return false;
-    final amount = watch.booking.totalAmount;
-    final method = _chosen(options.value, amount);
-    return method is! WalletPay ||
-        (options.value?.walletCovers(amount) ?? true);
+    return switch (_chosen(options.value, watch.booking)) {
+      WalletPay() =>
+        options.value?.walletCovers(
+              watch.booking.priceWith(const WalletPay()),
+            ) ??
+            true,
+      MomoPay() => true,
+      CashPay() =>
+        ref.read(cashOptionProvider(watch.booking.id)).value?.available ?? true,
+    };
   }
 
   /// After Pay: approving on the phone (P-08) or the outcome (P-09).
   Widget _payStage(AppLocalizations l10n, BookingWatch watch, PayFlow pay) {
-    final total = cedis(l10n, watch.booking.totalAmount);
+    final total = cedis(l10n, _price(watch, pay));
     final booking = pay.booking ?? watch.booking;
     switch (pay.stage) {
       case PayStage.approving:
@@ -639,13 +690,17 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
           offline: pay.offline,
         );
       case PayStage.paid:
-        final wallet = pay.payment?.channel == PaymentChannel.wallet;
+        final channel = pay.payment?.channel;
         return PayOutcome(
           tile: PayOutcome.paid,
-          title: l10n.paySuccessTitle,
-          body: wallet
-              ? l10n.paySuccessWallet(total)
-              : l10n.paySuccessMomo(total),
+          title: channel == PaymentChannel.cash
+              ? l10n.payCashBookedTitle
+              : l10n.paySuccessTitle,
+          body: switch (channel) {
+            PaymentChannel.cash => l10n.payCashBookedBody(total),
+            PaymentChannel.wallet => l10n.paySuccessWallet(total),
+            _ => l10n.paySuccessMomo(total),
+          },
           reference: booking.bookingReference,
         );
       case PayStage.failed when !pay.holdOver:
@@ -865,7 +920,13 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
             ),
           ),
           TroskyButton(
-            label: l10n.payButton(cedis(l10n, watch.booking.totalAmount)),
+            label: switch (_chosen(
+              ref.read(payOptionsProvider).value,
+              watch.booking,
+            )) {
+              CashPay() => l10n.payCashButton(cedis(l10n, _price(watch, pay))),
+              _ => l10n.payButton(cedis(l10n, _price(watch, pay))),
+            },
             variant: TroskyButtonVariant.primary,
             loading: pay.stage == PayStage.paying,
             onPressed: _canPay(watch, pay) ? _payNow : null,

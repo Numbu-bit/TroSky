@@ -178,6 +178,8 @@ _BookingRequestResponse _$BookingRequestResponseFromJson(
   driverEarning: decimalString(json['driver_earning']),
   distanceKm: decimalStringOrNull(json['distance_km']),
   durationMinutes: (json['duration_minutes'] as num?)?.toInt(),
+  passengerRating: decimalStringOrNull(json['passenger_rating']),
+  passengerRatingCount: (json['passenger_rating_count'] as num?)?.toInt() ?? 0,
 );
 
 Map<String, dynamic> _$BookingRequestResponseToJson(
@@ -203,6 +205,8 @@ Map<String, dynamic> _$BookingRequestResponseToJson(
   'driver_earning': instance.driverEarning,
   'distance_km': ?instance.distanceKm,
   'duration_minutes': ?instance.durationMinutes,
+  'passenger_rating': ?instance.passengerRating,
+  'passenger_rating_count': instance.passengerRatingCount,
 };
 
 _DeclineRequest _$DeclineRequestFromJson(Map<String, dynamic> json) =>
@@ -315,7 +319,8 @@ _ManifestEntryResponse _$ManifestEntryResponseFromJson(
   seatId: json['seat_id'] as String,
   seatLabel: json['seat_label'] as String,
   passengerFullName: json['passenger_full_name'] as String,
-  phoneNumber: json['phone_number'] as String,
+  bookingId: json['booking_id'] as String?,
+  canCall: json['can_call'] as bool? ?? false,
   pickupStopName: json['pickup_stop_name'] as String,
   dropoffStopName: json['dropoff_stop_name'] as String,
   boarded: json['boarded'] as bool,
@@ -325,6 +330,13 @@ _ManifestEntryResponse _$ManifestEntryResponseFromJson(
   alightedAt: json['alighted_at'] == null
       ? null
       : DateTime.parse(json['alighted_at'] as String),
+  canRate: json['can_rate'] as bool? ?? false,
+  cashAmount: decimalStringOrNull(json['cash_amount']),
+  cashStatus: $enumDecodeNullable(
+    _$CashStatusEnumMap,
+    json['cash_status'],
+    unknownValue: JsonKey.nullForUndefinedEnumValue,
+  ),
 );
 
 Map<String, dynamic> _$ManifestEntryResponseToJson(
@@ -336,13 +348,37 @@ Map<String, dynamic> _$ManifestEntryResponseToJson(
   'seat_id': instance.seatId,
   'seat_label': instance.seatLabel,
   'passenger_full_name': instance.passengerFullName,
-  'phone_number': instance.phoneNumber,
+  'booking_id': ?instance.bookingId,
+  'can_call': instance.canCall,
   'pickup_stop_name': instance.pickupStopName,
   'dropoff_stop_name': instance.dropoffStopName,
   'boarded': instance.boarded,
   'boarded_at': ?instance.boardedAt?.toIso8601String(),
   'alighted_at': ?instance.alightedAt?.toIso8601String(),
+  'can_rate': instance.canRate,
+  'cash_amount': ?instance.cashAmount,
+  'cash_status': ?_$CashStatusEnumMap[instance.cashStatus],
 };
+
+const _$CashStatusEnumMap = {
+  CashStatus.due: 'due',
+  CashStatus.received: 'received',
+  CashStatus.notReceived: 'not_received',
+};
+
+_CashAnswerResponse _$CashAnswerResponseFromJson(Map<String, dynamic> json) =>
+    _CashAnswerResponse(
+      bookingId: json['booking_id'] as String,
+      amount: decimalString(json['amount']),
+      received: json['received'] as bool,
+    );
+
+Map<String, dynamic> _$CashAnswerResponseToJson(_CashAnswerResponse instance) =>
+    <String, dynamic>{
+      'booking_id': instance.bookingId,
+      'amount': instance.amount,
+      'received': instance.received,
+    };
 
 _AlightResponse _$AlightResponseFromJson(Map<String, dynamic> json) =>
     _AlightResponse(
@@ -390,6 +426,63 @@ const _$BookingStatusEnumMap = {
   BookingStatus.completed: 'completed',
   BookingStatus.refundPending: 'refund_pending',
   BookingStatus.refunded: 'refunded',
+};
+
+_NoShowResponse _$NoShowResponseFromJson(Map<String, dynamic> json) =>
+    _NoShowResponse(
+      bookingPassengerId: json['booking_passenger_id'] as String,
+      bookingId: json['booking_id'] as String,
+      bookingStatus: $enumDecode(
+        _$BookingStatusEnumMap,
+        json['booking_status'],
+        unknownValue: BookingStatus.confirmed,
+      ),
+      movedToNextVehicle: json['moved_to_next_vehicle'] as bool,
+      awaitingNextVehicle: json['awaiting_next_vehicle'] as bool,
+    );
+
+Map<String, dynamic> _$NoShowResponseToJson(_NoShowResponse instance) =>
+    <String, dynamic>{
+      'booking_passenger_id': instance.bookingPassengerId,
+      'booking_id': instance.bookingId,
+      'booking_status': _$BookingStatusEnumMap[instance.bookingStatus]!,
+      'moved_to_next_vehicle': instance.movedToNextVehicle,
+      'awaiting_next_vehicle': instance.awaitingNextVehicle,
+    };
+
+_RatePassengerRequest _$RatePassengerRequestFromJson(
+  Map<String, dynamic> json,
+) => _RatePassengerRequest(
+  score: (json['score'] as num).toInt(),
+  comment: json['comment'] as String?,
+);
+
+Map<String, dynamic> _$RatePassengerRequestToJson(
+  _RatePassengerRequest instance,
+) => <String, dynamic>{'score': instance.score, 'comment': ?instance.comment};
+
+_DriverPerformanceResponse _$DriverPerformanceResponseFromJson(
+  Map<String, dynamic> json,
+) => _DriverPerformanceResponse(
+  days: (json['days'] as num).toInt(),
+  requestsReceived: (json['requests_received'] as num).toInt(),
+  requestsAccepted: (json['requests_accepted'] as num).toInt(),
+  acceptanceRate: (json['acceptance_rate'] as num?)?.toInt(),
+  tripsAccepted: (json['trips_accepted'] as num).toInt(),
+  tripsCancelled: (json['trips_cancelled'] as num).toInt(),
+  cancellationRate: (json['cancellation_rate'] as num?)?.toInt(),
+);
+
+Map<String, dynamic> _$DriverPerformanceResponseToJson(
+  _DriverPerformanceResponse instance,
+) => <String, dynamic>{
+  'days': instance.days,
+  'requests_received': instance.requestsReceived,
+  'requests_accepted': instance.requestsAccepted,
+  'acceptance_rate': ?instance.acceptanceRate,
+  'trips_accepted': instance.tripsAccepted,
+  'trips_cancelled': instance.tripsCancelled,
+  'cancellation_rate': ?instance.cancellationRate,
 };
 
 _EarningsBucketResponse _$EarningsBucketResponseFromJson(
@@ -516,6 +609,7 @@ const _$PaymentChannelEnumMap = {
   PaymentChannel.airteltigoMoney: 'airteltigo_money',
   PaymentChannel.card: 'card',
   PaymentChannel.wallet: 'wallet',
+  PaymentChannel.cash: 'cash',
 };
 
 _SeatReceiptResponse _$SeatReceiptResponseFromJson(Map<String, dynamic> json) =>

@@ -113,7 +113,7 @@ class TestSosWithoutATrip:  # G19
         message = SandboxSmsProvider.get_last_message("+233241112223")
         assert message is not None
         assert "during a trip" not in message
-        assert "5.6037, -0.187" in message
+        assert "?q=5.603700,-0.187000" in message
 
 
 class TestShareLinks:  # G24

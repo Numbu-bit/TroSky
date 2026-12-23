@@ -48,6 +48,8 @@ class FareQuote:
     # For all ``seats`` together; ``total`` is what a booking now is charged.
     platform_fee: Decimal
     total: Decimal
+    # Off ``total`` when paid by MoMo, card or wallet.
+    digital_discount: Decimal
     currency: str
     # Seats already taken on the trip (paid or awaiting payment).
     riders_count: int
@@ -120,6 +122,7 @@ class FareQuoteService:
             minimum=minimum,
             platform_fee=fee,
             total=fare_total + fee,
+            digital_discount=self._fares.digital_discount(fare_total),
             currency=self._settings.PAYMENTS_DEFAULT_CURRENCY,
             riders_count=riders,
             seats=request.seats,

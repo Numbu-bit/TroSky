@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:trosky_api/trosky_api.dart';
+import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
@@ -95,8 +96,8 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
   bool _boardingOpen(BookingResponse booking, BookingChip chip) {
     final departs = booking.trip?.scheduledDepartureAt;
     final open = switch (chip) {
-      BookingChip.paidUnderWay => true,
-      BookingChip.paidUpcoming =>
+      BookingChip.paidUnderWay || BookingChip.cashUnderWay => true,
+      BookingChip.paidUpcoming || BookingChip.cashUpcoming =>
         departs != null &&
             !ref
                 .watch(clockProvider)()
@@ -124,24 +125,45 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
   void _help(BookingDetails details) => context.pushNamed(
     AppRoute.tripHelp.name,
     pathParameters: {'bookingId': details.booking.id},
-    extra: TripHelpArgs(
-      booking: details.booking,
-      driverPhone: details.trip?.driver?.phoneNumber,
-    ),
+    extra: TripHelpArgs(booking: details.booking),
   );
 
+  /// The receipt is being fetched: a second tap waits for the first.
+  bool _sharingReceipt = false;
+
+  /// The PDF receipt, or the text one when it can't be had.
   Future<void> _shareReceipt(BookingResponse booking) async {
     final l10n = AppLocalizations.of(context);
     // How it was paid, when that can be read; the rest is on the booking.
-    final payment = await ref.read(bookingPaymentProvider(booking.id).future);
-    if (!mounted) return;
-    ref.read(telemetryProvider).emit(TelemetryEvent('receipt_shared'));
-    await SharePlus.instance.share(
-      ShareParams(
-        text: receiptText(l10n, booking, payment: payment),
-        subject: l10n.receiptHeading(booking.bookingReference),
-      ),
-    );
+    if (_sharingReceipt) return;
+    setState(() => _sharingReceipt = true);
+    try {
+      final (pdf, payment) = await (
+        ref.read(bookingRepositoryProvider).receipt(booking.id),
+        ref.read(bookingPaymentProvider(booking.id).future),
+      ).wait;
+      if (!mounted) return;
+      final bytes = pdf.valueOrNull;
+      ref
+          .read(telemetryProvider)
+          .emit(
+            TelemetryEvent('receipt_shared', {
+              'format': bytes == null ? 'text' : 'pdf',
+            }),
+          );
+      final subject = l10n.receiptHeading(booking.bookingReference);
+      await SharePlus.instance.share(
+        bytes == null
+            // Offline, or the server couldn't make it: the same facts as text.
+            ? ShareParams(
+                text: receiptText(l10n, booking, payment: payment),
+                subject: subject,
+              )
+            : receiptShareParams(bytes, booking.bookingReference, subject),
+      );
+    } finally {
+      if (mounted) setState(() => _sharingReceipt = false);
+    }
   }
 
   void _bookAgain(SearchPrefill journey) {
@@ -170,7 +192,7 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
           title: l10n.bookingBookAgain,
           onTap: () => _bookAgain(again),
         ),
-      if (hasReceipt(booking.status))
+      if (hasReceipt(booking))
         ProfileMenuRow(
           icon: Icons.receipt_long_outlined,
           title: l10n.bookingShareReceipt,
@@ -344,6 +366,15 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
                 ? null
                 : l10n.bookingArrival(clockTime(arrives)),
           ),
+          if (missedVehicleLine(
+                l10n,
+                booking,
+                plate: trip?.vehicle?.registrationNumber,
+              )
+              case final line?) ...[
+            const SizedBox(height: TroskySpacing.s14),
+            _MissedNote(text: line),
+          ],
           if (cancellationLine(l10n, booking) case final line?) ...[
             const SizedBox(height: TroskySpacing.s8),
             Padding(
@@ -366,6 +397,10 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
             seats: seats == null ? '…' : seatList(l10n, seats),
           ),
           const SizedBox(height: TroskySpacing.s14),
+          if (cashLine(l10n, booking) case final line?) ...[
+            TroskyStatusBanner(text: line, tone: TroskyStatusTone.info),
+            const SizedBox(height: TroskySpacing.s14),
+          ],
           FareBreakdownCard(booking: booking),
           if (refund != null) ...[
             const SizedBox(height: TroskySpacing.s14),
@@ -502,6 +537,34 @@ SearchPrefill? _journeyAgain(BookingResponse booking, BookingChip chip) {
     originStopName: fromName,
     destinationStopId: to,
     destinationStopName: toName,
+  );
+}
+
+/// Which vehicle they ride on after missing theirs (decision 97).
+class _MissedNote extends StatelessWidget {
+  const _MissedNote({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: TroskySpacing.s16,
+        vertical: TroskySpacing.s14,
+      ),
+      decoration: BoxDecoration(
+        color: TroskyColors.amberA10,
+        borderRadius: BorderRadius.circular(TroskyRadii.r14),
+      ),
+      child: Text(
+        text,
+        style: TroskyTypography.body13Medium.copyWith(
+          color: TroskyColors.textPrimary,
+        ),
+      ),
+    ),
   );
 }
 

@@ -65,6 +65,53 @@ void main() {
       expect(sent.queryParameters['date'], '2026-12-05');
     });
 
+    test('myTrips narrows by days and turns the order round', () async {
+      final (repo, adapter) = _live(
+        (_) async => const FakeReply(200, {
+          'items': <Object?>[],
+          'total': 0,
+          'limit': 20,
+          'offset': 0,
+        }),
+      );
+      await repo.myTrips(
+        from: DateTime(2026, 12, 1),
+        to: DateTime(2026, 12, 5),
+        latestFirst: true,
+      );
+      final sent = adapter.requests.single.queryParameters;
+      expect(sent['from'], '2026-12-01');
+      expect(sent['to'], '2026-12-05');
+      expect(sent['order'], 'desc');
+    });
+
+    test('noShow and ratePassenger post to the trip', () async {
+      final (repo, adapter) = _live(
+        (o) async => o.path.endsWith('no-show')
+            ? const FakeReply(200, {
+                'booking_passenger_id': _booking,
+                'booking_id': _booking,
+                'booking_status': 'confirmed',
+                'moved_to_next_vehicle': true,
+                'awaiting_next_vehicle': false,
+              })
+            : const FakeReply(201, {}),
+      );
+      final moved = await repo.noShow(_trip, _booking);
+      expect(moved.valueOrNull!.movedToNextVehicle, isTrue);
+      final rated = await repo.ratePassenger(
+        _trip,
+        _booking,
+        const RatePassengerRequest(score: 4),
+      );
+      expect(rated.failureOrNull, isNull);
+      expect(adapter.requests.map((r) => r.path), [
+        '/driver-trips/$_trip/passengers/$_booking/no-show',
+        '/driver-trips/$_trip/bookings/$_booking/passenger-rating',
+      ]);
+      expect((adapter.requests.last.data as Map)['score'], 4);
+    });
+
     test('validateTicket posts exactly one of token or reference', () async {
       final (repo, adapter) = _live(
         (_) async => const FakeReply(200, {

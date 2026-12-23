@@ -18,10 +18,11 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import Numeric, cast, distinct, func, select, union
+from sqlalchemy import ColumnElement, Numeric, cast, distinct, func, select, union
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.bookings import Booking, BookingStatus, BookingStatusHistory
+from app.models.driver_actions import ActedAs, DriverAction, DriverActionKind
 from app.models.drivers import Driver
 from app.models.fraud import FraudSeverity, TicketScanAttempt, TicketScanOutcome
 from app.models.identity import DeviceRegistration, UserSession
@@ -38,6 +39,7 @@ from app.models.tickets import Ticket, TicketStatus
 from app.models.tracking import TripLocation
 from app.models.trips import Trip, TripDriverAssignment, TripStatus
 from app.providers.payments.base import PaymentChannel
+from app.repositories.payment_repository import cash_not_received, unpaid_cash_bookings
 from app.utilities.geo import haversine_distance_km
 
 PAID_BOOKINGS = (
@@ -172,6 +174,22 @@ RULES: dict[str, RuleDefinition] = {
             below=True,
         ),
         RuleDefinition(
+            "cash_not_received",
+            "A driver often saying passengers didn't pay their cash",
+            "cash bookings reported unpaid",
+            Decimal("3"),
+            7 * 24 * 60,
+            FraudSeverity.MEDIUM,
+        ),
+        RuleDefinition(
+            "cash_no_shows",
+            "A driver often saying passengers who pay cash weren't there",
+            "cash bookings marked not there",
+            Decimal("4"),
+            7 * 24 * 60,
+            FraudSeverity.MEDIUM,
+        ),
+        RuleDefinition(
             "unusual_topups",
             "Unusually large wallet top-ups",
             "GHS topped up",
@@ -236,7 +254,7 @@ def _trip_fares() -> Any:
     """Each trip's paid fares."""
     return (
         select(Booking.trip_id, func.sum(Booking.fare_amount).label("fares"))
-        .where(Booking.status.in_(PAID_BOOKINGS))
+        .where(Booking.status.in_(PAID_BOOKINGS), Booking.id.not_in(unpaid_cash_bookings()))
         .group_by(Booking.trip_id)
         .subquery("trip_fares")
     )
@@ -331,7 +349,11 @@ async def _payment_failures(
             func.array_agg(Payment.id),
             func.count(distinct(Payment.payer_phone_number)),
         )
-        .where(Payment.status == PaymentStatus.FAILED, Payment.created_at >= _window(config, now))
+        .where(
+            Payment.status == PaymentStatus.FAILED,
+            Payment.channel != PaymentChannel.CASH,
+            Payment.created_at >= _window(config, now),
+        )
         .group_by(Payment.user_id)
         .having(func.count() >= config.threshold)
     )
@@ -676,6 +698,100 @@ async def _low_scan_compliance(
     return found
 
 
+async def _cash_said_by_driver(
+    session: AsyncSession,
+    config: RuleConfig,
+    now: datetime,
+    *,
+    rule: str,
+    kind: DriverActionKind,
+    about: ColumnElement[bool],
+    summary: str,
+) -> list[Detection]:
+    """Drivers who often answered ``kind`` for bookings to be paid in cash.
+    ``summary`` takes ``count`` and ``amount``."""
+    reports = (
+        select(
+            DriverAction.driver_id,
+            Payment.id.label("payment_id"),
+            Payment.booking_id,
+            Payment.user_id,
+            Payment.amount,
+        )
+        .join(Payment, Payment.booking_id == DriverAction.booking_id)
+        .where(
+            DriverAction.kind == kind,
+            DriverAction.acted_as == ActedAs.DRIVER,
+            DriverAction.created_at >= _window(config, now),
+            about,
+        )
+        .distinct()
+        .subquery("reports")
+    )
+    count = func.count()
+    rows = await session.execute(
+        select(
+            Driver.id,
+            Driver.user_id,
+            count,
+            func.sum(reports.c.amount),
+            func.array_agg(reports.c.booking_id),
+            func.array_agg(distinct(reports.c.user_id)),
+        )
+        .join(reports, reports.c.driver_id == Driver.id)
+        .group_by(Driver.id, Driver.user_id)
+        .having(count >= config.threshold)
+    )
+    return [
+        Detection(
+            fingerprint=f"{rule}:{driver_id}:{_iso_week(now)}",
+            entity_type="driver",
+            entity_id=str(driver_id),
+            subject_user_id=user_id,
+            summary=summary.format(count=reported, amount=f"{amount:.2f}"),
+            observed=Decimal(reported),
+            amount_at_risk=amount,
+            evidence={
+                "reported": reported,
+                "passengers": len(passengers),
+                "links": _links(users=[user_id, *passengers], bookings=list(bookings)),
+            },
+        )
+        for driver_id, user_id, reported, amount, bookings, passengers in rows.all()
+    ]
+
+
+async def _cash_not_received(
+    session: AsyncSession, config: RuleConfig, now: datetime
+) -> list[Detection]:
+    """A driver who takes the cash and says it never came keeps TroSky's
+    part."""
+    return await _cash_said_by_driver(
+        session,
+        config,
+        now,
+        rule="cash_not_received",
+        kind=DriverActionKind.CASH_NOT_RECEIVED,
+        about=cash_not_received(),
+        summary="Said {count} passenger(s) didn't pay GHS {amount} in cash.",
+    )
+
+
+async def _cash_no_shows(
+    session: AsyncSession, config: RuleConfig, now: datetime
+) -> list[Detection]:
+    """The same, by saying a passenger who paid them wasn't there."""
+    return await _cash_said_by_driver(
+        session,
+        config,
+        now,
+        rule="cash_no_shows",
+        kind=DriverActionKind.PASSENGER_NO_SHOW,
+        about=Payment.channel == PaymentChannel.CASH,
+        summary="Said passengers of {count} cash booking(s), GHS {amount} in all, weren't there.",
+    )
+
+
 async def _unusual_topups(
     session: AsyncSession, config: RuleConfig, now: datetime
 ) -> list[Detection]:
@@ -721,5 +837,7 @@ DETECTORS: dict[str, Detector] = {
     "stationary_trip": _stationary_trip,
     "impossible_speed": _impossible_speed,
     "low_scan_compliance": _low_scan_compliance,
+    "cash_not_received": _cash_not_received,
+    "cash_no_shows": _cash_no_shows,
     "unusual_topups": _unusual_topups,
 }

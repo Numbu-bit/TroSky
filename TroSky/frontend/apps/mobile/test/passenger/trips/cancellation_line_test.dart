@@ -8,6 +8,8 @@ BookingResponse _b({
   required BookingStatus status,
   CancelledBy? cancelledBy,
   CancelReason? cancelReason,
+  int missed = 0,
+  bool waiting = false,
 }) => BookingResponse(
   id: 'b1',
   bookingReference: 'TS-X',
@@ -21,6 +23,8 @@ BookingResponse _b({
   passengers: const [],
   cancelledBy: cancelledBy,
   cancelReason: cancelReason,
+  noShowCount: missed,
+  awaitingNextVehicle: waiting,
 );
 
 Future<AppLocalizations> _l10n() =>
@@ -31,6 +35,60 @@ void main() {
 
   setUpAll(() async {
     l10n = await _l10n();
+  });
+
+  group('a missed vehicle (decision 97)', () {
+    test('which vehicle they are on now, waiting, or ended', () {
+      expect(
+        missedVehicleLine(l10n, _b(status: BookingStatus.confirmed)),
+        isNull,
+      );
+      expect(
+        missedVehicleLine(
+          l10n,
+          _b(status: BookingStatus.confirmed, missed: 1),
+          plate: 'GT 12-24',
+        ),
+        contains('moved you to GT 12-24'),
+      );
+      expect(
+        missedVehicleLine(
+          l10n,
+          _b(status: BookingStatus.confirmed, missed: 1, waiting: true),
+        ),
+        contains('the next one with a free seat'),
+      );
+      expect(
+        missedVehicleLine(l10n, _b(status: BookingStatus.cancelled, missed: 2)),
+        contains('there is no refund'),
+      );
+      // The next trip was cancelled by TroSky: that one is refunded.
+      expect(
+        missedVehicleLine(
+          l10n,
+          _b(status: BookingStatus.refundPending, missed: 1),
+        ),
+        isNull,
+      );
+    });
+
+    test('an ended ticket is not said to be cancelled by anyone', () {
+      expect(
+        cancellationLine(l10n, _b(status: BookingStatus.cancelled, missed: 2)),
+        isNull,
+      );
+      expect(
+        cancellationLine(
+          l10n,
+          _b(
+            status: BookingStatus.cancelled,
+            missed: 1,
+            cancelledBy: CancelledBy.user,
+          ),
+        ),
+        'Cancelled by you',
+      );
+    });
   });
 
   group('cancellationLine (G37 graceful degrade)', () {

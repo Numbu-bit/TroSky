@@ -5,8 +5,101 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- **Calls between a passenger and their driver, through the app** ([docs/calls.md](docs/calls.md)): the
+  `/calls` endpoints, `WS /ws/calls`, migration `20261223_0060` and the settings `CALLS_PROVIDER`, `LIVEKIT_*`,
+  `CALL_RING_SECONDS`, `CALL_MAX_SECONDS` and `CALLS_OPEN_MINUTES_BEFORE`. Off until a LiveKit project is set.
+- **Cash.** `POST /bookings/{id}/pay` takes `{"channel": "cash"}`: the booking is `confirmed` at once and
+  its payment stays `pending` until the driver has the money.
+  - `POST /driver-trips/{trip_id}/bookings/{booking_id}/cash` with `{"received": true|false}` is the
+    driver's answer, from boarding until the trip ends (also after the passenger got off), and can be
+    changed until then. No answer counts as received when the trip ends. The passenger is told either
+    way. Limited by `driver_trips:cash`; `CASH_WITH_ANOTHER_DRIVER` when a driver who had the trip
+    before took the cash.
+  - When the trip ends the driver's wallet is credited their share (`trip_earning`) and debited the cash
+    they hold (`cash_collected`), so TroSky's part comes out of their balance, which may go below zero.
+    Not received: no pay, nothing owed. Cash pay is never held for a missing ticket scan.
+  - Refused with 409: `CASH_OFF`, `CASH_TOO_MANY_SEATS` (over `CASH_MAX_SEATS`, 4), `CASH_ALREADY_OPEN`
+    (over `CASH_MAX_OPEN_BOOKINGS`, 1), `CASH_UNPAID_BEFORE` (reports from `CASH_UNPAID_LIMIT`, 2,
+    different drivers in `CASH_UNPAID_WINDOW_DAYS`, 90), `CASH_TRIP_OVER` and `CASH_NOT_TAKEN_BY_DRIVER`
+    (the driver's wallet is frozen, or they owe the admin setting `cash_driver_debt_limit`, GHS 50, which
+    needs a second admin to change). The feature flag `cash_payments` switches cash off.
+  - A driver who owes money can't withdraw or delete their account (`ACCOUNT_OWES_MONEY`). A cash refund
+    goes to the passenger's wallet. When a booking is cancelled after its cash was handed over, the driver
+    owes all of it, refunded or not. Cash only counted as received because the trip ended isn't refunded.
+  - A driver can't decline a trip while boarding until they answer for the cash of those aboard
+    (`CASH_NOT_ANSWERED`). When a trip ends by itself they are told what cash was counted as received.
+  - TroSky's part of cash trips not finished yet counts towards the driver's limit.
+  - With no-shows: a missed cash booking moves with its cash still due to the next driver, and the first is
+    neither paid nor charged for it. The last miss cancels the cash. When only part of a group came, the cash
+    and the driver's share are for those who came. Receipts show "Cash to the driver", the discount and
+    seats not ridden.
+    Once cash is confirmed as received the last of a booking can't be marked as not there
+    (`CASH_ALREADY_RECEIVED`), and a driver can't answer for the cash of someone who missed their vehicle
+    (`CASH_WITH_NEXT_DRIVER`). A missed cash booking skips drivers who can't take cash.
+  - A driver whose passengers paid the driver before them has that pay held for the team to check.
+  - New fraud rules: `cash_not_received` (3 or more cash bookings a driver reports unpaid in a week) and
+    `cash_no_shows` (4 or more marked not there). Missed cash trips count with unpaid ones towards turning
+    cash off for the passenger.
+- **A discount for MoMo, card and wallet** (admin setting `digital_discount_percent`, 5% by default),
+  borne by TroSky: the driver's share is of the full fare. It is locked on the booking when it is made
+  (`digital_discount`) and taken off when paid (`discount_amount`, `total_amount`). Fare quotes carry
+  `digital_discount`; `GET /bookings/{id}/payment-options` gives both prices and whether cash is
+  possible. Changing it needs a second admin, and with the drivers' share it can't pass 100%.
+- `BookingResponse` has `payment_channel`, `payment_status` and `cash_amount`; the driver's passenger list has
+  `booking_id`, `cash_amount` and `cash_status`; admin revenue has `discounts` and `owed_by_drivers`.
+- Migration `20261222_0050`.
+
+### Changed
+
+- **Passengers and drivers no longer get each other's phone numbers.** `TripDriverResponse.phone_number` is
+  always null and the manifest's is always `•••`; both stay only so that installed apps can read the
+  reply. New: `can_call` on both, and `booking_id` on the manifest.
+  The answer to accepting a booking request leaves the passenger's number out too.
+- **A missed call is a push message and an inbox line only**, never a text or an email.
+- **Changing the phone number signs out the account's other devices.**
+
 ### Security
 
+- **No pay without a scan.** When a ride ends, the driver is credited at once only for passengers whose
+  ticket was scanned. The rest of their share is held (`GET /wallet/held-earnings` for the driver,
+  `GET /admin/held-earnings` for the team) until an admin sends
+  `POST /admin/held-earnings/{id}/release` or `/refuse`, both with optional `notes`. The driver is told
+  each time. A driver can't delete their account while pay is held. `HOLD_UNSCANNED_EARNINGS=false`
+  pays everything at once, as before. Migration `20261222_0040`.
+- **Payouts only to a confirmed number.** `POST /wallet/withdrawals` answers 409
+  `PAYOUT_NUMBER_NOT_CONFIRMED` unless the number is the account's own proven one or was confirmed by a
+  code: `POST /wallet/payout-number/send-code` (`channel`, `phone_number`), then
+  `POST /wallet/payout-number/confirm` with the `code`, which saves it as a payment method with
+  `is_confirmed` true and tells the person. It applies once texts can really be sent
+  (`SMS_PROVIDER` `hubtel` or `twilio`); `PAYOUT_NUMBER_MUST_BE_CONFIRMED` overrides that. Production
+  doesn't start unless numbers have to be confirmed. The code always goes by text, and approving a
+  withdrawal checks the number again (409). Migration `20261222_0039`.
+- **Nobody can hold someone else's number.** Signing up with a phone number or email that another
+  sign-up took but never proved by a code now replaces that sign-up, once its last code has run out.
+  Accounts with a booking, money, a driver or fleet profile or a team role are never replaced.
+- **The first code entered decides whose account it is.** When a phone or email is first proven by
+  signing in with a code (or resetting the password), the password, sessions, saved contacts and saved
+  numbers from before are dropped, and so is an email address the code didn't prove. The person is told
+  to choose a new password (`data.type` `password_needed`). The same happens when a phone is first proven
+  after the email was, so nobody can prepare an account on someone else's number. Codes not used yet stop
+  working too. Two-step sign-in is dropped too, but never for
+  admins, staff and fleet owners.
+- **At most 2 unpaid bookings at once** (`UNPAID_BOOKINGS_MAX_PER_USER`), then 409
+  `TOO_MANY_HELD_BOOKINGS` with `details.limit`, `booking_ids` and `booking_references`; and 30 new
+  bookings an hour per person.
+- **At most 5 emergency contacts** (`EMERGENCY_CONTACTS_MAX_PER_USER`, 409
+  `EMERGENCY_CONTACTS_LIMIT_REACHED`), with Ghana numbers only (422 otherwise). Contacts already saved
+  stay as they are.
+- **SOS reaches more people and says more.** The text names the person, the vehicle's plate, a map link
+  and, on a paid booking, a link that follows the trip live. The phones in `SOS_ONCALL_PHONE_NUMBERS`
+  are texted too, and the vehicle's fleet owner is notified. Texts go out after the answer
+  (`SOS_SEND_IN_BACKGROUND`), and one that fails doesn't stop the others.
+- **An SOS or a report no longer fails with 500** for a passenger with two bookings on one trip, and
+  both are accepted for 7 days after the ride.
+- **Hubtel texts are implemented** (`SMS_PROVIDER=hubtel`) from Hubtel's documentation; send one real
+  text once the account exists.
 - **Two-step sign-in with an authenticator app**, for admins and fleet owners first (anyone may switch
   it on). After the password or a sign-in code, an account with it on gets **403 `MFA_REQUIRED`** with
   `details.mfa_token` (one use, 5 minutes, 5 tries) instead of tokens, and signs in with
@@ -19,7 +112,7 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   - A code works once (a copied code can't be replayed) and wrong ones count towards the sign-in
     lockouts. The secret is encrypted with a key derived from `SECRET_KEY` and is never copied to the
     audit log; recovery codes are stored as hashes. Deleting the account deletes all of it.
-  - **Step-up:** with it on, wallet adjustments, payout approvals, second approvals, money settings and
+  - **Step-up:** with it on, wallet adjustments, payout approvals, releasing held pay, second approvals, money settings and
     adding or changing admins need a code from the last 15 minutes (`MFA_STEP_UP_SECONDS`), else
     **403 `STEP_UP_REQUIRED`**; `POST /auth/mfa/step-up` renews it.
   - `POST /admin/users/{id}/mfa/reset` switches it off for someone who lost their phone and signs them
@@ -29,7 +122,7 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
     up they get **403 `MFA_SETUP_REQUIRED`** except on `/auth/*`, `GET /users/me` and `GET /admin/me`.
     Turn it on once the dashboard and the fleet app can set it up.
   - New limits `auth:mfa_login` and `auth:mfa` (10 in 5 minutes); existing limits are unchanged.
-    Migration `0038_two_step_sign_in` adds three tables and `user_sessions.mfa_verified_at`.
+    Migration `20261222_0038` adds three tables and `user_sessions.mfa_verified_at`.
 - **Request limits on signed-in routes count per person.** Most counted per IP address, as the limiter
   ran before the caller was known. Phones on one mobile network share addresses, so a busy hour could
   stop a driver's GPS pings, ticket scans or a passenger's SOS because of strangers. A test now fails if a
@@ -181,6 +274,56 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
     in-progress ones are kept whatever their age (G76).
   - Migration `20261222_0037` adds the kind and `website_enquiries.account_type`.
 
+- **Waiting list.** When every vehicle between two stops is full, `POST /waiting-list` (stops, day, hours,
+  seats) puts the passenger in a queue; `GET /waiting-list` shows their places and `DELETE
+  /waiting-list/{id}` leaves. A job every 30 seconds tells whoever is first about a vehicle with room for
+  all their seats. It is then their turn for `WAITING_LIST_OFFER_MINUTES` (10); the seat isn't held from
+  other passengers, and the message says so. A turn let go sends them to the back, and the third ends the
+  wait. `GET /admin/waiting-list` (`routes:manage`) counts people and seats per stretch and day.
+- **Route requests.** `POST /route-requests` asks for a ride TroSky doesn't run, `GET
+  /route-requests/mine` lists the caller's. The team sees them counted per pair of places, without names
+  (`GET /admin/route-requests`, `/notes`), and `POST /admin/route-requests/decision` sets everyone's
+  status; `added` tells them. Migration `20261222_0043` for both.
+- **Changing the phone number: `POST /users/me/change-phone`** with `new_phone_number` and
+  `current_password` sends a code; `/confirm` with it switches the account. The code is texted to the new
+  number, or emailed to the account's address while `OTP_DELIVERY_CHANNEL=email`, and then the new number
+  doesn't count as verified. The old number gets a text.
+- **No-shows.** `POST /driver-trips/{trip_id}/passengers/{booking_passenger_id}/no-show` (and the same under
+  `/admin/trips/…`, `trips:manage`): the vehicle came and the passenger wasn't there. 409
+  `TRIP_NOT_ON_THE_ROAD`, `NOT_AT_PICKUP_YET`, `PASSENGER_BOARDED`, `BOOKING_NOT_PAID`. There is no refund:
+  once everyone on the booking is marked, it moves with the same ticket and price to the next vehicle on the
+  same stretch that has room and reaches the pickup at least `NO_SHOW_MIN_GAP_MINUTES` (10) later, and the
+  passenger is told which one. Without one it waits and a job looks every minute; after `NO_SHOW_WAIT_HOURS`
+  (72) a cancellation request is filed for the team to decide. Missing it `NO_SHOW_MAX_MISSES` times (2; 0:
+  never) ends the ticket. When only some of a group miss it, those lose their seats and the rest ride on. A
+  trip cancelled by the driver or TroSky is still refunded. Bookings have `no_show_count` and
+  `awaiting_next_vehicle`.
+  A driver can't mark anyone at the first stop before the trip's time (409 `NOT_DEPARTURE_TIME_YET`), nor
+  at a later one before the vehicle, or without a position the timetable, gets there (409
+  `NOT_AT_PICKUP_YET`). Sending it again after the passenger was moved answers the same.
+- **Drivers rate passengers.** `POST /driver-trips/{trip_id}/bookings/{booking_id}/passenger-rating` once the
+  ride is over, once per booking. The manifest has `booking_id`, `can_rate` and `rated`; booking requests show
+  `passenger_rating` and `passenger_rating_count`.
+- **How a driver is doing.** `GET /drivers/me/performance?days=30`: acceptance and cancellation rates.
+- **Trip history filters.** `GET /drivers/me/trips` takes `from`, `to` and `order=desc`.
+- **Search finds vehicles that left before the time searched** and still have to reach the pickup.
+  `departure_after` was compared only with the departure from the first stop, so a trotro on its way was
+  left out of a search from now.
+- **Codes belong to the account that asked for them.** A sign-in, reset or verification code no longer works
+  for another account that holds the number by then. Logs mask the number or address a code was for.
+- **Inviting an existing account to the team by phone** needs that number confirmed, or the account's
+  confirmed email with it (409 `PHONE_NOT_VERIFIED`).
+- **Silent drivers go offline.** An online driver whose app hasn't asked for anything for
+  `DRIVER_SILENT_OFFLINE_MINUTES` (30; 0: never), with no trip under way, is taken offline and told,
+  once a booking request went unanswered in that time: a locked phone goes quiet too.
+- **PDF receipts.** `GET /bookings/{id}/receipt` gives the passenger a numbered PDF (`TSR-YYYY-000123`) for
+  a booking they paid for: fare, fee, how it was paid and any refund. The number is given the first time and
+  never changes. 409 `BOOKING_NOT_PAID` before payment. `RECEIPT_ISSUER_NAME`, `RECEIPT_ISSUER_ADDRESS` and
+  `RECEIPT_ISSUER_TIN` say who issued it; the last two are left out until they are set.
+- **People can answer support.** `POST /complaints/{id}/messages` for the person who filed the complaint;
+  each message now says `from_support`. Writing on a resolved complaint opens it again; a dismissed one
+  answers 409 `COMPLAINT_CLOSED`.
+- **`lost_item`** is a complaint category.
 - **Stops from Kaneshie to Kasoa, found by other spellings, and only where trips run.** The
   passenger app searched for Kasoa, Old Barrier or Bortianor and found nothing: staging had ten demo
   stops.

@@ -51,7 +51,11 @@ class ComplaintNoteResponse(ApiModel):
 
 class AdminComplaintDetailResponse(AdminComplaintResponse):
     notes: list[ComplaintNoteResponse] = Field(
-        ..., description="Internal notes and messages to the passenger, oldest first."
+        ...,
+        description=(
+            "Internal notes, messages to the person who filed it and their replies ('reply'), "
+            "oldest first."
+        ),
     )
 
 
@@ -69,7 +73,7 @@ class ComplaintUpdateRequest(RequestModel):
 
 
 class ComplaintNoteRequest(RequestModel):
-    kind: ComplaintNoteKind = Field(
+    kind: Literal[ComplaintNoteKind.INTERNAL, ComplaintNoteKind.MESSAGE] = Field(
         ..., description="'internal' for the team; 'message' is sent to the passenger."
     )
     body: str = Field(..., min_length=1, max_length=2000)

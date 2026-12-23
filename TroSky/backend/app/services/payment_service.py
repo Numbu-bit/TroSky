@@ -12,6 +12,10 @@ endpoint setting a status directly. Both paths funnel through the same
 one actually observes success first (whichever arrives first wins; the
 other is a no-op against an already-terminal payment).
 
+Cash is the exception with no provider to verify it: choosing it confirms the
+booking and leaves the payment pending until the trip's driver, never the
+passenger, says it was handed over, or the ride ends (``CashService``).
+
 The wallet channel bypasses the provider abstraction entirely: a wallet
 payment is a synchronous, immediately-final debit — there is no external
 party to wait on, so there is no PROCESSING state and no webhook for it.
@@ -23,6 +27,7 @@ import hashlib
 import json
 import uuid
 from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
@@ -55,16 +60,35 @@ from app.providers.payments.factory import get_payment_provider
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.payment_repository import PaymentRepository, generate_internal_reference
 from app.services.booking_service import BookingService
+from app.services.cash_service import CashRefusal, CashService
 from app.services.wallet_service import WalletService
 
 logger = get_logger(__name__)
 
+# Settled without a payment provider.
+_NO_PROVIDER = (PaymentChannel.WALLET, PaymentChannel.CASH)
 _PENDING_OR_PROCESSING = (PaymentStatus.PENDING, PaymentStatus.PROCESSING)
 
 
 # Payment.internal_reference is String(40): a callback naming a longer
 # reference can't be about one of our payments.
 _MAX_CALLBACK_REFERENCE = 40
+
+
+@dataclass(frozen=True, slots=True)
+class PaymentOptions:
+    """What a booking costs each way of paying."""
+
+    total: Decimal
+    digital_discount: Decimal
+    cash_refusal: CashRefusal | None
+
+
+def _price(booking: Booking, channel: PaymentChannel | None) -> None:
+    """Set what the booking costs paid by ``channel``; None: not chosen yet."""
+    digital = channel is not None and channel != PaymentChannel.CASH
+    booking.discount_amount = booking.digital_discount if digital else Decimal("0.00")
+    booking.total_amount = booking.fare_amount + booking.platform_fee - booking.discount_amount
 
 
 class PaymentService:
@@ -75,6 +99,7 @@ class PaymentService:
         self._bookings = BookingRepository(session)
         self._wallets = WalletService(session)
         self._booking_service = BookingService(session, settings=self._settings)
+        self._cash = CashService(session, self._settings)
 
     @staticmethod
     def _hash_request(
@@ -146,16 +171,28 @@ class PaymentService:
                 code="BOOKING_NOT_PAYABLE",
             )
 
+        if replay is not None:
+            amount = replay.amount
+        else:
+            if channel == PaymentChannel.CASH:
+                await self._cash.assert_available(booking)
+            _price(booking, channel)
+            amount = booking.total_amount
         payment, is_new = await self._get_or_create_payment(
             user_id=user_id,
             booking_id=booking.id,
             purpose=PaymentPurpose.BOOKING_PAYMENT,
             channel=channel,
-            amount=booking.total_amount,
+            amount=amount,
             payer_phone=payer_phone,
             idempotency_key=idempotency_key,
         )
         if not is_new:
+            return payment
+
+        if channel == PaymentChannel.CASH:
+            await self._booking_service.confirm_booking(booking.id, cash_due=payment.amount)
+            logger.info("booking_to_be_paid_in_cash", booking_id=str(booking.id))
             return payment
 
         if channel == PaymentChannel.WALLET:
@@ -215,6 +252,15 @@ class PaymentService:
         )
         return payment
 
+    async def options(self, user_id: uuid.UUID, booking_id: uuid.UUID) -> PaymentOptions:
+        """What this booking costs by MoMo, card or wallet, and in cash."""
+        booking = await self._booking_service.get_booking(booking_id, requesting_user_id=user_id)
+        return PaymentOptions(
+            total=booking.fare_amount + booking.platform_fee,
+            digital_discount=booking.digital_discount,
+            cash_refusal=await self._cash.refusal(booking),
+        )
+
     # ------------------------------------------------------------------
     # Wallet top-up
     # ------------------------------------------------------------------
@@ -229,6 +275,8 @@ class PaymentService:
     ) -> Payment:
         if channel == PaymentChannel.WALLET:
             raise ConflictError("Cannot top up the wallet using the wallet itself.")
+        if channel == PaymentChannel.CASH:
+            raise ConflictError("Top up with mobile money or a card.", code="CASH_TOPUP")
 
         payment, is_new = await self._get_or_create_payment(
             user_id=user_id,
@@ -349,6 +397,7 @@ class PaymentService:
                     # Let the passenger retry (a different channel, or the
                     # same one again) rather than waiting out the full
                     # reservation hold on a payment that has already failed.
+                    _price(booking, None)
                     await self._bookings.set_status(
                         booking,
                         new_status=BookingStatus.PENDING,
@@ -363,6 +412,8 @@ class PaymentService:
     ) -> bool:
         """Handles a provider's callback. True when it named one of our
         payments and was applied; False for a repeat or an unknown payment."""
+        if channel in _NO_PROVIDER:
+            raise InvalidWebhookSignatureError()
         provider = get_payment_provider(channel, self._settings)
         signature_valid = provider.verify_webhook_signature(headers, raw_body)
         if not signature_valid:
@@ -425,7 +476,7 @@ class PaymentService:
         payment = await self._payments.get_by_internal_reference_for_update(
             event.provider_reference
         )
-        if payment is None:
+        if payment is None or payment.channel in _NO_PROVIDER:
             WEBHOOK_EVENTS_TOTAL.labels(provider=channel.value, result="unmatched").inc()
             logger.warning(
                 "payment_webhook_unmatched",
@@ -455,7 +506,7 @@ class PaymentService:
         payment = await self._payments.get_for_update(payment_id)
         if payment is None:
             raise NotFoundError("Payment not found.")
-        if payment.status not in _PENDING_OR_PROCESSING or payment.channel == PaymentChannel.WALLET:
+        if payment.status not in _PENDING_OR_PROCESSING or payment.channel in _NO_PROVIDER:
             return payment
 
         provider = get_payment_provider(payment.channel, self._settings)

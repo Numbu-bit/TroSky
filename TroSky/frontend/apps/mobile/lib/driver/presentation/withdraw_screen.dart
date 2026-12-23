@@ -9,6 +9,8 @@ import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
 
 import '../../app/amount_input.dart';
+import '../../app/routes.dart';
+import '../../passenger/wallet/domain/wallet_args.dart' show TopUpArgs;
 import '../../app/app_lock.dart';
 import '../../app/secure_window.dart';
 import '../../app/telemetry.dart';
@@ -17,6 +19,7 @@ import '../../passenger/wallet/domain/mobile_network.dart';
 import '../application/driver_money_providers.dart';
 import '../application/driver_providers.dart';
 import 'trip_receipts_screen.dart' show channelName;
+import 'widgets/confirm_payout_number_sheet.dart';
 import 'widgets/driver_widgets.dart';
 
 /// Withdraw earnings (Figma D9): pay part of the wallet the driver's
@@ -44,6 +47,11 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
   PaymentChannel _channel = PaymentChannel.mtnMomo;
   bool _tried = false;
   bool _sending = false;
+
+  /// One key per ask: kept while the server's answer is unknown or the
+  /// number still has to be confirmed, so asking again can't pay twice (G40).
+  String? _key;
+  RequestWithdrawalRequest? _keyFor;
 
   @override
   void initState() {
@@ -142,18 +150,40 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
       }
     }
     if (!mounted) return;
-    // No automatic retry: the backend takes no idempotency key here, so a
-    // retry could ask for the payout twice (backend-gaps, G40).
-    final result = await ref
-        .read(paymentRepositoryProvider)
-        .requestWithdrawal(
-          RequestWithdrawalRequest(
-            amount: amount,
-            channel: _channel,
-            destinationPhoneNumber: number,
-          ),
-        );
+    final request = RequestWithdrawalRequest(
+      amount: amount,
+      channel: _channel,
+      destinationPhoneNumber: number,
+    );
+    if (_key == null || _keyFor != request) {
+      _key = uuidV4();
+      _keyFor = request;
+    }
+    final repository = ref.read(paymentRepositoryProvider);
+    var result = await repository.requestWithdrawal(
+      request,
+      idempotencyKey: _key!,
+    );
     if (!mounted) return;
+    if (result.failureOrNull?.code == 'PAYOUT_NUMBER_NOT_CONFIRMED') {
+      final proven = await confirmPayoutNumber(
+        context,
+        channel: request.channel,
+        number: number,
+        shown: _local(number),
+      );
+      if (!mounted) return;
+      if (!proven) {
+        setState(() => _sending = false);
+        return;
+      }
+      result = await repository.requestWithdrawal(
+        request,
+        idempotencyKey: _key!,
+      );
+      if (!mounted) return;
+    }
+    if (result case Ok() || Err(failure: ConflictFailure())) _key = null;
     setState(() => _sending = false);
     ref
         .read(telemetryProvider)
@@ -179,8 +209,8 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(l10n.driverWithdrawSent)));
       case Err(failure: NetworkFailure() || TimeoutFailure()):
-        // The request may have reached the server: show the latest list
-        // and ask the driver to look there before asking again (G40).
+        // The request may have reached the server: show the latest list.
+        // Asking again for the same payout is safe, as the key is kept.
         ref.invalidate(driverWithdrawalsProvider);
         messenger
           ..hideCurrentSnackBar()
@@ -192,6 +222,16 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(_failureText(failure))));
     }
+  }
+
+  /// Pays what is owed: a wallet top-up, then the balance is read again.
+  Future<void> _topUp(PaymentMethodResponse method) async {
+    ref.read(telemetryProvider).emit(TelemetryEvent('driver_owed_top_up'));
+    await context.pushNamed(
+      AppRoute.topUp.name,
+      extra: TopUpArgs(method: method),
+    );
+    if (mounted) ref.invalidate(driverWalletProvider);
   }
 
   String _failureText(AppFailure failure) {
@@ -211,6 +251,13 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
     final l10n = AppLocalizations.of(context);
     final wallet = ref.watch(driverWalletProvider);
     final balance = wallet.value?.valueOrNull?.balance;
+    // A top-up is paid from a saved MTN MoMo number.
+    final topUpFrom = ref
+        .watch(driverPayoutMethodsProvider)
+        .value
+        ?.valueOrNull
+        ?.where((m) => m.channel == PaymentChannel.mtnMomo)
+        .firstOrNull;
     final today = ref
         .watch(driverEarningsTodayProvider)
         .value
@@ -238,6 +285,7 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
             onRefresh: () async {
               ref
                 ..invalidate(driverWalletProvider)
+                ..invalidate(driverHeldEarningsProvider)
                 ..invalidate(driverWithdrawalsProvider);
               await ref.read(driverWalletProvider.future);
             },
@@ -260,9 +308,17 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
                           week: week,
                           onRetry: () => ref.invalidate(driverWalletProvider),
                         ),
+                        if (owedToTrosky(balance) case final owed?)
+                          _OwedNote(
+                            owed: owed,
+                            onTopUp: topUpFrom == null
+                                ? null
+                                : () => _topUp(topUpFrom),
+                          ),
                         // Below the card, which overlaps the header: above it,
                         // the card would cover the banner.
                         const DriverOfflineBanner(),
+                        const _HeldEarnings(),
                         const SizedBox(height: TroskySpacing.s18),
                         _FieldLabel(l10n.driverWithdrawAmount),
                         const SizedBox(height: TroskySpacing.s8),
@@ -272,7 +328,8 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
                               ? _amountError(balance)
                               : null,
                           onChanged: () => setState(() {}),
-                          onMax: balance == null
+                          onMax:
+                              balance == null || owedToTrosky(balance) != null
                               ? null
                               : () {
                                   _amount.text = fromPesewas(
@@ -424,6 +481,56 @@ class _Header extends StatelessWidget {
   }
 }
 
+/// Pay the driver has earned but not received, as a ticket wasn't scanned.
+/// Nothing when there is none, or when it can't be read.
+class _HeldEarnings extends ConsumerWidget {
+  const _HeldEarnings();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final page = ref.watch(driverHeldEarningsProvider).value?.valueOrNull;
+    if (page == null || page.items.isEmpty) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    final held = page.items.fold(
+      0,
+      (sum, e) => sum + (toPesewas(e.amount) ?? 0),
+    );
+    final passengers = page.items.fold(
+      0,
+      (sum, e) => e.cashWithOtherDriver ? sum : sum + e.passengersNotScanned,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: TroskySpacing.s12),
+      child: MergeSemantics(
+        child: DriverCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.driverHeldTitle(cedis(fromPesewas(held))),
+                style: TroskyTypography.body13SemiBold.copyWith(
+                  color: TroskyColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: TroskySpacing.s4),
+              Text(
+                [
+                  if (passengers > 0) l10n.driverHeldBody(passengers),
+                  if (page.items.any((e) => e.cashWithOtherDriver))
+                    l10n.driverHeldOtherCash,
+                ].join('\n'),
+                style: TroskyTypography.body12Regular.copyWith(
+                  color: TroskyColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _FieldLabel extends StatelessWidget {
   const _FieldLabel(this.text);
 
@@ -461,6 +568,11 @@ class _BalanceCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final result = wallet.value;
     final balance = result?.valueOrNull?.balance;
+    final owed = owedToTrosky(balance);
+    final label = owed == null
+        ? l10n.driverAvailableBalance
+        : l10n.driverOwedLabel;
+    final amount = owed ?? balance;
     return Container(
       padding: const EdgeInsets.all(TroskySpacing.s20),
       decoration: BoxDecoration(
@@ -472,7 +584,7 @@ class _BalanceCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            l10n.driverAvailableBalance,
+            label,
             style: TroskyTypography.body12Regular.copyWith(
               color: TroskyColors.navyA70,
             ),
@@ -483,11 +595,11 @@ class _BalanceCard extends StatelessWidget {
           else
             Semantics(
               label:
-                  '${l10n.driverAvailableBalance}: '
-                  '${balance == null ? '–' : cedis(balance)}',
+                  '$label: '
+                  '${amount == null ? '–' : cedis(amount)}',
               excludeSemantics: true,
               child: Text(
-                balance == null ? '–' : cedis(balance),
+                amount == null ? '–' : cedis(amount),
                 style: TroskyTypography.heading38ExtraBold.copyWith(
                   color: TroskyColors.onAmberNavy,
                 ),
@@ -502,6 +614,45 @@ class _BalanceCard extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Under the balance when it is below zero: why, and how it is paid.
+class _OwedNote extends StatelessWidget {
+  const _OwedNote({required this.owed, required this.onTopUp});
+
+  final String owed;
+
+  /// Null without a saved MTN MoMo number.
+  final VoidCallback? onTopUp;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: TroskySpacing.s14),
+      child: DriverCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l10n.driverOwedBody(cedis(owed)),
+              style: TroskyTypography.body13Regular.copyWith(
+                color: TroskyColors.textSecondary,
+              ),
+            ),
+            if (onTopUp != null) ...[
+              const SizedBox(height: TroskySpacing.s12),
+              TroskyButton(
+                label: l10n.driverOwedTopUp,
+                variant: TroskyButtonVariant.outline,
+                onPressed: onTopUp,
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

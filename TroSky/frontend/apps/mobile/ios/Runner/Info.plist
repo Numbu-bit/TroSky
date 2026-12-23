@@ -10,9 +10,12 @@
 	<string>TroSky uses your location to show the nearest stop and the vehicles around you. For drivers, it shares the bus's position with passengers during a trip.</string>
 	<key>UIBackgroundModes</key>
 	<array>
+		<string>audio</string>
 		<string>location</string>
 		<string>remote-notification</string>
 	</array>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>TroSky uses the microphone when you call your driver or passenger in the app.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>TroSky uses Face ID to unlock the app when you turn on App lock.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

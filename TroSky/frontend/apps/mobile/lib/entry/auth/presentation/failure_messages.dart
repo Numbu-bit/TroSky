@@ -34,6 +34,7 @@ String failureMessage(BuildContext context, AppFailure failure) {
       'OTP_EXPIRED' => l10n.errorCodeExpired,
       'OTP_ATTEMPTS_EXCEEDED' => l10n.errorCodeAttempts,
       'OTP_NOT_FOUND' => l10n.errorCodeMissing,
+      'TOO_MANY_HELD_BOOKINGS' => l10n.errorTooManyUnpaidBookings,
       _ => l10n.errorGeneric,
     },
   };

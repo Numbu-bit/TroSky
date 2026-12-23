@@ -57,22 +57,33 @@ switch and the topic's switch are both on**:
 | --- | --- | --- | --- |
 | Booking accepted | The driver accepted; pay now | `booking_id`, `action: "pay"` | `/bookings/{booking_id}` |
 | Moved to another vehicle | The booking was moved to another trip | `booking_id`, `trip_id`, `action: "moved"` | `/bookings/{booking_id}` |
+| You're on the next vehicle | They missed their vehicle and were moved to the next one, named in the body; no refund | `booking_id`, `trip_id`, `action: "moved"` | `/bookings/{booking_id}` |
+| You missed your vehicle | The same, but none has room yet | `booking_id`, `action: "awaiting_next_vehicle"` | `/bookings/{booking_id}` |
+| No other vehicle yet | None was found in `NO_SHOW_WAIT_HOURS`; the team decides | `booking_id`, `action: "awaiting_next_vehicle"` | `/bookings/{booking_id}` |
+| Your ticket has ended | They missed their last vehicle; no refund | `booking_id`, `action: "ticket_ended"` | `/bookings/{booking_id}` |
 | Booking not accepted | No trip could take it | `booking_id`, `action: "search_again"`, `origin_stop_id`, `origin_stop_name`, `destination_stop_id`, `destination_stop_name` | `/search?origin_stop_id=…&origin_stop_name=…&destination_stop_id=…&destination_stop_name=…` |
+| A seat is free / {n} seats are free | Their turn on the waiting list came; the seats aren't held | `waiting_list_id`, `trip_id`, `travel_date`, `action: "seat_free"`, the stop ids and names as above | The same search link, with `&travel_date=YYYY-MM-DD` |
+| No seat came free | The hours they waited for passed | `waiting_list_id`, `action: "waiting_list_ended"`, the stop ids and names | The same search link |
+| Your route is here | A route they asked for was added | `action: "route_added"` | `/search` |
 | Booking confirmed | Payment went through | `booking_id` | `/bookings/{booking_id}` |
 | Trip cancelled | The trip was cancelled | `booking_id`, `trip_id` | `/bookings/{booking_id}` |
 | You're at {stop} | Got off; offers a ride on | `booking_id`, `stop_id`, `stop_name`, `action: "onward_trips"` | `/search?origin_stop_id={stop_id}&origin_stop_name={stop_name}` |
 | Your driver reported {an accident, a breakdown, a delay, ...} | The trip's driver reported an incident (not a passenger issue); to everyone booked and not yet off | `type: "trip_incident"`, `booking_id`, `trip_id`, `incident_id`, `incident_type` | `/bookings/{booking_id}` |
+| Missed call | The driver called and wasn't answered | `type: "missed_call"`, `booking_id` | `/bookings/{booking_id}` |
 
 All `booking_updates`, except "Your driver reported …", which is `safety` and so always sent.
 
-The two Search links carry each stop's name beside its id, percent-encoded (a space is `%20`), so the app can fill in the Search form without another request. "You're at {stop}" has no destination: the passenger has arrived. Notifications stored before the names were added keep links with the ids only.
+The Search links carry each stop's name beside its id, percent-encoded (a space is `%20`), so the app can fill in the Search form without another request. "You're at {stop}" has no destination: the passenger has arrived. Notifications stored before the names were added keep links with the ids only.
 
 ### Drivers
 
 | Title | When | `data` | `deep_link` |
 | --- | --- | --- | --- |
 | New booking request | A passenger asked for a seat | `booking_id`, `trip_id`, `action: "booking_request"` | `/driver/trips/{trip_id}` |
+| Passenger added to your trip | Someone who missed another vehicle was put on this trip, already paid | `trip_id`, `action: "passenger_added"` | `/driver/trips/{trip_id}` |
+| You're offline | Their phone was silent for `DRIVER_SILENT_OFFLINE_MINUTES` and a booking request went unanswered | `action: "taken_offline"` | null |
 | New trip assigned | A trip was given to them | `trip_id`, `action: "trip_assignment"` | `/driver/trips/{trip_id}` |
+| Missed call | A passenger called and wasn't answered | `type: "missed_call"`, `trip_id` | `/driver/trips/{trip_id}` |
 | Trip accepted for you / Trip taken off you | An admin answered for them | `trip_id`, `action: "trip_assignment"` | `/driver/trips/{trip_id}` |
 | Trip cancelled | A trip of theirs was cancelled | `trip_id`, `action: "trip_cancelled"` | `/driver/trips/{trip_id}` |
 | Your insurance expires soon | 30, 14, 7, 3, 1 days before | `action: "insurance_reminder"`, `expiry_date`, `day` (days before) | `/driver/insurance` |
@@ -102,8 +113,9 @@ link.
 | We couldn't verify your Ghana Card | An admin rejected it; the body gives the reason | `type: "ghana_card_reviewed"`, `status: "rejected"` | `/profile/ghana-card` | `account` |
 | Your password was changed | `POST /users/me/change-password` | `type: "password_changed"` | null | `account` |
 | Your email address was changed | `POST /users/me/change-email/confirm` | `type: "email_changed"` | null | `account` |
+| Your phone number was changed | `POST /users/me/change-phone/confirm` | `type: "phone_changed"` | null | `account` |
 
-The app has no `/complaints/:complaintId` screen yet.
+The app opens `/complaints/:complaintId` on the report, where the person can write back.
 
 ## Demo inbox on staging
 

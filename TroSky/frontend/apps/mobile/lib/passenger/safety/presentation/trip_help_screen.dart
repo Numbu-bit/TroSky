@@ -12,7 +12,6 @@ import 'package:trosky_api/trosky_api.dart';
 import 'package:trosky_auth/trosky_auth.dart';
 import 'package:trosky_core/trosky_core.dart';
 import 'package:trosky_ui/trosky_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
@@ -114,15 +113,9 @@ class _TripHelpScreenState extends ConsumerState<TripHelpScreen> {
     context.pushReplacementNamed(AppRoute.myReports.name);
   }
 
-  Future<void> _callDriver(String phone) async {
-    ref.read(telemetryProvider).emit(TelemetryEvent('trip_help_call_driver'));
-    await launchUrl(Uri(scheme: 'tel', path: phone));
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final phone = widget.args.driverPhone;
     return AnnotatedRegion(
       value: TroskySystemUi.darkIcons,
       child: Scaffold(
@@ -161,21 +154,11 @@ class _TripHelpScreenState extends ConsumerState<TripHelpScreen> {
               if (_topic == TripHelpTopic.lostItem) ...[
                 const SizedBox(height: TroskySpacing.s16),
                 Text(
-                  phone == null
-                      ? l10n.tripHelpLostItemBody
-                      : l10n.tripHelpLostItemCallBody,
+                  l10n.tripHelpLostItemBody,
                   style: TroskyTypography.body13Regular.copyWith(
                     color: TroskyColors.textSecondary,
                   ),
                 ),
-                if (phone != null) ...[
-                  const SizedBox(height: TroskySpacing.s12),
-                  TroskyButton(
-                    label: l10n.tripDetailsCallDriver,
-                    variant: TroskyButtonVariant.outline,
-                    onPressed: () => _callDriver(phone),
-                  ),
-                ],
               ],
               if (_topic == TripHelpTopic.safety) ...[
                 const SizedBox(height: TroskySpacing.s16),

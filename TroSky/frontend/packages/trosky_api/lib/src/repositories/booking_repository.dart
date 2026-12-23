@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:trosky_core/trosky_core.dart';
 
@@ -79,6 +81,10 @@ abstract interface class BookingRepository {
   /// share link for this booking. Later calls to those URLs answer
   /// 410 `reason: stopped`.
   Future<Result<void>> revokeShareLinks(String bookingId);
+
+  /// `GET /bookings/{booking_id}/receipt`: the numbered receipt, a PDF.
+  /// 409 `BOOKING_NOT_PAID` when nothing was paid.
+  Future<Result<Uint8List>> receipt(String bookingId);
 }
 
 /// [BookingRepository] against the backend.
@@ -175,7 +181,24 @@ class LiveBookingRepository implements BookingRepository {
   @override
   Future<Result<void>> revokeShareLinks(String bookingId) =>
       apiCall(() => _dio.delete<Object?>('/bookings/$bookingId/share'), (_) {});
+
+  @override
+  Future<Result<Uint8List>> receipt(String bookingId) => apiCall(
+    () => _dio.get<Object?>(
+      '/bookings/$bookingId/receipt',
+      options: Options(responseType: ResponseType.bytes),
+    ),
+    (data) {
+      final bytes = Uint8List.fromList(data! as List<int>);
+      // A captive portal answers 200 with a web page: that is no receipt.
+      if (!_isPdf(bytes)) throw const FormatException('Not a PDF.');
+      return bytes;
+    },
+  );
 }
+
+bool _isPdf(Uint8List bytes) =>
+    bytes.length > 4 && String.fromCharCodes(bytes, 0, 5) == '%PDF-';
 
 /// The backend's string for [reason] ("change_of_plans"), matching the
 /// snake_case `@JsonEnum` serialisation on [CancelReason].

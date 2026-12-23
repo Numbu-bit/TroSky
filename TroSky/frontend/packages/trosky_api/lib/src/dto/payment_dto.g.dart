@@ -67,6 +67,7 @@ const _$PaymentChannelEnumMap = {
   PaymentChannel.airteltigoMoney: 'airteltigo_money',
   PaymentChannel.card: 'card',
   PaymentChannel.wallet: 'wallet',
+  PaymentChannel.cash: 'cash',
 };
 
 const _$PaymentStatusEnumMap = {
@@ -92,6 +93,40 @@ Map<String, dynamic> _$PayBookingRequestToJson(_PayBookingRequest instance) =>
       'channel': ?_$PaymentChannelEnumMap[instance.channel],
       'payer_phone_number': ?instance.payerPhoneNumber,
     };
+
+_CashOptionResponse _$CashOptionResponseFromJson(Map<String, dynamic> json) =>
+    _CashOptionResponse(
+      available: json['available'] as bool,
+      code: json['code'] as String?,
+      reason: json['reason'] as String?,
+      total: decimalString(json['total']),
+    );
+
+Map<String, dynamic> _$CashOptionResponseToJson(_CashOptionResponse instance) =>
+    <String, dynamic>{
+      'available': instance.available,
+      'code': ?instance.code,
+      'reason': ?instance.reason,
+      'total': instance.total,
+    };
+
+_PaymentOptionsResponse _$PaymentOptionsResponseFromJson(
+  Map<String, dynamic> json,
+) => _PaymentOptionsResponse(
+  currency: json['currency'] as String,
+  digitalDiscount: decimalString(json['digital_discount']),
+  digitalTotal: decimalString(json['digital_total']),
+  cash: CashOptionResponse.fromJson(json['cash'] as Map<String, dynamic>),
+);
+
+Map<String, dynamic> _$PaymentOptionsResponseToJson(
+  _PaymentOptionsResponse instance,
+) => <String, dynamic>{
+  'currency': instance.currency,
+  'digital_discount': instance.digitalDiscount,
+  'digital_total': instance.digitalTotal,
+  'cash': instance.cash.toJson(),
+};
 
 _WalletTopupRequest _$WalletTopupRequestFromJson(Map<String, dynamic> json) =>
     _WalletTopupRequest(
@@ -225,6 +260,7 @@ const _$WalletReferenceTypeEnumMap = {
   WalletReferenceType.adminAdjustment: 'admin_adjustment',
   WalletReferenceType.tripEarning: 'trip_earning',
   WalletReferenceType.withdrawal: 'withdrawal',
+  WalletReferenceType.cashCollected: 'cash_collected',
 };
 
 _RequestWithdrawalRequest _$RequestWithdrawalRequestFromJson(

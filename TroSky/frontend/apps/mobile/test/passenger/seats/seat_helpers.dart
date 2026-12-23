@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -273,6 +275,10 @@ class RecordingBookings implements BookingRepository {
   @override
   Future<Result<void>> revokeShareLinks(String bookingId) =>
       _inner.revokeShareLinks(bookingId);
+
+  @override
+  Future<Result<Uint8List>> receipt(String bookingId) =>
+      _inner.receipt(bookingId);
 }
 
 /// The app's [ProviderContainer], to read what the screens see.

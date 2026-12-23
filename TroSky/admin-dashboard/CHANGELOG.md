@@ -255,6 +255,51 @@ Notable changes to the TroSky admin dashboard, newest last. The dashboard as fir
   unattended session open. Nothing is sent before a first touch or when signed out; the backend
   then counts from the request itself.
 
+## 2026-12-22 - Driver pay on hold, and second approvals
+
+- **"Driver pay on hold"** (Money, `withdrawals:review`): a driver's pay for passengers whose ticket
+  was never scanned waits here. Open the trip, then pay it or refuse it with a reason. Refusing does
+  not refund the passenger.
+- **"Second approvals"** (Money): payouts and wallet changes of GH₵1,000 or more, and changes to the
+  fees or the drivers' share, need a second admin since backend PR 218. The dashboard had no screen
+  for it and said "Approved" or failed when the backend answered "waiting". It now says that another
+  admin has to approve, and that admin does it here. The one who asked can only withdraw it.
+- Both show on the overview and in the notifications while something waits.
+- `openapi.json` is up to date with the backend: website messages asking to delete an account show as
+  "Delete an account".
+
+## 2026-12-22 - Lost items, and what passengers write back
+
+- **"Lost item" is a complaint category** of its own, with a filter.
+- **A passenger's reply shows in the complaint** as "From the passenger". Writing back on a resolved
+  complaint opens it again (In review), so it returns to the open list.
+
+## 2026-12-22 - Passengers who weren't there
+
+- **"Not there" beside each passenger** of a paid booking while its trip is on the road. There is no
+  refund: the booking moves to the next vehicle on the same route, waits for one with a free seat, or
+  ends after the last miss. The booking says how often they missed a vehicle, and cancelling it says
+  there is no refund.
+- The live feed shows no-shows as they happen, and "Passenger wasn't there" is in the drivers' log.
+
+## 2026-12-22 - Rides people want and can't have yet
+
+- **Network has a "Waiting list" tab**: rides whose vehicles are all full, with how many people and
+  seats, per day, the most wanted first. Adding a trip there tells the people waiting, in turn.
+- **And a "Route requests" tab**: rides passengers asked for that TroSky doesn't run, counted, with
+  their notes and without names. Marking one as added tells everyone who asked.
+
+## 2026-12-22 - Cash, and the discount for paying in the app
+
+- **Two new settings:** the discount for MoMo, card and wallet, and how much a driver may owe TroSky from
+  cash trips before they get no more of them. Changing either needs a second admin. The feature flag
+  `cash_payments` switches cash off.
+- **Fraud** has a new rule: a driver often saying passengers didn't pay their cash.
+- **Revenue** shows the discounts given and what drivers owe TroSky now. Payments can be filtered by
+  "Cash".
+- **A booking** shows the discount, and what the driver said about the cash. Cancelling one whose cash
+  was never handed over says that there is nothing to refund.
+
 ## 2026-12-23 - Two-step sign-in
 
 Needs the backend's two-step sign-in (PR #235) on the server it talks to.
@@ -274,7 +319,7 @@ Needs the backend's two-step sign-in (PR #235) on the server it talks to.
   (`users:manage`, not your own account): signs them out everywhere.
 - **Second approvals (GH₵1,000 and over, backend #218):** a wallet adjustment, payout approval or
   money setting that the API sends for a second admin's approval (202) now says so, instead of
-  being read as done. The list of approvals to decide isn't in the dashboard yet.
+  being read as done.
 - **Caught up with the API:** `openapi/openapi.json` and the types refreshed; the website's
   "Delete my account" enquiries have a label; the demo answers the SOS `reason` and vehicles'
   `is_active`. The demo API does two-step sign-in with real authenticator codes (RFC 6238).

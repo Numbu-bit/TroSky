@@ -1,8 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:trosky_api/trosky_api.dart';
 
-/// How Payment pays: from the TroSky Wallet, or with a saved MTN MoMo
-/// number (`payment_method_id`; a new number is saved first).
+/// How Payment pays: from the TroSky Wallet, with a saved MTN MoMo number
+/// (`payment_method_id`; a new number is saved first), or in cash to the
+/// driver.
 @immutable
 sealed class PayMethod {
   const PayMethod();
@@ -54,6 +55,44 @@ final class MomoPay extends PayMethod {
   int get hashCode => key.hashCode;
 }
 
+/// Cash, handed to the driver on the trip: booked at once, and the driver
+/// (or the end of the trip) confirms it came. No discount.
+final class CashPay extends PayMethod {
+  const CashPay();
+
+  static const String cashKey = 'cash';
+
+  @override
+  String get key => cashKey;
+
+  @override
+  PayBookingRequest get request =>
+      const PayBookingRequest(channel: PaymentChannel.cash);
+
+  @override
+  bool operator ==(Object other) => other is CashPay;
+
+  @override
+  int get hashCode => cashKey.hashCode;
+}
+
+/// What a booking costs each way of paying.
+extension BookingPrice on BookingResponse {
+  /// The fare and the service fee, with nothing taken off: the cash price.
+  String get fullTotal =>
+      amountFrom(pesewas(fareAmount) + pesewas(platformFee));
+
+  /// Paying in the app costs less than cash.
+  bool get savesInApp => pesewas(digitalDiscount) > 0;
+
+  /// What paying with [method] costs.
+  String priceWith(PayMethod method) => switch (method) {
+    CashPay() => fullTotal,
+    WalletPay() ||
+    MomoPay() => amountFrom(pesewas(fullTotal) - pesewas(digitalDiscount)),
+  };
+}
+
 /// A masked number as Ghanaians write it, the Wallet's "055 *** 8821" (P9):
 /// "+23324•••4567" gives "024 *** 4567". Other forms come back unchanged.
 /// The spaces don't break, so a sentence never splits the number.
@@ -73,4 +112,11 @@ int pesewas(String amount) {
       int.parse(parts[0].isEmpty ? '0' : parts[0]) * 100 +
       int.parse(fraction.substring(0, 2));
   return negative ? -value : value;
+}
+
+/// 1650 pesewas as the API writes money ("16.50").
+String amountFrom(int pesewas) {
+  final value = pesewas.abs();
+  return '${pesewas < 0 ? '-' : ''}${value ~/ 100}'
+      '.${(value % 100).toString().padLeft(2, '0')}';
 }

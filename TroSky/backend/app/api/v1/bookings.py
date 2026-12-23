@@ -12,7 +12,7 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi import APIRouter, Depends, Query, Request, Response, status
 
 from app.api.dependencies import (
     BookingServiceDep,
@@ -24,11 +24,11 @@ from app.api.dependencies import (
     TicketServiceDep,
     get_current_principal,
 )
-from app.api.payment_dependencies import PaymentMethodServiceDep
+from app.api.payment_dependencies import PaymentMethodServiceDep, ReceiptServiceDep
 from app.api.tracking_dependencies import BoardingServiceDep
 from app.api.trip_dependencies import TripSearchServiceDep
 from app.api.v1.routes import search_result_response
-from app.api.v1.shared_trips import TripShareServiceDep
+from app.api.v1.shared_trips import TripShareServiceDep, trip_share_url
 from app.api.v1.views import booking_responses, payment_source
 from app.core.config import get_settings
 from app.core.exceptions import NotFoundError
@@ -40,6 +40,8 @@ from app.schemas.booking import (
     BookingResponse,
     BookingSummaryResponse,
     CancelBookingRequest,
+    CashOption,
+    PaymentOptionsResponse,
 )
 from app.schemas.common import PaginatedResponse
 from app.schemas.feedback import RateBookingRequest, RatingResponse
@@ -61,7 +63,12 @@ async def _booking_response(service: BookingService, booking: Booking) -> Bookin
     return response
 
 
-@router.post("", response_model=BookingResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=BookingResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("bookings:create"))],
+)
 async def create_booking(
     body: BookingCreateRequest,
     principal: CurrentPrincipal,
@@ -170,13 +177,9 @@ async def share_booking(
     if body is not None and body.expires_in_minutes is not None:
         lasts = timedelta(minutes=body.expires_in_minutes)
     token, expires_at = await shares.create_link(principal.user_id, booking_id, lasts=lasts)
-    base = get_settings().TRIP_SHARE_BASE_URL
-    url = (
-        f"{base.rstrip('/')}/{token}"
-        if base
-        else str(request.url_for("shared_trip_page", token=token))
+    return TripShareLinkResponse(
+        url=trip_share_url(request, token), token=token, expires_at=expires_at
     )
-    return TripShareLinkResponse(url=url, token=token, expires_at=expires_at)
 
 
 @router.delete(
@@ -221,6 +224,30 @@ async def get_booking(
     return await _booking_response(service, booking)
 
 
+@router.get(
+    "/{booking_id}/receipt",
+    response_class=Response,
+    responses={200: {"content": {"application/pdf": {}}, "description": "The receipt, a PDF."}},
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("bookings:receipt"))],
+)
+async def get_booking_receipt(
+    booking_id: uuid.UUID, principal: CurrentPrincipal, receipts: ReceiptServiceDep
+) -> Response:
+    """A numbered PDF receipt for a booking you paid for: the fare, TroSky's
+    fee, how it was paid, and what was refunded since. The number stays the
+    same however often you ask. 409 ``BOOKING_NOT_PAID`` before payment. Only
+    for the passenger who booked (404 for anyone else)."""
+    receipt = await receipts.for_booking(booking_id, passenger_id=principal.user_id)
+    return Response(
+        content=receipt.pdf,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{receipt.filename}"',
+            "Cache-Control": "private, no-store",
+        },
+    )
+
+
 @router.post("/{booking_id}/cancel", response_model=BookingResponse)
 async def cancel_booking(
     booking_id: uuid.UUID,
@@ -251,6 +278,27 @@ async def cancel_booking(
     return await _booking_response(service, booking)
 
 
+@router.get("/{booking_id}/payment-options", response_model=PaymentOptionsResponse)
+async def get_payment_options(
+    booking_id: uuid.UUID, principal: CurrentPrincipal, service: PaymentServiceDep
+) -> PaymentOptionsResponse:
+    """What this booking costs by MoMo, card or wallet (with the discount for
+    them) and in cash, and whether cash is on offer for it."""
+    options = await service.options(principal.user_id, booking_id)
+    refusal = options.cash_refusal
+    return PaymentOptionsResponse(
+        currency=get_settings().PAYMENTS_DEFAULT_CURRENCY,
+        digital_discount=options.digital_discount,
+        digital_total=options.total - options.digital_discount,
+        cash=CashOption(
+            available=refusal is None,
+            code=refusal.code if refusal is not None else None,
+            reason=refusal.message if refusal is not None else None,
+            total=options.total,
+        ),
+    )
+
+
 @router.post(
     "/{booking_id}/pay",
     response_model=PaymentResponse,
@@ -269,7 +317,12 @@ async def pay_for_booking(
     and confirmed synchronously; every other channel returns a
     ``processing`` payment that is later confirmed by that channel's
     webhook (``POST /payments/webhooks/{channel}``) — never by this
-    response."""
+    response.
+
+    ``cash`` confirms the booking at once, its payment ``pending`` until the
+    driver has the money. 409 with the code in ``GET
+    /bookings/{id}/payment-options`` when cash isn't on offer. Every other
+    channel is charged ``digital_discount`` less."""
     channel, payer_phone = await payment_source(body, principal.user_id, methods)
     payment = await service.pay_for_booking(
         principal.user_id,

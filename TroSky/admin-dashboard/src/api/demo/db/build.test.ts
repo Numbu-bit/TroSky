@@ -50,7 +50,29 @@ describe('the demo platform', () => {
     const unpaid = db.bookings.filter(
       (booking) => ['confirmed', 'completed'].includes(booking.status) && !paid.has(booking.id),
     )
-    expect(unpaid).toHaveLength(0)
+    // Cash is only promised until the driver has it.
+    const inCash = new Set(
+      db.payments
+        .filter((payment) => payment.channel === 'cash' && payment.status === 'pending')
+        .map((payment) => payment.booking_id),
+    )
+    expect(
+      unpaid.filter((booking) => booking.status !== 'confirmed' || !inCash.has(booking.id)),
+    ).toHaveLength(0)
+  })
+
+  it('takes the discount off what is not paid in cash', () => {
+    const bookings = new Map(db.bookings.map((booking) => [booking.id, booking]))
+    const cash = db.payments.filter((payment) => payment.channel === 'cash')
+    expect(cash.length).toBeGreaterThan(0)
+    for (const payment of db.payments) {
+      const booking = payment.booking_id ? bookings.get(payment.booking_id) : undefined
+      if (!booking || payment.status !== 'successful') continue
+      expect(booking.discount_amount).toBe(
+        payment.channel === 'cash' ? 0 : booking.digital_discount,
+      )
+      expect(payment.amount).toBe(booking.total_amount)
+    }
   })
 
   it('keeps every trip within the 90 days of history (and tomorrow)', () => {

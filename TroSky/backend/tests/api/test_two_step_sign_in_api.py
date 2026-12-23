@@ -223,6 +223,22 @@ class TestSettingUpAndSigningIn:
         assert response.json()["error"]["code"] == "MFA_REQUIRED"
         assert "access_token" not in response.text
 
+    async def test_the_owner_of_a_number_is_not_locked_out_by_who_signed_up_with_it(
+        self, client: AsyncClient, ready: None
+    ) -> None:
+        phone = await _committed_user(SystemRole.PASSENGER)  # never confirmed by a code
+        await _turn_on(client, await _login(client, phone))
+        SandboxSmsProvider.clear()
+
+        await client.post("/api/v1/auth/resend-otp", json={"target": phone, "purpose": "login"})
+        message = SandboxSmsProvider.get_last_message(phone)
+        assert message is not None
+        code = message.split("is ")[1].split(".")[0].strip()
+        response = await client.post("/api/v1/auth/otp-login", json={"target": phone, "code": code})
+
+        assert response.status_code == 200, response.text
+        assert (await _sign_in(client, phone)).status_code == 401  # the old password is gone
+
     async def test_switching_it_off_needs_a_current_code(
         self, client: AsyncClient, ready: None
     ) -> None:
@@ -287,6 +303,9 @@ class TestStepUp:
         refused = await client.post(
             url, headers={**headers, "Idempotency-Key": str(uuid.uuid4())}, json=body
         )
+        held_pay = await client.post(
+            f"/api/v1/admin/held-earnings/{uuid.uuid4()}/release", headers=headers, json={}
+        )
         stepped_up = await client.post(
             "/api/v1/auth/mfa/step-up",
             headers=headers,
@@ -298,6 +317,7 @@ class TestStepUp:
 
         assert refused.status_code == 403
         assert refused.json()["error"]["code"] == "STEP_UP_REQUIRED"
+        assert held_pay.json()["error"]["code"] == "STEP_UP_REQUIRED"
         assert stepped_up.status_code == 200, stepped_up.text
         assert done.status_code == 201, done.text
 

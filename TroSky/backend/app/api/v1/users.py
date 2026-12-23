@@ -1,5 +1,5 @@
 """Profile, notification preference, emergency contact, favourite, and
-account security (password and email change) endpoints."""
+account security (password, email and phone change) endpoints."""
 
 from __future__ import annotations
 
@@ -36,6 +36,8 @@ from app.schemas.user import (
     ChangeEmailConfirmRequest,
     ChangeEmailRequest,
     ChangePasswordRequest,
+    ChangePhoneConfirmRequest,
+    ChangePhoneRequest,
     EmailChangeStartedResponse,
     EmergencyContactCreateRequest,
     EmergencyContactResponse,
@@ -48,6 +50,7 @@ from app.schemas.user import (
     NextTripResponse,
     NotificationPreferencesResponse,
     NotificationPreferencesUpdateRequest,
+    PhoneChangeStartedResponse,
     UserProfileResponse,
     UserProfileUpdateRequest,
     UserResponse,
@@ -233,6 +236,63 @@ async def confirm_email_change(
     verified. The old address gets an email saying so. Wrong, expired or
     used-up codes answer as `POST /auth/verify-otp` does."""
     await auth.confirm_email_change(principal.user_id, new_email=body.new_email, code=body.code)
+    user, roles = await users.get_user_with_roles(principal.user_id)
+    return await _user_response(user, roles, storage)
+
+
+@router.post(
+    "/me/change-phone",
+    response_model=PhoneChangeStartedResponse,
+    dependencies=[Depends(get_current_principal), Depends(rate_limit("account:change_phone"))],
+)
+async def change_phone(
+    body: ChangePhoneRequest, principal: CurrentPrincipal, auth: AuthServiceDep
+) -> PhoneChangeStartedResponse:
+    """Start changing the account's phone number: proves the current
+    password, then sends a code (`channel` says where: texted to the new
+    number, or emailed to the account's address). The current number stays
+    in use until `POST /users/me/change-phone/confirm`. Call again to
+    resend. 401 `INVALID_CREDENTIALS`; 409 `PHONE_UNCHANGED`,
+    `PHONE_ALREADY_REGISTERED` or `EMAIL_REQUIRED`; 422
+    `INVALID_PHONE_NUMBER`; 429 within the resend cooldown."""
+    channel, sent_to = await auth.start_phone_change(
+        principal.user_id,
+        new_phone_number=body.new_phone_number,
+        current_password=body.current_password,
+    )
+    return PhoneChangeStartedResponse(
+        message="We sent you a code. Your current number stays until you confirm.",
+        channel=channel,
+        otp_sent_to=sent_to,
+        expires_in_seconds=get_settings().OTP_EXPIRATION_SECONDS,
+    )
+
+
+@router.post(
+    "/me/change-phone/confirm",
+    response_model=UserResponse,
+    dependencies=[
+        Depends(get_current_principal),
+        Depends(rate_limit("account:change_phone_confirm")),
+    ],
+)
+async def confirm_phone_change(
+    body: ChangePhoneConfirmRequest,
+    principal: CurrentPrincipal,
+    auth: AuthServiceDep,
+    users: UserServiceDep,
+    storage: StorageProviderDep,
+) -> UserResponse:
+    """Switch to the new number with the code; the person signs in with it
+    from then on, and stays signed in here. The old number gets a text
+    saying so, and other devices are signed out. Wrong, expired or used-up
+    codes answer as `POST /auth/verify-otp` does."""
+    await auth.confirm_phone_change(
+        principal.user_id,
+        session_id=principal.session_id,
+        new_phone_number=body.new_phone_number,
+        code=body.code,
+    )
     user, roles = await users.get_user_with_roles(principal.user_id)
     return await _user_response(user, roles, storage)
 

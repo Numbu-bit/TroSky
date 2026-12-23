@@ -60,6 +60,13 @@ class MapsProviderName(StrEnum):
     HERE = "here"
 
 
+class CallsProviderName(StrEnum):
+    # No service yet: nobody can call, and the apps show no call button.
+    NONE = "none"
+    SANDBOX = "sandbox"
+    LIVEKIT = "livekit"
+
+
 class Settings(BaseSettings):
     """Central, validated application settings.
 
@@ -175,12 +182,34 @@ class Settings(BaseSettings):
     # there a sandbox payment stays pending, as no money moves.
     PAYMENTS_SANDBOX_AUTO_APPROVE_SECONDS: int = Field(default=5, ge=0)
     PAYMENTS_DEFAULT_CURRENCY: str = "GHS"
+    # Who issues receipts (GET /bookings/{id}/receipt). The address and the
+    # tax identification number are printed only once they are set.
+    RECEIPT_ISSUER_NAME: str = "TroSky"
+    RECEIPT_ISSUER_ADDRESS: str = ""
+    RECEIPT_ISSUER_TIN: str = ""
     # Platform booking fee -- TroSky's per-booking revenue (business plan
     # section 4A: "Bus fare: GHS 8, Platform fee: GHS 0.50"). Charged on top
     # of the operator's fare, so the operator is always paid in full.
     # The flat component is per seat; the percentage applies to the fare.
     PLATFORM_FEE_FLAT_PER_SEAT: Decimal = Field(default=Decimal("0.50"), ge=0)
     PLATFORM_FEE_PERCENT: Decimal = Field(default=Decimal("0"), ge=0, le=100)
+    # Off the fare for paying by MoMo, card or wallet instead of cash. TroSky
+    # bears it: the driver's share is of the full fare.
+    DIGITAL_DISCOUNT_PERCENT: Decimal = Field(default=Decimal("5"), ge=0, le=50)
+
+    # --- Cash (see app.services.cash_service) -------------------------------
+    CASH_PAYMENTS_ENABLED: bool = True
+    # A cash seat is kept with nothing paid, so how much one person can hold
+    # is limited: seats per booking, and bookings not yet paid for.
+    CASH_MAX_SEATS: int = Field(default=4, ge=1, le=50)
+    CASH_MAX_OPEN_BOOKINGS: int = Field(default=1, ge=1, le=20)
+    # Reported by drivers as not paying this many times within the window:
+    # no more cash.
+    CASH_UNPAID_LIMIT: int = Field(default=2, ge=1)
+    CASH_UNPAID_WINDOW_DAYS: int = Field(default=90, ge=1)
+    # A driver owing TroSky this much from cash trips gets no more of them
+    # until they pay it down.
+    CASH_DRIVER_DEBT_LIMIT_GHS: Decimal = Field(default=Decimal("50.00"), gt=0)
 
     # --- Fare sharing (see app.services.fare_service) ---------------------
     # Distance pro-rating is always on; FARE_SHARING_ENABLED controls only
@@ -231,6 +260,21 @@ class Settings(BaseSettings):
     MAPS_PROVIDER: MapsProviderName = MapsProviderName.LOCAL
     MAPS_API_KEY: SecretStr = SecretStr("")
 
+    # --- Calls between a passenger and their driver (app.services.call_service)
+    # They talk through the app over LiveKit; neither sees the other's number.
+    # LiveKit's address (wss://...) and API key pair, from its project page.
+    CALLS_PROVIDER: CallsProviderName = CallsProviderName.NONE
+    LIVEKIT_URL: str = ""
+    LIVEKIT_API_KEY: str = ""
+    LIVEKIT_API_SECRET: SecretStr = SecretStr("")
+    # How long a call rings, and how long one may last: LiveKit is paid by
+    # the minute, so a call nobody hangs up must end.
+    CALL_RING_SECONDS: int = Field(default=45, ge=15, le=120)
+    CALL_MAX_SECONDS: int = Field(default=600, ge=60, le=3600)
+    # Calls open this long before departure and close when the trip ends or
+    # the passenger gets off.
+    CALLS_OPEN_MINUTES_BEFORE: int = Field(default=120, ge=0, le=24 * 60)
+
     # --- CORS / hosts --------------------------------------------------
     CORS_ALLOWED_ORIGINS: str = "http://localhost:3000"
     TRUSTED_HOSTS: str = "localhost,127.0.0.1"
@@ -263,6 +307,13 @@ class Settings(BaseSettings):
 
     # --- Earnings / withdrawals -------------------------------------------
     DRIVER_EARNINGS_SHARE_PERCENT: Decimal = Field(default=Decimal("80.00"), ge=0, le=100)
+    # Pay a driver at once only for passengers whose ticket was scanned; an
+    # admin releases the rest (app.services.held_earnings_service).
+    HOLD_UNSCANNED_EARNINGS: bool = True
+    # Payouts go only to a number the person confirmed with a code. Left out,
+    # that is as soon as codes can really be texted (SMS_PROVIDER hubtel or
+    # twilio): before then nobody could confirm one.
+    PAYOUT_NUMBER_MUST_BE_CONFIRMED: bool | None = None
     MIN_WITHDRAWAL_AMOUNT_GHS: Decimal = Field(default=Decimal("10.00"), gt=0)
 
     # --- Reservations / OTP / rate limits ---------------------------------
@@ -290,6 +341,26 @@ class Settings(BaseSettings):
     BOOKING_ACCEPT_TIMEOUT_SECONDS: int = Field(default=120, ge=15, le=3600)
     BOOKING_MAX_MOVES: int = Field(default=3, ge=0, le=10)
     BOOKING_MOVE_WINDOW_MINUTES: int = Field(default=60, ge=0, le=24 * 60)
+    # A paid booking whose passengers weren't there when the vehicle came is
+    # moved to the next vehicle on the same stretch, not refunded. Its ticket
+    # ends with miss number NO_SHOW_MAX_MISSES (0: never). The next vehicle is
+    # one reaching the pickup NO_SHOW_MIN_GAP_MINUTES from now or later, so
+    # they have time to get there. With none in sight the booking waits, for
+    # NO_SHOW_WAIT_HOURS at most; the team then decides about the money.
+    NO_SHOW_MAX_MISSES: int = Field(default=2, ge=0, le=10)
+    NO_SHOW_MIN_GAP_MINUTES: int = Field(default=10, ge=0, le=240)
+    NO_SHOW_WAIT_HOURS: int = Field(default=72, ge=1, le=24 * 14)
+    # The waiting list for a stretch whose vehicles are all full
+    # (app/services/waiting_list_service.py). A free seat is one person's turn
+    # for WAITING_LIST_OFFER_MINUTES; letting WAITING_LIST_MAX_MISSED turns go
+    # by ends their wait. A person can wait for WAITING_LIST_MAX rides at once,
+    # up to WAITING_LIST_DAYS_AHEAD days ahead. Only vehicles reaching the
+    # pickup in WAITING_LIST_MIN_GAP_MINUTES or more count.
+    WAITING_LIST_OFFER_MINUTES: int = Field(default=10, ge=1, le=24 * 60)
+    WAITING_LIST_MAX_MISSED: int = Field(default=3, ge=1, le=20)
+    WAITING_LIST_MAX: int = Field(default=5, ge=1, le=50)
+    WAITING_LIST_DAYS_AHEAD: int = Field(default=30, ge=1, le=90)
+    WAITING_LIST_MIN_GAP_MINUTES: int = Field(default=10, ge=0, le=240)
     # Trips offered to a passenger who has reached their stop: those leaving
     # from it within this many minutes.
     ONWARD_TRIPS_WINDOW_MINUTES: int = Field(default=120, ge=5, le=24 * 60)
@@ -344,6 +415,15 @@ class Settings(BaseSettings):
     # Where shared links point. Unset: the backend's own read-only page.
     TRIP_SHARE_BASE_URL: str | None = None
     PAYMENT_METHODS_MAX_PER_USER: int = Field(default=10, gt=0)
+    # Bookings one person may have holding seats and not yet paid, at once:
+    # more would let one phone empty the vehicles of a whole route.
+    UNPAID_BOOKINGS_MAX_PER_USER: int = Field(default=2, gt=0)
+    # Each is texted on an SOS, at TroSky's cost.
+    EMERGENCY_CONTACTS_MAX_PER_USER: int = Field(default=5, gt=0)
+    # The operations team's own phones, texted on every SOS (comma-separated).
+    SOS_ONCALL_PHONE_NUMBERS: str = ""
+    # Text people about an SOS after answering the phone that raised it.
+    SOS_SEND_IN_BACKGROUND: bool = True
     INCIDENT_PHOTO_MAX_SIZE_BYTES: int = Field(default=8 * 1024 * 1024, gt=0)
     PASSWORD_RESET_TOKEN_TTL_SECONDS: int = Field(default=1800, gt=0)
     # Wrong passwords lock one account from one IP address for
@@ -459,6 +539,10 @@ class Settings(BaseSettings):
     # booking requests ignore the switch, as before. A driver can never go
     # offline with a trip under way or passengers aboard either way.
     DRIVER_ONLINE_REQUIRED_FOR_REQUESTS: bool = False
+    # An online driver whose app hasn't called for this long (a dead phone, no
+    # signal) and who left a booking request unanswered meanwhile is taken
+    # offline, unless they have a trip under way or anyone aboard. 0: never.
+    DRIVER_SILENT_OFFLINE_MINUTES: int = Field(default=30, ge=0, le=24 * 60)
 
     # --- Request limits --------------------------------------------------
     MAX_REQUEST_BODY_BYTES: int = Field(default=5 * 1024 * 1024, gt=0)
@@ -472,6 +556,12 @@ class Settings(BaseSettings):
     # ------------------------------------------------------------------
     # Derived helpers
     # ------------------------------------------------------------------
+    @property
+    def payout_numbers_need_a_code(self) -> bool:
+        if self.PAYOUT_NUMBER_MUST_BE_CONFIRMED is not None:
+            return self.PAYOUT_NUMBER_MUST_BE_CONFIRMED
+        return self.SMS_PROVIDER in (SmsProviderName.HUBTEL, SmsProviderName.TWILIO)
+
     @property
     def is_production(self) -> bool:
         return self.APP_ENV == AppEnv.PRODUCTION
@@ -602,6 +692,19 @@ class Settings(BaseSettings):
         return self
 
     @model_validator(mode="after")
+    def _livekit_keys_given(self) -> Settings:
+        """LiveKit without its address or keys would fail every call."""
+        if self.CALLS_PROVIDER != CallsProviderName.LIVEKIT:
+            return self
+        if not self.LIVEKIT_URL.startswith(("wss://", "ws://")):
+            raise ValueError("CALLS_PROVIDER=livekit needs LIVEKIT_URL, starting with wss://.")
+        if self.is_production and not self.LIVEKIT_URL.startswith("wss://"):
+            raise ValueError("LIVEKIT_URL must start with wss:// in production.")
+        if not self.LIVEKIT_API_KEY or not self.LIVEKIT_API_SECRET.get_secret_value():
+            raise ValueError("CALLS_PROVIDER=livekit needs LIVEKIT_API_KEY and LIVEKIT_API_SECRET.")
+        return self
+
+    @model_validator(mode="after")
     def _cancel_after_the_alert(self) -> Settings:
         cancel = self.TRIP_NOT_STARTED_CANCEL_MINUTES
         if cancel and cancel <= self.TRIP_NOT_STARTED_ALERT_MINUTES:
@@ -622,6 +725,12 @@ class Settings(BaseSettings):
             errors.append("DEBUG must be false in production")
         if self.EXPOSE_HEALTH_DETAILS:
             errors.append("EXPOSE_HEALTH_DETAILS must be false in production")
+
+        if not self.payout_numbers_need_a_code:
+            errors.append(
+                "PAYOUT_NUMBER_MUST_BE_CONFIRMED must be on in production: set it to true, or "
+                "SMS_PROVIDER to hubtel or twilio, which turns it on"
+            )
 
         webhook_secret = self.PAYMENTS_WEBHOOK_SIGNING_SECRET.get_secret_value()
         secrets_to_check: dict[str, str] = {

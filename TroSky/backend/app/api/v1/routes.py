@@ -27,7 +27,6 @@ from app.core.exceptions import ForbiddenError, UnauthorizedError, ValidationApp
 from app.core.permissions import Principal
 from app.models.routes import Stop
 from app.models.vehicles import VehicleType
-from app.repositories.booking_repository import BookingRepository
 from app.repositories.route_repository import RouteRepository
 from app.schemas.common import PaginatedResponse
 from app.schemas.route import (
@@ -47,6 +46,7 @@ from app.schemas.trip import (
     TripSeatsResponse,
     TripVehicleResponse,
 )
+from app.services.call_service import CallService
 from app.services.fare_quote_service import FareQuote
 from app.services.seat_zones import seat_zones, selectable_seats
 from app.services.session_limits import is_team
@@ -281,6 +281,7 @@ def _fare_summary(quote: FareQuote) -> FareSummaryResponse:
         minimum=quote.minimum,
         platform_fee=quote.platform_fee,
         total=quote.total,
+        digital_discount=quote.digital_discount,
         currency=quote.currency,
         riders_count=quote.riders_count,
         seats=quote.seats,
@@ -326,8 +327,8 @@ async def get_trip(
     principal: OptionalPrincipal,
 ) -> TripDetailResponse:
     """A trip with its route, vehicle, driver and how full it is. Public
-    except for the driver phone number, which is only emitted for callers
-    who have a confirmed/completed booking on this trip."""
+    except for ``driver.can_call``, which depends on who asks. The driver's
+    phone number is never sent, to anyone."""
     trip = await trips.get_trip(trip_id)
     details = await search.trip_details(trip_id)
     summary = details.summary
@@ -342,22 +343,14 @@ async def get_trip(
     driver = None
     if summary.driver_id is not None:
         profile = details.driver_profile
-        phone = None
-        if (
-            details.driver_phone_number is not None
-            and principal is not None
-            and await BookingRepository(db).user_has_boarding_booking(
-                user_id=principal.user_id, trip_id=trip_id
-            )
-        ):
-            phone = details.driver_phone_number
         driver = TripDriverResponse(
             id=summary.driver_id,
             full_name=summary.driver_name,
             avatar_url=await avatar_url(profile, storage) if profile is not None else None,
             average_rating=details.driver_average_rating,
             rating_count=details.driver_rating_count,
-            phone_number=phone,
+            can_call=principal is not None
+            and await CallService(db).passenger_can_call(trip_id, principal.user_id),
             verification_status=details.driver_verification_status,
         )
     route_stops = await RouteRepository(db).list_route_stops_with_stop(trip.route_id)

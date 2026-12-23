@@ -30,6 +30,7 @@ from app.providers.payments.base import PaymentChannel
 from app.providers.payments.factory import get_payment_provider
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.payment_repository import PaymentRepository
+from app.services.cash_service import CashService
 from app.services.wallet_service import WalletService
 
 logger = get_logger(__name__)
@@ -85,7 +86,9 @@ class RefundService:
         success: bool
         provider_reference: str | None
         error: str | None
-        if payment.channel == PaymentChannel.WALLET:
+        if payment.channel in (PaymentChannel.WALLET, PaymentChannel.CASH):
+            # Cash can't be sent back, so it goes to the passenger's wallet
+            # and comes from the driver who was handed it.
             await self._wallets.credit(
                 payment.user_id,
                 amount=refund_request.amount,
@@ -94,6 +97,16 @@ class RefundService:
                 description=f"Refund for payment {payment.internal_reference}",
                 idempotency_key=str(refund_request.id),
             )
+            if payment.channel == PaymentChannel.CASH:
+                booking = (
+                    await self._bookings.get_by_id(payment.booking_id)
+                    if payment.booking_id is not None
+                    else None
+                )
+                await CashService(self._session, self._settings).take_from_holder(
+                    payment,
+                    booking_reference=booking.booking_reference if booking is not None else "",
+                )
             success, provider_reference, error = True, None, None
         else:
             provider = get_payment_provider(payment.channel, self._settings)

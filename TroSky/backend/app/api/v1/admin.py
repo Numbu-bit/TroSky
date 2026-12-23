@@ -36,6 +36,7 @@ from app.api.dependencies import (
     TripServiceDep,
     WithdrawalServiceDep,
 )
+from app.api.payment_dependencies import HeldEarningsServiceDep
 from app.api.v1.analytics_views import count_figure, money_figure, period_response
 from app.api.v1.listing import (
     CSV_RESPONSE,
@@ -55,7 +56,7 @@ from app.api.v1.views import (
 from app.core.permissions import Permission, require_permissions
 from app.models.admin import SecondApproval
 from app.models.bookings import BookingStatus, CancellationStatus
-from app.models.payments import RefundStatus, WithdrawalStatus
+from app.models.payments import HeldEarningStatus, RefundStatus, WithdrawalStatus
 from app.models.routes import Stop
 from app.models.safety import IncidentStatus, SosAlertStatus
 from app.models.trips import TripStatus
@@ -110,6 +111,7 @@ from app.schemas.trip import (
     TripResponse,
 )
 from app.schemas.withdrawal import (
+    AdminHeldEarningResponse,
     CompleteWithdrawalRequest,
     FailWithdrawalRequest,
     WithdrawalDecisionRequest,
@@ -831,6 +833,68 @@ async def reactivate_user(
 # ---------------------------------------------------------------------------
 # Withdrawal review
 # ---------------------------------------------------------------------------
+@router.get(
+    "/held-earnings",
+    response_model=PaginatedResponse[AdminHeldEarningResponse],
+    dependencies=[Depends(require_permissions(Permission.WITHDRAWALS_REVIEW))],
+)
+async def list_held_earnings(
+    pagination: Pagination,
+    earnings: HeldEarningsServiceDep,
+    earning_status: HeldEarningStatus | None = None,
+    driver_user_id: uuid.UUID | None = None,
+) -> PaginatedResponse[AdminHeldEarningResponse]:
+    """Drivers' pay for passengers whose ticket was never scanned, newest
+    first."""
+    items, total = await earnings.list_all(
+        status=earning_status,
+        driver_user_id=driver_user_id,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )
+    return PaginatedResponse(
+        items=[AdminHeldEarningResponse.model_validate(item) for item in items],
+        total=total,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )
+
+
+@router.post(
+    "/held-earnings/{held_id}/release",
+    response_model=AdminHeldEarningResponse,
+    dependencies=[Depends(require_permissions(Permission.WITHDRAWALS_REVIEW)), RecentMfa],
+)
+async def release_held_earning(
+    held_id: uuid.UUID,
+    body: WithdrawalDecisionRequest,
+    principal: CurrentPrincipal,
+    earnings: HeldEarningsServiceDep,
+) -> AdminHeldEarningResponse:
+    """The passengers did travel: credit the driver's wallet. 409
+    ``HELD_EARNING_DECIDED`` once decided; 403 ``OWN_WALLET`` on the admin's
+    own earnings."""
+    held = await earnings.decide(held_id, release=True, by=principal.user_id, note=body.notes)
+    return AdminHeldEarningResponse.model_validate(held)
+
+
+@router.post(
+    "/held-earnings/{held_id}/refuse",
+    response_model=AdminHeldEarningResponse,
+    dependencies=[Depends(require_permissions(Permission.WITHDRAWALS_REVIEW))],
+)
+async def refuse_held_earning(
+    held_id: uuid.UUID,
+    body: WithdrawalDecisionRequest,
+    principal: CurrentPrincipal,
+    earnings: HeldEarningsServiceDep,
+) -> AdminHeldEarningResponse:
+    """Nobody travelled: the driver isn't paid. The passenger's fare is not
+    refunded by this. Answers as releasing does."""
+    held = await earnings.decide(held_id, release=False, by=principal.user_id, note=body.notes)
+    return AdminHeldEarningResponse.model_validate(held)
+
+
 @router.get(
     "/withdrawals",
     responses=CSV_RESPONSE,

@@ -32,6 +32,13 @@ final driverWithdrawalsProvider =
       return ref.read(paymentRepositoryProvider).withdrawals(limit: 10);
     }, retry: noRetry);
 
+/// The driver's pay waiting for the team, as a ticket wasn't scanned (D9).
+final driverHeldEarningsProvider =
+    FutureProvider.autoDispose<Result<Paginated<HeldEarningResponse>>>((ref) {
+      ref.watch(driverAccountProvider);
+      return ref.read(paymentRepositoryProvider).heldEarnings();
+    }, retry: noRetry);
+
 /// The driver's saved mobile money numbers: the default one is offered as
 /// the payout number (D9).
 final driverPayoutMethodsProvider =
@@ -55,11 +62,20 @@ WithdrawAmountProblem? checkWithdrawAmount(String text, String balance) {
   if (pesewas < minWithdrawalCedis * 100) {
     return WithdrawAmountProblem.belowMinimum;
   }
+  if (owedToTrosky(balance) != null) return WithdrawAmountProblem.aboveBalance;
   final available = toPesewas(balance);
   if (available != null && pesewas > available) {
     return WithdrawAmountProblem.aboveBalance;
   }
   return null;
+}
+
+/// What a balance below zero owes TroSky ("-12.50" → "12.50"): the driver
+/// kept more cash than their share. Null when nothing is owed.
+String? owedToTrosky(String? balance) {
+  if (balance == null || !balance.startsWith('-')) return null;
+  final owed = toPesewas(balance.substring(1));
+  return owed == null || owed == 0 ? null : fromPesewas(owed);
 }
 
 /// "12.5" → 1250. Null for anything that isn't a plain amount with at

@@ -82,9 +82,26 @@ class TestProductionSafety:
             PAYMENTS_ACTIVE_PROVIDER=PaymentProviderName.MTN_MOMO,
             PAYMENTS_MTN_MOMO_API_KEY="k" * 32,
             METRICS_TOKEN="m" * 40,
+            PAYOUT_NUMBER_MUST_BE_CONFIRMED=True,
             **_base_env(),
         )  # type: ignore[arg-type]
         assert settings.is_production
+
+    @pytest.mark.parametrize("confirmed", [None, False])
+    def test_production_rejects_payouts_to_unconfirmed_numbers(
+        self, confirmed: bool | None
+    ) -> None:
+        # Left unset it is off unless texts can really be sent.
+        with pytest.raises(ValidationError, match="PAYOUT_NUMBER_MUST_BE_CONFIRMED must be on"):
+            Settings(
+                APP_ENV=AppEnv.PRODUCTION,
+                DEBUG=False,
+                EXPOSE_HEALTH_DETAILS=False,
+                PAYMENTS_ACTIVE_PROVIDER=PaymentProviderName.MTN_MOMO,
+                PAYMENTS_MTN_MOMO_API_KEY="k" * 32,
+                PAYOUT_NUMBER_MUST_BE_CONFIRMED=confirmed,
+                **_base_env(),
+            )  # type: ignore[arg-type]
 
     def test_production_rejects_a_short_metrics_token(self) -> None:
         with pytest.raises(ValidationError, match="METRICS_TOKEN must be at least 32"):

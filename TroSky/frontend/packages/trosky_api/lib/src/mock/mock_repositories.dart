@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:trosky_core/trosky_core.dart';
 
 import '../client/interceptors.dart';
@@ -10,6 +12,7 @@ import '../dto/fleet_dto.dart';
 import '../dto/notification_dto.dart';
 import '../dto/paginated.dart';
 import '../dto/payment_dto.dart';
+import '../dto/payout_dto.dart';
 import '../dto/route_dto.dart';
 import '../dto/safety_dto.dart';
 import '../dto/ticket_dto.dart';
@@ -313,6 +316,14 @@ class MockDriverRepository implements DriverRepository {
       _authenticated(_tokens(), latency, _backend.driverRatingSummary);
 
   @override
+  Future<Result<DriverPerformanceResponse>> performance({int days = 30}) =>
+      _authenticated(
+        _tokens(),
+        latency,
+        (token) => _backend.driverPerformance(token, days),
+      );
+
+  @override
   Future<Result<List<VehicleDocumentResponse>>> myDocuments() =>
       _authenticated(_tokens(), latency, _backend.driverDocuments);
 
@@ -380,11 +391,20 @@ class MockDriverTripRepository implements DriverTripRepository {
   Future<Result<Paginated<DriverTripSummary>>> myTrips({
     List<TripStatus>? statuses,
     DateTime? day,
+    DateTime? from,
+    DateTime? to,
+    bool latestFirst = false,
     int limit = 20,
     int offset = 0,
   }) => _run(
-    (w) =>
-        w.myTrips(statuses: statuses, day: day, limit: limit, offset: offset),
+    (w) => w.myTrips(
+      statuses: statuses,
+      from: day ?? from,
+      to: day ?? to,
+      latestFirst: latestFirst,
+      limit: limit,
+      offset: offset,
+    ),
   );
 
   @override
@@ -475,10 +495,30 @@ class MockDriverTripRepository implements DriverTripRepository {
       _run((w) => w.manifest(tripId));
 
   @override
+  Future<Result<CashAnswerResponse>> recordCash(
+    String tripId,
+    String bookingId, {
+    required bool received,
+  }) => _run((w) => w.recordCash(tripId, bookingId, received: received));
+
+  @override
   Future<Result<AlightResponse>> alight(
     String tripId,
     String bookingPassengerId,
   ) => _run((w) => w.alight(tripId, bookingPassengerId));
+
+  @override
+  Future<Result<NoShowResponse>> noShow(
+    String tripId,
+    String bookingPassengerId,
+  ) => _run((w) => w.noShow(tripId, bookingPassengerId));
+
+  @override
+  Future<Result<void>> ratePassenger(
+    String tripId,
+    String bookingId,
+    RatePassengerRequest request,
+  ) => _run((w) => w.ratePassenger(tripId, bookingId));
 
   @override
   Future<Result<EarningsSummaryResponse>> earnings({
@@ -690,6 +730,15 @@ class MockBookingRepository implements BookingRepository {
         ),
       };
 
+  /// Mock mode has no PDF: the app shares the receipt as text.
+  @override
+  Future<Result<Uint8List>> receipt(String bookingId) async => const Err(
+    UnknownFailure(
+      code: 'NOT_IMPLEMENTED',
+      message: 'Receipts need the live backend.',
+    ),
+  );
+
   // Step 21/close-stubs-C: booking share links. Mock mode returns
   // NOT_IMPLEMENTED so widget tests supply their own fakes.
   @override
@@ -723,6 +772,14 @@ class MockPaymentRepository implements PaymentRepository {
   final MockBackend _backend;
   final SessionTokens Function() _tokens;
   final Duration latency;
+
+  @override
+  Future<Result<PaymentOptionsResponse>> options(String bookingId) =>
+      _authenticated(
+        _tokens(),
+        latency,
+        (token) => _backend.paymentOptions(token, bookingId),
+      );
 
   @override
   Future<Result<PaymentResponse>> pay(
@@ -826,11 +883,46 @@ class MockPaymentRepository implements PaymentRepository {
 
   @override
   Future<Result<WithdrawalResponse>> requestWithdrawal(
-    RequestWithdrawalRequest request,
-  ) => _authenticated(
+    RequestWithdrawalRequest request, {
+    required String idempotencyKey,
+  }) => _authenticated(
     _tokens(),
     latency,
-    (token) => _backend.requestWithdrawal(token, request),
+    (token) => _backend.requestWithdrawal(
+      token,
+      request,
+      idempotencyKey: idempotencyKey,
+    ),
+  );
+
+  @override
+  Future<Result<PayoutNumberCodeResponse>> sendPayoutNumberCode({
+    required PaymentChannel channel,
+    required String phoneNumber,
+  }) => _authenticated(
+    _tokens(),
+    latency,
+    (token) => _backend.sendPayoutNumberCode(token, phoneNumber),
+  );
+
+  @override
+  Future<Result<PaymentMethodResponse>> confirmPayoutNumber({
+    required PaymentChannel channel,
+    required String phoneNumber,
+    required String code,
+  }) => _authenticated(
+    _tokens(),
+    latency,
+    (token) => _backend.confirmPayoutNumber(token, channel, phoneNumber, code),
+  );
+
+  @override
+  Future<Result<Paginated<HeldEarningResponse>>> heldEarnings({
+    int limit = 50,
+  }) => _authenticated(
+    _tokens(),
+    latency,
+    (token) => _backend.listHeldEarnings(token, limit: limit),
   );
 
   @override
@@ -1017,10 +1109,29 @@ class MockSafetyRepository implements SafetyRepository {
     );
   }
 
+  /// What was written back in this run of the app, by complaint.
+  final Map<String, List<ComplaintMessageResponse>> _replies = {};
+
   @override
   Future<Result<List<ComplaintMessageResponse>>> complaintMessages(
     String complaintId,
-  ) async => const Ok([]);
+  ) async => Ok([...?_replies[complaintId]]);
+
+  @override
+  Future<Result<ComplaintMessageResponse>> replyToComplaint(
+    String complaintId,
+    String body,
+  ) async {
+    if (latency > Duration.zero) await Future<void>.delayed(latency);
+    final reply = ComplaintMessageResponse(
+      id: 'mock-reply-${DateTime.now().microsecondsSinceEpoch}',
+      body: body,
+      fromSupport: false,
+      createdAt: DateTime.now().toUtc(),
+    );
+    (_replies[complaintId] ??= []).add(reply);
+    return Ok(reply);
+  }
 
   @override
   Future<Result<IncidentResponse>> uploadIncidentPhoto(

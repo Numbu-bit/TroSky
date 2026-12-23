@@ -55,6 +55,63 @@ class DriverActionRepository:
         await self._session.flush()
         return action
 
+    async def marked_not_there(
+        self, trip_id: uuid.UUID, booking_id: uuid.UUID, passenger_id: uuid.UUID
+    ) -> bool:
+        """Whether this passenger was marked as not there on this trip."""
+        found = await self._session.scalar(
+            select(DriverAction.id)
+            .where(
+                DriverAction.trip_id == trip_id,
+                DriverAction.booking_id == booking_id,
+                DriverAction.kind == DriverActionKind.PASSENGER_NO_SHOW,
+                DriverAction.details.contains({"passenger_ids": [str(passenger_id)]}),
+            )
+            .limit(1)
+        )
+        return found is not None
+
+    async def trips_kept(self, driver_id: uuid.UUID, *, since: datetime) -> tuple[int, int]:
+        """``(given back, taken)``: the trips this driver took on since then,
+        and how many of those they later declined themselves."""
+        taken = (
+            select(DriverAction.trip_id, func.min(DriverAction.created_at).label("at"))
+            .where(
+                DriverAction.driver_id == driver_id,
+                DriverAction.kind.in_(
+                    [DriverActionKind.TRIP_ACCEPTED, DriverActionKind.TRIP_STARTED]
+                ),
+                DriverAction.created_at >= since,
+            )
+            .group_by(DriverAction.trip_id)
+            .subquery()
+        )
+        gave_back = (
+            select(DriverAction.id)
+            .where(
+                DriverAction.trip_id == taken.c.trip_id,
+                DriverAction.driver_id == driver_id,
+                DriverAction.kind == DriverActionKind.TRIP_DECLINED,
+                DriverAction.acted_as == ActedAs.DRIVER,
+                DriverAction.created_at > taken.c.at,
+            )
+            .exists()
+        )
+        row = (
+            await self._session.execute(
+                select(func.count().filter(gave_back), func.count()).select_from(taken)
+            )
+        ).one()
+        return int(row[0]), int(row[1])
+
+    async def exists(self, *, booking_id: uuid.UUID, kind: DriverActionKind) -> bool:
+        result = await self._session.execute(
+            select(DriverAction.id)
+            .where(DriverAction.booking_id == booking_id, DriverAction.kind == kind)
+            .limit(1)
+        )
+        return result.scalar_one_or_none() is not None
+
     async def search(
         self,
         *,

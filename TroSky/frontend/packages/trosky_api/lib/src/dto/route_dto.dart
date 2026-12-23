@@ -87,6 +87,9 @@ abstract class FareSummaryResponse with _$FareSummaryResponse {
     /// TroSky's fee for all [seats].
     @JsonKey(fromJson: decimalString) required String platformFee,
 
+    /// What paying in the app, not in cash, takes off [total].
+    @Default('0.00') @JsonKey(fromJson: decimalString) String digitalDiscount,
+
     /// What booking [seats] costs now: [current] × [seats] + [platformFee].
     @JsonKey(fromJson: decimalString) required String total,
     required String currency,
@@ -113,6 +116,9 @@ abstract class FareQuoteResponse with _$FareQuoteResponse {
     @JsonKey(fromJson: decimalString) required String solo,
     @JsonKey(fromJson: decimalString) required String minimum,
     @JsonKey(fromJson: decimalString) required String platformFee,
+
+    /// What paying in the app, not in cash, takes off [total].
+    @Default('0.00') @JsonKey(fromJson: decimalString) String digitalDiscount,
     @JsonKey(fromJson: decimalString) required String total,
     required String currency,
     required int ridersCount,
@@ -130,6 +136,7 @@ abstract class FareQuoteResponse with _$FareQuoteResponse {
     solo: solo,
     minimum: minimum,
     platformFee: platformFee,
+    digitalDiscount: digitalDiscount,
     total: total,
     currency: currency,
     ridersCount: ridersCount,
@@ -221,11 +228,10 @@ abstract class TripDriverResponse with _$TripDriverResponse {
     @JsonKey(fromJson: decimalOrNull) double? averageRating,
     required int ratingCount,
 
-    /// E.164. Populated only when the caller has a confirmed/completed
-    /// booking on this trip (backend gates it in the schema builder);
-    /// null everywhere else. Bearer-like — never log, never render as
-    /// visible text, never emit in telemetry.
-    String? phoneNumber,
+    /// Whether this passenger may call them through the app now: a paid
+    /// booking, from shortly before departure until the trip is over. The
+    /// backend sends nobody the driver's number.
+    @Default(false) bool canCall,
 
     /// Defaults to [VerificationStatus.unverified] on an older backend
     /// that doesn't send the field.

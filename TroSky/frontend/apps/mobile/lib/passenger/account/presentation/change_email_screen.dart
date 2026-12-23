@@ -35,6 +35,7 @@ import '../../../app/telemetry.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/account_telemetry.dart';
 import '../application/pending_email_change.dart';
+import 'widgets/change_fields.dart';
 
 /// Opens P-24b. Carries the new email the OTP was sent to and the
 /// password the user just confirmed with, so Resend can call
@@ -271,9 +272,9 @@ class _ChangeEmailRequestScreenState
                 if (_bannerError != null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: TroskySpacing.s12),
-                    child: _Banner(message: _bannerError!),
+                    child: ChangeBanner(message: _bannerError!),
                   ),
-                _ReadOnlyField(
+                ChangeCurrentValue(
                   label: l10n.changeEmailCurrentLabel,
                   value: current ?? l10n.changeEmailCurrentNone,
                 ),
@@ -289,7 +290,7 @@ class _ChangeEmailRequestScreenState
                   ),
                 ),
                 const SizedBox(height: TroskySpacing.s12),
-                _ObscuredField(
+                ChangePasswordField(
                   controller: _password,
                   labelText: l10n.changeEmailPasswordLabel,
                   obscured: !_showPassword,
@@ -512,7 +513,7 @@ class _ChangeEmailVerifyScreenState
                 if (_bannerError != null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: TroskySpacing.s12),
-                    child: _Banner(message: _bannerError!),
+                    child: ChangeBanner(message: _bannerError!),
                   ),
                 TextField(
                   controller: _code,
@@ -554,123 +555,6 @@ class _ChangeEmailVerifyScreenState
                 ),
               ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ReadOnlyField extends StatelessWidget {
-  const _ReadOnlyField({required this.label, required this.value});
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(TroskySpacing.s12),
-      decoration: BoxDecoration(
-        color: TroskyColors.surface,
-        borderRadius: BorderRadius.circular(TroskyRadii.r12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: TroskyTypography.body12Regular.copyWith(
-              color: TroskyColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: TroskyTypography.body14SemiBold.copyWith(
-              color: TroskyColors.textPrimary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ObscuredField extends StatelessWidget {
-  const _ObscuredField({
-    required this.controller,
-    required this.labelText,
-    required this.obscured,
-    required this.onToggle,
-    required this.obscuredSemantics,
-    required this.showSemantics,
-    required this.hideSemantics,
-    this.errorText,
-    required this.onChanged,
-  });
-
-  final TextEditingController controller;
-  final String labelText;
-  final bool obscured;
-  final VoidCallback onToggle;
-  final String obscuredSemantics;
-  final String showSemantics;
-  final String hideSemantics;
-  final String? errorText;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final field = TextField(
-      controller: controller,
-      obscureText: obscured,
-      enableSuggestions: false,
-      autocorrect: false,
-      autofillHints: const [AutofillHints.password],
-      onChanged: onChanged,
-      decoration: InputDecoration(
-        labelText: labelText,
-        errorText: errorText,
-        suffixIcon: Semantics(
-          button: true,
-          label: obscured ? showSemantics : hideSemantics,
-          child: IconButton(
-            iconSize: 22,
-            onPressed: onToggle,
-            icon: Icon(
-              obscured
-                  ? Icons.visibility_outlined
-                  : Icons.visibility_off_outlined,
-            ),
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          ),
-        ),
-      ),
-    );
-    if (!obscured) return field;
-    return Semantics(label: obscuredSemantics, child: field);
-  }
-}
-
-class _Banner extends StatelessWidget {
-  const _Banner({required this.message});
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        padding: const EdgeInsets.all(TroskySpacing.s12),
-        decoration: BoxDecoration(
-          color: TroskyColors.redA10,
-          borderRadius: BorderRadius.circular(TroskyRadii.r12),
-          border: Border.all(color: TroskyColors.red),
-        ),
-        child: Text(
-          message,
-          style: TroskyTypography.body14Regular.copyWith(
-            color: TroskyColors.textPrimary,
           ),
         ),
       ),

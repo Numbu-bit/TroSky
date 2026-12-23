@@ -1639,3 +1639,123 @@ passenger's Home has, and for passengers to be able to turn their maps too.
    screen: the raised panel would cover it on the map. A long name is shortened to make room.
 7. **New:** `TroskyCompassButton` (my-location's disc) with lucide "navigation-2" in red; the string
    `mapFaceNorth`; the events `map_north_tapped` {map} and `driver_map_locate_tapped`.
+
+## 91. Calls through the app, without numbers (owner, 22 Dec 2026)
+**Status:** derived from live tracking (P-11) and the navy header, waiting for the owner's approval.
+
+The owner: "Call should go through the app without showing numbers." The backend now sends nobody the
+other person's number (backend/docs/calls.md).
+
+1. **Call driver** on live tracking and trip details, and a phone on each passenger in the driver's
+   manifest (new), ring the other person in TroSky. They work from two hours before departure until the
+   trip ends or the passenger gets off (`can_call`); on tracking the button is dimmed otherwise.
+2. **"Message driver" is gone.** It opened the phone's own SMS, which shows both numbers. Messages inside
+   the app would be a feature of their own.
+3. **Trip help, lost item:** no Call driver any more, as calls end with the trip. The passenger tells the
+   team, who ask the driver.
+4. **The call screen** has their initial, first name, "Your driver" or "Your passenger", the state and
+   "Your phone numbers stay private." Mute, End call and Speaker are 64 px versions of tracking's round
+   buttons. A driver starts on the loudspeaker.
+5. **"Use the app"**, or Android back, leaves the call going under a green bar at the top, so the map and
+   SOS stay within reach. Tapping the bar goes back.
+6. **It says why** a call didn't happen: busy, no answer, no connection, no microphone, too early.
+7. **Ringing** uses the phone's own ringtone. The notification says "Your driver is calling" and no name,
+   as it shows on a locked phone. With the app closed it needs push (Firebase). The app lock comes first.
+8. **Low data:** speech at 16 kbit/s, and the phone listens for calls only around a trip.
+9. **New icons** (Material, as the phone icon already was): `mic`, `mic_off`, `volume_up`, `call_end`. No new
+   colours or fonts.
+10. **New goldens:** `test/calls/goldens/call_*`. Tracking's and the driver's trip change.
+11. **Not yet:** Bluetooth headsets on Android 12 and later (one more permission), and iPhone's own
+    incoming-call screen.
+## 95. Payout numbers confirmed by code, and pay on hold (22 Dec 2026)
+**Status:** derived from S-07 (code input), the trusted contact sheet and D9; waiting for the owner's approval.
+
+1. **Withdraw (D9) asks the server first.** When it answers `PAYOUT_NUMBER_NOT_CONFIRMED`, a sheet texts
+   a code to the number and checks it, then the same payout is sent again. The account's own number needs
+   no code. The server asks for this once it sends real texts, so nothing changes on staging until then (G69).
+2. **One `Idempotency-Key` per payout**, kept while the answer is unknown or the number is being
+   confirmed, so asking again can't pay twice (G40).
+3. **"₵X on hold"** under the balance: pay for passengers whose ticket wasn't scanned, with why and how to
+   avoid it. Hidden when there is none or it can't be read.
+4. **New refusals have words:** too many unpaid bookings, too many trusted contacts, and an account that
+   can't be deleted yet because of a trip, a refund, wallet money or pay on hold.
+## 96. Receipts as a PDF, and answering support (22 Dec 2026)
+
+Finishes what decision 61 left to the backend (G60 to G62).
+
+1. **Share receipt sends TroSky's numbered PDF.** Offline, or when the server can't make it, the text
+   summary goes instead, so the row always does something.
+2. **A report shows both sides:** each message is headed "TroSky support" or "You", oldest first. The
+   reply box is under them, in the page's own field and button. What was typed stays if sending fails.
+3. **A resolved report can be answered, and opens again;** the page says so above the box. A closed
+   (dismissed) one has no box and says to send a new report.
+4. **A lost item has its own category**, so support can filter it.
+
+## 97. Missed vehicles, rating passengers and how a driver is doing (22 Dec 2026)
+**Status:** derived, waiting for the owner's approval. The no-refund rule is the owner's own.
+
+1. **"Not here" on the manifest** (D3), in red, in the place of "Drop Off" for someone who hasn't
+   boarded, only while the trip is on the road. It asks first, as it can't be taken back: the seat is
+   free, there is no refund, and TroSky puts them on the next vehicle. It is sent later like any trip
+   action when there is no connection (decision 65). The server refuses it before the vehicle reaches
+   their stop.
+2. **Booking details says which vehicle they are on now**, in an amber note under the journey card, or
+   that they wait for one, or that the ticket ended without a refund. While they wait the chip is
+   "Next vehicle soon", and there is no ticket to show and nothing to board or follow.
+3. **Cancelling after a miss says "No refund"** where the refund box is.
+4. **Drivers rate whoever booked**, once per booking, from the manifest once they are off: the stars and
+   field of "Rate your trip", in a sheet. The sheet says that other drivers see the average and that
+   the passenger isn't told. A booking request shows it as "★ 4.8 (12)", and nothing before the first
+   rating.
+5. **"Last 30 days" on the driver Profile**, under the ratings: requests accepted and trips given back,
+   per cent and "46 of 50".
+6. **Past trips can be filtered** by Done or Cancelled and by days (the phone's own date range picker),
+   with the choice chips of the wallet. The server sorts and filters (G67), so Past no longer reads the
+   list from its end.
+
+## 98. Waiting for a seat, asking for a route, and a new phone number (22 Dec 2026)
+**Status:** derived, waiting for the owner's approval. The waiting list is the owner's own wish.
+
+1. **"No seat? Join the waiting list"** is a card in the results when no vehicle has room for the party:
+   none at all, or only ones with fewer seats. It waits for that stretch and day, from the time searched.
+   It says plainly that a seat can't be held. Searched from the current position, it asks for the pickup
+   stop first. Once waiting, the same card says how many people are ahead.
+2. **Places on the list are at the top of Trips, Upcoming**, in the details card with the booking's chip:
+   "Waiting", or "Seat free" with until when it is their turn and Book now. Leaving asks first, as the
+   place in the queue is lost.
+3. **The notification opens the results** for that stretch and day (`/search` with both stops named).
+4. **Ask for a route** has two places, a note, and what became of earlier requests. It opens from a place
+   Search has no stop for (its name filled in) and from the waiting-list card when no route joins the
+   stops.
+5. **Change phone number copies Change email** (P-24): new number and current password, then the code,
+   under Privacy & security and beside the number in Personal information. The code step says where the
+   code went, as it goes to the account's email until TroSky can text.
+
+## 99. Cash to the driver, and a discount for paying in the app (22 Dec 2026)
+**Status:** derived from P-07 (Payment), P-08/P-09, D3 (manifest) and D9; waiting for the owner's approval.
+
+The team wants cash allowed, but MoMo and card encouraged, because those payments can be tracked.
+
+1. **Payment (P-07):** the way to pay shows "You save ₵x" for MoMo and the wallet. In "Change", cash is
+   last, with its full price. Cash is never picked for the passenger and never remembered. When it
+   isn't possible the row says why.
+2. **After choosing cash** the seats are booked at once: "Pay the driver ₵x in cash on the trip". The
+   booking's chip says "Cash · Upcoming", not "Paid", and cancelling says there is nothing to refund.
+   There is no receipt until the driver has the money.
+3. **The driver's passenger list** shows "Collect ₵x in cash" once per booking, with Received and Not
+   paid. "Not paid" asks first, because the driver then earns nothing for that booking. Either can be changed
+   until the trip ends, also after the passenger got off. Answers wait on
+   the phone when offline, like the other trip actions (decision 65).
+4. **Completing a trip** says how much cash has no answer and that it will count as received.
+5. **Withdraw (D9)** says "You owe TroSky ₵x" when the balance is below zero, with "Pay with MTN MoMo".
+6. **New events:** `pay_tapped` {method, saves}, `driver_cash_answered` {received, ok, waiting},
+   `driver_owed_top_up`. No amounts or names.
+7. No new colours, sizes or icons: `TroskyPayMethodKind.cash` uses the kit's own.
+8. **Goldens:** new `pay_sheet_cash_390`, `pay_cash_390`, `driver_trip_cash_due_390`,
+   `driver_trip_cash_received_390`, `driver_trip_cash_not_paid_390` and `driver_withdraw_owed_390`;
+   `payment_components` changes. Generate them on Windows and copy them to the screens' `derived/`.
+9. **Missed the vehicle (decision 97):** a missed booking moves to the next vehicle with its cash still to
+   pay, to the new driver, and Trips says so. After the last miss nothing is due. If only part of a group
+   came, they pay for themselves only, and the totals show "Passengers not there". Cash already handed
+   over isn't given back for a missed seat, the same rule as for money paid in the app. A driver who has
+   tapped Received can't mark the last of that booking as not there: someone was there to pay.

@@ -7,8 +7,8 @@ Their seat is then free for the rest of the route: a booking from a stop
 still ahead can take it.
 
 When everyone on a booking is off, the booking is complete: the driver's
-share of the fare is credited then, as it is for everyone else when the trip
-ends, and the passenger is offered vehicles leaving from where they are.
+share of the fare is credited then (for a ride paid in cash, when the trip
+ends), and the passenger is offered vehicles leaving from where they are.
 """
 
 from __future__ import annotations
@@ -33,9 +33,11 @@ from app.models.trips import Trip, TripStatus
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.driver_action_repository import DriverActionRepository
 from app.repositories.driver_repository import DriverRepository
+from app.repositories.payment_repository import PaymentRepository
 from app.repositories.route_geometry import RouteGeometry, RouteGeometryRepository
 from app.repositories.trip_repository import TripRepository
 from app.services.driver_share import driver_share
+from app.services.held_earnings_service import HeldEarningsService
 from app.services.notification_service import NotificationService
 from app.services.vehicle_position import has_reached, latest_position
 from app.services.wallet_service import WalletService
@@ -58,6 +60,7 @@ class AlightingService:
         self._geometries = RouteGeometryRepository(session)
         self._actions = DriverActionRepository(session)
         self._wallets = WalletService(session)
+        self._payments = PaymentRepository(session)
         self._notifications = NotificationService(session, self._settings)
 
     async def mark_off(
@@ -84,6 +87,8 @@ class AlightingService:
             await self._assert_assigned_driver(trip_id, actor_id)
         if passenger.alighted_at is not None:
             return passenger, booking  # already off
+        if passenger.no_show_at is not None:
+            raise ConflictError("This passenger was marked as not there.", code="PASSENGER_NO_SHOW")
         if trip.status not in _ON_THE_ROAD:
             raise ConflictError(
                 "Passengers can only be marked off while the trip is on the road.",
@@ -126,7 +131,9 @@ class AlightingService:
             if booking is None or booking.status != BookingStatus.CONFIRMED:
                 continue  # it changed meanwhile
             aboard = [
-                p for p in await self._bookings.list_passengers(booking.id) if p.alighted_at is None
+                p
+                for p in await self._bookings.list_passengers(booking.id)
+                if p.alighted_at is None and p.no_show_at is None
             ]
             if not aboard:
                 continue
@@ -146,20 +153,31 @@ class AlightingService:
         stop_id: uuid.UUID | None,
     ) -> None:
         """The booking's ride is over: complete it, credit the driver their
-        share of the fare, and offer the passenger a way on from ``stop_id``."""
+        share of the fare for the passengers who were scanned aboard, hold the
+        rest (``HeldEarningsService``), and offer the passenger a way on from
+        ``stop_id``. A cash ride moves no money yet: it is settled when the
+        trip ends (``CashService.settle_trip``)."""
         await self._bookings.set_status(
             booking, new_status=BookingStatus.COMPLETED, changed_by=changed_by, reason=reason
         )
         share = driver_share(booking.fare_amount, self._settings)
-        if share > 0 and driver_user_id is not None:
-            await self._wallets.credit(
-                driver_user_id,
-                amount=share,
-                reference_type=WalletReferenceType.TRIP_EARNING,
-                reference_id=booking.id,
-                description=f"Trip earning for booking {booking.booking_reference}",
-                idempotency_key=f"trip-earning-{booking.id}",
-            )
+        cash = await self._payments.cash_for_booking(booking.id)
+        if share > 0 and driver_user_id is not None and cash is None:
+            earnings = HeldEarningsService(self._session, self._settings)
+            paid, held, not_scanned = await earnings.split_by_boarding(booking, share)
+            if paid > 0:
+                await self._wallets.credit(
+                    driver_user_id,
+                    amount=paid,
+                    reference_type=WalletReferenceType.TRIP_EARNING,
+                    reference_id=booking.id,
+                    description=f"Trip earning for booking {booking.booking_reference}",
+                    idempotency_key=f"trip-earning-{booking.id}",
+                )
+            if held > 0:
+                await earnings.hold(
+                    booking, driver_user_id=driver_user_id, amount=held, passengers=not_scanned
+                )
         if stop_id is not None:
             await self._offer_onward(booking, stop_id)
 
@@ -201,7 +219,7 @@ class AlightingService:
             },
         )
         everyone = await self._bookings.list_passengers(booking.id)
-        if all(p.alighted_at is not None for p in everyone):
+        if all(p.alighted_at is not None or p.no_show_at is not None for p in everyone):
             await self.complete(
                 booking,
                 changed_by=actor_id,

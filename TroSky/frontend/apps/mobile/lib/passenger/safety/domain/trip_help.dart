@@ -1,20 +1,16 @@
 import 'package:trosky_api/trosky_api.dart';
 
-/// Opens "Get help with this trip" for [booking]. [driverPhone] is the
-/// driver's number while the backend still shares it (lost item: calling
-/// is quickest).
+/// Opens "Get help with this trip" for [booking].
 class TripHelpArgs {
-  const TripHelpArgs({required this.booking, this.driverPhone});
+  const TripHelpArgs({required this.booking});
 
   final BookingResponse booking;
-  final String? driverPhone;
 }
 
 /// What a passenger can need help with once a trip is booked or over. Each
 /// is filed as a complaint on the booking.
 enum TripHelpTopic {
-  /// The backend has no category for it yet (gap G60): the subject says so.
-  lostItem(ComplaintCategory.other, 'Lost item'),
+  lostItem(ComplaintCategory.lostItem, 'Lost item'),
   driver(ComplaintCategory.driverConduct, 'Driver conduct'),
   vehicle(ComplaintCategory.vehicleCondition, 'Vehicle condition'),
   safety(ComplaintCategory.safety, 'Safety concern'),

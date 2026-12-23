@@ -178,10 +178,17 @@ export interface BookingRec {
   passenger_count: number
   fare_amount: number
   platform_fee: number
+  /** What paying by MoMo, card or wallet takes off; locked when booked. */
+  digital_discount: number
+  /** What was taken off: 0 until it is paid, and for cash. */
+  discount_amount: number
   total_amount: number
   created_at: Iso
   expires_at: Iso | null
   passengers: BookingPassengerRec[]
+  /** Times they weren't there when the vehicle came. */
+  no_show_count?: number
+  awaiting_next_vehicle?: boolean
 }
 
 export interface PaymentRec {
@@ -246,7 +253,7 @@ export interface WithdrawalRec {
 
 export interface ComplaintNoteRec {
   id: string
-  kind: 'internal' | 'message'
+  kind: 'internal' | 'message' | 'reply'
   body: string
   author_id: string | null
   created_at: Iso

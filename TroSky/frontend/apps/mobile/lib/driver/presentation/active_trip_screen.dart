@@ -11,6 +11,7 @@ import 'package:trosky_ui/trosky_ui.dart';
 
 import '../../app/routes.dart';
 import '../../app/telemetry.dart';
+import '../../calls/application/call_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../../passenger/home/application/home_providers.dart';
 import '../../passenger/home/data/location_service.dart';
@@ -19,8 +20,12 @@ import '../application/driver_navigation.dart';
 import '../application/driver_providers.dart';
 import '../application/trip_actions.dart';
 import '../application/trip_location_reporter.dart';
+import 'widgets/rate_passenger_sheet.dart';
 import 'widgets/driver_map_panel.dart';
+import '../application/driver_money_providers.dart'
+    show driverWalletProvider, fromPesewas, toPesewas;
 import 'widgets/driver_sos_button.dart';
+import 'widgets/manifest_cash.dart';
 import '../../passenger/safety/domain/safety_args.dart' show reportEnabled;
 import 'widgets/driver_widgets.dart';
 import 'widgets/trip_actions_notice.dart';
@@ -43,6 +48,9 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
   _Step? _running;
   String? _alighting;
 
+  /// The booking whose cash answer is on its way.
+  String? _cashFor;
+
   void _say(String message) => ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
@@ -50,11 +58,18 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
   Future<void> _do(_Step step) async {
     final l10n = AppLocalizations.of(context);
     if (step == _Step.end) {
+      final unanswered = _cashDue();
       final sure = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(l10n.driverCompleteTripTitle),
-          content: Text(l10n.driverCompleteTripBody),
+          content: Text(
+            [
+              l10n.driverCompleteTripBody,
+              if (unanswered > 0)
+                l10n.driverCompleteTripCash(cedis(fromPesewas(unanswered))),
+            ].join('\n\n'),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
@@ -98,7 +113,11 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
         );
     switch (outcome) {
       case TripActionSent():
-        if (step == _Step.end) _say(l10n.driverTripCompleted);
+        if (step == _Step.end) {
+          // Its pay and TroSky's part of its cash are in the balance now.
+          ref.invalidate(driverWalletProvider);
+          _say(l10n.driverTripCompleted);
+        }
       case TripActionWaiting():
         break; // The notice on the screen says so.
       case TripActionRefused(:final failure):
@@ -151,6 +170,159 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
     }
   }
 
+  /// The vehicle came and [passenger] wasn't there: they lose this seat and
+  /// go on the next vehicle, without a refund. Asked first.
+  Future<void> _noShow(ManifestEntryResponse passenger) async {
+    final l10n = AppLocalizations.of(context);
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.driverNoShowTitle(passenger.passengerFullName)),
+        content: Text(l10n.driverNoShowBody(passenger.pickupStopName)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.driverNoShow),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
+    setState(() => _alighting = passenger.bookingPassengerId);
+    final outcome = await ref
+        .read(tripActionsProvider.notifier)
+        .submit(
+          TripActionKind.noShow,
+          widget.tripId,
+          passengerId: passenger.bookingPassengerId,
+        );
+    if (!mounted) return;
+    setState(() => _alighting = null);
+    ref
+        .read(telemetryProvider)
+        .emit(
+          TelemetryEvent('driver_passenger_no_show', {
+            'ok': outcome is TripActionSent,
+            'waiting': outcome is TripActionWaiting,
+          }),
+        );
+    switch (outcome) {
+      case TripActionSent():
+        _say(l10n.driverNoShowDone);
+      case TripActionWaiting():
+        break; // The notice on the screen says so.
+      case TripActionRefused(:final failure):
+        _say(driverFailureMessage(context, failure));
+    }
+  }
+
+  Future<void> _rate(ManifestEntryResponse passenger) async {
+    final rated = await showRatePassengerSheet(
+      context,
+      tripId: widget.tripId,
+      passenger: passenger,
+    );
+    if (!mounted || !rated) return;
+    ref.invalidate(driverManifestProvider(widget.tripId));
+    _say(AppLocalizations.of(context).driverRatePassengerDone);
+  }
+
+  /// The manifest as the driver left it, sent or not.
+  List<ManifestEntryResponse> _asLeft(
+    List<ManifestEntryResponse> people,
+    List<TripAction> done,
+  ) => withCashAnswers(
+    withPassengerActions(people, widget.tripId, done),
+    widget.tripId,
+    done,
+  );
+
+  /// Cash nobody has answered for, in pesewas.
+  int _cashDue() => cashDuePesewas(
+    _asLeft(
+      ref.read(driverManifestProvider(widget.tripId)).value?.valueOrNull ??
+          const [],
+      ref.read(tripActionsProvider).done,
+    ),
+    toPesewas,
+  );
+
+  /// The driver says a booking's cash came, or didn't. "Not paid" asks
+  /// first: the driver earns nothing for it and the passenger is told.
+  Future<void> _cash(
+    ManifestEntryResponse passenger, {
+    required bool received,
+  }) async {
+    final bookingId = passenger.bookingId;
+    if (bookingId == null || _cashFor != null) return;
+    final l10n = AppLocalizations.of(context);
+    if (!received) {
+      final sure = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(
+            l10n.driverCashNotPaidTitle(cedis(passenger.cashAmount ?? '0')),
+          ),
+          content: Text(l10n.driverCashNotPaidBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(l10n.driverCashNotPaid),
+            ),
+          ],
+        ),
+      );
+      if (sure != true || !mounted) return;
+    }
+    setState(() => _cashFor = bookingId);
+    final outcome = await ref
+        .read(tripActionsProvider.notifier)
+        .submit(
+          received
+              ? TripActionKind.cashReceived
+              : TripActionKind.cashNotReceived,
+          widget.tripId,
+          bookingId: bookingId,
+        );
+    if (!mounted) return;
+    setState(() => _cashFor = null);
+    ref
+        .read(telemetryProvider)
+        .emit(
+          TelemetryEvent('driver_cash_answered', {
+            'received': received,
+            'ok': outcome is TripActionSent,
+            'waiting': outcome is TripActionWaiting,
+          }),
+        );
+    if (outcome case TripActionRefused(:final failure)) {
+      _say(driverFailureMessage(context, failure));
+    }
+  }
+
+  void _call(ManifestEntryResponse passenger) {
+    ref
+        .read(telemetryProvider)
+        .emit(TelemetryEvent('driver_call_passenger_tapped'));
+    unawaited(
+      ref
+          .read(callControllerProvider.notifier)
+          .start(
+            bookingId: passenger.bookingId!,
+            withDriver: false,
+            name: firstNameOf(passenger.passengerFullName),
+          ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -161,10 +333,7 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
     ).where((t) => t.tripId == widget.tripId).firstOrNull;
     final manifest = ref
         .watch(driverManifestProvider(widget.tripId))
-        .whenData(
-          (result) =>
-              result.map((people) => withDropOffs(people, widget.tripId, done)),
-        );
+        .whenData((result) => result.map((people) => _asLeft(people, done)));
     final savedAt = ref
         .read(driverSavedCopyProvider)
         .showing(manifestKey(widget.tripId));
@@ -241,6 +410,15 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                               status == TripStatus.paused,
                           alighting: _alighting,
                           onDropOff: _alight,
+                          onNoShow: _noShow,
+                          onRate: _rate,
+                          canAnswerCash:
+                              status == TripStatus.boarding ||
+                              status == TripStatus.inProgress ||
+                              status == TripStatus.paused,
+                          answeringCash: _cashFor,
+                          onCash: _cash,
+                          onCall: _call,
                           onRetry: () => ref.invalidate(
                             driverManifestProvider(widget.tripId),
                           ),
@@ -506,6 +684,12 @@ class _Manifest extends StatelessWidget {
     required this.canDropOff,
     required this.alighting,
     required this.onDropOff,
+    required this.onNoShow,
+    required this.onRate,
+    required this.canAnswerCash,
+    required this.answeringCash,
+    required this.onCash,
+    required this.onCall,
     required this.onRetry,
   });
 
@@ -516,6 +700,12 @@ class _Manifest extends StatelessWidget {
   final bool canDropOff;
   final String? alighting;
   final ValueChanged<ManifestEntryResponse> onDropOff;
+  final ValueChanged<ManifestEntryResponse> onNoShow;
+  final ValueChanged<ManifestEntryResponse> onRate;
+  final bool canAnswerCash;
+  final String? answeringCash;
+  final void Function(ManifestEntryResponse, {required bool received}) onCash;
+  final ValueChanged<ManifestEntryResponse> onCall;
   final VoidCallback onRetry;
 
   @override
@@ -541,14 +731,44 @@ class _Manifest extends StatelessWidget {
       final people = result.valueOrNull!;
       body = Column(
         children: [
-          for (var i = 0; i < people.length; i++)
+          for (var i = 0; i < people.length; i++) ...[
             _ManifestRow(
               passenger: people[i],
               first: i == 0,
               canDropOff: canDropOff,
               busy: alighting == people[i].bookingPassengerId,
               onDropOff: () => onDropOff(people[i]),
+              onNoShow: () => onNoShow(people[i]),
+              // One rating a booking: on its first passenger's row.
+              onRate:
+                  people[i].canRate &&
+                      people[i].bookingId != null &&
+                      !people
+                          .take(i)
+                          .any((p) => p.bookingId == people[i].bookingId)
+                  ? () => onRate(people[i])
+                  : null,
+              onCall: people[i].canCall && people[i].bookingId != null
+                  ? () => onCall(people[i])
+                  : null,
             ),
+            // Once a booking, under its first passenger: the amount is for
+            // all its seats.
+            if (people[i].cashAmount != null &&
+                people.indexWhere((p) => p.bookingId == people[i].bookingId) ==
+                    i)
+              ManifestCash(
+                key: Key('cash-${people[i].bookingId}'),
+                passenger: people[i],
+                seats: people
+                    .where((p) => p.bookingId == people[i].bookingId)
+                    .length,
+                canAnswer: canAnswerCash,
+                busy: answeringCash == people[i].bookingId,
+                onAnswer: ({required received}) =>
+                    onCash(people[i], received: received),
+              ),
+          ],
         ],
       );
     }
@@ -585,6 +805,9 @@ class _ManifestRow extends StatelessWidget {
     required this.canDropOff,
     required this.busy,
     required this.onDropOff,
+    required this.onNoShow,
+    required this.onRate,
+    required this.onCall,
   });
 
   final ManifestEntryResponse passenger;
@@ -592,6 +815,13 @@ class _ManifestRow extends StatelessWidget {
   final bool canDropOff;
   final bool busy;
   final VoidCallback onDropOff;
+  final VoidCallback onNoShow;
+
+  /// Null: nothing to rate.
+  final VoidCallback? onRate;
+
+  /// Null while they can't be called.
+  final VoidCallback? onCall;
 
   @override
   Widget build(BuildContext context) {
@@ -654,24 +884,47 @@ class _ManifestRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: TroskySpacing.s6),
-          if (canDropOff && p.boarded && !off)
-            TextButton(
-              onPressed: busy ? null : onDropOff,
-              style: TextButton.styleFrom(
-                minimumSize: const Size(48, 48),
-                foregroundColor: TroskyColors.textGreen,
+          if (onCall case final call?)
+            Semantics(
+              button: true,
+              label: l10n.driverCallNamed(p.passengerFullName),
+              onTap: call,
+              excludeSemantics: true,
+              child: TroskyPressable(
+                onTap: call,
+                child: SizedBox.square(
+                  dimension: 48,
+                  child: Icon(
+                    Icons.phone,
+                    size: 20,
+                    color: TroskyColors.textGreen,
+                  ),
+                ),
               ),
-              child: busy
-                  ? const SizedBox.square(
-                      dimension: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(
-                      l10n.driverDropOff,
-                      semanticsLabel: l10n.driverDropOffNamed(
-                        p.passengerFullName,
-                      ),
-                    ),
+            ),
+          if (canDropOff && p.boarded && !off)
+            _RowAction(
+              label: l10n.driverDropOff,
+              semanticsLabel: l10n.driverDropOffNamed(p.passengerFullName),
+              busy: busy,
+              onPressed: onDropOff,
+            )
+          else if (canDropOff && !p.boarded && !off)
+            _RowAction(
+              label: l10n.driverNoShow,
+              semanticsLabel: l10n.driverNoShowNamed(p.passengerFullName),
+              color: TroskyColors.textRed,
+              busy: busy,
+              onPressed: onNoShow,
+            )
+          else if (onRate case final rate?)
+            _RowAction(
+              label: l10n.driverRatePassenger,
+              semanticsLabel: l10n.driverRatePassengerNamed(
+                p.passengerFullName,
+              ),
+              busy: false,
+              onPressed: rate,
             )
           else
             TroskyChip(label: chip, color: color),
@@ -679,6 +932,40 @@ class _ManifestRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// What the driver can do about one passenger, at the end of their row.
+class _RowAction extends StatelessWidget {
+  const _RowAction({
+    required this.label,
+    required this.semanticsLabel,
+    required this.busy,
+    required this.onPressed,
+    this.color,
+  });
+
+  final String label;
+  final String semanticsLabel;
+  final bool busy;
+  final VoidCallback onPressed;
+
+  /// Green when null.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: busy ? null : onPressed,
+    style: TextButton.styleFrom(
+      minimumSize: const Size(48, 48),
+      foregroundColor: color ?? TroskyColors.textGreen,
+    ),
+    child: busy
+        ? const SizedBox.square(
+            dimension: 16,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : Text(label, semanticsLabel: semanticsLabel),
+  );
 }
 
 /// The trip's next step, as D3's two buttons.

@@ -9,8 +9,9 @@ Refused while the person would lose something:
   out yet.
 
 Then what no record needs goes at once: emergency contacts, saved mobile
-money numbers, favourite journeys and places, and two-step sign-in (the
-authenticator app's secret and the recovery codes). The profile photo and, when
+money numbers, favourite journeys and places, waiting list places, route
+requests and two-step sign-in (the authenticator app's secret and the recovery
+codes). The profile photo and, when
 ``ACCOUNT_ERASE_AFTER_DAYS`` is set, the name, number and email follow in
 the hourly job (app/workers/tasks/accounts.py).
 """
@@ -28,6 +29,7 @@ from app.models.drivers import Driver
 from app.models.identity import User
 from app.models.mfa import MfaChallenge, MfaRecoveryCode, UserTotp
 from app.repositories.booking_repository import BookingRepository
+from app.repositories.demand_repository import RouteRequestRepository, WaitingListRepository
 from app.repositories.payment_method_repository import PaymentMethodRepository
 from app.repositories.profile_repository import (
     EmergencyContactRepository,
@@ -60,6 +62,13 @@ class AccountClosure:
         wallet = await self._wallets.get_by_user_id(user_id)
         balance = from_minor_units(wallet.balance_minor_units if wallet is not None else 0)
         pending = await self._wallets.pending_withdrawals_total(user_id)
+        if balance < 0:
+            raise ConflictError(
+                f"You owe TroSky GHS {-balance:.2f} from cash trips. Top up your wallet to pay it "
+                "before you delete your account.",
+                code="ACCOUNT_OWES_MONEY",
+                details={"balance": f"{balance:.2f}"},
+            )
         if balance <= 0 and pending <= 0:
             return
         raise ConflictError(
@@ -72,14 +81,18 @@ class AccountClosure:
             details={"balance": f"{balance:.2f}", "pending_withdrawals": f"{pending:.2f}"},
         )
 
-    async def forget_saved_details(self, user: User) -> None:
-        """Delete what the person saved and no trip or payment record needs."""
+    async def forget_saved_details(self, user: User, *, keep_two_step: bool = False) -> None:
+        """Delete what the person saved and no trip or payment record needs.
+        ``keep_two_step`` leaves their authenticator app switched on."""
         await EmergencyContactRepository(self._session).delete_all_for_user(user.id)
         await PaymentMethodRepository(self._session).delete_all_for_user(user.id)
         await FavouriteRouteRepository(self._session).delete_all_for_user(user.id)
         await FavouritePlaceRepository(self._session).delete_all_for_user(user.id)
-        for model in (UserTotp, MfaRecoveryCode, MfaChallenge):
-            await self._session.execute(delete(model).where(model.user_id == user.id))
+        await WaitingListRepository(self._session).delete_all_for_user(user.id)
+        await RouteRequestRepository(self._session).delete_all_for_user(user.id)
+        if not keep_two_step:
+            for model in (UserTotp, MfaRecoveryCode, MfaChallenge):
+                await self._session.execute(delete(model).where(model.user_id == user.id))
         if user.profile is not None:
             user.profile.avatar_url = None
 

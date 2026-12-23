@@ -181,7 +181,12 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                     switch (failure.code) {
                       'INVALID_CREDENTIALS' => l10n.changePasswordWrongCurrent,
                       'DRIVER_HAS_BALANCE' => _driverMoney(l10n, failure),
+                      'ACCOUNT_OWES_MONEY' =>
+                        _owed(l10n, failure.details['balance']?.toString()) ??
+                            l10n.deleteAccountDriverBalance,
                       'DRIVER_ON_TRIP' => l10n.deleteAccountDriverTrip,
+                      'ACCOUNT_HAS_BOOKINGS' => l10n.deleteAccountOpenBookings,
+                      'ACCOUNT_HAS_BALANCE' => _walletMoney(l10n, failure),
                       _ when failure is ServerFailure =>
                         l10n.deleteAccountFailure,
                       _ => failureMessage(context, failure),
@@ -221,15 +226,34 @@ String? _driverBalance(AppLocalizations l10n, String? balance) {
       : l10n.deleteAccountDriverBalanceNote(amount);
 }
 
+/// Cash trips left the balance below zero: paid before the account goes.
+String? _owed(AppLocalizations l10n, String? balance) =>
+    switch (owedToTrosky(balance)) {
+      final owed? => l10n.deleteAccountOwes(formatCurrencyGhs(owed)),
+      null => null,
+    };
+
 /// Why `DRIVER_HAS_BALANCE` refused, from the amounts it sends.
 String _driverMoney(AppLocalizations l10n, AppFailure failure) {
   final balance = _driverBalance(l10n, failure.details['balance']?.toString());
   if (balance != null) return balance;
-  final pending = failure.details['pending_withdrawals']?.toString() ?? '';
-  return (toPesewas(pending) ?? 0) > 0
-      ? l10n.deleteAccountDriverPending
+  if (_above0(failure.details['pending_withdrawals'])) {
+    return l10n.deleteAccountDriverPending;
+  }
+  return _above0(failure.details['held_earnings'])
+      ? l10n.deleteAccountDriverHeld
       : l10n.deleteAccountDriverBalance;
 }
+
+/// Why `ACCOUNT_HAS_BALANCE` refused, from the amounts it sends.
+String _walletMoney(AppLocalizations l10n, AppFailure failure) =>
+    _above0(failure.details['balance'])
+    ? l10n.deleteAccountWalletBalance(
+        formatCurrencyGhs('${failure.details['balance']}'),
+      )
+    : l10n.deleteAccountDriverPending;
+
+bool _above0(Object? amount) => (toPesewas('${amount ?? ''}') ?? 0) > 0;
 
 /// Money or trips the person would lose sight of. The backend refuses only
 /// drivers with earnings or a trip (audit 01 #12), so the app says so before
@@ -275,7 +299,9 @@ class _BeforeYouGoState extends ConsumerState<_BeforeYouGo> {
     final trips = upcoming.isLoading ? 0 : upcoming.value?.total ?? 0;
     final lines = [
       if (widget.driver)
-        _driverBalance(l10n, balance) ?? l10n.deleteAccountDriverEarningsNote
+        _owed(l10n, balance) ??
+            _driverBalance(l10n, balance) ??
+            l10n.deleteAccountDriverEarningsNote
       else if (balance != null && (double.tryParse(balance) ?? 0) > 0)
         l10n.deleteAccountBalanceNote(formatCurrencyGhs(balance)),
       if (trips > 0)

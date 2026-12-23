@@ -135,6 +135,8 @@ function tick(): void {
         passenger_count: 1,
         fare_amount: fare,
         platform_fee: Math.max(0.5, Math.round(fare * 3) / 100),
+        digital_discount: Math.round(fare * 5) / 100,
+        discount_amount: 0,
         total_amount: Math.round((fare + Math.max(0.5, fare * 0.03)) * 100) / 100,
         created_at: new Date(now).toISOString(),
         expires_at: null,
@@ -196,6 +198,9 @@ function bookingRequest(offer: OfferRec): Schemas['BookingRequestResponse'] {
     driver_earning: money(Math.round(booking.fare_amount * sharePercent) / 100),
     distance_km: km.toFixed(2),
     duration_minutes: Math.round((route.minutes * km) / route.distance_km),
+    // The demo has no driver ratings of passengers.
+    passenger_rating: null,
+    passenger_rating_count: 0,
   }
 }
 
@@ -463,6 +468,48 @@ export const dispatchHandlers = [
       })
       touch()
       return respond()
+    },
+  ),
+
+  // The demo has them wait for the next vehicle; the backend finds one.
+  endpoint.post(
+    '/admin/trips/:tripId/passengers/:passengerId/no-show',
+    ['trips:manage'],
+    ({ params, admin }): Schemas['NoShowResponse'] | Response => {
+      const trip = index().trips.get(params.tripId!)
+      const booking = getDb().bookings.find(
+        (candidate) =>
+          candidate.trip_id === params.tripId &&
+          candidate.passengers.some((p) => p.id === params.passengerId),
+      )
+      const passenger = booking?.passengers.find((p) => p.id === params.passengerId)
+      if (!trip || !booking || !passenger) return notFound('Passenger not found on this trip.')
+      if (!['in_progress', 'paused'].includes(trip.status)) {
+        return conflict('TRIP_NOT_ON_THE_ROAD', 'The trip is not on the road.')
+      }
+      if (passenger.boarded_at) {
+        return conflict('PASSENGER_BOARDED', 'This passenger is on board.')
+      }
+      booking.no_show_count = 1
+      booking.awaiting_next_vehicle = true
+      log({
+        driver_id: trip.driver_id,
+        trip_id: trip.id,
+        booking_id: booking.id,
+        kind: 'passenger_no_show',
+        acted_as: 'admin',
+        actor_id: admin.id,
+        reason: null,
+        details: { passenger_ids: [passenger.id] },
+      })
+      touch()
+      return {
+        booking_passenger_id: passenger.id,
+        booking_id: booking.id,
+        booking_status: booking.status,
+        moved_to_next_vehicle: false,
+        awaiting_next_vehicle: true,
+      }
     },
   ),
 

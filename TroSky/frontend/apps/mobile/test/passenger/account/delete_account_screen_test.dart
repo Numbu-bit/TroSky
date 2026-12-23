@@ -196,6 +196,8 @@ void main() {
     for (final (code, text) in [
       ('DRIVER_HAS_BALANCE', l10n.deleteAccountDriverBalance),
       ('DRIVER_ON_TRIP', l10n.deleteAccountDriverTrip),
+      ('ACCOUNT_HAS_BOOKINGS', l10n.deleteAccountOpenBookings),
+      ('ACCOUNT_HAS_BALANCE', l10n.deleteAccountDriverPending),
     ]) {
       repo.result = Err(ConflictFailure(code: code, message: ''));
       await tester.tap(find.text('Delete my account'));
@@ -254,16 +256,21 @@ void main() {
       await open(tester, repo);
       await tester.enterText(find.byType(TextField).at(0), 'DELETE');
       await tester.enterText(find.byType(TextField).at(1), 'secret');
-      for (final (balance, pending, text) in [
-        ('50.00', '20.00', 'in earnings. Withdraw it'),
-        ('4.50', '0.00', 'less than the smallest withdrawal'),
-        ('0.00', '20.00', "Your withdrawal hasn't been paid yet"),
+      for (final (balance, pending, held, text) in [
+        ('50.00', '20.00', '0.00', 'in earnings. Withdraw it'),
+        ('4.50', '0.00', '0.00', 'less than the smallest withdrawal'),
+        ('0.00', '20.00', '0.00', "Your withdrawal hasn't been paid yet"),
+        ('0.00', '0.00', '8.00', 'still checking some of your pay'),
       ]) {
         repo.result = Err(
           ConflictFailure(
             code: 'DRIVER_HAS_BALANCE',
             message: '',
-            details: {'balance': balance, 'pending_withdrawals': pending},
+            details: {
+              'balance': balance,
+              'pending_withdrawals': pending,
+              'held_earnings': held,
+            },
           ),
         );
         await tester.pump();

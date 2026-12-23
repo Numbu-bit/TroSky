@@ -36,7 +36,7 @@
 | G32 | Incident types and a photo | **Done** | Types `passenger_issue`, `road_hazard`; optional `severity`; `POST /incidents/{id}/photo` |
 | G33 | Drop-off on the manifest | **Done** | `dropoff_stop_name` on manifest entries |
 | G34 | Booking acceptance details | **New** (21 Oct) | See G34 below |
-| G35 | Cancels and refunds a passenger can see | **New** (28 Oct) | See G35 below |
+| G35 | Cancels and refunds a passenger can see | **Partly done** (22 Dec): `payment_channel` and `payment_status` on `BookingResponse` | 1, 3 and 4 below are still open |
 | G36 | Payments that can't be retried | **New** (29 Oct) | See G36 below |
 | G37 | Cancel-reason flow on bookings | **New** (15 Nov) | See G37 below |
 | G38 | Unknown bus stop returns 500 instead of 404 | **New** (15 Nov) | See G38 below (promoted from B4) |
@@ -232,7 +232,7 @@ Found while building the audit's driver items (decisions 65 to 69). Nothing here
 
 - **G65** `rejection_reason` on `GET /drivers/me`. When a rejected driver uploads a document again, their application returns to pending, so the admin queue shows it.
 - **G66** accept `Idempotency-Key` on `POST /trips/{id}/incidents` and `POST /trips/{id}/sos`, as bookings do.
-- **G67** `from`, `to` and `order=asc|desc` on `GET /drivers/me/trips`.
+- **G67** (done, used since decision 97) `from`, `to` and `order=asc|desc` on `GET /drivers/me/trips`.
 - **G68** an optional `is_mocked` on `POST /driver-trips/{id}/location`, and a check for impossible speeds between two positions.
 - **G69** withdrawals go only to a number confirmed by a code, and each one needs a fresh code or password.
 
@@ -428,7 +428,7 @@ passed), a `sort=soonest` that ranks by it across all pages, and an optional
 `max_wait_minutes` that leaves out vehicles reaching the pickup later than that. The app will then
 use the server's time and sort.
 
-### G60, G61, G62 — After the trip: lost items, answering support, receipts
+### G60, G61, G62 — After the trip: lost items, answering support, receipts (done, used since decision 96)
 
 **Needed by:** Get help with this trip, My reports and Share receipt (decision 61).
 

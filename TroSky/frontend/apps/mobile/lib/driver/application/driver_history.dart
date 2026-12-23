@@ -2,7 +2,6 @@
 // (decision 67).
 
 import 'dart:convert';
-import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -115,8 +114,48 @@ abstract class DriverPageNotifier<T>
 
 enum DriverTripsList { upcoming, past }
 
+/// What Past shows: finished, cancelled or both, over some days or all.
+@immutable
+class DriverHistoryFilter {
+  const DriverHistoryFilter({this.status, this.from, this.to});
+
+  /// [TripStatus.completed], [TripStatus.cancelled], or null for both.
+  final TripStatus? status;
+
+  /// The first and last day, both included; null together.
+  final DateTime? from;
+  final DateTime? to;
+
+  bool get isEmpty => status == null && from == null;
+}
+
+class DriverHistoryFilterNotifier extends Notifier<DriverHistoryFilter> {
+  @override
+  DriverHistoryFilter build() {
+    ref.watch(driverAccountProvider);
+    return const DriverHistoryFilter();
+  }
+
+  void status(TripStatus? status) => state = DriverHistoryFilter(
+    status: status,
+    from: state.from,
+    to: state.to,
+  );
+
+  /// Null, null: any date.
+  void dates(DateTime? from, DateTime? to) =>
+      state = DriverHistoryFilter(status: state.status, from: from, to: to);
+}
+
+final driverHistoryFilterProvider =
+    NotifierProvider.autoDispose<
+      DriverHistoryFilterNotifier,
+      DriverHistoryFilter
+    >(DriverHistoryFilterNotifier.new);
+
 /// The driver's trips after today ([DriverTripsList.upcoming], soonest
-/// first) or finished and cancelled ([DriverTripsList.past], latest first).
+/// first) or finished and cancelled ([DriverTripsList.past], latest first,
+/// as [driverHistoryFilterProvider] says).
 final driverTripsListProvider = AsyncNotifierProvider.autoDispose
     .family<
       DriverTripsListNotifier,
@@ -124,87 +163,56 @@ final driverTripsListProvider = AsyncNotifierProvider.autoDispose
       DriverTripsList
     >(DriverTripsListNotifier.new, retry: noRetry);
 
-/// `GET /drivers/me/trips` sorts by departure, soonest first, and takes one
-/// day at most, so Past is read from the end of the list and Upcoming skips
-/// scheduled trips of earlier days that never ran.
 class DriverTripsListNotifier extends DriverPageNotifier<DriverTripSummary> {
   DriverTripsListNotifier(this.list);
 
   final DriverTripsList list;
 
-  /// The most calls one "Show more" makes when whole pages are skipped.
-  static const int _maxCalls = 5;
-
   @override
   Object idOf(DriverTripSummary item) => item.tripId;
 
   @override
-  Future<Result<DriverPage<DriverTripSummary>>> next(int? from) =>
-      switch (list) {
-        DriverTripsList.upcoming => _upcoming(from ?? 0),
-        DriverTripsList.past => _past(from),
-      };
-
-  /// [from] is the next row to read.
-  Future<Result<DriverPage<DriverTripSummary>>> _upcoming(int from) async {
-    var offset = from;
-    final repo = ref.read(driverTripRepositoryProvider);
-    final tomorrow = dayAfter(ref.read(clockProvider)());
-    for (var call = 1; ; call++) {
-      final result = await repo.myTrips(
-        statuses: const [TripStatus.scheduled],
-        limit: DriverPageNotifier.pageSize,
-        offset: offset,
-      );
-      switch (result) {
-        case Err(:final failure):
-          return Err(failure);
-        case Ok(:final value):
-          offset += value.items.length;
-          final items = [
-            for (final trip in value.items)
-              if (!trip.scheduledDepartureAt.toLocal().isBefore(tomorrow)) trip,
-          ];
-          final hasMore = value.items.isNotEmpty && offset < value.total;
-          if (items.isNotEmpty || !hasMore || call == _maxCalls) {
-            return Ok(
-              DriverPage(
-                items: items,
-                hasMore: hasMore,
-                next: offset,
-                total: value.total,
-              ),
-            );
-          }
-      }
-    }
+  Future<Result<DriverPage<DriverTripSummary>>> build() {
+    if (list == DriverTripsList.past) ref.watch(driverHistoryFilterProvider);
+    return super.build();
   }
 
-  /// [from] is the row after the next one to read.
-  Future<Result<DriverPage<DriverTripSummary>>> _past(int? from) async {
-    const statuses = [TripStatus.completed, TripStatus.cancelled];
+  @override
+  Future<Result<DriverPage<DriverTripSummary>>> next(int? from) async {
+    final offset = from ?? 0;
     final repo = ref.read(driverTripRepositoryProvider);
-    var before = from;
-    if (before == null) {
-      final count = await repo.myTrips(statuses: statuses, limit: 1);
-      if (count case Err(:final failure)) return Err(failure);
-      before = count.valueOrNull!.total;
+    final Result<Paginated<DriverTripSummary>> result;
+    switch (list) {
+      case DriverTripsList.upcoming:
+        result = await repo.myTrips(
+          statuses: const [TripStatus.scheduled],
+          from: dayAfter(ref.read(clockProvider)()),
+          limit: DriverPageNotifier.pageSize,
+          offset: offset,
+        );
+      case DriverTripsList.past:
+        final filter = ref.read(driverHistoryFilterProvider);
+        result = await repo.myTrips(
+          statuses: switch (filter.status) {
+            null => const [TripStatus.completed, TripStatus.cancelled],
+            final status => [status],
+          },
+          from: filter.from,
+          to: filter.to,
+          latestFirst: true,
+          limit: DriverPageNotifier.pageSize,
+          offset: offset,
+        );
     }
-    if (before == 0) return const Ok(DriverPage(items: [], hasMore: false));
-    final offset = math.max(0, before - DriverPageNotifier.pageSize);
-    final result = await repo.myTrips(
-      statuses: statuses,
-      limit: before - offset,
-      offset: offset,
-    );
-    return result.map(
-      (page) => DriverPage(
-        items: page.items.reversed.toList(),
-        hasMore: offset > 0,
-        next: offset,
+    return result.map((page) {
+      final next = offset + page.items.length;
+      return DriverPage(
+        items: page.items,
+        hasMore: page.items.isNotEmpty && next < page.total,
+        next: next,
         total: page.total,
-      ),
-    );
+      );
+    });
   }
 }
 

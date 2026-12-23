@@ -18,7 +18,7 @@ mixin _$LiveLocationResponse {
 
  String get tripId; double get latitude; double get longitude;@JsonKey(fromJson: decimalOrNull) double? get speedKmh;@JsonKey(fromJson: decimalOrNull) double? get headingDegrees; DateTime get recordedAt;/// The WebSocket's frames leave it out (a pushed position is fresh by
 /// definition), so it defaults to false; polling answers carry it.
- bool get isStale;@JsonKey(unknownEnumValue: null) TripStatus? get tripStatus;/// Current per-seat fare, split across confirmed riders (PR #89).
+ bool get isStale;@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) TripStatus? get tripStatus;/// Current per-seat fare, split across confirmed riders (PR #89).
 /// Null only from a legacy cache before the backend was deployed.
 @JsonKey(fromJson: decimalOrNull) double? get liveFarePerSeat;/// Count of confirmed/completed bookings on this trip. Null from a
 /// legacy cache.
@@ -51,7 +51,7 @@ abstract mixin class $LiveLocationResponseCopyWith<$Res>  {
   factory $LiveLocationResponseCopyWith(LiveLocationResponse value, $Res Function(LiveLocationResponse) _then) = _$LiveLocationResponseCopyWithImpl;
 @useResult
 $Res call({
- String tripId, double latitude, double longitude,@JsonKey(fromJson: decimalOrNull) double? speedKmh,@JsonKey(fromJson: decimalOrNull) double? headingDegrees, DateTime recordedAt, bool isStale,@JsonKey(unknownEnumValue: null) TripStatus? tripStatus,@JsonKey(fromJson: decimalOrNull) double? liveFarePerSeat, int? ridersCount
+ String tripId, double latitude, double longitude,@JsonKey(fromJson: decimalOrNull) double? speedKmh,@JsonKey(fromJson: decimalOrNull) double? headingDegrees, DateTime recordedAt, bool isStale,@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) TripStatus? tripStatus,@JsonKey(fromJson: decimalOrNull) double? liveFarePerSeat, int? ridersCount
 });
 
 
@@ -165,7 +165,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String tripId,  double latitude,  double longitude, @JsonKey(fromJson: decimalOrNull)  double? speedKmh, @JsonKey(fromJson: decimalOrNull)  double? headingDegrees,  DateTime recordedAt,  bool isStale, @JsonKey(unknownEnumValue: null)  TripStatus? tripStatus, @JsonKey(fromJson: decimalOrNull)  double? liveFarePerSeat,  int? ridersCount)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String tripId,  double latitude,  double longitude, @JsonKey(fromJson: decimalOrNull)  double? speedKmh, @JsonKey(fromJson: decimalOrNull)  double? headingDegrees,  DateTime recordedAt,  bool isStale, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)  TripStatus? tripStatus, @JsonKey(fromJson: decimalOrNull)  double? liveFarePerSeat,  int? ridersCount)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LiveLocationResponse() when $default != null:
 return $default(_that.tripId,_that.latitude,_that.longitude,_that.speedKmh,_that.headingDegrees,_that.recordedAt,_that.isStale,_that.tripStatus,_that.liveFarePerSeat,_that.ridersCount);case _:
@@ -186,7 +186,7 @@ return $default(_that.tripId,_that.latitude,_that.longitude,_that.speedKmh,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String tripId,  double latitude,  double longitude, @JsonKey(fromJson: decimalOrNull)  double? speedKmh, @JsonKey(fromJson: decimalOrNull)  double? headingDegrees,  DateTime recordedAt,  bool isStale, @JsonKey(unknownEnumValue: null)  TripStatus? tripStatus, @JsonKey(fromJson: decimalOrNull)  double? liveFarePerSeat,  int? ridersCount)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String tripId,  double latitude,  double longitude, @JsonKey(fromJson: decimalOrNull)  double? speedKmh, @JsonKey(fromJson: decimalOrNull)  double? headingDegrees,  DateTime recordedAt,  bool isStale, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)  TripStatus? tripStatus, @JsonKey(fromJson: decimalOrNull)  double? liveFarePerSeat,  int? ridersCount)  $default,) {final _that = this;
 switch (_that) {
 case _LiveLocationResponse():
 return $default(_that.tripId,_that.latitude,_that.longitude,_that.speedKmh,_that.headingDegrees,_that.recordedAt,_that.isStale,_that.tripStatus,_that.liveFarePerSeat,_that.ridersCount);case _:
@@ -206,7 +206,7 @@ return $default(_that.tripId,_that.latitude,_that.longitude,_that.speedKmh,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String tripId,  double latitude,  double longitude, @JsonKey(fromJson: decimalOrNull)  double? speedKmh, @JsonKey(fromJson: decimalOrNull)  double? headingDegrees,  DateTime recordedAt,  bool isStale, @JsonKey(unknownEnumValue: null)  TripStatus? tripStatus, @JsonKey(fromJson: decimalOrNull)  double? liveFarePerSeat,  int? ridersCount)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String tripId,  double latitude,  double longitude, @JsonKey(fromJson: decimalOrNull)  double? speedKmh, @JsonKey(fromJson: decimalOrNull)  double? headingDegrees,  DateTime recordedAt,  bool isStale, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)  TripStatus? tripStatus, @JsonKey(fromJson: decimalOrNull)  double? liveFarePerSeat,  int? ridersCount)?  $default,) {final _that = this;
 switch (_that) {
 case _LiveLocationResponse() when $default != null:
 return $default(_that.tripId,_that.latitude,_that.longitude,_that.speedKmh,_that.headingDegrees,_that.recordedAt,_that.isStale,_that.tripStatus,_that.liveFarePerSeat,_that.ridersCount);case _:
@@ -221,7 +221,7 @@ return $default(_that.tripId,_that.latitude,_that.longitude,_that.speedKmh,_that
 @JsonSerializable()
 
 class _LiveLocationResponse implements LiveLocationResponse {
-  const _LiveLocationResponse({required this.tripId, required this.latitude, required this.longitude, @JsonKey(fromJson: decimalOrNull) this.speedKmh, @JsonKey(fromJson: decimalOrNull) this.headingDegrees, required this.recordedAt, this.isStale = false, @JsonKey(unknownEnumValue: null) this.tripStatus, @JsonKey(fromJson: decimalOrNull) this.liveFarePerSeat, this.ridersCount});
+  const _LiveLocationResponse({required this.tripId, required this.latitude, required this.longitude, @JsonKey(fromJson: decimalOrNull) this.speedKmh, @JsonKey(fromJson: decimalOrNull) this.headingDegrees, required this.recordedAt, this.isStale = false, @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) this.tripStatus, @JsonKey(fromJson: decimalOrNull) this.liveFarePerSeat, this.ridersCount});
   factory _LiveLocationResponse.fromJson(Map<String, dynamic> json) => _$LiveLocationResponseFromJson(json);
 
 @override final  String tripId;
@@ -233,7 +233,7 @@ class _LiveLocationResponse implements LiveLocationResponse {
 /// The WebSocket's frames leave it out (a pushed position is fresh by
 /// definition), so it defaults to false; polling answers carry it.
 @override@JsonKey() final  bool isStale;
-@override@JsonKey(unknownEnumValue: null) final  TripStatus? tripStatus;
+@override@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) final  TripStatus? tripStatus;
 /// Current per-seat fare, split across confirmed riders (PR #89).
 /// Null only from a legacy cache before the backend was deployed.
 @override@JsonKey(fromJson: decimalOrNull) final  double? liveFarePerSeat;
@@ -270,7 +270,7 @@ abstract mixin class _$LiveLocationResponseCopyWith<$Res> implements $LiveLocati
   factory _$LiveLocationResponseCopyWith(_LiveLocationResponse value, $Res Function(_LiveLocationResponse) _then) = __$LiveLocationResponseCopyWithImpl;
 @override @useResult
 $Res call({
- String tripId, double latitude, double longitude,@JsonKey(fromJson: decimalOrNull) double? speedKmh,@JsonKey(fromJson: decimalOrNull) double? headingDegrees, DateTime recordedAt, bool isStale,@JsonKey(unknownEnumValue: null) TripStatus? tripStatus,@JsonKey(fromJson: decimalOrNull) double? liveFarePerSeat, int? ridersCount
+ String tripId, double latitude, double longitude,@JsonKey(fromJson: decimalOrNull) double? speedKmh,@JsonKey(fromJson: decimalOrNull) double? headingDegrees, DateTime recordedAt, bool isStale,@JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) TripStatus? tripStatus,@JsonKey(fromJson: decimalOrNull) double? liveFarePerSeat, int? ridersCount
 });
 
 

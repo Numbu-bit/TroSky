@@ -455,6 +455,15 @@ class AdminAccountsService:
         except InvalidPhoneNumberError as exc:
             raise ValidationAppError(str(exc), details={"param": "phone_number"}) from exc
         user = await self._users.get_by_phone(phone)
+        if user is not None and user.phone_verified_at is None:
+            # They said it was their number, nobody checked: it may be anyone.
+            proven = user.email if user.email_verified_at is not None else None
+            if not (proven and email and proven.lower() == email.lower()):
+                raise ConflictError(
+                    "The account with this phone number hasn't confirmed it. Enter the email "
+                    "address the account uses too, or ask them to confirm the number first.",
+                    code="PHONE_NOT_VERIFIED",
+                )
         if user is None and email:
             user = await self._users.get_by_email(email)
         created = user is None

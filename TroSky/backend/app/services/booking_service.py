@@ -47,9 +47,11 @@ from app.models.bookings import (
     ReservationStatus,
 )
 from app.models.notifications import NotificationTopic
+from app.models.payments import Payment
 from app.models.trips import Trip, TripStatus
 from app.repositories.booking_offer_repository import BookingOfferRepository
 from app.repositories.booking_repository import BookingRepository, SeatAlreadyReservedError
+from app.repositories.payment_repository import PaymentRepository
 from app.repositories.route_geometry import (
     PASSED_STOP_TOLERANCE_KM,
     RouteGeometry,
@@ -62,6 +64,7 @@ from app.repositories.user_repository import UserRepository
 from app.repositories.vehicle_repository import VehicleRepository
 from app.schemas.booking import BookingCreateRequest
 from app.services.booking_acceptance_service import BookingAcceptanceService
+from app.services.cash_service import CashService
 from app.services.fare_quote_service import FareQuote, FareQuoteService, QuoteRequest
 from app.services.notification_service import NotificationService
 from app.services.seat_zones import passenger_zone, seats_outside_zone
@@ -108,6 +111,8 @@ class BookingView:
     trip: TripSummary | None
     boarding_stop_name: str | None
     alighting_stop_name: str | None
+    # The latest attempt to pay for it, if any.
+    payment: Payment | None
 
 
 class BookingService:
@@ -127,6 +132,8 @@ class BookingService:
         self._tickets = TicketService(session, self._settings)
         self._notifications = NotificationService(session, self._settings)
         self._offers = BookingOfferRepository(session)
+        self._payments = PaymentRepository(session)
+        self._cash = CashService(session, self._settings)
 
     @staticmethod
     def _hash_request(request: BookingCreateRequest) -> str:
@@ -242,6 +249,21 @@ class BookingService:
                 details={"stop_id": str(origin_stop_id)},
             )
 
+    async def _refuse_too_many_unpaid(self, passenger_id: uuid.UUID) -> None:
+        held = await self._bookings.unpaid_holds(passenger_id)
+        limit = self._settings.UNPAID_BOOKINGS_MAX_PER_USER
+        if len(held) >= limit:
+            raise ConflictError(
+                f"You already have {len(held)} bookings waiting to be paid. "
+                "Pay for one or cancel it before you book again.",
+                code="TOO_MANY_HELD_BOOKINGS",
+                details={
+                    "limit": limit,
+                    "booking_ids": [str(b.id) for b in held],
+                    "booking_references": [b.booking_reference for b in held],
+                },
+            )
+
     async def create_booking(
         self,
         passenger_id: uuid.UUID,
@@ -257,12 +279,15 @@ class BookingService:
                 )
         request_hash = self._hash_request(request)
 
+        # One at a time per person, so two sent together count each other.
+        await self._users.lock(passenger_id)
         if idempotency_key is not None:
             existing = await self._bookings.get_by_idempotency_key(passenger_id, idempotency_key)
             if existing is not None:
                 if existing.idempotency_request_hash != request_hash:
                     raise IdempotencyConflictError()
                 return existing
+        await self._refuse_too_many_unpaid(passenger_id)
 
         trip = await self._trips.get_by_id(request.trip_id)
         if trip is None:
@@ -373,6 +398,7 @@ class BookingService:
             platform_fee=platform_fee,
             total_amount=total_amount,
             solo_fare_amount=quote.solo * seat_count,
+            digital_discount=quote.digital_discount,
             expires_at=expires_at,
             idempotency_key=idempotency_key,
             idempotency_request_hash=request_hash,
@@ -488,8 +514,9 @@ class BookingService:
 
     async def describe(self, bookings: Sequence[Booking]) -> list[BookingView]:
         """Passengers, trip summary and boarding/alighting stop names for a
-        page of bookings -- three queries however long the page is."""
+        page of bookings -- four queries however long the page is."""
         passengers = await self._bookings.list_passengers_for_bookings([b.id for b in bookings])
+        payments = await self._payments.latest_for_bookings([b.id for b in bookings])
         trips = await TripViewRepository(self._session).summaries_by_ids(
             {b.trip_id for b in bookings}
         )
@@ -508,6 +535,7 @@ class BookingService:
                     booking=booking,
                     passengers=passengers.get(booking.id, []),
                     trip=trip,
+                    payment=payments.get(booking.id),
                     boarding_stop_name=(
                         names.get(booking.origin_stop_id)
                         if booking.origin_stop_id is not None
@@ -539,7 +567,10 @@ class BookingService:
     # exposed directly over the API (a client can never self-report
     # "payment succeeded").
     # ------------------------------------------------------------------
-    async def confirm_booking(self, booking_id: uuid.UUID) -> Booking:
+    async def confirm_booking(
+        self, booking_id: uuid.UUID, *, cash_due: Decimal | None = None
+    ) -> Booking:
+        """``cash_due``: confirmed on the promise of this much in cash."""
         booking = await self._bookings.get_for_update(booking_id)
         if booking is None:
             raise NotFoundError("Booking not found.")
@@ -552,7 +583,10 @@ class BookingService:
             )
         await self._bookings.confirm_reservations_for_booking(booking.id)
         await self._bookings.set_status(
-            booking, new_status=BookingStatus.CONFIRMED, changed_by=None, reason="Payment verified"
+            booking,
+            new_status=BookingStatus.CONFIRMED,
+            changed_by=None,
+            reason="Payment verified" if cash_due is None else "To be paid in cash",
         )
         await self._tickets.issue_tickets_for_booking(booking)
         if self._redis is not None:
@@ -561,7 +595,12 @@ class BookingService:
             booking.passenger_id,
             topic=NotificationTopic.BOOKING_UPDATES,
             title="Booking confirmed",
-            body=f"Your booking {booking.booking_reference} is confirmed. Have a safe trip!",
+            body=(
+                f"Your booking {booking.booking_reference} is confirmed. Have a safe trip!"
+                if cash_due is None
+                else f"Your booking {booking.booking_reference} is confirmed. Pay your driver "
+                f"GHS {cash_due:.2f} in cash."
+            ),
             data={"booking_id": str(booking.id)},
         )
         BOOKING_EVENTS_TOTAL.labels(outcome="confirmed").inc()
@@ -592,8 +631,10 @@ class BookingService:
 
         trip = await self._trips.get_by_id(booking.trip_id)
         trip_not_started = trip is not None and trip.status == TripStatus.SCHEDULED
-        was_paid = booking.status == BookingStatus.CONFIRMED
-        refund_eligible = was_paid and trip_not_started
+        was_paid = await self._is_paid(booking)
+        # One moved here because nobody was there for its first vehicle was
+        # not refunded then, and cancelling now doesn't change that.
+        refund_eligible = was_paid and trip_not_started and not booking.no_show_count
 
         # MVP cancellation policy: auto-approve while the trip hasn't
         # started; anything after boarding/departure needs admin review --
@@ -622,6 +663,7 @@ class BookingService:
             await self._bookings.set_status(
                 booking, new_status=new_status, changed_by=requesting_user_id, reason=reason
             )
+            await self._cash.cancel(booking)
             await self._tickets.revoke_tickets_for_booking(booking.id, reason="Booking cancelled")
             if self._redis is not None:
                 await self._redis.delete(_held_seats_key(booking.trip_id))
@@ -648,6 +690,11 @@ class BookingService:
 
         return booking
 
+    async def _is_paid(self, booking: Booking) -> bool:
+        """Whether money has come in for it: confirmed, and not on the
+        promise of cash still to be handed over."""
+        return booking.status == BookingStatus.CONFIRMED and not await self._cash.unpaid(booking.id)
+
     async def cancel_all_for_trip(
         self, trip_id: uuid.UUID, *, cancelled_by: uuid.UUID | None, reason: str | None
     ) -> list[Booking]:
@@ -664,7 +711,8 @@ class BookingService:
         why = reason or "The trip was cancelled by the operator."
         now = datetime.now(UTC)
         for booking in bookings:
-            paid = booking.status == BookingStatus.CONFIRMED
+            paid = await self._is_paid(booking)
+            cash_due = not paid and await self._cash.unpaid(booking.id)
             await self._bookings.create_cancellation_request(
                 booking_id=booking.id,
                 requested_by=cancelled_by,
@@ -684,6 +732,7 @@ class BookingService:
                 changed_by=cancelled_by,
                 reason=why,
             )
+            await self._cash.cancel(booking)
             await self._tickets.revoke_tickets_for_booking(booking.id, reason="Trip cancelled")
             await self._notifications.notify(
                 booking.passenger_id,
@@ -691,7 +740,13 @@ class BookingService:
                 title="Trip cancelled",
                 body=(
                     f"Your trip for booking {booking.booking_reference} was cancelled. "
-                    + ("Your payment will be refunded." if paid else "You have not been charged.")
+                    + (
+                        "Your payment will be refunded."
+                        if paid
+                        else "If you already paid the driver in cash, contact support."
+                        if cash_due
+                        else "You have not been charged."
+                    )
                 ),
                 data={"booking_id": str(booking.id), "trip_id": str(trip_id)},
             )
@@ -730,7 +785,11 @@ class BookingService:
         now = datetime.now(UTC)
         # A rejected request keeps the booking exactly as it was — the
         # passenger's booking simply was not cancelled.
-        effective_refund_eligible = refund_eligible if approve else False
+        # Cash no driver says they were handed leaves nothing to refund,
+        # whatever was ticked.
+        effective_refund_eligible = (
+            approve and refund_eligible and not await self._cash.unpaid(booking.id)
+        )
         await self._bookings.decide_cancellation_request(
             request,
             status=CancellationStatus.APPROVED if approve else CancellationStatus.REJECTED,
@@ -752,6 +811,7 @@ class BookingService:
             await self._bookings.set_status(
                 booking, new_status=new_status, changed_by=reviewer_id, reason=notes
             )
+            await self._cash.cancel(booking)
             await self._tickets.revoke_tickets_for_booking(
                 booking.id, reason="Booking cancellation approved"
             )

@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -17,6 +17,7 @@ from app.models.bookings import Booking, BookingOffer, BookingPassenger, OfferSt
 from app.models.routes import Stop
 from app.models.trips import Trip, TripDriverAssignment
 from app.models.vehicles import VehicleSeat
+from app.repositories.feedback_repository import PassengerRatingRepository
 from app.repositories.route_geometry import RouteGeometry, RouteGeometryRepository
 
 # The pending offer of a booking whose trip's driver was offline: due at
@@ -49,6 +50,9 @@ class BookingRequest:
     # route's stops were never measured.
     distance_km: Decimal | None = None
     duration_minutes: int | None = None
+    # How drivers rated whoever booked; None and 0 when nobody has.
+    passenger_rating: Decimal | None = None
+    passenger_rating_count: int = 0
 
 
 def _ride(geometry: RouteGeometry | None, booking: Booking) -> tuple[Decimal | None, int | None]:
@@ -137,6 +141,32 @@ class BookingOfferRepository:
         )
         return list(result.scalars().all())
 
+    async def driver_answers(
+        self, driver_id: uuid.UUID, *, user_id: uuid.UUID, since: datetime
+    ) -> tuple[int, int]:
+        """``(accepted, asked)``: the requests put to this driver since then
+        and answered by them, or left to run out. What an admin answered for
+        them, or was withdrawn first, doesn't count."""
+        row = (
+            await self._session.execute(
+                select(
+                    func.count().filter(BookingOffer.status == OfferStatus.ACCEPTED),
+                    func.count(),
+                ).where(
+                    BookingOffer.driver_id == driver_id,
+                    BookingOffer.created_at >= since,
+                    or_(
+                        BookingOffer.status == OfferStatus.EXPIRED,
+                        and_(
+                            BookingOffer.status.in_([OfferStatus.ACCEPTED, OfferStatus.DECLINED]),
+                            BookingOffer.decided_by == user_id,
+                        ),
+                    ),
+                )
+            )
+        ).one()
+        return int(row[0]), int(row[1])
+
     async def unanswered_booking_ids(self, *, limit: int) -> list[uuid.UUID]:
         """Bookings whose offer ran out of time unanswered. Not locked: the
         caller locks each booking, then re-reads its offer."""
@@ -220,6 +250,9 @@ class BookingOfferRepository:
         geometries = await RouteGeometryRepository(self._session).for_routes(
             [route_id for _, _, _, route_id, *_ in found]
         )
+        ratings = await PassengerRatingRepository(self._session).averages(
+            {booking.passenger_id for _, booking, *_ in found}
+        )
         requests = []
         for (
             offer,
@@ -232,6 +265,7 @@ class BookingOfferRepository:
             attempt,
         ) in found:
             distance_km, duration_minutes = _ride(geometries.get(route_id), booking)
+            rating, rating_count = ratings.get(booking.passenger_id, (None, 0))
             requests.append(
                 BookingRequest(
                     offer_id=offer.id,
@@ -252,6 +286,8 @@ class BookingOfferRepository:
                     attempt=attempt,
                     distance_km=distance_km,
                     duration_minutes=duration_minutes,
+                    passenger_rating=rating,
+                    passenger_rating_count=rating_count,
                 )
             )
         return requests, total

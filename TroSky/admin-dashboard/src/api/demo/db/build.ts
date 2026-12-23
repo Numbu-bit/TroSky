@@ -141,6 +141,13 @@ export const COMPLAINTS: Record<ComplaintRec['category'], [string, string][]> = 
     ],
     ['Door opened while moving', 'The sliding door opened on its own twice while we were moving.'],
   ],
+  lost_item: [
+    [
+      'Left my umbrella on the bus',
+      'A black umbrella with a red strap, under seat 4. I got down at Circle.',
+    ],
+    ['Lost my phone', 'A blue Tecno phone. I think it fell between the seats at the back.'],
+  ],
   payment: [
     [
       'Charged twice for one booking',
@@ -634,6 +641,24 @@ export function buildDemoDb(now: number = Date.now(), seed = 20_261_004): DemoDb
     return passengers[Math.min(Math.floor(eligible * Math.sqrt(random.next())), eligible - 1)]!
   }
 
+  /** Cash is promised first (``pending``); the driver takes it on the trip. */
+  function payCash(booking: BookingRec, at: number, taken: string | null) {
+    payments.push({
+      id: random.uuid(),
+      booking_id: booking.id,
+      user_id: booking.passenger_id,
+      purpose: 'booking_payment',
+      channel: 'cash',
+      status: taken ? 'successful' : 'pending',
+      amount: booking.total_amount,
+      refunded_amount: 0,
+      provider_reference: null,
+      failure_reason: null,
+      created_at: iso(at),
+      completed_at: taken,
+    })
+  }
+
   function pay(booking: BookingRec, at: number, status: PaymentRec['status']): PaymentRec {
     const channel = random.weighted(CHANNELS)
     if (status === 'successful' && random.chance(0.06)) {
@@ -773,6 +798,15 @@ export function buildDemoDb(now: number = Date.now(), seed = 20_261_004): DemoDb
         }
       })
 
+      // One paid trip in nine is paid to the driver in cash; the others get
+      // the discount once paid.
+      const inCash = referenceSerial % 9 === 0 && ['confirmed', 'completed'].includes(status)
+      const digitalDiscount = round2(fare * 0.05)
+      const discount =
+        !inCash && ['confirmed', 'completed', 'refund_pending', 'refunded'].includes(status)
+          ? digitalDiscount
+          : 0
+
       const booking: BookingRec = {
         id: random.uuid(),
         reference: `TRK-${referenceSerial.toString(36).toUpperCase().padStart(8, '0')}`,
@@ -784,7 +818,9 @@ export function buildDemoDb(now: number = Date.now(), seed = 20_261_004): DemoDb
         passenger_count: party,
         fare_amount: fare,
         platform_fee: fee,
-        total_amount: round2(fare + fee),
+        digital_discount: digitalDiscount,
+        discount_amount: discount,
+        total_amount: round2(fare + fee - discount),
         created_at: iso(createdAt),
         expires_at:
           status === 'pending' || status === 'payment_pending'
@@ -797,7 +833,9 @@ export function buildDemoDb(now: number = Date.now(), seed = 20_261_004): DemoDb
       bookings.push(booking)
 
       const paidAt = Math.min(createdAt + random.int(1, 9) * MINUTE, now - 30 * 1000)
-      if (['confirmed', 'completed'].includes(status)) {
+      if (inCash) {
+        payCash(booking, paidAt, status === 'completed' ? trip.actual_arrival_at : null)
+      } else if (['confirmed', 'completed'].includes(status)) {
         pay(booking, paidAt, 'successful')
       } else if (status === 'payment_pending') {
         pay(booking, paidAt, 'pending')

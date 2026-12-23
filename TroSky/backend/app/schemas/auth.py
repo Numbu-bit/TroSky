@@ -79,9 +79,13 @@ class RegisterResponse(ApiModel):
     message: str = "Registration successful. Verify your phone number with the OTP sent."
 
 
-def _not_email_change(purpose: OtpPurpose) -> OtpPurpose:
-    if purpose == OtpPurpose.EMAIL_CHANGE:
-        raise ValueError("Use POST /users/me/change-email and its /confirm for this purpose.")
+def _public_only(purpose: OtpPurpose) -> OtpPurpose:
+    """Codes that change an account are asked for and used signed in."""
+    if purpose in (OtpPurpose.EMAIL_CHANGE, OtpPurpose.PHONE_CHANGE):
+        path = purpose.value.replace("_change", "")
+        raise ValueError(f"Use POST /users/me/change-{path} and its /confirm for this purpose.")
+    if purpose == OtpPurpose.PAYOUT_NUMBER:
+        raise ValueError("Use POST /wallet/payout-number/send-code and /confirm for this purpose.")
     return purpose
 
 
@@ -93,7 +97,7 @@ class VerifyOtpRequest(RequestModel):
     @field_validator("purpose")
     @classmethod
     def _public_purpose(cls, value: OtpPurpose) -> OtpPurpose:
-        return _not_email_change(value)
+        return _public_only(value)
 
 
 class ResendOtpRequest(RequestModel):
@@ -104,7 +108,7 @@ class ResendOtpRequest(RequestModel):
     @field_validator("purpose")
     @classmethod
     def _public_purpose(cls, value: OtpPurpose) -> OtpPurpose:
-        return _not_email_change(value)
+        return _public_only(value)
 
 
 class CodeSentResponse(MessageResponse):

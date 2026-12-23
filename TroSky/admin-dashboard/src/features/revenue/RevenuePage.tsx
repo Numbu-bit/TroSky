@@ -310,6 +310,11 @@ export default function RevenuePage() {
             <StatTile label="Net" {...money(data.net)} />
             <StatTile label="Platform fees" {...money(data.platform_fees)} />
             <StatTile
+              label="Discounts given"
+              {...money(data.discounts)}
+              note="For paying by MoMo, card or wallet"
+            />
+            <StatTile
               label="Paid bookings"
               value={formatNumber(data.paid_bookings.value)}
               previous={formatNumber(data.paid_bookings.previous)}
@@ -340,6 +345,11 @@ export default function RevenuePage() {
               label="Payouts waiting"
               value={formatMoney(data.pending_withdrawals.amount)}
               note={`${formatNumber(data.pending_withdrawals.count)} requests, now`}
+            />
+            <StatTile
+              label="Owed by drivers"
+              value={formatMoney(data.owed_by_drivers)}
+              note="TroSky’s part of cash trips, now"
             />
           </div>
           <SeriesChart

@@ -86,7 +86,10 @@ class NotificationService:
         title: str,
         body: str,
         data: dict[str, Any] | None = None,
+        push_only: bool = False,
     ) -> Notification:
+        """``push_only``: the inbox and a push, but no text or email, for
+        what another person can set off again and again."""
         data = data or {}
         preference = await self._preferences.get_for_user(user_id)
 
@@ -108,13 +111,13 @@ class NotificationService:
         channel_results["sms"] = await self._dispatch_sms(
             user_id,
             body=body,
-            preference_allows=delivers(preference, topic, "sms"),
+            preference_allows=not push_only and delivers(preference, topic, "sms"),
         )
         channel_results["email"] = await self._dispatch_email(
             user_id,
             title=title,
             body=body,
-            preference_allows=delivers(preference, topic, "email"),
+            preference_allows=not push_only and delivers(preference, topic, "email"),
         )
         for channel, result in channel_results.items():
             NOTIFICATION_DELIVERY_TOTAL.labels(channel=channel, result=result).inc()

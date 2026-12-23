@@ -31,7 +31,8 @@ abstract class LiveLocationResponse with _$LiveLocationResponse {
     /// The WebSocket's frames leave it out (a pushed position is fresh by
     /// definition), so it defaults to false; polling answers carry it.
     @Default(false) bool isStale,
-    @JsonKey(unknownEnumValue: null) TripStatus? tripStatus,
+    @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+    TripStatus? tripStatus,
 
     /// Current per-seat fare, split across confirmed riders (PR #89).
     /// Null only from a legacy cache before the backend was deployed.

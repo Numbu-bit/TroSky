@@ -45,9 +45,9 @@ function settingsList(): Schemas['SettingResponse'][] {
 /** The backend's limits (SettingsValues); null for a valid value. */
 function settingProblem(key: string, value: unknown): string | null {
   const number = Number(value)
-  const decimal = (max: number) =>
+  const decimal = (max: number, above = false) =>
     Number.isFinite(number) &&
-    number >= 0 &&
+    (above ? number > 0 : number >= 0) &&
     number <= max &&
     /^\d+(\.\d{1,2})?$/.test(String(value))
       ? null
@@ -61,6 +61,10 @@ function settingProblem(key: string, value: unknown): string | null {
     case 'platform_fee_percent':
     case 'driver_earnings_share_percent':
       return decimal(100)
+    case 'digital_discount_percent':
+      return decimal(50)
+    case 'cash_driver_debt_limit':
+      return decimal(10_000, true)
     case 'reservation_hold_seconds':
       return whole(60, 3600)
     case 'live_update_interval_seconds':
@@ -288,6 +292,29 @@ export const platformHandlers = [
       .map(([key, problem]) => ({ loc: [key], msg: problem }))
     if (errors.length) return errorResponse(422, 'VALIDATION_ERROR', 'Invalid setting.', { errors })
     const state = platformState()
+    const after = (key: string) =>
+      Number(
+        changes[key] ??
+          (key in changes ? null : state.settings.get(key)?.value) ??
+          SETTING_DEFAULTS[key],
+      )
+    const shared = ['driver_earnings_share_percent', 'digital_discount_percent']
+    if (
+      shared.some((key) => key in changes) &&
+      after('digital_discount_percent') > 0 &&
+      after('driver_earnings_share_percent') + after('digital_discount_percent') > 100
+    ) {
+      return errorResponse(
+        422,
+        'VALIDATION_ERROR',
+        'The drivers’ share and the MoMo and card discount add up to more than the fare, so TroSky would lose money on every trip.',
+        {
+          errors: shared
+            .filter((key) => key in changes)
+            .map((key) => ({ loc: [key], msg: 'too high' })),
+        },
+      )
+    }
     const now = new Date().toISOString()
     for (const [key, value] of Object.entries(changes)) {
       if (value === null) state.settings.delete(key)

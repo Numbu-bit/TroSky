@@ -14,12 +14,11 @@ from collections.abc import Collection, Sequence
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from sqlalchemy import exists, func, literal, select, union_all
+from sqlalchemy import exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.sql.selectable import Subquery
 
 from app.models.drivers import Driver
-from app.models.routes import Route, RouteStop
+from app.models.routes import Route
 from app.models.trips import (
     AssignmentResponse,
     Trip,
@@ -31,38 +30,7 @@ from app.models.trips import (
     TripVehicleAssignment,
 )
 from app.models.vehicles import Fleet, Vehicle
-
-# Sits after any real sequence number, so a route's destination always
-# orders last even when it is missing from route_stops.
-_LAST_POSITION = 2_147_483_647
-
-
-def _route_stop_positions() -> Subquery:
-    """Every stop a route serves, with its order along the route.
-
-    Routes created through the admin API list origin, intermediates and
-    destination in ``route_stops``; routes inserted directly may carry only
-    their endpoints on ``routes``. Taking the union of both makes the order
-    well defined either way. A stop appearing twice (origin at -1 and again
-    at sequence 0) is harmless, because callers only ask whether *some*
-    valid ordering exists.
-    """
-    first = select(
-        Route.id.label("route_id"),
-        Route.origin_stop_id.label("stop_id"),
-        literal(-1).label("position"),
-    )
-    middle = select(
-        RouteStop.route_id.label("route_id"),
-        RouteStop.stop_id.label("stop_id"),
-        RouteStop.sequence_number.label("position"),
-    )
-    last = select(
-        Route.id.label("route_id"),
-        Route.destination_stop_id.label("stop_id"),
-        literal(_LAST_POSITION).label("position"),
-    )
-    return union_all(first, middle, last).subquery("route_stop_positions")
+from app.repositories.route_repository import route_stop_positions
 
 
 class TripRepository:
@@ -82,6 +50,22 @@ class TripRepository:
             .with_for_update()
             .execution_options(populate_existing=True)
         )
+        return result.scalar_one_or_none()
+
+    async def get_for_share(self, trip_id: uuid.UUID) -> Trip | None:
+        """Held off by the trip ending, but not in the way of passengers
+        boarding or getting off (a full lock blocks rows that refer to it)."""
+        result = await self._session.execute(
+            select(Trip)
+            .where(Trip.id == trip_id)
+            .with_for_update(read=True)
+            .execution_options(populate_existing=True)
+        )
+        return result.scalar_one_or_none()
+
+    async def current_status(self, trip_id: uuid.UUID) -> TripStatus | None:
+        """As committed now, whatever this session read before."""
+        result = await self._session.execute(select(Trip.status).where(Trip.id == trip_id))
         return result.scalar_one_or_none()
 
     async def list_in_statuses(
@@ -178,7 +162,7 @@ class TripRepository:
             )
         )
         if origin_stop_ids is not None or destination_stop_id is not None:
-            positions = _route_stop_positions()
+            positions = route_stop_positions()
             board = positions.alias("board")
             alight = positions.alias("alight")
             conditions = [

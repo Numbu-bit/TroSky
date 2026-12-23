@@ -18,9 +18,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.bookings import Booking
 from app.models.drivers import DocumentStatus, DriverDocument
+from app.models.tickets import TicketStatus
 from app.models.vehicles import VehicleDocument, VehicleType
 from app.providers.storage.malware_scan import NoOpMalwareScanner
 from app.providers.storage.sandbox import SandboxStorageProvider
+from app.repositories.ticket_repository import TicketRepository
 from app.schemas.booking import BookingCreateRequest, PassengerInput
 from app.schemas.driver import DriverRegisterRequest
 from app.schemas.fleet import (
@@ -267,3 +269,12 @@ async def book(
     if confirm:
         booking = await service.confirm_booking(booking.id)
     return booking
+
+
+async def scan_tickets(
+    session: AsyncSession, booking_id: uuid.UUID, *, by: uuid.UUID, count: int | None = None
+) -> None:
+    """The driver ``by`` scans the booking's tickets, or ``count`` of them."""
+    tickets = TicketRepository(session)
+    for ticket in (await tickets.list_for_booking(booking_id))[:count]:
+        await tickets.set_status(ticket, new_status=TicketStatus.VALIDATED, validated_by=by)

@@ -17,6 +17,7 @@ import '../../../app/routes.dart';
 import '../../../app/telemetry.dart';
 import '../../../entry/auth/presentation/failure_messages.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../demand/presentation/waiting_list_cards.dart';
 import '../../home/application/home_providers.dart';
 import '../application/search_providers.dart';
 import '../../seats/domain/seat_selection_args.dart';
@@ -416,6 +417,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
           action: l10n.resultsTryAnotherTime,
           onAction: _schedule,
         ),
+        _waitingOffer(),
       ]);
     }
     Widget card(TripSearchResultResponse trip) => tripCard(
@@ -425,10 +427,15 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
       passengers: _search.passengers,
       onPressed: () => _open(trip),
     );
+    // Vehicles with room, but none for the whole party.
+    final tooFew =
+        !loaded.hasMore &&
+        view.upcoming.every((t) => t.availableSeats < _search.passengers);
     // The backend sends vehicles that passed the stop last, so their block
     // closes the list.
     return list([
       for (final trip in view.upcoming) card(trip),
+      if (tooFew && !_minibusOnly) _waitingOffer(),
       if (_showPassed)
         for (final trip in view.passed) tripCard(l10n, trip, bestMatch: false)
       else if (view.passed.isNotEmpty)
@@ -469,6 +476,12 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
         ),
     ]);
   }
+
+  Widget _waitingOffer() => WaitingListOffer(
+    search: _search,
+    onChoosePickup: () => context.pop(ResultsOutcome.choosePickup),
+    onSeatsFree: () => ref.invalidate(_results),
+  );
 
   /// The current search is for today (either "now" or a scheduled time
   /// whose local date is today). Tomorrow fallback only fires then.
@@ -530,6 +543,8 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
             ],
           ),
         ),
+        _waitingOffer(),
+        const SizedBox(height: TroskySpacing.s20),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: TroskySpacing.s10),
           child: Align(
