@@ -360,6 +360,39 @@ class TestTheRules:
         assert mine.amount_at_risk == Decimal("30.00")
         assert mine.subject_user_id == scenario.driver_user_id
 
+    async def test_a_driver_often_saying_cash_passengers_were_not_there(
+        self, db_session: AsyncSession, make_user
+    ) -> None:
+        scenario = await _scenario(db_session, make_user, seats=5)
+        # The fifth paid in the app.
+        for seat in range(5):
+            passenger = await make_user()
+            booking = await book(db_session, passenger.id, scenario, seat=seat)
+            db_session.add(
+                Payment(
+                    user_id=passenger.id,
+                    booking_id=booking.id,
+                    purpose=PaymentPurpose.BOOKING_PAYMENT,
+                    channel=PaymentChannel.CASH if seat < 4 else PaymentChannel.WALLET,
+                    amount=Decimal("10.00"),
+                    status=PaymentStatus.PENDING,
+                    internal_reference=f"PAY-{uuid.uuid4().hex[:12]}",
+                )
+            )
+            await DriverActionRepository(db_session).record(
+                kind=DriverActionKind.PASSENGER_NO_SHOW,
+                trip_id=scenario.trip_id,
+                driver_id=scenario.driver_id,
+                acted_as=ActedAs.DRIVER,
+                actor_id=scenario.driver_user_id,
+                booking_id=booking.id,
+            )
+
+        found = await _found(db_session, "cash_no_shows")
+
+        [mine] = [d for d in found.values() if d.entity_id == str(scenario.driver_id)]
+        assert (mine.observed, mine.amount_at_risk) == (4, Decimal("40.00"))
+
     async def test_unusual_top_ups(self, db_session: AsyncSession, make_user) -> None:
         big, small = await make_user(), await make_user()
         wallets = WalletService(db_session)

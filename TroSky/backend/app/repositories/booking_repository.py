@@ -29,7 +29,9 @@ from app.models.bookings import (
     ReservationStatus,
     SeatReservation,
 )
+from app.models.payments import Payment
 from app.models.trips import Trip, TripStatus
+from app.providers.payments.base import PaymentChannel
 from app.repositories.payment_repository import unpaid_cash_bookings
 from app.repositories.seat_holds import (
     HOLDING_STATUSES,
@@ -308,10 +310,19 @@ class BookingRepository:
             await self._session.execute(
                 select(
                     func.count(Booking.id),
-                    func.coalesce(func.sum(Booking.total_amount), 0),
+                    # Cash: what was asked for, less than the price when some
+                    # of the group weren't there.
+                    func.coalesce(func.sum(func.coalesce(Payment.amount, Booking.total_amount)), 0),
                     func.coalesce(func.sum(saved), 0),
                 )
                 .join(Trip, Trip.id == Booking.trip_id)
+                .outerjoin(
+                    Payment,
+                    and_(
+                        Payment.booking_id == Booking.id,
+                        Payment.channel == PaymentChannel.CASH,
+                    ),
+                )
                 .where(
                     Booking.passenger_id == passenger_id,
                     Booking.status.in_([BookingStatus.CONFIRMED, BookingStatus.COMPLETED]),

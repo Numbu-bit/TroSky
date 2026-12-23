@@ -45,19 +45,29 @@ String receiptText(
       l10n.receiptFee(cedis(l10n, booking.platformFee)),
     if ((double.tryParse(booking.discountAmount) ?? 0) > 0)
       l10n.receiptDiscount(cedis(l10n, booking.discountAmount)),
-    l10n.receiptTotal(cedis(l10n, booking.cashAmount ?? booking.totalAmount)),
+    if (notThereAmount(booking) case final amount?)
+      l10n.receiptNotThere(cedis(l10n, amount)),
+    l10n.receiptTotal(cedis(l10n, booking.amountToPay)),
     if (payment != null && paidAt != null)
       l10n.receiptPaid(
         paymentChannelLabel(l10n, payment.channel),
         when.format(paidAt.toLocal()),
       ),
     if (booking.status == BookingStatus.refunded)
-      l10n.bookingRefunded(cedis(l10n, booking.totalAmount)),
+      l10n.bookingRefunded(cedis(l10n, booking.amountToPay)),
     if (booking.status == BookingStatus.refundPending)
-      l10n.bookingRefundRequested(cedis(l10n, booking.totalAmount)),
+      l10n.bookingRefundRequested(cedis(l10n, booking.amountToPay)),
     '',
     l10n.receiptFooter,
   ].join('\n');
+}
+
+/// What those of a cash booking who missed the vehicle didn't pay (decision
+/// 99), null when everyone came.
+String? notThereAmount(BookingResponse booking) {
+  final total = double.tryParse(booking.totalAmount) ?? 0;
+  final off = total - (double.tryParse(booking.amountToPay) ?? total);
+  return off < 0.005 ? null : off.toStringAsFixed(2);
 }
 
 String paymentChannelLabel(AppLocalizations l10n, PaymentChannel channel) =>

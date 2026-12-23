@@ -163,7 +163,7 @@ class TestRules:
             "/api/v1/admin/fraud/rules/astrology", headers=admin, json={"enabled": False}
         )
 
-        assert len(listed.json()) == 11
+        assert len(listed.json()) == 12
         assert {r["key"] for r in listed.json()} >= {"ticket_reused", "shared_device"}
         assert changed.status_code == 200, changed.text
         assert Decimal(changed.json()["threshold"]) == Decimal("5000")

@@ -66,13 +66,21 @@ def unpaid_cash_bookings() -> Select[tuple[uuid.UUID]]:
     )
 
 
-# Cash on a trip that isn't over (joined to Booking and Trip).
+# What a booking's payment is of its whole price: less than 1 for cash when
+# some of the group weren't there (joined to Payment).
+PAID_PART = Payment.amount / func.nullif(Booking.total_amount, 0)
+
+# Cash on a trip that isn't over, or of a booking waiting for its next vehicle
+# (joined to Booking and Trip).
 _OPEN_CASH = and_(
     Payment.channel == PaymentChannel.CASH,
     Payment.status.in_((PaymentStatus.PENDING, PaymentStatus.SUCCESSFUL)),
     # Completed: got off, but the trip goes on.
     Booking.status.in_((BookingStatus.CONFIRMED, BookingStatus.COMPLETED)),
-    Trip.status.not_in((TripStatus.COMPLETED, TripStatus.CANCELLED)),
+    or_(
+        Trip.status.not_in((TripStatus.COMPLETED, TripStatus.CANCELLED)),
+        Booking.next_vehicle_since.is_not(None),
+    ),
 )
 
 
@@ -233,7 +241,7 @@ class PaymentRepository:
         result = await self._session.execute(
             select(
                 func.coalesce(func.sum(Payment.amount), 0),
-                func.coalesce(func.sum(Booking.fare_amount).filter(theirs), 0),
+                func.coalesce(func.sum(Booking.fare_amount * PAID_PART).filter(theirs), 0),
             )
             .select_from(Payment)
             .join(Booking, Booking.id == Payment.booking_id)
@@ -250,12 +258,18 @@ class PaymentRepository:
                 _OPEN_CASH,
                 or_(
                     Payment.collected_by == driver.user_id,
-                    and_(theirs, Payment.status == PaymentStatus.PENDING),
+                    # Not of someone who missed their vehicle: another
+                    # driver will collect it.
+                    and_(
+                        theirs,
+                        Payment.status == PaymentStatus.PENDING,
+                        Booking.next_vehicle_since.is_(None),
+                    ),
                 ),
             )
         )
         cash, fares = result.one()
-        return Decimal(cash), Decimal(fares)
+        return Decimal(cash), Decimal(fares).quantize(Decimal("0.01"))
 
     async def has_unanswered_cash_aboard(self, trip_id: uuid.UUID) -> bool:
         """Whether someone scanned onto the trip owes cash the driver hasn't
@@ -276,17 +290,29 @@ class PaymentRepository:
         return result.scalar_one_or_none() is not None
 
     async def count_drivers_not_paid(self, passenger_id: uuid.UUID, *, since: datetime) -> int:
-        """How many different drivers say this passenger's cash never came:
-        one driver's word alone, however often, is one. A booking counts for
-        the driver who answered last."""
+        """How many different drivers say this passenger's cash never came, or
+        that nobody was there for a booking to be paid in cash: one driver's
+        word alone, however often, is one. A booking counts for the driver who
+        said so last."""
         reports = (
             select(DriverAction.driver_id)
             .join(Payment, Payment.booking_id == DriverAction.booking_id)
+            .join(Booking, Booking.id == Payment.booking_id)
             .where(
                 Payment.user_id == passenger_id,
+                Payment.channel == PaymentChannel.CASH,
                 Payment.created_at >= since,
-                cash_not_received(),
-                DriverAction.kind == DriverActionKind.CASH_NOT_RECEIVED,
+                or_(
+                    and_(
+                        cash_not_received(),
+                        DriverAction.kind == DriverActionKind.CASH_NOT_RECEIVED,
+                    ),
+                    # Counted once the whole group missed it.
+                    and_(
+                        Booking.no_show_count > 0,
+                        DriverAction.kind == DriverActionKind.PASSENGER_NO_SHOW,
+                    ),
+                ),
             )
             .distinct(DriverAction.booking_id)
             .order_by(DriverAction.booking_id, DriverAction.created_at.desc())

@@ -626,7 +626,29 @@ class MockDriverWorld {
     if (passenger.boardedAt != null) {
       return _fail(409, 'PASSENGER_BOARDED', 'This passenger is on board.');
     }
-    if (trip.passengers.remove(passenger)) trip.missed.add(passenger);
+    if (trip.passengers.contains(passenger)) {
+      final others = trip.passengers.where(
+        (p) => p.bookingId == passenger.bookingId && p != passenger,
+      );
+      final cash = passenger.cashStatus;
+      if (others.isEmpty && cash == CashStatus.received) {
+        return _fail(
+          409,
+          'CASH_ALREADY_RECEIVED',
+          "You said you received this booking's cash, so someone was there.",
+        );
+      }
+      trip.passengers.remove(passenger);
+      trip.missed.add(passenger);
+      // Only those who came pay.
+      if (cash != null && cash != CashStatus.received) {
+        final all = double.parse(passenger.cashAmount!);
+        for (final p in others) {
+          p.cashAmount = (all * others.length / (others.length + 1))
+              .toStringAsFixed(2);
+        }
+      }
+    }
     return Ok(
       NoShowResponse(
         bookingPassengerId: passenger.id,

@@ -5890,6 +5890,22 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get bookingNotThere => 'Passagers absents';
+
+  @override
+  String receiptNotThere(String amount) {
+    return 'Passagers absents : -$amount';
+  }
+
+  @override
+  String get driverCashAlreadyReceived =>
+      'Vous avez indiqué avoir reçu les espèces de cette réservation, donc quelqu’un était là. Si personne ne vous a payé, choisissez d’abord Non payé.';
+
+  @override
+  String get driverCashNextDriver =>
+      'Ces passagers ont manqué votre véhicule : le chauffeur du suivant encaissera ces espèces.';
+
+  @override
   String get driverCashSettled =>
       'Ce trajet est terminé : ses espèces ne peuvent plus être modifiées ici. Contactez l’équipe TroSky.';
 

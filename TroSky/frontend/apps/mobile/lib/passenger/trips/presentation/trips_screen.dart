@@ -371,7 +371,7 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
       when: trip == null
           ? ''
           : bookingWhen(l10n, trip.scheduledDepartureAt, now),
-      price: cedis(l10n, booking.totalAmount),
+      price: cedis(l10n, booking.amountToPay),
       status: chip.label(l10n),
       tone: chip.tag,
       struck: chip.struck,

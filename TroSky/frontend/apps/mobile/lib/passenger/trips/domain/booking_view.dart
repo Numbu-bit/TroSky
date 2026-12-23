@@ -99,9 +99,7 @@ enum BookingChip {
 String? cashLine(AppLocalizations l10n, BookingResponse booking) {
   if (booking.cashNotPaid) return l10n.bookingCashNotPaid;
   return booking.cashDue && booking.status == BookingStatus.confirmed
-      ? l10n.bookingCashDue(
-          cedis(l10n, booking.cashAmount ?? booking.totalAmount),
-        )
+      ? l10n.bookingCashDue(cedis(l10n, booking.amountToPay))
       : null;
 }
 
@@ -109,10 +107,10 @@ String? cashLine(AppLocalizations l10n, BookingResponse booking) {
 String? refundLine(AppLocalizations l10n, BookingResponse booking) =>
     switch (booking.status) {
       BookingStatus.refundPending => l10n.bookingRefundRequested(
-        cedis(l10n, booking.totalAmount),
+        cedis(l10n, booking.amountToPay),
       ),
       BookingStatus.refunded => l10n.bookingRefunded(
-        cedis(l10n, booking.totalAmount),
+        cedis(l10n, booking.amountToPay),
       ),
       _ => null,
     };

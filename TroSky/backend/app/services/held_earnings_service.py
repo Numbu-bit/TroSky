@@ -1,10 +1,10 @@
 """Driver pay for passengers whose ticket was never scanned.
 
 A trip can be ended without anyone having been aboard, so the driver is paid
-at once only for passengers whose ticket was scanned. The rest of their share
-is held, and an admin who has looked at the trip releases it to the wallet or
-refuses it. The passenger's money is not touched either way: a refund is
-decided on its own.
+at once only for passengers whose ticket was scanned (cash rides:
+``CashService``). The rest of their share is held, and an admin who has looked
+at the trip releases it to the wallet or refuses it. The passenger's money is
+not touched either way: a refund is decided on its own.
 """
 
 from __future__ import annotations
@@ -57,6 +57,43 @@ class HeldEarningsService:
     async def hold(
         self, booking: Booking, *, driver_user_id: uuid.UUID, amount: Decimal, passengers: int
     ) -> HeldEarning:
+        who = "1 passenger" if passengers == 1 else f"{passengers} passengers"
+        return await self._hold(
+            booking,
+            driver_user_id=driver_user_id,
+            amount=amount,
+            passengers=passengers,
+            why=(
+                f"{who} on booking {booking.booking_reference} got no ticket scan, so this part "
+                "of your pay waits for the TroSky team. Scan every ticket to be paid at once."
+            ),
+        )
+
+    async def hold_for_cash_elsewhere(
+        self, booking: Booking, *, driver_user_id: uuid.UUID, amount: Decimal
+    ) -> HeldEarning:
+        """The passengers' cash is with a driver who had the trip before."""
+        _, _, not_scanned = await self.split_by_boarding(booking, amount)
+        return await self._hold(
+            booking,
+            driver_user_id=driver_user_id,
+            amount=amount,
+            passengers=not_scanned,
+            why=(
+                f"Another driver took the cash for booking {booking.booking_reference} before you "
+                "had the trip, so your pay for it waits for the TroSky team."
+            ),
+        )
+
+    async def _hold(
+        self,
+        booking: Booking,
+        *,
+        driver_user_id: uuid.UUID,
+        amount: Decimal,
+        passengers: int,
+        why: str,
+    ) -> HeldEarning:
         held = HeldEarning(
             booking_id=booking.id,
             trip_id=booking.trip_id,
@@ -66,15 +103,11 @@ class HeldEarningsService:
         )
         self._session.add(held)
         await self._session.flush()
-        who = "1 passenger" if passengers == 1 else f"{passengers} passengers"
         await NotificationService(self._session, self._settings).notify(
             driver_user_id,
             topic=NotificationTopic.PAYMENT,
             title=f"GHS {amount:.2f} is being checked",
-            body=(
-                f"{who} on booking {booking.booking_reference} got no ticket scan, so this part "
-                "of your pay waits for the TroSky team. Scan every ticket to be paid at once."
-            ),
+            body=why,
             data={"type": "earning_held", "trip_id": str(booking.trip_id)},
         )
         logger.info("earning_held", booking_id=str(booking.id), amount=str(amount))

@@ -9700,6 +9700,30 @@ abstract class AppLocalizations {
   /// **'{amount} in cash has no answer yet and will count as received. If someone didn\'t pay, go back and tap Not paid first.'**
   String driverCompleteTripCash(String amount);
 
+  /// Cash and missed vehicles (decisions 97 and 99).
+  ///
+  /// In en, this message translates to:
+  /// **'Passengers not there'**
+  String get bookingNotThere;
+
+  /// Cash and missed vehicles (decisions 97 and 99).
+  ///
+  /// In en, this message translates to:
+  /// **'Passengers not there: -{amount}'**
+  String receiptNotThere(String amount);
+
+  /// Cash and missed vehicles (decisions 97 and 99).
+  ///
+  /// In en, this message translates to:
+  /// **'You said you received this booking\'s cash, so someone was there. If nobody paid you, choose Not paid first.'**
+  String get driverCashAlreadyReceived;
+
+  /// Cash and missed vehicles (decisions 97 and 99).
+  ///
+  /// In en, this message translates to:
+  /// **'They missed your vehicle, so the driver of their next one collects this cash.'**
+  String get driverCashNextDriver;
+
   /// Cash answer refused.
   ///
   /// In en, this message translates to:

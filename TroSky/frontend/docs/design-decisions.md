@@ -1729,5 +1729,6 @@ The team wants cash allowed, but MoMo and card encouraged, because those payment
    `payment_components` changes. Generate them on Windows and copy them to the screens' `derived/`.
 9. **Missed the vehicle (decision 97):** a missed booking moves to the next vehicle with its cash still to
    pay, to the new driver, and Trips says so. After the last miss nothing is due. If only part of a group
-   came, they pay for themselves only. Cash already handed over isn't given back for a missed seat, the
-   same rule as for money paid in the app.
+   came, they pay for themselves only, and the totals show "Passengers not there". Cash already handed
+   over isn't given back for a missed seat, the same rule as for money paid in the app. A driver who has
+   tapped Received can't mark the last of that booking as not there: someone was there to pay.

@@ -435,7 +435,10 @@ class TestTheDriverAnswers:
         await trips.end_trip(scenario.trip_id, other.driver_user_id)
         wallets = WalletService(db_session)
         assert await wallets.get_balance(first) == -payment.amount
-        assert await wallets.get_balance(other.driver_user_id) == Decimal("6.40")
+        # Their pay waits for the team, as the first driver has the money.
+        assert await wallets.get_balance(other.driver_user_id) == 0
+        held = await HeldEarningsService(db_session).held_total(other.driver_user_id)
+        assert held == Decimal("6.40")
 
     async def test_one_driver_alone_cannot_take_cash_away_from_a_passenger(
         self, db_session: AsyncSession, make_user

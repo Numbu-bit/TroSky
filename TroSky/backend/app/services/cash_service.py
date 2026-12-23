@@ -15,6 +15,10 @@ driver who owes ``CASH_DRIVER_DEBT_LIMIT_GHS`` gets no more cash passengers
 until they do. Cash handed over for a booking that is then cancelled is
 TroSky's to refund, so all of it comes out of that balance (``cancel``).
 
+Someone who missed the vehicle (``NoShowService``) pays the driver of the next
+one. Cash a driver has said they were handed means somebody was there, so the
+last of that booking can't be marked as not there.
+
 Cash pays no discount: ``DIGITAL_DISCOUNT_PERCENT`` is for MoMo, card and
 the wallet, which TroSky can track.
 """
@@ -43,6 +47,7 @@ from app.repositories.payment_repository import CASH_NOT_RECEIVED, PaymentReposi
 from app.repositories.trip_repository import TripRepository
 from app.repositories.wallet_repository import WalletRepository
 from app.services.driver_share import driver_share
+from app.services.held_earnings_service import HeldEarningsService
 from app.services.notification_service import NotificationService
 from app.services.wallet_service import WalletService
 
@@ -71,6 +76,7 @@ class CashService:
         self._actions = DriverActionRepository(session)
         self._wallets = WalletService(session)
         self._wallet_rows = WalletRepository(session)
+        self._held = HeldEarningsService(session, self._settings)
         self._notifications = NotificationService(session, self._settings)
 
     # ------------------------------------------------------------------
@@ -102,23 +108,28 @@ class CashService:
         if unpaid >= settings.CASH_UNPAID_LIMIT:
             return CashRefusal(
                 "CASH_UNPAID_BEFORE",
-                "Drivers reported cash trips you didn't pay for, so cash is off for your account "
-                "for now.",
+                "Drivers reported cash trips you missed or didn't pay for, so cash is off for "
+                "your account for now.",
             )
-        driver = await self._trips.get_driver_for_trip(booking.trip_id)
-        if driver is not None:
-            # Read without a lock: passengers only look at this.
-            wallet = await self._wallet_rows.get_by_user_id(driver.user_id)
-            balance = from_minor_units(wallet.balance_minor_units if wallet is not None else 0)
-            # TroSky's part of the cash trips they haven't finished counts too.
-            cash, fares = await self._payments.open_cash_of_driver(driver)
-            owing = cash - driver_share(fares, settings) - balance
-            frozen = wallet is not None and wallet.frozen_at is not None
-            if frozen or owing >= settings.CASH_DRIVER_DEBT_LIMIT_GHS:
-                return CashRefusal(
-                    "CASH_NOT_TAKEN_BY_DRIVER", "This driver can't take cash right now."
-                )
+        if not await self.driver_takes_cash(booking.trip_id):
+            return CashRefusal("CASH_NOT_TAKEN_BY_DRIVER", "This driver can't take cash right now.")
         return None
+
+    async def driver_takes_cash(self, trip_id: uuid.UUID) -> bool:
+        """Not when they owe too much from cash trips, or their wallet is
+        frozen. A trip without a driver yet is open to cash."""
+        driver = await self._trips.get_driver_for_trip(trip_id)
+        if driver is None:
+            return True
+        # Read without a lock: passengers only look at this.
+        wallet = await self._wallet_rows.get_by_user_id(driver.user_id)
+        if wallet is not None and wallet.frozen_at is not None:
+            return False
+        balance = from_minor_units(wallet.balance_minor_units if wallet is not None else 0)
+        # TroSky's part of the cash trips they haven't finished counts too.
+        cash, fares = await self._payments.open_cash_of_driver(driver)
+        owing = cash - driver_share(fares, self._settings) - balance
+        return owing < self._settings.CASH_DRIVER_DEBT_LIMIT_GHS
 
     async def assert_available(self, booking: Booking) -> None:
         # One choice of cash at a time per passenger, so two sent together
@@ -163,6 +174,11 @@ class CashService:
         if payment is None or payment.status != PaymentStatus.PENDING:
             return None
         return payment.amount
+
+    async def received(self, booking_id: uuid.UUID) -> bool:
+        """Whether a driver has said they were handed this booking's cash."""
+        payment = await self._payments.cash_for_booking(booking_id)
+        return payment is not None and payment.status == PaymentStatus.SUCCESSFUL
 
     async def only_some_there(self, booking: Booking, *, there: int, of: int) -> None:
         """Some of the group weren't there when the vehicle came: only the
@@ -224,6 +240,11 @@ class CashService:
             raise ConflictError(
                 "This ride is over, so its cash can't be changed here. Contact the TroSky team.",
                 code="CASH_ALREADY_SETTLED",
+            )
+        if booking.next_vehicle_since is not None:
+            raise ConflictError(
+                "They missed your vehicle, so the driver of their next one collects this cash.",
+                code="CASH_WITH_NEXT_DRIVER",
             )
         if trip.status not in _COLLECTING:
             raise ConflictError(
@@ -299,15 +320,22 @@ class CashService:
             fare = booking.fare_amount * payment.amount / booking.total_amount
             share = driver_share(fare, self._settings)
             if share > 0 and driver_user_id is not None:
-                # In full, scanned or not: the cash is in their hands already.
-                await self._wallets.credit(
-                    driver_user_id,
-                    amount=share,
-                    reference_type=WalletReferenceType.TRIP_EARNING,
-                    reference_id=booking.id,
-                    description=f"Trip earning for booking {booking.booking_reference}",
-                    idempotency_key=f"trip-earning-{booking.id}",
-                )
+                if payment.collected_by == driver_user_id:
+                    # In full, scanned or not: the cash is in their hands.
+                    await self._wallets.credit(
+                        driver_user_id,
+                        amount=share,
+                        reference_type=WalletReferenceType.TRIP_EARNING,
+                        reference_id=booking.id,
+                        description=f"Trip earning for booking {booking.booking_reference}",
+                        idempotency_key=f"trip-earning-{booking.id}",
+                    )
+                else:
+                    # TroSky would be paying real money against another
+                    # driver's debt, so the team looks at it first.
+                    await self._held.hold_for_cash_elsewhere(
+                        booking, driver_user_id=driver_user_id, amount=share
+                    )
             await self.take_from_holder(payment, booking_reference=booking.booking_reference)
         if presumed > 0 and driver_user_id is not None and not told:
             await self._notifications.notify(

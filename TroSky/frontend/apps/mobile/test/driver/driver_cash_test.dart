@@ -157,6 +157,40 @@ void main() {
     );
   });
 
+  test('someone marked not here offline: the driver collects for the others, '
+      'unless the cash was already received', () {
+    ManifestEntryResponse seat(String id, CashStatus status) =>
+        ManifestEntryResponse(
+          ticketId: id,
+          bookingPassengerId: id,
+          bookingReference: 'r',
+          seatId: id,
+          seatLabel: '1',
+          passengerFullName: 'n',
+          phoneNumber: '',
+          pickupStopName: 'a',
+          dropoffStopName: 'b',
+          boarded: false,
+          bookingId: 'b1',
+          cashAmount: '9.00',
+          cashStatus: status,
+        );
+    final missed = TripAction(
+      id: 'a1',
+      kind: TripActionKind.noShow,
+      tripId: 't1',
+      at: DateTime.utc(2026, 12, 23),
+      passengerId: 'p2',
+    );
+    String? left(CashStatus status) => withPassengerActions(
+      [seat('p1', status), seat('p2', status)],
+      't1',
+      [missed],
+    ).single.cashAmount;
+    expect(left(CashStatus.due), '4.50');
+    expect(left(CashStatus.received), '9.00');
+  });
+
   test('a balance below zero is owed and cannot be withdrawn', () {
     expect(owedToTrosky('-12.50'), '12.50');
     expect(owedToTrosky('0.00'), isNull);

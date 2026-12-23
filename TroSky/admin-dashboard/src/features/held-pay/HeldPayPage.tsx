@@ -35,6 +35,10 @@ const FILTERS = [...(Object.keys(STATUS) as HeldPayStatus[]), 'all'] as const
 
 const passengers = (count: number) => `${count} passenger${count === 1 ? '' : 's'}`
 
+// All scanned: held because a driver before this one took the cash.
+const notScanned = (count: number) =>
+  count === 0 ? 'None: another driver took the cash' : passengers(count)
+
 function Decide({ pay, driver }: { pay: HeldPay; driver: string }) {
   const decide = useDecideHeldPay()
   const { me } = useSession()
@@ -46,7 +50,7 @@ function Decide({ pay, driver }: { pay: HeldPay; driver: string }) {
       rows={[
         ['Driver', driver],
         ['Amount', formatMoney(pay.amount)],
-        ['Not scanned', passengers(pay.passengers_not_scanned)],
+        ['Not scanned', notScanned(pay.passengers_not_scanned)],
       ]}
     />
   )
@@ -128,7 +132,7 @@ export default function HeldPayPage() {
     },
     {
       header: 'Not scanned',
-      cell: ({ row }) => passengers(row.original.passengers_not_scanned),
+      cell: ({ row }) => notScanned(row.original.passengers_not_scanned),
     },
     {
       header: 'Amount',

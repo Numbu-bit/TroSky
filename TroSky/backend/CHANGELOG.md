@@ -32,13 +32,19 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
     neither paid nor charged for it. The last miss cancels the cash. When only part of a group came, the cash
     and the driver's share are for those who came. Receipts show "Cash to the driver", the discount and
     seats not ridden.
-  - New fraud rule `cash_not_received`: a driver who reports 3 or more cash bookings unpaid in a week.
+    Once cash is confirmed as received the last of a booking can't be marked as not there
+    (`CASH_ALREADY_RECEIVED`), and a driver can't answer for the cash of someone who missed their vehicle
+    (`CASH_WITH_NEXT_DRIVER`). A missed cash booking skips drivers who can't take cash.
+  - A driver whose passengers paid the driver before them has that pay held for the team to check.
+  - New fraud rules: `cash_not_received` (3 or more cash bookings a driver reports unpaid in a week) and
+    `cash_no_shows` (4 or more marked not there). Missed cash trips count with unpaid ones towards turning
+    cash off for the passenger.
 - **A discount for MoMo, card and wallet** (admin setting `digital_discount_percent`, 5% by default),
   borne by TroSky: the driver's share is of the full fare. It is locked on the booking when it is made
   (`digital_discount`) and taken off when paid (`discount_amount`, `total_amount`). Fare quotes carry
   `digital_discount`; `GET /bookings/{id}/payment-options` gives both prices and whether cash is
   possible. Changing it needs a second admin, and with the drivers' share it can't pass 100%.
-- `BookingResponse` has `payment_channel` and `payment_status`; the driver's passenger list has
+- `BookingResponse` has `payment_channel`, `payment_status` and `cash_amount`; the driver's passenger list has
   `booking_id`, `cash_amount` and `cash_status`; admin revenue has `discounts` and `owed_by_drivers`.
 - Migration `20261222_0050`.
 

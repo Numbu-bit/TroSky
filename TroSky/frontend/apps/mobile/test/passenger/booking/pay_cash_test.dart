@@ -223,6 +223,10 @@ void main() {
     expect(cashLine(l10n, some), contains('₵4.25'));
     expect(
       receiptText(l10n, some.copyWith(paymentStatus: PaymentStatus.successful)),
+      allOf(contains('Passengers not there: -₵4.25'), contains('₵4.25')),
+    );
+    expect(
+      refundLine(l10n, some.copyWith(status: BookingStatus.refundPending)),
       contains('₵4.25'),
     );
     final missed = some.copyWith(noShowCount: 1, awaitingNextVehicle: true);

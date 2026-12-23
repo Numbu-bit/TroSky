@@ -81,10 +81,12 @@ class _Page(FPDF):
         top = self.get_y()
         self.set_font("Inter", "B" if bold else "", 9)
         self.set_text_color(*(_INK if bold else _MUTED))
-        self.multi_cell(label_width, 5.5, label, new_x=XPos.RIGHT, new_y=YPos.TOP)
+        self.multi_cell(label_width, 5.5, label, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        below_label = self.get_y()
         self.set_xy(_MARGIN + label_width, top)
         self.set_text_color(*_INK)
         self.multi_cell(0, 5.5, value, align="R", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        self.set_y(max(below_label, self.get_y()))
 
     def rule(self) -> None:
         self.ln(2.5)
@@ -128,7 +130,7 @@ def draw_receipt(details: ReceiptDetails) -> bytes:
     page.pair("Fare", money(details.fare))
     page.pair("Booking fee", money(details.fee))
     if details.discount > 0:
-        page.pair("Discount for paying in the app", f"-{money(details.discount)}")
+        page.pair("In-app discount", f"-{money(details.discount)}")
     if details.not_ridden > 0:
         page.pair("Passengers not there", f"-{money(details.not_ridden)}")
     page.pair("Total paid", money(details.total), bold=True)

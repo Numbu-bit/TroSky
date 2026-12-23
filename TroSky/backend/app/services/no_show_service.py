@@ -17,6 +17,8 @@ moves to the next vehicle on the same stretch.
 * When only some of a group missed it, the others ride on and the booking
   stays with them; the missing passengers lose their seats. A booking to be
   paid in cash then owes only the others' part (``CashService``).
+* Cash the driver was handed means somebody was there: the last of that
+  booking can't be marked, and rides (or not) on this trip.
 
 A trip cancelled by its driver or by TroSky is not a no-show: it is refunded
 as before.
@@ -120,6 +122,18 @@ class NoShowService:
         if passenger.no_show_at is not None:
             return booking  # a second tap
         await self._assert_missed(trip, booking, passenger, as_admin=as_admin)
+
+        others = [
+            p
+            for p in await self._bookings.list_passengers(booking.id)
+            if p.id != passenger.id and p.no_show_at is None
+        ]
+        if not others and await self._cash.received(booking.id):
+            raise ConflictError(
+                "You said you received this booking's cash, so someone was there. If nobody paid "
+                "you, answer Not paid first.",
+                code="CASH_ALREADY_RECEIVED",
+            )
 
         now = datetime.now(UTC)
         passenger.no_show_at = now
@@ -246,7 +260,10 @@ class NoShowService:
         geometry = (await self._geometries.for_routes([missed.route_id]))[missed.route_id]
         boards_at = booking.origin_stop_id or geometry.origin_stop_id
         alights_at = booking.destination_stop_id or geometry.destination_stop_id
+        in_cash = await self._cash.due(booking.id) is not None
         for trip in await self._next_trips(booking, boards_at, alights_at):
+            if in_cash and not await self._cash.driver_takes_cash(trip.id):
+                continue
             if await self._seating.seat_on(booking, trip, boards_at, alights_at):
                 await self._moved(booking, missed, trip, boards_at)
                 return True
@@ -327,6 +344,8 @@ class NoShowService:
         driver = await self._trips.get_driver_for_trip(trip.id)
         if driver is not None:
             seats = booking.passenger_count
+            due = await self._cash.due(booking.id)
+            collect = f" Collect GHS {due:.2f} in cash." if due is not None else ""
             await self._notifications.notify(
                 driver.user_id,
                 topic=NotificationTopic.DRIVER_JOBS,
@@ -334,7 +353,7 @@ class NoShowService:
                 body=(
                     f"{seats} seat{'s' if seats > 1 else ''}, already booked "
                     f"({booking.booking_reference}), boarding at {pickup}. They missed "
-                    "another vehicle."
+                    f"another vehicle.{collect}"
                 ),
                 data={"trip_id": str(trip.id), "action": "passenger_added"},
             )

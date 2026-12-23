@@ -5,7 +5,7 @@ import 'package:trosky_ui/trosky_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../booking/domain/pay_method.dart';
 import '../booking/presentation/booking_format.dart';
-import '../trips/domain/receipt.dart' show paymentChannelLabel;
+import '../trips/domain/receipt.dart' show notThereAmount, paymentChannelLabel;
 
 /// "FARE BREAKDOWN": seats times the fare, the service fee, what paying in
 /// the app took off, how it was paid, the total. Before paying, [toPayWith]
@@ -29,7 +29,7 @@ class FareBreakdownCard extends StatelessWidget {
       WalletPay() || MomoPay() => booking.digitalDiscount,
     };
     final total = method == null
-        ? booking.totalAmount
+        ? booking.amountToPay
         : booking.priceWith(method);
     final channel = method == null ? booking.paymentChannel : null;
     Widget line(String label, String amount, {Color? color}) => Row(
@@ -69,6 +69,14 @@ class FareBreakdownCard extends StatelessWidget {
               l10n.bookingAppDiscount,
               l10n.bookingAmountOff(cedis(l10n, discount)),
               color: TroskyColors.textGreen,
+            ),
+          ],
+          if (notThereAmount(booking) case final amount?
+              when method == null) ...[
+            const SizedBox(height: TroskySpacing.s8),
+            line(
+              l10n.bookingNotThere,
+              l10n.bookingAmountOff(cedis(l10n, amount)),
             ),
           ],
           const SizedBox(height: TroskySpacing.s14),

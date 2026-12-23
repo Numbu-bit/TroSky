@@ -5808,6 +5808,22 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get bookingNotThere => 'Passengers not there';
+
+  @override
+  String receiptNotThere(String amount) {
+    return 'Passengers not there: -$amount';
+  }
+
+  @override
+  String get driverCashAlreadyReceived =>
+      'You said you received this booking\'s cash, so someone was there. If nobody paid you, choose Not paid first.';
+
+  @override
+  String get driverCashNextDriver =>
+      'They missed your vehicle, so the driver of their next one collects this cash.';
+
+  @override
   String get driverCashSettled =>
       'This ride is over, so its cash can\'t be changed here. Contact the TroSky team.';
 

@@ -64,6 +64,7 @@ from app.repositories.admin_performance_repository import (
     PeriodTrips,
     Review,
 )
+from app.repositories.payment_repository import PAID_PART
 from app.repositories.wallet_repository import WalletRepository
 
 DEFAULT_PERIOD_DAYS = 30
@@ -361,7 +362,10 @@ def _booking_payment_attempts(name: str, *conditions: Any) -> DailyFigure:
 
 REVENUE_FIGURES: Sequence[DailyFigure] = (
     _collected_booking_payments("gross", func.coalesce(func.sum(Payment.amount), 0)),
-    _collected_booking_payments("platform_fees", func.coalesce(func.sum(Booking.platform_fee), 0)),
+    _collected_booking_payments(
+        "platform_fees",
+        func.coalesce(func.round(func.sum(Booking.platform_fee * PAID_PART), 2), 0),
+    ),
     _collected_booking_payments("discounts", func.coalesce(func.sum(Booking.discount_amount), 0)),
     _collected_booking_payments("paid_bookings", func.count(Payment.id)),
     _collected_booking_payments(

@@ -268,6 +268,10 @@ extension BookingCash on BookingResponse {
   /// The driver still has to be handed [totalAmount].
   bool get cashDue => paysCash && paymentStatus == PaymentStatus.pending;
 
+  /// What is or was to pay: [totalAmount], or in cash less when part of the
+  /// group missed the vehicle.
+  String get amountToPay => cashAmount ?? totalAmount;
+
   /// The driver said the cash never came.
   bool get cashNotPaid => paysCash && paymentStatus == PaymentStatus.failed;
 

@@ -136,6 +136,8 @@ String driverFailureMessage(BuildContext context, AppFailure failure) {
     'CASH_ALREADY_SETTLED' => l10n.driverCashSettled,
     'TRIP_NOT_BOARDING' => l10n.driverCashNotYet,
     'NOT_A_CASH_BOOKING' => l10n.driverCashNotCash,
+    'CASH_ALREADY_RECEIVED' => l10n.driverCashAlreadyReceived,
+    'CASH_WITH_NEXT_DRIVER' => l10n.driverCashNextDriver,
     'CASH_NOT_ANSWERED' => l10n.driverCashNotAnswered,
     'CASH_WITH_ANOTHER_DRIVER' => l10n.driverCashOtherDriver,
     'LICENSE_ALREADY_REGISTERED' => l10n.driverLicenceTaken,

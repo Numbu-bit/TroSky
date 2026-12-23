@@ -629,9 +629,20 @@ List<ManifestEntryResponse> withPassengerActions(
         action.passengerId,
   };
   if (missed.isNotEmpty) {
+    final group = <String, int>{};
+    final there = <String, int>{};
+    for (final p in passengers) {
+      final booking = p.bookingId;
+      if (booking == null) continue;
+      group[booking] = (group[booking] ?? 0) + 1;
+      if (!missed.contains(p.bookingPassengerId)) {
+        there[booking] = (there[booking] ?? 0) + 1;
+      }
+    }
     passengers = [
       for (final p in passengers)
-        if (!missed.contains(p.bookingPassengerId)) p,
+        if (!missed.contains(p.bookingPassengerId))
+          _payingForThoseThere(p, there: there, group: group),
     ];
   }
   final off = {
@@ -647,6 +658,22 @@ List<ManifestEntryResponse> withPassengerActions(
                 ? p.copyWith(alightedAt: off[p.bookingPassengerId])
                 : p,
         ];
+}
+
+/// [p] with only the cash of those of the booking who came, as the server
+/// works it out once it hears who didn't. Cash already handed over stays.
+ManifestEntryResponse _payingForThoseThere(
+  ManifestEntryResponse p, {
+  required Map<String, int> there,
+  required Map<String, int> group,
+}) {
+  final amount = double.tryParse(p.cashAmount ?? '');
+  final of = group[p.bookingId] ?? 0;
+  final came = there[p.bookingId] ?? 0;
+  if (amount == null || of == came || p.cashStatus == CashStatus.received) {
+    return p;
+  }
+  return p.copyWith(cashAmount: (amount * came / of).toStringAsFixed(2));
 }
 
 /// [passengers] of [tripId] with the driver's cash answers, sent or not: the
