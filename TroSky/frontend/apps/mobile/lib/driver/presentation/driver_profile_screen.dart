@@ -491,7 +491,7 @@ class _RatingsCard extends ConsumerWidget {
 }
 
 /// "Last 30 days": how many requests the driver accepted, and how many
-/// trips they gave back (decision 92).
+/// trips they gave back (decision 97).
 class _PerformanceCard extends ConsumerWidget {
   const _PerformanceCard();
 

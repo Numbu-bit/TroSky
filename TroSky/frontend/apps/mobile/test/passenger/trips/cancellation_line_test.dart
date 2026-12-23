@@ -37,7 +37,7 @@ void main() {
     l10n = await _l10n();
   });
 
-  group('a missed vehicle (decision 92)', () {
+  group('a missed vehicle (decision 97)', () {
     test('which vehicle they are on now, waiting, or ended', () {
       expect(
         missedVehicleLine(l10n, _b(status: BookingStatus.confirmed)),

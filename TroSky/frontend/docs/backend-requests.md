@@ -232,7 +232,7 @@ Found while building the audit's driver items (decisions 65 to 69). Nothing here
 
 - **G65** `rejection_reason` on `GET /drivers/me`. When a rejected driver uploads a document again, their application returns to pending, so the admin queue shows it.
 - **G66** accept `Idempotency-Key` on `POST /trips/{id}/incidents` and `POST /trips/{id}/sos`, as bookings do.
-- **G67** (done, used since decision 92) `from`, `to` and `order=asc|desc` on `GET /drivers/me/trips`.
+- **G67** (done, used since decision 97) `from`, `to` and `order=asc|desc` on `GET /drivers/me/trips`.
 - **G68** an optional `is_mocked` on `POST /driver-trips/{id}/location`, and a check for impossible speeds between two positions.
 - **G69** withdrawals go only to a number confirmed by a code, and each one needs a fresh code or password.
 
@@ -428,7 +428,7 @@ passed), a `sort=soonest` that ranks by it across all pages, and an optional
 `max_wait_minutes` that leaves out vehicles reaching the pickup later than that. The app will then
 use the server's time and sort.
 
-### G60, G61, G62 — After the trip: lost items, answering support, receipts (done, used since decision 91)
+### G60, G61, G62 — After the trip: lost items, answering support, receipts (done, used since decision 96)
 
 **Needed by:** Get help with this trip, My reports and Share receipt (decision 61).
 

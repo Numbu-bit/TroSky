@@ -1,4 +1,4 @@
-// The waiting list (derived, decision 93): the offer to join under search
+// The waiting list (derived, decision 98): the offer to join under search
 // results with no seat, and the passenger's places on it, on Trips.
 
 import 'package:flutter/material.dart';

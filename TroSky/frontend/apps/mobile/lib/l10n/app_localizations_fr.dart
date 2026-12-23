@@ -5414,7 +5414,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String driverNoShowTitle(String name) {
-    return '$name n\'est pas là ?';
+    return '$name n’est pas là ?';
   }
 
   @override
@@ -5431,7 +5431,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get driverNoShowTooEarly =>
-      'Vous n\'avez pas encore atteint leur arrêt.';
+      'Vous n’avez pas encore atteint leur arrêt.';
 
   @override
   String get driverNoShowBoarded => 'Ce passager est déjà à bord.';
@@ -5446,7 +5446,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get driverRatePassengerBody =>
-      'Les autres chauffeurs voient la moyenne sur les demandes. Le passager n\'est pas informé.';
+      'Les autres chauffeurs voient la moyenne sur les demandes. Le passager n’est pas informé.';
 
   @override
   String get driverRatePassengerHint =>
@@ -5483,7 +5483,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get driverPerformanceNone =>
-      'Vos taux d\'acceptation et d\'annulation s\'affichent ici dès que vous répondez à des demandes.';
+      'Vos taux d’acceptation et d’annulation s’affichent ici dès que vous répondez à des demandes.';
 
   @override
   String driverPerformancePercent(int percent) {
@@ -5529,20 +5529,20 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get bookingMissedWaiting =>
-      'Vous n\'étiez pas là quand votre véhicule est passé. Nous vous mettrons dans le prochain qui a une place et vous dirons lequel. Rien de plus à payer.';
+      'Vous n’étiez pas là quand votre véhicule est passé. Nous vous mettrons dans le prochain qui a une place et vous dirons lequel. Rien de plus à payer.';
 
   @override
   String bookingMissedMovedTo(String plate) {
-    return 'Vous n\'étiez pas là quand votre véhicule est passé : vous êtes maintenant dans $plate. Votre ticket est valable pour celui-ci.';
+    return 'Vous n’étiez pas là quand votre véhicule est passé : vous êtes maintenant dans $plate. Votre ticket est valable pour celui-ci.';
   }
 
   @override
   String get bookingMissedMoved =>
-      'Vous n\'étiez pas là quand votre véhicule est passé : vous êtes maintenant dans celui-ci. Votre ticket y est valable.';
+      'Vous n’étiez pas là quand votre véhicule est passé : vous êtes maintenant dans celui-ci. Votre ticket y est valable.';
 
   @override
   String get bookingMissedEnded =>
-      'Vous n\'étiez pas là quand votre véhicule est passé : il n\'y a pas de remboursement.';
+      'Vous n’étiez pas là quand votre véhicule est passé : il n’y a pas de remboursement.';
 
   @override
   String get cancelNoRefundTitle => 'Pas de remboursement';

@@ -146,7 +146,7 @@ void main() {
   );
 
   _goldenTest(
-    'D3: "Not here" asks first (decision 92)',
+    'D3: "Not here" asks first (decision 97)',
     'driver_not_here_390',
     (tester) async {
       await _online(tester);
@@ -161,7 +161,7 @@ void main() {
   );
 
   _goldenTest(
-    'D3: rating a passenger (decision 92)',
+    'D3: rating a passenger (decision 97)',
     'driver_rate_passenger_390',
     (tester) async {
       await _online(tester);

@@ -1,4 +1,4 @@
-// Change phone number (derived from P-24 Change email, decision 93): the
+// Change phone number (derived from P-24 Change email, decision 98): the
 // new number and the current password, then the 6-digit code. The code is
 // texted to the new number, or emailed to the account's address while the
 // server sends codes by email; the answer says which.

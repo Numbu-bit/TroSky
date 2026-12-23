@@ -8998,31 +8998,31 @@ abstract class AppLocalizations {
   /// **'The TroSky team is still checking some of your pay. You can delete your account once that is settled.'**
   String get deleteAccountDriverHeld;
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'Not here'**
   String get driverNoShow;
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'{name} isn\'t here'**
   String driverNoShowNamed(String name);
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'{name} isn\'t here?'**
   String driverNoShowTitle(String name);
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'Only if you came to {stop} and waited. Their seat is free from now on. They get no refund: TroSky puts them on the next vehicle.'**
   String driverNoShowBody(String stop);
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'Marked as not here. Their seat is free.'**
@@ -9034,181 +9034,181 @@ abstract class AppLocalizations {
   /// **'They still have until the departure time to be here.'**
   String get driverNoShowBeforeTime;
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'You haven\'t reached their stop yet.'**
   String get driverNoShowTooEarly;
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'This passenger has already boarded.'**
   String get driverNoShowBoarded;
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'Rate'**
   String get driverRatePassenger;
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'Rate {name}'**
   String driverRatePassengerNamed(String name);
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'Other drivers see the average on booking requests. The passenger isn\'t told.'**
   String get driverRatePassengerBody;
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'Anything to add? (optional)'**
   String get driverRatePassengerHint;
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'Send rating'**
   String get driverRatePassengerSend;
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'You can rate them once their ride is over.'**
   String get driverRatePassengerNotYet;
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'Thanks, your rating is saved.'**
   String get driverRatePassengerDone;
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'★ {score} ({count})'**
   String driverRequestRating(String score, int count);
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'Rated {score} out of 5 by {count, plural, =1{1 driver} other{{count} drivers}}'**
   String driverRequestRatingLabel(String score, int count);
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'Last 30 days'**
   String get driverPerformanceTitle;
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'Your acceptance and cancellation rates show here once you answer requests.'**
   String get driverPerformanceNone;
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'{percent}%'**
   String driverPerformancePercent(int percent);
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'Requests accepted'**
   String get driverPerformanceAccepted;
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'{accepted} of {total}'**
   String driverPerformanceAcceptedOf(int accepted, int total);
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'Trips given back'**
   String get driverPerformanceCancelled;
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'{cancelled} of {total}'**
   String driverPerformanceCancelledOf(int cancelled, int total);
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'All'**
   String get driverHistoryAll;
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'Any date'**
   String get driverHistoryAnyDate;
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'{from} – {to}'**
   String driverHistoryDates(String from, String to);
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'Show every date'**
   String get driverHistoryClearDates;
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'No trips match these filters.'**
   String get driverHistoryNoMatch;
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'Next vehicle soon'**
   String get bookingStatusNextVehicle;
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'You weren\'t there when your vehicle came. We\'ll put you on the next one with a free seat and tell you which. There\'s nothing more to pay.'**
   String get bookingMissedWaiting;
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'You weren\'t there when your vehicle came, so we moved you to {plate}. Your ticket works on this one.'**
   String bookingMissedMovedTo(String plate);
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'You weren\'t there when your vehicle came, so we moved you to this one. Your ticket works on it.'**
   String get bookingMissedMoved;
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'You weren\'t there when your vehicle came, so there is no refund.'**
   String get bookingMissedEnded;
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'No refund'**
   String get cancelNoRefundTitle;
 
-  /// Decision 92 (no-shows, rating passengers, driver rates, history filters).
+  /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
   /// **'You already missed a vehicle on this ticket. If you cancel, the ticket ends and nothing comes back.'**

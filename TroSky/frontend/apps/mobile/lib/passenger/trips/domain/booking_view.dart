@@ -16,7 +16,7 @@ enum BookingChip {
   paidUnderWay(TroskyTagTone.green, TroskyTagTone.green),
 
   /// Not in the design: they missed their vehicle, and wait to be put on
-  /// the next one (decision 92).
+  /// the next one (decision 97).
   nextVehicle(TroskyTagTone.amber, TroskyTagTone.amber),
   completed(TroskyTagTone.gray, TroskyTagTone.green),
   cancelled(TroskyTagTone.red, TroskyTagTone.red),
@@ -97,7 +97,7 @@ String? refundLine(AppLocalizations l10n, BookingResponse booking) =>
     };
 
 /// What became of a booking whose vehicle came while nobody was there
-/// (decision 92): the vehicle they ride on now, waiting for one, or the end
+/// (decision 97): the vehicle they ride on now, waiting for one, or the end
 /// of the ticket. Null for every other booking.
 String? missedVehicleLine(
   AppLocalizations l10n,

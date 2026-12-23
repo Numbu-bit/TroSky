@@ -1652,7 +1652,7 @@ passenger's Home has, and for passengers to be able to turn their maps too.
    avoid it. Hidden when there is none or it can't be read.
 4. **New refusals have words:** too many unpaid bookings, too many trusted contacts, and an account that
    can't be deleted yet because of a trip, a refund, wallet money or pay on hold.
-## 91. Receipts as a PDF, and answering support (22 Dec 2026)
+## 96. Receipts as a PDF, and answering support (22 Dec 2026)
 
 Finishes what decision 61 left to the backend (G60 to G62).
 
@@ -1664,7 +1664,7 @@ Finishes what decision 61 left to the backend (G60 to G62).
    (dismissed) one has no box and says to send a new report.
 4. **A lost item has its own category**, so support can filter it.
 
-## 92. Missed vehicles, rating passengers and how a driver is doing (22 Dec 2026)
+## 97. Missed vehicles, rating passengers and how a driver is doing (22 Dec 2026)
 **Status:** derived, waiting for the owner's approval. The no-refund rule is the owner's own.
 
 1. **"Not here" on the manifest** (D3), in red, in the place of "Drop Off" for someone who hasn't
@@ -1686,7 +1686,7 @@ Finishes what decision 61 left to the backend (G60 to G62).
    with the choice chips of the wallet. The server sorts and filters (G67), so Past no longer reads the
    list from its end.
 
-## 93. Waiting for a seat, asking for a route, and a new phone number (22 Dec 2026)
+## 98. Waiting for a seat, asking for a route, and a new phone number (22 Dec 2026)
 **Status:** derived, waiting for the owner's approval. The waiting list is the owner's own wish.
 
 1. **"No seat? Join the waiting list"** is a card in the results when no vehicle has room for the party:

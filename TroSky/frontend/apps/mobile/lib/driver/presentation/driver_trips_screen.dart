@@ -203,7 +203,7 @@ class _Listed extends ConsumerWidget {
   }
 }
 
-/// Past: all, completed or cancelled, over the days picked (decision 92).
+/// Past: all, completed or cancelled, over the days picked (decision 97).
 class _HistoryFilters extends ConsumerWidget {
   const _HistoryFilters();
 

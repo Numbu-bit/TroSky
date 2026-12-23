@@ -876,7 +876,13 @@ class AuthService:
 
     async def _refuse_taken_number(self, number: str, user: User) -> None:
         taken = await self._users.get_by_phone(number)
-        if taken is not None and taken.id != user.id:
+        if taken is None or taken.id == user.id:
+            return
+        # As at sign-up: one who never entered a code doesn't keep it.
+        if (
+            not await release_unverified_holder(self._session, phone_number=number)
+            or await self._users.get_by_phone(number) is not None
+        ):
             raise ConflictError(
                 "An account with this phone number already exists.",
                 code="PHONE_ALREADY_REGISTERED",

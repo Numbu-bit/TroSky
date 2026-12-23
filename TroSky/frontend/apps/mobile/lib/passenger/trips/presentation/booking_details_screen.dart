@@ -539,7 +539,7 @@ SearchPrefill? _journeyAgain(BookingResponse booking, BookingChip chip) {
   );
 }
 
-/// Which vehicle they ride on after missing theirs (decision 92).
+/// Which vehicle they ride on after missing theirs (decision 97).
 class _MissedNote extends StatelessWidget {
   const _MissedNote({required this.text});
 

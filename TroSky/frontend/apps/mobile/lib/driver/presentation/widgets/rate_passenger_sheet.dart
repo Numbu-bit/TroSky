@@ -10,7 +10,7 @@ import '../../../l10n/app_localizations.dart';
 import 'driver_widgets.dart';
 
 /// Rates whoever booked [passenger]'s seat, 1 to 5, with an optional
-/// comment (decision 92). True once the server has it. The passenger isn't
+/// comment (decision 97). True once the server has it. The passenger isn't
 /// told; drivers see their average on booking requests.
 Future<bool> showRatePassengerSheet(
   BuildContext context, {
