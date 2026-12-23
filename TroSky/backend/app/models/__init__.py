@@ -16,6 +16,7 @@ from app.models import (  # noqa: F401
     feedback,
     fraud,
     identity,
+    mfa,
     notifications,
     payments,
     routes,

@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from fastapi.responses import JSONResponse
 from sqlalchemy import ColumnElement, func, select
 
-from app.api.auth_dependencies import CurrentPrincipal
+from app.api.auth_dependencies import CurrentPrincipal, RecentMfa
 from app.api.common_dependencies import DbSession, OptionalIdempotencyKey, Pagination
 from app.api.v1.listing import (
     CSV_RESPONSE,
@@ -183,7 +183,7 @@ async def get_system_settings(db: DbSession) -> list[SettingResponse]:
     "/settings",
     response_model=list[SettingResponse],
     responses=_WAITS,
-    dependencies=[Depends(_SETTINGS)],
+    dependencies=[Depends(_SETTINGS), RecentMfa],
 )
 async def update_system_settings(
     body: SettingsUpdateRequest, db: DbSession, principal: CurrentPrincipal
@@ -293,7 +293,7 @@ async def get_user_wallet(
     response_model=WalletAdjustmentResponse,
     status_code=201,
     responses=_WAITS,
-    dependencies=[Depends(_WALLETS)],
+    dependencies=[Depends(_WALLETS), RecentMfa],
 )
 async def adjust_user_wallet(
     user_id: uuid.UUID,
@@ -405,7 +405,7 @@ async def get_second_approval(
 @router.post(
     "/second-approvals/{approval_id}/approve",
     response_model=SecondApprovalResponse,
-    dependencies=[Depends(_MONEY_TEAM)],
+    dependencies=[Depends(_MONEY_TEAM), RecentMfa],
 )
 async def approve_second_approval(
     approval_id: uuid.UUID,
