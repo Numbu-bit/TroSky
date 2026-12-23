@@ -11,7 +11,7 @@ from typing import Annotated, Literal, cast
 
 from fastapi import APIRouter, Depends, Query, Response, status
 
-from app.api.auth_dependencies import AuthServiceDep, CurrentPrincipal
+from app.api.auth_dependencies import AuthServiceDep, CurrentPrincipal, RecentMfa
 from app.api.common_dependencies import DbSession, Pagination, StorageProviderDep
 from app.api.v1.listing import (
     CSV_RESPONSE,
@@ -53,6 +53,7 @@ from app.services.admin_accounts_service import (
     UserStatus,
 )
 from app.services.approval_requests_service import ApprovalRequestsService, InfoRequest
+from app.services.mfa_service import MfaService
 from app.utilities.query_params import parse_enum_list
 
 router = APIRouter()
@@ -188,6 +189,7 @@ async def get_user(user_id: uuid.UUID, db: DbSession) -> AdminUserDetailResponse
         driver_id=detail.driver_id,
         fleet_owner_id=detail.fleet_owner_id,
         open_fraud_flags=detail.open_fraud_flags,
+        two_step_sign_in=detail.two_step_sign_in,
     )
 
 
@@ -215,6 +217,24 @@ async def sign_out_user_session(
     await AdminAccountsService(db).sign_out(user_id, session_id, by=principal.user_id)
 
 
+@router.post(
+    "/users/{user_id}/mfa/reset",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+    dependencies=[*_USERS_MANAGE, RecentMfa],
+)
+async def reset_user_mfa(user_id: uuid.UUID, db: DbSession, principal: CurrentPrincipal) -> None:
+    """Switch off someone's two-step sign-in when they have lost their
+    phone and their recovery codes: their authenticator app and recovery
+    codes are removed and they are signed out everywhere, so they sign in
+    with their password and set it up again. Check who is asking first.
+
+    A team member's needs ``admins:manage`` and a rank at least theirs (403
+    ``MFA_RESET_REFUSED``); not your own (403 ``OWN_MFA_RESET``); 409
+    ``MFA_NOT_ON``."""
+    await MfaService(db).reset_for(user_id, by=principal)
+
+
 # ---------------------------------------------------------------- the team
 @router.get("/admins", response_model=list[TeamMemberResponse], dependencies=_TEAM)
 async def list_team(db: DbSession) -> list[TeamMemberResponse]:
@@ -227,7 +247,7 @@ async def list_team(db: DbSession) -> list[TeamMemberResponse]:
     "/admins",
     response_model=TeamInviteResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=_TEAM,
+    dependencies=[*_TEAM, RecentMfa],
 )
 async def invite_team_member(
     body: TeamInviteRequest,
@@ -251,7 +271,9 @@ async def invite_team_member(
     return TeamInviteResponse(member=_member(member), new_account=created, invitation_sent=created)
 
 
-@router.patch("/admins/{admin_id}", response_model=TeamUpdateResponse, dependencies=_TEAM)
+@router.patch(
+    "/admins/{admin_id}", response_model=TeamUpdateResponse, dependencies=[*_TEAM, RecentMfa]
+)
 async def update_team_member(
     admin_id: uuid.UUID, body: TeamUpdateRequest, db: DbSession, principal: CurrentPrincipal
 ) -> TeamUpdateResponse:

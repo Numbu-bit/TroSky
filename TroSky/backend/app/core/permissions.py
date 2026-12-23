@@ -17,6 +17,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Callable, Coroutine
 from dataclasses import dataclass, field
+from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
@@ -80,6 +81,10 @@ class Principal:
     roles: frozenset[str]
     permissions: frozenset[str] = field(default_factory=frozenset)
     is_active: bool = True
+    # Two-step sign-in: whether it is on for the account, and when this
+    # session last proved the authenticator code.
+    mfa_enabled: bool = False
+    mfa_verified_at: datetime | None = None
 
     def has_role(self, *roles: SystemRole | str) -> bool:
         wanted = {r.value if isinstance(r, SystemRole) else r for r in roles}

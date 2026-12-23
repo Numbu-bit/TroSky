@@ -259,6 +259,11 @@ class UserSession(UUIDAuditBase):
     )
     revoked_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
     revoked_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # When this session last proved the authenticator code (two-step
+    # sign-in, or a step-up before a sensitive action).
+    mfa_verified_at: Mapped[datetime | None] = mapped_column(
+        TIMESTAMP(timezone=True), nullable=True
+    )
 
     __table_args__ = (
         Index("ix_user_sessions_user_id", "user_id"),
