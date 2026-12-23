@@ -1,6 +1,7 @@
 import type { Schemas } from '@/api/types'
 
 import {
+  accountById,
   accountByIdentifier,
   DEMO_PASSWORD,
   onTeam,
@@ -8,6 +9,24 @@ import {
   type DemoAccount,
 } from '../accounts'
 import { endpoint, errorResponse, issueTokens, notFound, readRefreshToken } from '../http'
+import {
+  CHALLENGE_TTL_SECONDS,
+  challengeOwner,
+  checkCode,
+  confirm,
+  isOn,
+  markVerified,
+  newChallenge,
+  recoveryCodesLeft,
+  replaceRecoveryCodes,
+  resetDemoTwoStep,
+  spendChallenge,
+  startSetup,
+  switchOff,
+  twoStepOf,
+  verifiedUntil,
+  wrongCode,
+} from '../twoStep'
 
 interface DemoSession {
   id: string
@@ -61,6 +80,35 @@ export function resetDemoSessions(): void {
   sessions = []
   sessionSerial = 0
   passwords.clear()
+  resetDemoTwoStep()
+}
+
+const codeOf = (body: unknown) => String((body as { code?: unknown } | undefined)?.code ?? '')
+
+const wrongCodeError = (details: Record<string, unknown> = {}) =>
+  errorResponse(
+    400,
+    'MFA_CODE_INVALID',
+    'That code is not right. Check your authenticator app and try again.',
+    details,
+  )
+
+/** Refused unless ``code`` is right; a recovery code counts too. */
+async function refuseWrongCode(accountId: string, body: unknown): Promise<Response | null> {
+  if (!isOn(accountId)) {
+    return errorResponse(409, 'MFA_NOT_ON', 'Two-step sign-in is off for this account.')
+  }
+  return (await checkCode(accountId, codeOf(body))) ? null : wrongCodeError()
+}
+
+function signInWith(account: DemoAccount, request: Request) {
+  seedSessions(account)
+  const session = newSession(account, request.headers.get('User-Agent') ?? 'Browser')
+  recordSignIn(account.id)
+  return {
+    session,
+    tokens: issueTokens(account, session.id) satisfies Schemas['TokenPairResponse'],
+  }
 }
 
 export const authHandlers = [
@@ -73,10 +121,88 @@ export const authHandlers = [
     if (!account || password !== passwordOf(account.id)) {
       return errorResponse(401, 'INVALID_CREDENTIALS', 'The provided credentials are incorrect.')
     }
-    seedSessions(account)
-    const session = newSession(account, request.headers.get('User-Agent') ?? 'Browser')
-    recordSignIn(account.id)
-    return issueTokens(account, session.id) satisfies Schemas['TokenPairResponse']
+    if (isOn(account.id)) {
+      return errorResponse(403, 'MFA_REQUIRED', 'Enter the code from your authenticator app.', {
+        mfa_token: newChallenge(account.id),
+        expires_in: CHALLENGE_TTL_SECONDS,
+        methods: ['totp', 'recovery_code'],
+      })
+    }
+    return signInWith(account, request).tokens
+  }),
+
+  endpoint.post('/auth/login/mfa', 'public', async ({ body, request }) => {
+    const token = String((body as { mfa_token?: unknown } | undefined)?.mfa_token ?? '')
+    const accountId = challengeOwner(token)
+    const account = accountId ? accountById(accountId) : undefined
+    if (!account) {
+      return errorResponse(401, 'MFA_CHALLENGE_EXPIRED', 'Sign in again: this sign-in has expired.')
+    }
+    if (!(await checkCode(account.id, codeOf(body)))) {
+      return wrongCodeError({ attempts_left: wrongCode(token) })
+    }
+    spendChallenge(token)
+    const { session, tokens } = signInWith(account, request)
+    markVerified(session.id)
+    return tokens
+  }),
+
+  endpoint.get('/auth/mfa', 'team', ({ admin, sessionId }): Schemas['MfaStatusResponse'] => ({
+    enabled: isOn(admin.id),
+    enabled_at: twoStepOf(admin.id)?.enabledAt ?? null,
+    setup_pending: Boolean(twoStepOf(admin.id)) && !isOn(admin.id),
+    recovery_codes_left: recoveryCodesLeft(admin.id),
+    required: true,
+    enforced: false,
+    verified_until: verifiedUntil(admin.id, sessionId),
+  })),
+
+  endpoint.post('/auth/mfa/totp/setup', 'team', ({ admin }) => {
+    if (isOn(admin.id)) {
+      return errorResponse(409, 'MFA_ALREADY_ON', 'Two-step sign-in is already on.')
+    }
+    const secret = startSetup(admin.id)
+    const label = encodeURIComponent(`TroSky:${admin.email}`)
+    return {
+      secret,
+      otpauth_uri: `otpauth://totp/${label}?secret=${secret}&issuer=TroSky&algorithm=SHA1&digits=6&period=30`,
+    } satisfies Schemas['MfaSetupResponse']
+  }),
+
+  endpoint.post('/auth/mfa/totp/confirm', 'team', async ({ admin, sessionId, body }) => {
+    if (!twoStepOf(admin.id)) {
+      return errorResponse(409, 'MFA_NOT_SET_UP', 'Start setting up two-step sign-in first.')
+    }
+    if (isOn(admin.id)) {
+      return errorResponse(409, 'MFA_ALREADY_ON', 'Two-step sign-in is already on.')
+    }
+    if (!(await checkCode(admin.id, codeOf(body), { recovery: false }))) return wrongCodeError()
+    const codes = confirm(admin.id)
+    markVerified(sessionId)
+    return { recovery_codes: codes } satisfies Schemas['RecoveryCodesResponse']
+  }),
+
+  endpoint.post('/auth/mfa/step-up', 'team', async ({ admin, sessionId, body }) => {
+    const refused = await refuseWrongCode(admin.id, body)
+    if (refused) return refused
+    markVerified(sessionId)
+    return {
+      verified_until: verifiedUntil(admin.id, sessionId) ?? new Date().toISOString(),
+    } satisfies Schemas['StepUpResponse']
+  }),
+
+  endpoint.post('/auth/mfa/recovery-codes', 'team', async ({ admin, body }) => {
+    const refused = await refuseWrongCode(admin.id, body)
+    if (refused) return refused
+    return {
+      recovery_codes: replaceRecoveryCodes(admin.id),
+    } satisfies Schemas['RecoveryCodesResponse']
+  }),
+
+  endpoint.post('/auth/mfa/disable', 'team', async ({ admin, body }) => {
+    const refused = await refuseWrongCode(admin.id, body)
+    if (refused) return refused
+    switchOff(admin.id)
   }),
 
   endpoint.post('/auth/refresh', 'public', ({ body, request }) => {

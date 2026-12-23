@@ -5,6 +5,7 @@ import { hasAny, type Permission } from '@/lib/permissions'
 import { accountById, type DemoAccount } from './accounts'
 import { demoConfig } from './config'
 import { beginAudit } from './db/audit'
+import { needsStepUp, STEP_UP_SECONDS } from './twoStep'
 
 /** Matches the API path on any origin (dev proxy, absolute base, tests). */
 export function apiPath(path: string): string {
@@ -76,6 +77,17 @@ export interface Context {
   body: unknown
 }
 
+/** Money and team changes: with two-step sign-in on, they need a code from
+ * the last 15 minutes, as in the backend (RecentMfa). */
+const STEP_UP = new Set([
+  'POST /admin/wallets/:userId/adjustments',
+  'POST /admin/withdrawals/:withdrawalId/approve',
+  'PATCH /admin/settings',
+  'POST /admin/admins',
+  'PATCH /admin/admins/:adminId',
+  'POST /admin/users/:userId/mfa/reset',
+])
+
 /** Who may call it: listed permissions (any one), any admin, or anyone. */
 export type Access = readonly Permission[] | 'team' | 'public'
 
@@ -105,6 +117,18 @@ function handle(
           'This action requires a permission your account does not have.',
         )
       }
+    }
+    if (
+      session &&
+      STEP_UP.has(`${request.method} ${pattern}`) &&
+      needsStepUp(session.account.id, session.sessionId)
+    ) {
+      return errorResponse(
+        403,
+        'STEP_UP_REQUIRED',
+        'Enter the code from your authenticator app to continue.',
+        { step_up_seconds: STEP_UP_SECONDS },
+      )
     }
     let body: unknown
     if (request.method !== 'GET' && request.method !== 'DELETE') {

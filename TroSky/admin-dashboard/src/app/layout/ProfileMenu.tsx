@@ -1,4 +1,4 @@
-import { KeyRound, LogOut, MonitorSmartphone } from 'lucide-react'
+import { KeyRound, LogOut, MonitorSmartphone, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { useAuth, useSession } from '@/app/auth/auth-context'
@@ -51,6 +51,11 @@ export function ProfileMenu() {
         <DropdownMenuItem asChild>
           <Link to="/me/password">
             <KeyRound aria-hidden /> Change password
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/me/two-step">
+            <ShieldCheck aria-hidden /> Two-step sign-in
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => void logout()}>

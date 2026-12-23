@@ -1,6 +1,13 @@
 import { api } from '@/api/client'
 import { getDb } from '@/api/demo/db'
+import { isSecondApproval, type SecondApproval } from '@/api/second-approval'
 import { SUPER_ADMIN, signInAs } from '@/test/render'
+
+/** The answer of a change made at once (not sent for a second approval). */
+function done<D>(data: D): Exclude<D, SecondApproval | undefined> {
+  if (data === undefined || isSecondApproval(data)) throw new Error('It was not done at once.')
+  return data as Exclude<D, SecondApproval | undefined>
+}
 
 /** The planned modules' endpoints, in demo mode: each answers, shaped like the API. */
 describe('the demo’s planned-module endpoints', () => {
@@ -148,16 +155,18 @@ describe('the demo’s planned-module endpoints', () => {
     const good = await api.PATCH('/api/v1/admin/settings', {
       body: { reservation_hold_seconds: 900, reason: 'Slow MoMo.' },
     })
-    expect(good.data!.find((setting) => setting.key === 'reservation_hold_seconds')).toMatchObject({
+    expect(
+      done(good.data).find((setting) => setting.key === 'reservation_hold_seconds'),
+    ).toMatchObject({
       value: 900,
       overridden: true,
     })
     const reset = await api.PATCH('/api/v1/admin/settings', {
       body: { reservation_hold_seconds: null },
     })
-    expect(reset.data!.find((setting) => setting.key === 'reservation_hold_seconds')).toMatchObject(
-      { value: 600, overridden: false },
-    )
+    expect(
+      done(reset.data).find((setting) => setting.key === 'reservation_hold_seconds'),
+    ).toMatchObject({ value: 600, overridden: false })
     const flag = await api.PATCH('/api/v1/admin/feature-flags/{key}', {
       params: { path: { key: 'fare_sharing' } },
       body: { rollout_percent: 50 },
@@ -184,7 +193,7 @@ describe('the demo’s planned-module endpoints', () => {
       params: { path: { user_id: user.id } },
       body: { direction: 'credit', amount: '25.00', reason: 'Goodwill for a broken-down bus.' },
     })
-    expect(Number(credit.data!.balance)).toBeCloseTo(balance + 25, 2)
+    expect(Number(done(credit.data).balance)).toBeCloseTo(balance + 25, 2)
   })
 
   it('search everything an admin may see', async () => {

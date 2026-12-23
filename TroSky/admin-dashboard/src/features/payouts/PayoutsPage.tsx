@@ -18,6 +18,7 @@ import { toast } from 'sonner'
 
 import { downloadFile } from '@/api/client'
 import { errorMessage } from '@/api/errors'
+import { isSecondApproval, SENT_FOR_APPROVAL } from '@/api/second-approval'
 import type { Schemas } from '@/api/types'
 import { useSession } from '@/app/auth/auth-context'
 import { ConfirmButton } from '@/components/confirm/ConfirmButton'
@@ -157,10 +158,12 @@ function Actions({ payout, owner }: { payout: Payout; owner: Owner }) {
           typedAmount={largeAmountCheck(payout.amount)}
           reason={{ label: 'Note for the record', maxLength: 1000 }}
           onConfirm={async (notes) => {
-            await act.mutateAsync({ id: payout.id, action: 'approve', notes })
-            toast.success(
-              `Approved. Send ${formatMoney(payout.amount)} by ${method}, then mark it sent.`,
-            )
+            const result = await act.mutateAsync({ id: payout.id, action: 'approve', notes })
+            if (isSecondApproval(result)) toast.info(SENT_FOR_APPROVAL)
+            else
+              toast.success(
+                `Approved. Send ${formatMoney(payout.amount)} by ${method}, then mark it sent.`,
+              )
           }}
         />
         <ConfirmButton

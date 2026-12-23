@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
 import { useAuth } from './auth-context'
+import { CodeStep } from './CodeStep'
 import { safeNext } from './next'
 
 // Only demo builds carry the demo accounts: elsewhere this is null and the
@@ -38,6 +39,7 @@ export default function LoginPage() {
   const next = safeNext(params.get('next'))
   const [showPassword, setShowPassword] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
+  const [mfaToken, setMfaToken] = useState<string | null>(null)
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { identifier: '', password: '' },
@@ -61,7 +63,11 @@ export default function LoginPage() {
     setFailure(null)
     setSlow(false)
     try {
-      await login(identifier, password)
+      const result = await login(identifier, password)
+      if (!result.done) {
+        form.setValue('password', '')
+        setMfaToken(result.mfaToken)
+      }
     } catch (error) {
       setFailure(errorMessage(error, 'Sign-in failed.'))
       form.setValue('password', '')
@@ -84,7 +90,11 @@ export default function LoginPage() {
               <h1 className="text-lg">Sign in</h1>
               <DemoBadge />
             </CardTitle>
-            <CardDescription>Use your TroSky admin account.</CardDescription>
+            <CardDescription>
+              {mfaToken
+                ? 'Two-step sign-in is on for this account.'
+                : 'Use your TroSky admin account.'}
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {state.status === 'signed-out' && state.reason === 'idle' ? (
@@ -113,60 +123,70 @@ export default function LoginPage() {
                 </p>
               ) : null}
             </div>
-            <form className="space-y-4" onSubmit={onSubmit} noValidate>
-              <div className="space-y-1.5">
-                <Label htmlFor="identifier">Phone number or email</Label>
-                <Input
-                  id="identifier"
-                  autoComplete="username"
-                  inputMode="email"
-                  placeholder="024 000 0000 or name@example.com"
-                  aria-invalid={errors.identifier ? true : undefined}
-                  aria-describedby={errors.identifier ? 'identifier-error' : undefined}
-                  {...form.register('identifier')}
-                />
-                {errors.identifier ? (
-                  <p id="identifier-error" className="text-sm text-danger-text">
-                    {errors.identifier.message}
-                  </p>
-                ) : null}
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="password">Password</Label>
-                <div className="relative">
+            {mfaToken ? (
+              <CodeStep
+                mfaToken={mfaToken}
+                onRestart={(why) => {
+                  setMfaToken(null)
+                  setFailure(why)
+                }}
+              />
+            ) : (
+              <form className="space-y-4" onSubmit={onSubmit} noValidate>
+                <div className="space-y-1.5">
+                  <Label htmlFor="identifier">Phone number or email</Label>
                   <Input
-                    id="password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    className="pr-10"
-                    aria-invalid={errors.password ? true : undefined}
-                    aria-describedby={errors.password ? 'password-error' : undefined}
-                    {...form.register('password')}
+                    id="identifier"
+                    autoComplete="username"
+                    inputMode="email"
+                    placeholder="024 000 0000 or name@example.com"
+                    aria-invalid={errors.identifier ? true : undefined}
+                    aria-describedby={errors.identifier ? 'identifier-error' : undefined}
+                    {...form.register('identifier')}
                   />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="absolute top-0 right-0"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    aria-pressed={showPassword}
-                    onClick={() => setShowPassword((shown) => !shown)}
-                  >
-                    {showPassword ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
-                  </Button>
+                  {errors.identifier ? (
+                    <p id="identifier-error" className="text-sm text-danger-text">
+                      {errors.identifier.message}
+                    </p>
+                  ) : null}
                 </div>
-                {errors.password ? (
-                  <p id="password-error" className="text-sm text-danger-text">
-                    {errors.password.message}
-                  </p>
-                ) : null}
-              </div>
-              <Button type="submit" className="w-full" disabled={isSubmitting}>
-                {isSubmitting ? <Spinner label="Signing in" /> : <LogIn aria-hidden />}
-                Sign in
-              </Button>
-            </form>
-            {DemoAccounts ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="password">Password</Label>
+                  <div className="relative">
+                    <Input
+                      id="password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      className="pr-10"
+                      aria-invalid={errors.password ? true : undefined}
+                      aria-describedby={errors.password ? 'password-error' : undefined}
+                      {...form.register('password')}
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="absolute top-0 right-0"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      aria-pressed={showPassword}
+                      onClick={() => setShowPassword((shown) => !shown)}
+                    >
+                      {showPassword ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+                    </Button>
+                  </div>
+                  {errors.password ? (
+                    <p id="password-error" className="text-sm text-danger-text">
+                      {errors.password.message}
+                    </p>
+                  ) : null}
+                </div>
+                <Button type="submit" className="w-full" disabled={isSubmitting}>
+                  {isSubmitting ? <Spinner label="Signing in" /> : <LogIn aria-hidden />}
+                  Sign in
+                </Button>
+              </form>
+            )}
+            {DemoAccounts && !mfaToken ? (
               <Suspense fallback={null}>
                 <DemoAccounts
                   onPick={(identifier, password) => {

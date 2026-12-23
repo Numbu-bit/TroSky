@@ -208,6 +208,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/login/mfa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Login Mfa
+         * @description Second step of signing in with two-step sign-in on. ``/login`` and
+         *     ``/otp-login`` answer 403 ``MFA_REQUIRED`` with ``details.mfa_token``
+         *     (valid ``MFA_CHALLENGE_TTL_SECONDS``, 5 tries); send it here with the 6
+         *     digits from the authenticator app, or a recovery code.
+         *
+         *     400 ``MFA_CODE_INVALID`` (``details.attempts_left``) on a wrong code,
+         *     which also counts towards locking the account as a wrong password does;
+         *     401 ``MFA_CHALLENGE_EXPIRED`` when the token is too old, used, or out of
+         *     tries: sign in again.
+         */
+        post: operations["login_mfa_api_v1_auth_login_mfa_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mfa Status
+         * @description Whether two-step sign-in is on, whether this account must use it,
+         *     and until when this session may do money and role actions without a
+         *     new code.
+         */
+        get: operations["mfa_status_api_v1_auth_mfa_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/totp/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Mfa Setup
+         * @description Start setting up an authenticator app: show ``otpauth_uri`` as a QR
+         *     code (and ``secret`` for typing in), then confirm with a code from the
+         *     app. Starting again replaces an unconfirmed secret. 409
+         *     ``MFA_ALREADY_ON``.
+         */
+        post: operations["start_mfa_setup_api_v1_auth_mfa_totp_setup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/totp/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Mfa Setup
+         * @description Switch two-step sign-in on with a code from the app. Returns ten
+         *     recovery codes, shown only this once. 400 ``MFA_CODE_INVALID``; 409
+         *     ``MFA_NOT_SET_UP``, ``MFA_ALREADY_ON``; 429 ``MFA_TOO_MANY_ATTEMPTS``.
+         */
+        post: operations["confirm_mfa_setup_api_v1_auth_mfa_totp_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/step-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mfa Step Up
+         * @description A fresh code before a money or role action (after 403
+         *     ``STEP_UP_REQUIRED``): they go ahead for ``MFA_STEP_UP_SECONDS`` on
+         *     this session. 400 ``MFA_CODE_INVALID``; 409 ``MFA_NOT_ON``; 429
+         *     ``MFA_TOO_MANY_ATTEMPTS``.
+         */
+        post: operations["mfa_step_up_api_v1_auth_mfa_step_up_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * New Mfa Recovery Codes
+         * @description Ten new recovery codes; the old ones stop working.
+         */
+        post: operations["new_mfa_recovery_codes_api_v1_auth_mfa_recovery_codes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Disable Mfa
+         * @description Switch two-step sign-in off, with a current code. 409
+         *     ``MFA_REQUIRED_FOR_ROLE`` while it is enforced for this account's
+         *     role.
+         */
+        post: operations["disable_mfa_api_v1_auth_mfa_disable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/refresh": {
         parameters: {
             query?: never;
@@ -239,7 +399,9 @@ export interface paths {
         put?: never;
         /**
          * Logout
-         * @description Log out the current device (revokes the current session only).
+         * @description Log out the current device (revokes the current session only). A
+         *     driver signed in nowhere else goes offline, unless a trip of theirs is
+         *     under way.
          */
         post: operations["logout_api_v1_auth_logout_post"];
         delete?: never;
@@ -259,7 +421,8 @@ export interface paths {
         put?: never;
         /**
          * Logout All
-         * @description Log out every device (revokes all sessions for this account).
+         * @description Log out every device (revokes all sessions for this account). A driver
+         *     goes offline, unless a trip of theirs is under way.
          */
         post: operations["logout_all_api_v1_auth_logout_all_post"];
         delete?: never;
@@ -323,7 +486,11 @@ export interface paths {
         };
         /**
          * List Sessions
-         * @description List this account's active device sessions.
+         * @description List the devices that can still act on this account, most recently
+         *     used first. Sessions that were signed out, or whose refresh token expired
+         *     (unused for ``REFRESH_TOKEN_TTL_SECONDS``, 30 days), are left out.
+         *     ``user_agent`` is the sign-in's ``User-Agent`` header (up to 255
+         *     characters), for naming a session that has no ``device_name``.
          */
         get: operations["list_sessions_api_v1_auth_sessions_get"];
         put?: never;
@@ -347,6 +514,8 @@ export interface paths {
         /**
          * Revoke Session
          * @description Revoke a specific device session (e.g. remote sign-out of a lost phone).
+         *     A driver left signed in nowhere goes offline, unless a trip of theirs is
+         *     under way.
          */
         delete: operations["revoke_session_api_v1_auth_sessions__session_id__delete"];
         options?: never;
@@ -398,7 +567,23 @@ export interface paths {
         /**
          * Delete Me
          * @description Soft-deletes the account (data-minimization/retention rules apply
-         *     server-side; see docs/data-retention-notes.md, Phase 11).
+         *     server-side; see docs/data-retention-notes.md, Phase 11). Every session
+         *     ends and the account's phones get no more pushes. Emergency contacts,
+         *     saved mobile money numbers and favourites are deleted at once, the
+         *     profile photo within the hour.
+         *
+         *     Refused with 409 ``ACCOUNT_HAS_BOOKINGS`` (``details.
+         *     booking_references``) while a booking's trip isn't over or a refund is on
+         *     its way, and 409 ``ACCOUNT_HAS_BALANCE`` while the wallet has money in it
+         *     or a withdrawal is not paid out yet.
+         *
+         *     A driver's account is refused with 409 ``DRIVER_HAS_BALANCE`` while their
+         *     wallet has money in it or a withdrawal is not paid out yet, and 409
+         *     ``DRIVER_ON_TRIP`` while a trip of theirs is under way, someone aboard
+         *     hasn't got off, or they accepted a trip that hasn't run yet (``details.
+         *     trip_ids``). The message says what to do. Otherwise the driver goes
+         *     offline, trips put to them and not accepted are declined, their booking
+         *     requests move to other vehicles, and their vehicle assignments end.
          */
         delete: operations["delete_me_api_v1_users_me_delete"];
         options?: never;
@@ -1260,7 +1445,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Stops */
+        /**
+         * List Stops
+         * @description Stops by name. Passengers and visitors get only stops an active route
+         *     uses; admins and staff get every active stop.
+         */
         get: operations["list_stops_api_v1_stops_get"];
         put?: never;
         post?: never;
@@ -1284,7 +1473,8 @@ export interface paths {
          *     The app calls this with the device's GPS position to show a default
          *     pickup point the moment it opens. An empty list is a normal answer
          *     here (the passenger is simply far from any stop), and the app should
-         *     then offer name search via ``GET /stops?q=``.
+         *     then offer name search via ``GET /stops?q=``. Like ``GET /stops``, it
+         *     leaves out stops no active route uses, except for admins and staff.
          */
         get: operations["list_nearby_stops_api_v1_stops_nearby_get"];
         put?: never;
@@ -2146,6 +2336,12 @@ export interface paths {
          * @description Requests a payout of the caller's own wallet balance to a mobile
          *     money number. The wallet is not debited yet — only once an admin
          *     approves the request (``POST /admin/withdrawals/{id}/approve``).
+         *
+         *     Send an ``Idempotency-Key``: a resend after a lost answer then returns
+         *     the first request, never a second payout (409 with the same key and
+         *     another amount, network or number). Requests waiting for approval count
+         *     against the balance: 409 ``WITHDRAWAL_EXCEEDS_BALANCE``, with
+         *     ``details.awaiting_approval``, when they'd ask for more than it holds.
          */
         post: operations["request_withdrawal_api_v1_wallet_withdrawals_post"];
         delete?: never;
@@ -2362,6 +2558,9 @@ export interface paths {
          * Report Incident
          * @description Report an incident on a trip the caller is part of. Add a photo
          *     afterwards with ``POST /incidents/{incident_id}/photo``.
+         *
+         *     Send an ``Idempotency-Key``: a resend after a lost answer then returns
+         *     the first report, with any edits saved while nobody has reviewed it.
          */
         post: operations["report_incident_api_v1_trips__trip_id__incidents_post"];
         delete?: never;
@@ -2423,6 +2622,9 @@ export interface paths {
          *     this trip and immediately SMSes every registered emergency contact —
          *     never gated by notification preferences (see
          *     ``SafetyService._notify_emergency_contacts``).
+         *
+         *     Send an ``Idempotency-Key``: a resend after a lost answer then returns
+         *     the first alert, and the contacts aren't texted twice.
          */
         post: operations["trigger_sos_api_v1_trips__trip_id__sos_post"];
         delete?: never;
@@ -2445,9 +2647,31 @@ export interface paths {
          * @description Emergency alert when the caller is not on a trip (the Home screen's
          *     SOS button). Send the phone's position: with no trip it is the only
          *     clue to where they are. Emergency contacts are texted straight away,
-         *     exactly as for an SOS during a trip.
+         *     exactly as for an SOS during a trip, ``Idempotency-Key`` included.
          */
         post: operations["trigger_sos_without_trip_api_v1_sos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sos/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get My Open Sos
+         * @description The caller's own alert that is still open (``active`` or
+         *     ``acknowledged``), or null. Lets the app offer "I'm safe now" after the
+         *     person left the screen that sent it.
+         */
+        get: operations["get_my_open_sos_api_v1_sos_active_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2581,7 +2805,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Approve Vehicle */
+        /**
+         * Approve Vehicle
+         * @description Let a vehicle take trips. 409 ``VEHICLE_DOCUMENTS_INCOMPLETE`` until
+         *     its registration, insurance and roadworthiness certificate are each
+         *     approved and in date; ``details.documents`` lists what is missing,
+         *     waiting, sent back or expired.
+         */
         post: operations["approve_vehicle_api_v1_admin_vehicles__vehicle_id__approve_post"];
         delete?: never;
         options?: never;
@@ -3106,6 +3336,14 @@ export interface paths {
          * @description Approving debits the requester's wallet immediately — see
          *     ``WithdrawalService`` for why that happens at approval, not request or
          *     completion, time.
+         *
+         *     A payout of ``SECOND_APPROVAL_FROM_AMOUNT`` (GH₵1,000) or more needs two
+         *     admins: the first gets **202** with the second approval it waits for
+         *     (the payout stays ``pending``); a different admin sending this request,
+         *     or approving it in ``/admin/second-approvals``, approves it. The same
+         *     admin twice: 403 ``SECOND_ADMIN_REQUIRED``. 403 ``OWN_WITHDRAWAL`` on the
+         *     admin's own withdrawal, here and on reject, complete and fail: another
+         *     admin has to act.
          */
         post: operations["approve_withdrawal_api_v1_admin_withdrawals__withdrawal_id__approve_post"];
         delete?: never;
@@ -3123,7 +3361,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reject Withdrawal */
+        /**
+         * Reject Withdrawal
+         * @description A second approval the payout was waiting for is cancelled with it.
+         */
         post: operations["reject_withdrawal_api_v1_admin_withdrawals__withdrawal_id__reject_post"];
         delete?: never;
         options?: never;
@@ -3412,6 +3653,12 @@ export interface paths {
          *     checked together; nothing is saved if one is invalid. Fees, the payment
          *     hold, the driver's share and the live-update interval apply to new
          *     bookings and trips within 30 seconds.
+         *
+         *     A change that includes a fee or the drivers' share
+         *     (``platform_fee_flat_per_seat``, ``platform_fee_percent``,
+         *     ``driver_earnings_share_percent``) is checked, then waits for a second
+         *     admin: **202** with the request, and nothing in it is saved until it is
+         *     approved.
          */
         patch: operations["update_system_settings_api_v1_admin_settings_patch"];
         trace?: never;
@@ -3490,9 +3737,99 @@ export interface paths {
          * @description Credit or debit a wallet by hand, with a reason (shown to the user as
          *     the transaction's description, and kept in the audit log). A debit may
          *     not take the balance below zero. Send an ``Idempotency-Key`` so a retry
-         *     does not adjust twice.
+         *     does not adjust twice. 403 ``OWN_WALLET`` on the admin's own wallet:
+         *     another admin has to make it.
+         *
+         *     From ``SECOND_APPROVAL_FROM_AMOUNT`` (GH₵1,000) the adjustment waits for
+         *     a second admin: **202** with the request; the wallet changes when it is
+         *     approved (``/admin/second-approvals``).
          */
         post: operations["adjust_user_wallet_api_v1_admin_wallets__user_id__adjustments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/second-approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Second Approvals
+         * @description Money actions that need a second admin, newest first: wallet
+         *     adjustments and payouts from GH₵1,000, and changes to fees or the
+         *     drivers' share. Only the kinds this admin may decide (``wallet:adjust``,
+         *     ``withdrawals:review``, ``system_settings:manage``).
+         */
+        get: operations["list_second_approvals_api_v1_admin_second_approvals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/second-approvals/{approval_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Second Approval */
+        get: operations["get_second_approval_api_v1_admin_second_approvals__approval_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/second-approvals/{approval_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Second Approval
+         * @description Approve and carry it out now: the wallet is adjusted, the payout
+         *     approved (its wallet debited) or the settings saved. Only a different
+         *     admin from the one who asked (403 ``SECOND_ADMIN_REQUIRED``); 409
+         *     ``SECOND_APPROVAL_DECIDED`` once it was decided.
+         */
+        post: operations["approve_second_approval_api_v1_admin_second_approvals__approval_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/second-approvals/{approval_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject Second Approval
+         * @description Stop it: ``cancelled`` when the admin who asked does it, ``rejected``
+         *     when another does. Nothing was done, so nothing is undone. A payout
+         *     stays pending, to be approved again or rejected.
+         */
+        post: operations["reject_second_approval_api_v1_admin_second_approvals__approval_id__reject_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4183,6 +4520,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users/{user_id}/mfa/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset User Mfa
+         * @description Switch off someone's two-step sign-in when they have lost their
+         *     phone and their recovery codes: their authenticator app and recovery
+         *     codes are removed and they are signed out everywhere, so they sign in
+         *     with their password and set it up again. Check who is asking first.
+         *
+         *     A team member's needs ``admins:manage`` and a rank at least theirs (403
+         *     ``MFA_RESET_REFUSED``); not your own (403 ``OWN_MFA_RESET``); 409
+         *     ``MFA_NOT_ON``.
+         */
+        post: operations["reset_user_mfa_api_v1_admin_users__user_id__mfa_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/admins": {
         parameters: {
             query?: never;
@@ -4844,6 +5208,45 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AccountDeletionEnquiry
+         * @description Someone asking for their account to be deleted, from the website. It
+         *     deletes nothing: the team checks the account is theirs, then deletes it.
+         *     The app deletes an account at once (``DELETE /users/me``).
+         */
+        AccountDeletionEnquiry: {
+            /** Full Name */
+            full_name: string;
+            /**
+             * Phone Number
+             * @description Any Ghana format; stored as +233...
+             */
+            phone_number?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Source Page */
+            source_page?: string | null;
+            /**
+             * Consent
+             * @description Agreed to be contacted. Must be true.
+             * @constant
+             */
+            consent: true;
+            /**
+             * Website
+             * @description Honeypot: hidden on the website, so only bots fill it. Send it empty.
+             */
+            website?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "account_deletion";
+            /** @description Which account: passenger, driver or fleet_owner. */
+            account_type: components["schemas"]["EnquiryAccountType"];
+            /** Message */
+            message?: string | null;
+        };
         /** AccountDeletionRequest */
         AccountDeletionRequest: {
             /** Password */
@@ -5323,6 +5726,7 @@ export interface components {
              * Format: uuid
              */
             triggered_by: string;
+            reason: components["schemas"]["SosReason"] | null;
             status: components["schemas"]["SosAlertStatus"];
             /** Acknowledged By */
             acknowledged_by: string | null;
@@ -5483,6 +5887,11 @@ export interface components {
             fleet_owner_id: string | null;
             /** Open Fraud Flags */
             open_fraud_flags: number;
+            /**
+             * Two Step Sign In
+             * @description Whether they sign in with an authenticator app as well.
+             */
+            two_step_sign_in: boolean;
         };
         /** AdminUserResponse */
         AdminUserResponse: {
@@ -7519,10 +7928,16 @@ export interface components {
             longitude?: number | string | null;
         };
         /**
+         * EnquiryAccountType
+         * @description An account deletion enquiry: which account it is about.
+         * @enum {string}
+         */
+        EnquiryAccountType: "passenger" | "driver" | "fleet_owner";
+        /**
          * EnquiryKind
          * @enum {string}
          */
-        EnquiryKind: "general" | "partner" | "city_request" | "driver";
+        EnquiryKind: "general" | "partner" | "city_request" | "driver" | "account_deletion";
         /** EnquiryReceipt */
         EnquiryReceipt: {
             /**
@@ -8887,6 +9302,70 @@ export interface components {
             /** Method */
             method: string;
         };
+        /** MfaCodeRequest */
+        MfaCodeRequest: {
+            /**
+             * Code
+             * @description The 6 digits from the authenticator app, or a recovery code (XXXX-XXXX).
+             */
+            code: string;
+        };
+        /** MfaLoginRequest */
+        MfaLoginRequest: {
+            /**
+             * Mfa Token
+             * @description details.mfa_token from MFA_REQUIRED.
+             */
+            mfa_token: string;
+            /**
+             * Code
+             * @description The 6 digits from the authenticator app, or a recovery code (XXXX-XXXX).
+             */
+            code: string;
+            device?: components["schemas"]["DeviceContext"] | null;
+        };
+        /** MfaSetupResponse */
+        MfaSetupResponse: {
+            /**
+             * Secret
+             * @description For typing into the app by hand. Show it once.
+             */
+            secret: string;
+            /**
+             * Otpauth Uri
+             * @description Show as a QR code for the authenticator app to scan.
+             */
+            otpauth_uri: string;
+        };
+        /** MfaStatusResponse */
+        MfaStatusResponse: {
+            /** Enabled */
+            enabled: boolean;
+            /** Enabled At */
+            enabled_at: string | null;
+            /**
+             * Setup Pending
+             * @description Set-up started but not confirmed with a code.
+             */
+            setup_pending: boolean;
+            /** Recovery Codes Left */
+            recovery_codes_left: number;
+            /**
+             * Required
+             * @description This account's role must use it once it is enforced.
+             */
+            required: boolean;
+            /**
+             * Enforced
+             * @description Whether the server enforces it now (MFA_ENFORCED).
+             */
+            enforced: boolean;
+            /**
+             * Verified Until
+             * @description Until when money and role actions go ahead without a new code.
+             */
+            verified_until: string | null;
+        };
         /** MoneyFigure */
         MoneyFigure: {
             /** Value */
@@ -8943,6 +9422,11 @@ export interface components {
              * @description The stop's page address on the public website.
              */
             slug?: string | null;
+            /**
+             * Other Names
+             * @description Other spellings and names people use.
+             */
+            other_names?: string[];
             /**
              * Distance M
              * @description Walking-scale distance from the given point, metres.
@@ -9150,7 +9634,7 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            /** @description What it is about, and so which switch in the notification preferences silences it. `safety` and `account` have no switch. */
+            /** @description What it is about, and so which switch in the notification preferences silences it. `safety` and `account` have no switch; `driver_jobs` (a driver's booking requests and trips) has none either and always goes by push. */
             topic: components["schemas"]["NotificationTopic"];
             /** @description The older, coarser grouping. Use `topic` instead. */
             category: components["schemas"]["NotificationCategory"];
@@ -9190,7 +9674,7 @@ export interface components {
          * @description What a notification is about, and so which switch silences it.
          * @enum {string}
          */
-        NotificationTopic: "booking_updates" | "payment" | "promotions" | "safety" | "account";
+        NotificationTopic: "booking_updates" | "payment" | "promotions" | "safety" | "account" | "driver_jobs";
         /**
          * OtpChannel
          * @enum {string}
@@ -9472,6 +9956,17 @@ export interface components {
         PaginatedResponse_RouteResponse_: {
             /** Items */
             items: components["schemas"]["RouteResponse"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** PaginatedResponse[SecondApprovalResponse] */
+        PaginatedResponse_SecondApprovalResponse_: {
+            /** Items */
+            items: components["schemas"]["SecondApprovalResponse"][];
             /** Total */
             total: number;
             /** Limit */
@@ -9917,6 +10412,14 @@ export interface components {
             database: boolean;
             /** Redis */
             redis: boolean;
+        };
+        /** RecoveryCodesResponse */
+        RecoveryCodesResponse: {
+            /**
+             * Recovery Codes
+             * @description Ten single-use codes. Shown only now: ask the person to keep them safe.
+             */
+            recovery_codes: string[];
         };
         /** Ref */
         Ref: {
@@ -10614,6 +11117,81 @@ export interface components {
          * @enum {string}
          */
         SeatZone: "front" | "back";
+        /** SecondApprovalDecisionRequest */
+        SecondApprovalDecisionRequest: {
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * SecondApprovalKind
+         * @description The money actions one admin can't do alone.
+         * @enum {string}
+         */
+        SecondApprovalKind: "wallet_adjustment" | "withdrawal" | "money_settings";
+        /**
+         * SecondApprovalResponse
+         * @description A money action waiting for (or decided by) a second admin.
+         */
+        SecondApprovalResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["SecondApprovalKind"];
+            status: components["schemas"]["SecondApprovalStatus"];
+            /**
+             * Subject User Id
+             * @description Whose wallet or payout.
+             */
+            subject_user_id: string | null;
+            /** Withdrawal Id */
+            withdrawal_id: string | null;
+            /**
+             * Amount
+             * @description GHS moved; none for settings.
+             */
+            amount: string | null;
+            /**
+             * Payload
+             * @description What will be done: a wallet adjustment's direction, amount, reason and reference; a payout's notes; or the settings `changes`.
+             * @example {
+             *       "changes": {
+             *         "platform_fee_flat_per_seat": "0.60"
+             *       }
+             *     }
+             */
+            payload: {
+                [key: string]: unknown;
+            };
+            /** Reason */
+            reason: string | null;
+            /** Requested By */
+            requested_by: string | null;
+            /** Decided By */
+            decided_by: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decision Note */
+            decision_note: string | null;
+            /**
+             * Result
+             * @description What doing it produced, e.g. the wallet transaction's id.
+             */
+            result: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * SecondApprovalStatus
+         * @enum {string}
+         */
+        SecondApprovalStatus: "pending" | "approved" | "rejected" | "cancelled";
         /** SessionResponse */
         SessionResponse: {
             /**
@@ -10795,6 +11373,7 @@ export interface components {
              * Format: uuid
              */
             triggered_by: string;
+            reason: components["schemas"]["SosReason"] | null;
             status: components["schemas"]["SosAlertStatus"];
             /** Acknowledged By */
             acknowledged_by: string | null;
@@ -10879,6 +11458,12 @@ export interface components {
              */
             created_at: string;
         };
+        /**
+         * SosReason
+         * @description What the person says is wrong, in the app's own words for it.
+         * @enum {string}
+         */
+        SosReason: "driver_danger" | "accident" | "medical" | "other";
         /** SosTripResponse */
         SosTripResponse: {
             /**
@@ -10907,6 +11492,14 @@ export interface components {
             /** @description The vehicle's last recorded position. */
             last_position: components["schemas"]["TrackPoint"] | null;
         };
+        /** StepUpResponse */
+        StepUpResponse: {
+            /**
+             * Verified Until
+             * Format: date-time
+             */
+            verified_until: string;
+        };
         /** StopCreateRequest */
         StopCreateRequest: {
             /** Name */
@@ -10923,6 +11516,11 @@ export interface components {
             city?: string | null;
             /** Region */
             region?: string | null;
+            /**
+             * Other Names
+             * @description Other spellings and names; name search matches them.
+             */
+            other_names?: string[];
         };
         /** StopResponse */
         StopResponse: {
@@ -10950,6 +11548,11 @@ export interface components {
              * @description The stop's page address on the public website.
              */
             slug?: string | null;
+            /**
+             * Other Names
+             * @description Other spellings and names people use.
+             */
+            other_names?: string[];
         };
         /** StopRoutes */
         StopRoutes: {
@@ -10985,6 +11588,8 @@ export interface components {
             city?: string | null;
             /** Region */
             region?: string | null;
+            /** Other Names */
+            other_names?: string[] | null;
         };
         /** SupplyGapResponse */
         SupplyGapResponse: {
@@ -11210,6 +11815,8 @@ export interface components {
             latitude?: number | null;
             /** Longitude */
             longitude?: number | null;
+            /** @description What is wrong, when the person said. Shown to the team. */
+            reason?: components["schemas"]["SosReason"] | null;
         };
         /** TripAnswerResponse */
         TripAnswerResponse: {
@@ -11890,6 +12497,11 @@ export interface components {
             capacity: number;
             status: components["schemas"]["ApprovalStatus"];
             /**
+             * Is Active
+             * @description False: switched off by the owner.
+             */
+            is_active: boolean;
+            /**
              * Created At
              * Format: date-time
              */
@@ -11900,7 +12512,12 @@ export interface components {
          * @enum {string}
          */
         VehicleType: "bus" | "minibus" | "shuttle" | "sedan" | "other";
-        /** VehicleUpdateRequest */
+        /**
+         * VehicleUpdateRequest
+         * @description Only the fields sent change. ``null`` (or an empty text) empties make,
+         *     model or year. A new seat count sends an approved vehicle back for
+         *     review. ``is_active: false`` switches it off: no new trips or bookings.
+         */
         VehicleUpdateRequest: {
             /** Make */
             make?: string | null;
@@ -11910,6 +12527,8 @@ export interface components {
             year?: number | null;
             /** Capacity */
             capacity?: number | null;
+            /** Is Active */
+            is_active?: boolean | null;
         };
         /**
          * VerificationStatus
@@ -12051,6 +12670,8 @@ export interface components {
             area: string | null;
             /** @description Driver enquiries: whether they have a vehicle to drive. */
             vehicle_access?: components["schemas"]["VehicleAccess"] | null;
+            /** @description Account deletion enquiries: which account. */
+            account_type?: components["schemas"]["EnquiryAccountType"] | null;
             /** Source Page */
             source_page: string | null;
             /**
@@ -12381,6 +13002,209 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TokenPairResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    login_mfa_api_v1_auth_login_mfa_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenPairResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mfa_status_api_v1_auth_mfa_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaStatusResponse"];
+                };
+            };
+        };
+    };
+    start_mfa_setup_api_v1_auth_mfa_totp_setup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaSetupResponse"];
+                };
+            };
+        };
+    };
+    confirm_mfa_setup_api_v1_auth_mfa_totp_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mfa_step_up_api_v1_auth_mfa_step_up_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepUpResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    new_mfa_recovery_codes_api_v1_auth_mfa_recovery_codes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disable_mfa_api_v1_auth_mfa_disable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -14452,7 +15276,7 @@ export interface operations {
     list_stops_api_v1_stops_get: {
         parameters: {
             query?: {
-                /** @description Search stops by name: how a passenger picks a pickup by hand. */
+                /** @description Search stops by name or another spelling of it (``other_names``): how a passenger picks a pickup by hand. */
                 q?: string | null;
                 limit?: number;
                 offset?: number;
@@ -15915,7 +16739,9 @@ export interface operations {
     request_withdrawal_api_v1_wallet_withdrawals_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -16305,7 +17131,9 @@ export interface operations {
     report_incident_api_v1_trips__trip_id__incidents_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path: {
                 trip_id: string;
             };
@@ -16406,7 +17234,9 @@ export interface operations {
     trigger_sos_api_v1_trips__trip_id__sos_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path: {
                 trip_id: string;
             };
@@ -16441,7 +17271,9 @@ export interface operations {
     trigger_sos_without_trip_api_v1_sos_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -16467,6 +17299,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_my_open_sos_api_v1_sos_active_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SosAlertResponse"] | null;
                 };
             };
         };
@@ -17763,6 +18615,15 @@ export interface operations {
                     "application/json": components["schemas"]["WithdrawalResponse"];
                 };
             };
+            /** @description First approval given; waiting for a second admin. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondApprovalResponse"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -18315,6 +19176,15 @@ export interface operations {
                     "application/json": components["schemas"]["SettingResponse"][];
                 };
             };
+            /** @description Waiting for a second admin (`/admin/second-approvals`). */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondApprovalResponse"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -18439,6 +19309,150 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WalletAdjustmentResponse"];
+                };
+            };
+            /** @description Waiting for a second admin (`/admin/second-approvals`). */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondApprovalResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_second_approvals_api_v1_admin_second_approvals_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["SecondApprovalStatus"] | null;
+                kind?: components["schemas"]["SecondApprovalKind"] | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_SecondApprovalResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_second_approval_api_v1_admin_second_approvals__approval_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approval_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondApprovalResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_second_approval_api_v1_admin_second_approvals__approval_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approval_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecondApprovalDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondApprovalResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_second_approval_api_v1_admin_second_approvals__approval_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approval_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecondApprovalDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondApprovalResponse"];
                 };
             };
             /** @description Validation Error */
@@ -19588,6 +20602,35 @@ export interface operations {
             };
         };
     };
+    reset_user_mfa_api_v1_admin_users__user_id__mfa_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_team_api_v1_admin_admins_get: {
         parameters: {
             query?: never;
@@ -20437,7 +21480,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["GeneralEnquiry"] | components["schemas"]["PartnerEnquiry"] | components["schemas"]["CityRequestEnquiry"] | components["schemas"]["DriverEnquiry"];
+                "application/json": components["schemas"]["GeneralEnquiry"] | components["schemas"]["PartnerEnquiry"] | components["schemas"]["CityRequestEnquiry"] | components["schemas"]["DriverEnquiry"] | components["schemas"]["AccountDeletionEnquiry"];
             };
         };
         responses: {

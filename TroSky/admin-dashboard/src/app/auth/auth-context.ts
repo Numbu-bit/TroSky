@@ -13,9 +13,15 @@ export type AuthState =
   | { status: 'signed-out'; reason?: SignOutReason }
   | { status: 'signed-in'; me: AdminMe; permissions: ReadonlySet<string> }
 
+/** Signed in, or the password was right and a code from the authenticator
+ * app is next (``mfaToken`` lasts 5 minutes and 5 tries). */
+export type SignInResult = { done: true } | { done: false; mfaToken: string }
+
 export interface AuthContextValue {
   state: AuthState
-  login: (identifier: string, password: string) => Promise<void>
+  login: (identifier: string, password: string) => Promise<SignInResult>
+  /** The second step: a code from the authenticator app, or a recovery code. */
+  finishSignIn: (mfaToken: string, code: string) => Promise<void>
   logout: (reason?: 'signed-out' | 'idle') => Promise<void>
 }
 

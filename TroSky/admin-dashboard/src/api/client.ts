@@ -8,13 +8,42 @@ import type { paths } from './schema'
 import { tokenStore, type TokenPair } from './tokens'
 
 /** Endpoints that are answered without (or in place of) an access token. */
-const UNAUTHENTICATED = ['/api/v1/auth/login', '/api/v1/auth/refresh', '/api/v1/auth/otp-login']
+const UNAUTHENTICATED = [
+  '/api/v1/auth/login',
+  '/api/v1/auth/login/mfa',
+  '/api/v1/auth/refresh',
+  '/api/v1/auth/otp-login',
+]
 
 let sessionEnded: () => void = () => {}
 
 /** Called when the session cannot be renewed: the admin must sign in again. */
 export function onSessionEnded(listener: () => void): void {
   sessionEnded = listener
+}
+
+let stepUp: () => Promise<boolean> = () => Promise.resolve(false)
+let steppingUp: Promise<boolean> | null = null
+
+/**
+ * Asked when an action needs a fresh code from the authenticator app (403
+ * ``STEP_UP_REQUIRED``: money and team changes, every 15 minutes). Resolves
+ * true once the admin has entered one, false if they gave up; the action is
+ * then sent again, or answered with the refusal.
+ */
+export function onStepUpNeeded(listener: () => Promise<boolean>): void {
+  stepUp = listener
+}
+
+/** One question for any number of refused requests at once. */
+function askForStepUp(): Promise<boolean> {
+  if (steppingUp) return steppingUp
+  const asking = stepUp().catch(() => false)
+  steppingUp = asking
+  void asking.finally(() => {
+    if (steppingUp === asking) steppingUp = null
+  })
+  return asking
 }
 
 /**
@@ -112,11 +141,23 @@ async function errorCode(response: Response): Promise<string | undefined> {
 
 /**
  * Every API request: the access token attached, and a 401 answered by one
- * refresh and one retry before the session is treated as over.
+ * refresh and one retry before the session is treated as over. A request
+ * refused for want of a fresh code is sent again once the admin enters one:
+ * the same request, so the same ``Idempotency-Key`` (the refusal changed
+ * nothing).
  */
 async function authFetch(request: Request): Promise<Response> {
   const path = new URL(request.url).pathname
   const retryable = !UNAUTHENTICATED.some((open) => path.endsWith(open))
+  const again = retryable ? request.clone() : null
+  const response = await signedFetch(request, retryable)
+  if (response.status !== 403 || !again) return response
+  if ((await errorCode(response)) !== 'STEP_UP_REQUIRED') return response
+  if (!(await askForStepUp())) return response
+  return signedFetch(again, true)
+}
+
+async function signedFetch(request: Request, retryable: boolean): Promise<Response> {
   const retry = retryable ? request.clone() : null
   const response = await globalThis.fetch(authorize(request))
   if (response.status !== 401 || !retry) return response

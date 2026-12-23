@@ -4,13 +4,14 @@ import { toast } from 'sonner'
 
 import { api, onSessionEnded, refreshSession, unwrap } from '@/api/client'
 import { isApiError } from '@/api/errors'
-import { tokenStore } from '@/api/tokens'
+import { tokenStore, type TokenPair } from '@/api/tokens'
 
 import {
   AuthContext,
   NotOnTeamError,
   type AdminMe,
   type AuthState,
+  type SignInResult,
   type SignOutReason,
 } from './auth-context'
 import { idleTimeLeft, markActive } from './idle'
@@ -86,11 +87,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => onSessionEnded(() => {})
   }, [endSession])
 
-  const login = useCallback(
-    async (identifier: string, password: string) => {
-      const pair = await unwrap(
-        api.POST('/api/v1/auth/login', { body: { identifier: identifier.trim(), password } }),
-      )
+  const start = useCallback(
+    async (pair: TokenPair) => {
       tokenStore.set(pair)
       markActive()
       try {
@@ -106,6 +104,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [signIn],
   )
 
+  const login = useCallback(
+    async (identifier: string, password: string): Promise<SignInResult> => {
+      let pair: TokenPair
+      try {
+        pair = await unwrap(
+          api.POST('/api/v1/auth/login', { body: { identifier: identifier.trim(), password } }),
+        )
+      } catch (error) {
+        // Two-step sign-in is on: the password was right, a code is next.
+        if (isApiError(error, 403) && error.code === 'MFA_REQUIRED') {
+          const mfaToken = error.details.mfa_token
+          if (typeof mfaToken === 'string') return { done: false, mfaToken }
+        }
+        throw error
+      }
+      await start(pair)
+      return { done: true }
+    },
+    [start],
+  )
+
+  const finishSignIn = useCallback(
+    async (mfaToken: string, code: string) => {
+      await start(
+        await unwrap(
+          api.POST('/api/v1/auth/login/mfa', { body: { mfa_token: mfaToken, code: code.trim() } }),
+        ),
+      )
+    },
+    [start],
+  )
+
   const logout = useCallback(
     async (reason: 'signed-out' | 'idle' = 'signed-out') => {
       await revokeSession()
@@ -114,6 +144,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [endSession],
   )
 
-  const value = useMemo(() => ({ state, login, logout }), [state, login, logout])
+  const value = useMemo(
+    () => ({ state, login, finishSignIn, logout }),
+    [state, login, finishSignIn, logout],
+  )
   return <AuthContext value={value}>{children}</AuthContext>
 }

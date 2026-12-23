@@ -6,6 +6,7 @@ import {
   MonitorSmartphone,
   RotateCcw,
   ShieldAlert,
+  ShieldOff,
   Star,
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -39,6 +40,7 @@ import {
   useAccount,
   useAccountSessions,
   useEndSession,
+  useResetTwoStep,
   useSuspension,
   type AccountDetail,
 } from './api'
@@ -116,6 +118,7 @@ export function AccountPage() {
   const { can, me } = useSession()
   const account = useAccount(userId)
   const suspension = useSuspension(userId)
+  const resetTwoStep = useResetTwoStep(userId)
   const [revealed, setRevealed] = useState(false)
 
   if (account.isPending) return <PageSkeleton />
@@ -277,7 +280,27 @@ export function AccountPage() {
                 <Fact label="Last signed in">
                   {data.last_login_at ? formatDateTime(data.last_login_at) : 'Never'}
                 </Fact>
+                <Fact label="Two-step sign-in">{data.two_step_sign_in ? 'On' : 'Off'}</Fact>
               </dl>
+              {data.two_step_sign_in && can('users:manage') && !isMe ? (
+                <ConfirmButton
+                  size="sm"
+                  variant="outline"
+                  className="mt-3"
+                  icon={ShieldOff}
+                  label="Reset two-step sign-in"
+                  title={`Reset ${name}’s two-step sign-in?`}
+                  description="For a lost phone. Check it’s really them first: their authenticator app and recovery codes stop working, and they’re signed out everywhere. They sign in with their password and set it up again."
+                  confirmLabel="Reset it"
+                  destructive
+                  onConfirm={async () => {
+                    await resetTwoStep.mutateAsync(undefined)
+                    toast.success(
+                      `${name}’s two-step sign-in is reset. They’re signed out everywhere.`,
+                    )
+                  }}
+                />
+              ) : null}
             </CardContent>
           </Card>
           <Card>
