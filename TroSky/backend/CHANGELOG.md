@@ -83,7 +83,8 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   signing in with a code (or resetting the password), the password, sessions, saved contacts and saved
   numbers from before are dropped, and so is an email address the code didn't prove. The person is told
   to choose a new password (`data.type` `password_needed`). The same happens when a phone is first proven
-  after the email was, so nobody can prepare an account on someone else's number. Two-step sign-in is dropped too, but never for
+  after the email was, so nobody can prepare an account on someone else's number. Codes not used yet stop
+  working too. Two-step sign-in is dropped too, but never for
   admins, staff and fleet owners.
 - **At most 2 unpaid bookings at once** (`UNPAID_BOOKINGS_MAX_PER_USER`), then 409
   `TOO_MANY_HELD_BOOKINGS` with `details.limit`, `booking_ids` and `booking_references`; and 30 new
