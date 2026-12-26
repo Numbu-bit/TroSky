@@ -160,6 +160,8 @@ def booking_response(view: BookingView) -> BookingResponse:
         awaiting_next_vehicle=(
             booking.next_vehicle_since is not None and booking.status == BookingStatus.CONFIRMED
         ),
+        cancel_by=booking.cancel_by if booking.status == BookingStatus.CONFIRMED else None,
+        missed_refund=view.missed_refund,
     )
 
 

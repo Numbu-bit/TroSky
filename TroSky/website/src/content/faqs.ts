@@ -37,7 +37,7 @@ export const faqGroups: FaqGroup[] = [
         "cost",
         "passengers",
         "How much does a trip cost?",
-        `You pay for the distance you travel, and the fare decreases as more seats are booked. The app shows your exact price, including a booking fee of ${fig.bookingFee} per seat, before you pay.`,
+        `You pay for the distance you travel, and the fare decreases as more seats are booked. The app shows your exact price before you pay, with no fee added on top.`,
       ),
       entry(
         "fare-change",
@@ -74,6 +74,12 @@ export const faqGroups: FaqGroup[] = [
         "passengers",
         "Can I cancel my booking?",
         "Yes. If you cancel before the trip starts, you qualify for a refund. After the trip starts, the TroSky team reviews your request.",
+      ),
+      entry(
+        "missed",
+        "passengers",
+        "What happens if I miss my vehicle?",
+        "We move you to the next vehicle on the same route, up to three times, and tell you which one. If you cancel while you can still be moved, there is no refund. If you miss the last vehicle too, the booking ends and we refund 90% of what you paid.",
       ),
       entry(
         "money-back",

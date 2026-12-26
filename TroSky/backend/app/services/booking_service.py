@@ -47,7 +47,7 @@ from app.models.bookings import (
     ReservationStatus,
 )
 from app.models.notifications import NotificationTopic
-from app.models.payments import Payment
+from app.models.payments import Payment, PaymentStatus
 from app.models.trips import Trip, TripStatus
 from app.repositories.booking_offer_repository import BookingOfferRepository
 from app.repositories.booking_repository import BookingRepository, SeatAlreadyReservedError
@@ -66,6 +66,8 @@ from app.schemas.booking import BookingCreateRequest
 from app.services.booking_acceptance_service import BookingAcceptanceService
 from app.services.cash_service import CashService
 from app.services.fare_quote_service import FareQuote, FareQuoteService, QuoteRequest
+from app.services.fare_service import FareService
+from app.services.no_show_refund import missed_last_vehicle, split_missed
 from app.services.notification_service import NotificationService
 from app.services.seat_zones import passenger_zone, seats_outside_zone
 from app.services.ticket_service import TicketService
@@ -78,6 +80,9 @@ _TERMINAL_BOOKING_STATUSES = frozenset(
         BookingStatus.CANCELLED,
         BookingStatus.EXPIRED,
         BookingStatus.COMPLETED,
+        # A refund on its way: a second tap, or one just after the system
+        # cancelled it, must not make it look as if nothing came back.
+        BookingStatus.REFUND_PENDING,
         BookingStatus.REFUNDED,
     }
 )
@@ -113,6 +118,8 @@ class BookingView:
     alighting_stop_name: str | None
     # The latest attempt to pay for it, if any.
     payment: Payment | None
+    # What comes back of it because its last vehicle was missed.
+    missed_refund: Decimal | None
 
 
 class BookingService:
@@ -396,6 +403,7 @@ class BookingService:
             destination_stop_id=destination_stop_id,
             fare_amount=fare_amount,
             platform_fee=platform_fee,
+            platform_fee_in_fare=FareService(self._settings).platform_fee_in_fare(fare_amount),
             total_amount=total_amount,
             solo_fare_amount=quote.solo * seat_count,
             digital_discount=quote.digital_discount,
@@ -536,6 +544,7 @@ class BookingService:
                     passengers=passengers.get(booking.id, []),
                     trip=trip,
                     payment=payments.get(booking.id),
+                    missed_refund=await self._missed_refund(booking),
                     boarding_stop_name=(
                         names.get(booking.origin_stop_id)
                         if booking.origin_stop_id is not None
@@ -553,6 +562,24 @@ class BookingService:
                 )
             )
         return views
+
+    async def _missed_refund(self, booking: Booking) -> Decimal | None:
+        if not missed_last_vehicle(booking, self._settings):
+            return None  # nearly every booking, so no query for those
+        payment = await self._payments.latest_paid_for_booking(booking.id)
+        if payment is None:
+            return None
+        if booking.status == BookingStatus.REFUNDED:
+            return payment.refunded_amount
+        if (
+            booking.status in (BookingStatus.CONFIRMED, BookingStatus.REFUND_PENDING)
+            and payment.status == PaymentStatus.SUCCESSFUL
+        ):
+            # What was queued, should the percentage have changed since.
+            for request in await self._payments.list_refund_requests_for_payment(payment.id):
+                return request.amount
+            return split_missed(payment.amount, self._settings).passenger
+        return None
 
     async def list_all_bookings(
         self, *, status: BookingStatus | None, limit: int, offset: int
@@ -633,14 +660,24 @@ class BookingService:
         trip_not_started = trip is not None and trip.status == TripStatus.SCHEDULED
         was_paid = await self._is_paid(booking)
         # One moved here because nobody was there for its first vehicle was
-        # not refunded then, and cancelling now doesn't change that.
-        refund_eligible = was_paid and trip_not_started and not booking.no_show_count
+        # not refunded then, and cancelling now doesn't change that -- unless it
+        # missed the last one too: then most of the money comes back
+        # (``no_show_refund``).
+        refund_eligible = was_paid and (
+            missed_last_vehicle(booking, self._settings)
+            or (trip_not_started and not booking.no_show_count)
+        )
 
         # MVP cancellation policy: auto-approve while the trip hasn't
         # started; anything after boarding/departure needs admin review --
         # except a booking no driver has accepted yet, which has cost nobody
-        # anything.
-        auto_decide = trip_not_started or booking.status == BookingStatus.AWAITING_ACCEPTANCE
+        # anything, and one that missed its last vehicle and is asked to
+        # cancel.
+        auto_decide = (
+            trip_not_started
+            or booking.status == BookingStatus.AWAITING_ACCEPTANCE
+            or booking.cancel_by is not None
+        )
         now = datetime.now(UTC)
         await self._bookings.create_cancellation_request(
             booking_id=booking.id,
@@ -781,14 +818,26 @@ class BookingService:
         booking = await self._bookings.get_for_update(request.booking_id)
         if booking is None:
             raise NotFoundError("Booking not found.")
+        if approve and booking.status in {
+            BookingStatus.CANCELLED,
+            BookingStatus.EXPIRED,
+            BookingStatus.REFUND_PENDING,
+            BookingStatus.REFUNDED,
+        }:
+            raise InvalidStateTransitionError(
+                f"This booking is already '{booking.status.value}': turn the request down."
+            )
 
         now = datetime.now(UTC)
         # A rejected request keeps the booking exactly as it was — the
         # passenger's booking simply was not cancelled.
         # Cash no driver says they were handed leaves nothing to refund,
-        # whatever was ticked.
+        # whatever was ticked. One that missed its last vehicle always gets its
+        # part back (``no_show_refund``).
         effective_refund_eligible = (
-            approve and refund_eligible and not await self._cash.unpaid(booking.id)
+            approve
+            and (refund_eligible or missed_last_vehicle(booking, self._settings))
+            and not await self._cash.unpaid(booking.id)
         )
         await self._bookings.decide_cancellation_request(
             request,

@@ -357,14 +357,14 @@ abstract class AlightResponse with _$AlightResponse {
 }
 
 /// `NoShowResponse`: the vehicle came and the passenger wasn't there. They
-/// aren't refunded; the booking goes to the next vehicle, or ends.
+/// aren't refunded; the booking goes to the next vehicle, or, with no
+/// moves left, is cancelled after a few minutes.
 @freezed
 abstract class NoShowResponse with _$NoShowResponse {
   const factory NoShowResponse({
     required String bookingPassengerId,
     required String bookingId,
 
-    /// [BookingStatus.cancelled]: that was their last chance.
     @JsonKey(unknownEnumValue: BookingStatus.confirmed)
     required BookingStatus bookingStatus,
     required bool movedToNextVehicle,
@@ -504,7 +504,7 @@ abstract class ChannelTotalResponse with _$ChannelTotalResponse {
 }
 
 /// `SeatReceiptResponse`: one paid seat on a trip (D7). The fare excludes
-/// TroSky's fee. The passenger's name is PII: never log it.
+/// anything charged on top. The passenger's name is PII: never log it.
 @freezed
 abstract class SeatReceiptResponse with _$SeatReceiptResponse {
   const factory SeatReceiptResponse({
@@ -532,7 +532,7 @@ abstract class TripPaymentsResponse with _$TripPaymentsResponse {
     /// The listed fare for the whole route; riders on part of it pay less.
     @JsonKey(fromJson: decimalString) required String farePerSeat,
 
-    /// Fares paid for this trip, fees excluded.
+    /// Fares paid for this trip, anything charged on top excluded.
     @JsonKey(fromJson: decimalString) required String totalCollected,
     required List<ChannelTotalResponse> byChannel,
     required List<SeatReceiptResponse> receipts,

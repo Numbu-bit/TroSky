@@ -94,18 +94,16 @@ class FareService:
             Decimal("0.01"), rounding=ROUND_HALF_UP
         )
 
-    def platform_fee(self, fare_amount: Decimal, seat_count: int) -> Decimal:
-        """TroSky's cut, charged on top of the operator's fare.
+    def platform_fee(self, seat_count: int) -> Decimal:
+        """What is charged on top of the fare, all of it TroSky's: nothing
+        unless ``PLATFORM_FEE_FLAT_PER_SEAT`` is set. To the pesewa, so the
+        stored amounts always satisfy fare + fee == total exactly."""
+        return self._quantize(self._settings.PLATFORM_FEE_FLAT_PER_SEAT * seat_count)
 
-        Flat component is per seat, percentage applies to the fare. Rounded
-        half-up to the currency's minor unit so the three stored amounts
-        always satisfy fare + fee == total exactly (a banker's-rounding
-        default would break that invariant on .x5 boundaries).
-        """
-        fee = (self._settings.PLATFORM_FEE_FLAT_PER_SEAT * seat_count) + (
-            fare_amount * self._settings.PLATFORM_FEE_PERCENT / Decimal("100")
-        )
-        return self._quantize(fee)
+    def platform_fee_in_fare(self, fare_amount: Decimal) -> Decimal:
+        """The platform fee within the fare: a part of TroSky's share of it,
+        never of the driver's. The passenger pays nothing for it on top."""
+        return self._quantize(fare_amount * self._settings.PLATFORM_FEE_PERCENT / Decimal("100"))
 
     def solo_segment_fare(
         self,

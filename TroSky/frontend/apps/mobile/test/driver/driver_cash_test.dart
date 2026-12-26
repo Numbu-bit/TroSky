@@ -37,7 +37,7 @@ void main() {
     tester,
   ) async {
     await _openTrip(tester, start: false);
-    expect(find.text('Collect ₵14.50 in cash'), findsOneWidget);
+    expect(find.text('Collect ₵14.00 in cash'), findsOneWidget);
     expect(find.text('Received'), findsNothing);
   });
 
@@ -46,17 +46,17 @@ void main() {
   ) async {
     await _openTrip(tester);
     await _tap(tester, find.text('Received'));
-    expect(find.text('Cash received: ₵14.50'), findsOneWidget);
+    expect(find.text('Cash received: ₵14.00'), findsOneWidget);
     expect(find.text('Received'), findsNothing);
 
     await _tap(tester, find.text('Not paid'));
-    expect(find.text('Not paid ₵14.50?'), findsOneWidget);
+    expect(find.text('Not paid ₵14.00?'), findsOneWidget);
     await _tap(tester, find.text('Cancel'));
-    expect(find.text('Cash received: ₵14.50'), findsOneWidget);
+    expect(find.text('Cash received: ₵14.00'), findsOneWidget);
 
     await _tap(tester, find.text('Not paid'));
     await _tap(tester, find.text('Not paid').last);
-    expect(find.text('Cash not paid: ₵14.50'), findsOneWidget);
+    expect(find.text('Cash not paid: ₵14.00'), findsOneWidget);
     expect(flaky.reached, ['start', 'cashReceived', 'cashNotReceived']);
   });
 
@@ -65,7 +65,7 @@ void main() {
     await _openTrip(tester);
     await _tap(tester, find.text('Complete Trip'));
     expect(
-      find.textContaining('₵14.50 in cash has no answer yet'),
+      find.textContaining('₵14.00 in cash has no answer yet'),
       findsOneWidget,
     );
     await _tap(tester, find.text('Cancel'));
@@ -81,7 +81,7 @@ void main() {
     flaky.failure = const NetworkFailure();
     await _tap(tester, find.text('Not paid'));
     await _tap(tester, find.text('Not paid').last);
-    expect(find.text('Cash not paid: ₵14.50'), findsOneWidget);
+    expect(find.text('Cash not paid: ₵14.00'), findsOneWidget);
     await _tap(tester, find.text('Complete Trip'));
     expect(find.textContaining('has no answer yet'), findsNothing);
     await _tap(tester, find.text('Complete Trip').last);

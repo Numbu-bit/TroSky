@@ -16,22 +16,22 @@ Status: **Needed** = nothing on the site yet. **Placeholder** = a marked stand-i
 
 ## Answers from TroSky (2026-12-09)
 
-| Question                      | Answer                                                                                                               | Still to do                                                                                    |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Booking fee and driver share  | GH₵0.50 per seat, 80% to the driver (backend settings, editable in the dashboard)                                    | If the dashboard values change, change `facts.ts` too                                          |
-| Support email and phone       | `troskiconnectgh@gmail.com`, `059 900 5939` (both temporary)                                                         | Replace when final ones exist                                                                  |
-| Brand (section 6)             | The app's brand wins: its colours, fonts and logo                                                                    | Done 2026-12-09 (section 6); the designer's vector logo is still needed                        |
-| Prices on route pages (7)     | No prices at launch                                                                                                  | None: keep `PUBLIC_FARES_ENABLED` off                                                          |
-| Emergency number (9)          | Yes: 112 on the Safety page                                                                                          | Done                                                                                           |
-| Partners "follow live" (9)    | Remove the claim                                                                                                     | Done                                                                                           |
-| Domain                        | None yet (team decision, 2026-12-17): not `trosky.africa`; the contact address is `troskiconnectgh@gmail.com` | The site runs at its Render address; buy a domain and point it here before a public launch |
-| Hosting                       | Render, free plan for now (sleeps after about 15 idle minutes; first visit then takes about a minute)                | Connect `render.yaml` (this folder) on Render, in another workspace than the API (shared free hours) or on a paid plan; upgrade before a public launch |
-| Refund time (2)               | No time for now                                                                                                      | Add one once the team has measured real refunds                                                |
-| Reply time (4)                | No promise yet                                                                                                       | Name one person to check the dashboard's Enquiries inbox every day, then add a time            |
-| Launch city (1)               | Accra only                                                                                                           | Choose Accra's routes; publish them from the dashboard after PRs #134 and #135 are merged      |
-| App store links (3)           | App not published yet                                                                                                | Send the links when it is                                                                      |
-| Privacy policy and terms (5)  | Claude drafts them; a qualified person checks them before launch                                                     | Needs the registered company name, address and Data Protection Commission registration number |
-| Social accounts (8)           | None yet                                                                                                             | Send the links when they exist                                                                 |
+| Question                     | Answer                                                                                                        | Still to do                                                                                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Booking fee and driver share | No fee on top of the fare, 75% to the driver (backend settings, editable in the dashboard)                    | If the dashboard values change, change `facts.ts` too                                                                                                  |
+| Support email and phone      | `troskiconnectgh@gmail.com`, `059 900 5939` (both temporary)                                                  | Replace when final ones exist                                                                                                                          |
+| Brand (section 6)            | The app's brand wins: its colours, fonts and logo                                                             | Done 2026-12-09 (section 6); the designer's vector logo is still needed                                                                                |
+| Prices on route pages (7)    | No prices at launch                                                                                           | None: keep `PUBLIC_FARES_ENABLED` off                                                                                                                  |
+| Emergency number (9)         | Yes: 112 on the Safety page                                                                                   | Done                                                                                                                                                   |
+| Partners "follow live" (9)   | Remove the claim                                                                                              | Done                                                                                                                                                   |
+| Domain                       | None yet (team decision, 2026-12-17): not `trosky.africa`; the contact address is `troskiconnectgh@gmail.com` | The site runs at its Render address; buy a domain and point it here before a public launch                                                             |
+| Hosting                      | Render, free plan for now (sleeps after about 15 idle minutes; first visit then takes about a minute)         | Connect `render.yaml` (this folder) on Render, in another workspace than the API (shared free hours) or on a paid plan; upgrade before a public launch |
+| Refund time (2)              | No time for now                                                                                               | Add one once the team has measured real refunds                                                                                                        |
+| Reply time (4)               | No promise yet                                                                                                | Name one person to check the dashboard's Enquiries inbox every day, then add a time                                                                    |
+| Launch city (1)              | Accra only                                                                                                    | Choose Accra's routes; publish them from the dashboard after PRs #134 and #135 are merged                                                              |
+| App store links (3)          | App not published yet                                                                                         | Send the links when it is                                                                                                                              |
+| Privacy policy and terms (5) | Claude drafts them; a qualified person checks them before launch                                              | Needs the registered company name, address and Data Protection Commission registration number                                                          |
+| Social accounts (8)          | None yet                                                                                                      | Send the links when they exist                                                                                                                         |
 
 The real TroSky backend does not email anyone about website enquiries (there is
 no `ENQUIRY_NOTIFICATION_EMAIL`). New enquiries appear live in the dashboard's
@@ -39,11 +39,11 @@ Enquiries inbox for staff with `complaints:manage`.
 
 ## 1. Launch cities and routes — Needed
 
-| What                                              | Where it goes                                                      | What the site does until then                                                                                          |
-| ------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| What                                              | Where it goes                                                      | What the site does until then                                                                                                     |
+| ------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
 | The cities TroSky launches in                     | `POST /api/v1/admin/cities`, then `PATCH` with `"published": true` | `/where-we-run` says "TroSky operates in Ghana only" and shows the "Would you like TroSky in your city?" form. No city is listed. |
-| The routes in each city and their stops, in order | `POST /api/v1/admin/routes` with `city`, then `"published": true`  | No route pages. `/routes/[slug]` and `/where-we-run/[city]` exist only for published rows.                             |
-| Departure times                                   | not stored on the website side                                     | Route pages say departure times are shown in the app when you search for a trip.                                       |
+| The routes in each city and their stops, in order | `POST /api/v1/admin/routes` with `city`, then `"published": true`  | No route pages. `/routes/[slug]` and `/where-we-run/[city]` exist only for published rows.                                        |
+| Departure times                                   | not stored on the website side                                     | Route pages say departure times are shown in the app when you search for a trip.                                                  |
 
 Pages update within five minutes of publishing. The steps are in
 `backend/docs/website-api.md` ("Publishing").
@@ -59,8 +59,8 @@ says Ghana only and invites requests.
 
 ## 2. Refund time — Decision
 
-| What                                                       | Where it goes                                                                   | What the site does until then                                                                                         |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| What                                                                   | Where it goes                                                                    | What the site does until then                                                                                                       |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | How long a refund takes to reach MTN Mobile Money or the TroSky Wallet | `src/content/copy.ts` (`fares.refunds`) and the "How do I receive a refund?" FAQ | States that the TroSky team approves each refund and that the money is returned to the account you paid from. **No time is given.** |
 
 The build fails if any page states a refund time (`scripts/copy-rules.json`,
@@ -78,10 +78,10 @@ Once a link is set, the store buttons replace the placeholder automatically.
 
 ## 4. Support contact details — Needed
 
-| What                                                                     | Where it goes                        | What the site does until then                                                                                                        |
-| ------------------------------------------------------------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Support email address                                                    | `site.supportEmail`                  | Done (2026-12-09): `troskiconnectgh@gmail.com`, shown on `/contact`                                                                  |
-| Support phone number                                                     | `site.supportPhone`                  | Done (2026-12-09): `059 900 5939`, shown on `/contact` (temporary number)                                                            |
+| What                                                                     | Where it goes                        | What the site does until then                                                                                                             |
+| ------------------------------------------------------------------------ | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Support email address                                                    | `site.supportEmail`                  | Done (2026-12-09): `troskiconnectgh@gmail.com`, shown on `/contact`                                                                       |
+| Support phone number                                                     | `site.supportPhone`                  | Done (2026-12-09): `059 900 5939`, shown on `/contact` (temporary number)                                                                 |
 | The inbox told about each website enquiry, and how fast the team replies | backend `ENQUIRY_NOTIFICATION_EMAIL` | Enquiries are stored for support staff (`/api/v1/admin/enquiries`); the form says "We will reply by phone or email." and promises no time |
 
 In-app Help remains the route for complaints, as the content doc says.
@@ -99,12 +99,12 @@ before those forms go live (Ghana's Data Protection Act, 2012, Act 843).
 
 ## 6. Logo files and photos — Placeholder
 
-| What                                   | Where it goes                                             | What the site does until then           |
-| -------------------------------------- | --------------------------------------------------------- | --------------------------------------- |
-| Final logo files (SVG, light and dark) | `src/components/layout/Logo.tsx`, `public/brand/`         | The app's official logo, cut from its raster image (see below) |
-| TroSky's own photos (vehicles, drivers, passengers, with consent) | `src/assets/photos/`, listed in `photos` in `src/content/pictures.ts` | Licensed photos of Ghana's roads and trotros (below) |
-| App screens from the live app          | `src/assets/app/`, listed in `appScreens` and `appDetails` in `src/content/pictures.ts` | Real screens of the TroSky app, captured on staging with demo data |
-| Social sharing image (Open Graph)      | `public/brand/link-preview-2.png` (`npm run og:image`)    | Brand image: logo, tagline and route line, no photo |
+| What                                                              | Where it goes                                                                           | What the site does until then                                      |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Final logo files (SVG, light and dark)                            | `src/components/layout/Logo.tsx`, `public/brand/`                                       | The app's official logo, cut from its raster image (see below)     |
+| TroSky's own photos (vehicles, drivers, passengers, with consent) | `src/assets/photos/`, listed in `photos` in `src/content/pictures.ts`                   | Licensed photos of Ghana's roads and trotros (below)               |
+| App screens from the live app                                     | `src/assets/app/`, listed in `appScreens` and `appDetails` in `src/content/pictures.ts` | Real screens of the TroSky app, captured on staging with demo data |
+| Social sharing image (Open Graph)                                 | `public/brand/link-preview-2.png` (`npm run og:image`)                                  | Brand image: logo, tagline and route line, no photo                |
 
 Since 2026-12-09 the site uses the app's brand (TroSky's decision): the app's
 colours (`trosky_ui` `TroskyColors`), Plus Jakarta Sans for headings and Inter
@@ -132,22 +132,22 @@ still, billboards) are blurred in the site's copies. Each photo carries
 each with TroSky's own when there is one (real drivers only with their
 written consent):
 
-| Page            | Photo                                   | Source                                                         |
-| --------------- | --------------------------------------- | -------------------------------------------------------------- |
-| Home (video band) | Ten silent seconds of Accra from the air, looping: a flyover and the stations beside it (`public/media/accra-from-the-air.mp4`, 1.9 MB) | LG Sekyere, Pexels: https://www.pexels.com/video/29742817/ |
-| Home (top and Earn), Fleet owners | Three new coaches parked side by side (plates blurred) | Safi Erneste, Pexels: https://www.pexels.com/photo/18029643/ |
-| Home (top), Drive with TroSky | A bus driver's hand on the wheel of a modern bus | Nimit N, Pexels: https://www.pexels.com/photo/40350223/ |
-| Home (top), About TroSky | A white minibus at a drop-off point (cropped) | Yazid N, Pexels: https://www.pexels.com/photo/39075475/ |
-| Home (Earn), Driver sign-up | A bus driver at the wheel, seen from behind | Gonzalo 8a, Pexels: https://www.pexels.com/photo/34107472/ |
-| Home (top), Fleet-owner sign-up | A new blue coach (plate blurred) | Safi Erneste, Pexels: https://www.pexels.com/photo/18029611/ |
-| Help centre | A new white coach (plate blurred) | Safi Erneste, Pexels: https://www.pexels.com/photo/18029614/ |
-| Home (top and "Is TroSky in your city?"), Where we operate | A road interchange at Kwabenya, Accra, from the air | Knobstudios Ghana, Pexels: https://www.pexels.com/photo/11601941/ |
-| Home (step 1, Sign up) | Two hands holding an iPhone, with the app's welcome screen on it | Pexels: https://www.pexels.com/photo/8217486/ |
-| Home (step 2, Search) | A hand holding an iPhone outdoors, with the app's search screen on it | Pexels: https://www.pexels.com/photo/27487608/ |
-| Home (step 3, Choose your seat) | Rows of empty seats in a modern bus (brightened) | Pexels: https://www.pexels.com/photo/40244778/ |
-| Home (step 4, Pay) | A hand holding an iPhone, with the app's payment screen on it | Pexels: https://www.pexels.com/photo/6373210/ |
-| Home (step 5, Board) | A passenger boarding a white minibus in Jos, Nigeria, seen from behind | Pexels: https://www.pexels.com/photo/37562259/ |
-| Home (step 6, Travel) | A hand holding an iPhone, with the app's map on it | Pexels: https://www.pexels.com/photo/14629408/ |
+| Page                                                       | Photo                                                                                                                                   | Source                                                            |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Home (video band)                                          | Ten silent seconds of Accra from the air, looping: a flyover and the stations beside it (`public/media/accra-from-the-air.mp4`, 1.9 MB) | LG Sekyere, Pexels: https://www.pexels.com/video/29742817/        |
+| Home (top and Earn), Fleet owners                          | Three new coaches parked side by side (plates blurred)                                                                                  | Safi Erneste, Pexels: https://www.pexels.com/photo/18029643/      |
+| Home (top), Drive with TroSky                              | A bus driver's hand on the wheel of a modern bus                                                                                        | Nimit N, Pexels: https://www.pexels.com/photo/40350223/           |
+| Home (top), About TroSky                                   | A white minibus at a drop-off point (cropped)                                                                                           | Yazid N, Pexels: https://www.pexels.com/photo/39075475/           |
+| Home (Earn), Driver sign-up                                | A bus driver at the wheel, seen from behind                                                                                             | Gonzalo 8a, Pexels: https://www.pexels.com/photo/34107472/        |
+| Home (top), Fleet-owner sign-up                            | A new blue coach (plate blurred)                                                                                                        | Safi Erneste, Pexels: https://www.pexels.com/photo/18029611/      |
+| Help centre                                                | A new white coach (plate blurred)                                                                                                       | Safi Erneste, Pexels: https://www.pexels.com/photo/18029614/      |
+| Home (top and "Is TroSky in your city?"), Where we operate | A road interchange at Kwabenya, Accra, from the air                                                                                     | Knobstudios Ghana, Pexels: https://www.pexels.com/photo/11601941/ |
+| Home (step 1, Sign up)                                     | Two hands holding an iPhone, with the app's welcome screen on it                                                                        | Pexels: https://www.pexels.com/photo/8217486/                     |
+| Home (step 2, Search)                                      | A hand holding an iPhone outdoors, with the app's search screen on it                                                                   | Pexels: https://www.pexels.com/photo/27487608/                    |
+| Home (step 3, Choose your seat)                            | Rows of empty seats in a modern bus (brightened)                                                                                        | Pexels: https://www.pexels.com/photo/40244778/                    |
+| Home (step 4, Pay)                                         | A hand holding an iPhone, with the app's payment screen on it                                                                           | Pexels: https://www.pexels.com/photo/6373210/                     |
+| Home (step 5, Board)                                       | A passenger boarding a white minibus in Jos, Nigeria, seen from behind                                                                  | Pexels: https://www.pexels.com/photo/37562259/                    |
+| Home (step 6, Travel)                                      | A hand holding an iPhone, with the app's map on it                                                                                      | Pexels: https://www.pexels.com/photo/14629408/                    |
 
 In the four step photos with an iPhone, the phone's own (blank or map) screen
 is replaced by a real screen of the TroSky app; the hands and everything else
@@ -179,8 +179,8 @@ visitors with an iPhone will look for it there.
 
 ## 7. Single-rider price on route pages — Decision
 
-| What                                                                        | Where it goes                                                                     | What the site does until then                                                                                                                                                                         |
-| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What                                                                        | Where it goes                                                                     | What the site does until then                                                                                                                                                                                          |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Whether route pages may show a price, and how it relates to the shared fare | backend setting `PUBLIC_FARES_ENABLED` (off) and `src/app/routes/[slug]/page.tsx` | Route and city pages say: "You pay for the distance you travel, and the fare decreases as more seats are booked. The app shows your exact price before you pay." No figure. The fare-bearing API endpoints answer 404. |
 
 The backend holds a cumulative fare per stop on each route. Until TroSky
@@ -206,7 +206,7 @@ part of the route", never as the fare.
   every page. The sentences quoted below are the new ones; points where the old
   sentence was unclear are listed at the end of this section.
 - **Sentences written for the site** (built only from the doc's facts; please approve):
-  - `/drive` lead: "Passengers book in advance and pay in the app, and you keep 80% of every fare."
+  - `/drive` lead: "Passengers book in advance and pay in the app, and you keep 75% of every fare."
   - `/drive`, How you are paid: "Fares depend on how far each passenger travels and how many seats are booked, so your earnings differ from trip to trip."
   - `/how-it-works` lead: "TroSky takes you from sign-up to your seat in eight steps."
   - `/fares` lead: "This page explains what you will pay, how to pay and how to receive a refund."

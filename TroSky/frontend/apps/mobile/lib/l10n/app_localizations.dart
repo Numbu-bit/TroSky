@@ -2148,7 +2148,7 @@ abstract class AppLocalizations {
   /// **'{count} × {fare}'**
   String bookingFareLine(int count, String fare);
 
-  /// Fare breakdown: the platform fee (not in the design; the backend charges it).
+  /// Fare breakdown: a fee charged on top of the fare; only when there was one.
   ///
   /// In en, this message translates to:
   /// **'Service fee'**
@@ -9013,7 +9013,7 @@ abstract class AppLocalizations {
   /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
-  /// **'Only if you came to {stop} and waited. Their seat is free from now on. They get no refund: TroSky puts them on the next vehicle.'**
+  /// **'Only if you came to {stop} and waited. Their seat is free from now on. TroSky puts them on the next vehicle, with no refund. If they have no moves left, their booking ends, and if they paid in the app you get a small part of it.'**
   String driverNoShowBody(String stop);
 
   /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
@@ -9184,6 +9184,24 @@ abstract class AppLocalizations {
   /// **'You weren\'t there when your vehicle came. We\'ll put you on the next one with a free seat and tell you which. You pay its driver.'**
   String get bookingMissedWaitingCash;
 
+  /// Decisions 100 and 102: no moves left, a few minutes to cancel, and part of the money comes back.
+  ///
+  /// In en, this message translates to:
+  /// **'You missed the last vehicle we could move you to. Cancel by {time}, or we\'ll cancel the booking for you. Either way, {refund} of the {paid} you paid comes back.'**
+  String bookingMissedLast(String time, String refund, String paid);
+
+  /// The same for a booking to be paid in cash (decisions 97 and 99).
+  ///
+  /// In en, this message translates to:
+  /// **'You missed the last vehicle we could move you to. Cancel by {time}, or we\'ll cancel the booking for you. There\'s nothing to pay.'**
+  String bookingMissedLastCash(String time);
+
+  /// Chip on a booking with no moves left (decision 97).
+  ///
+  /// In en, this message translates to:
+  /// **'Missed'**
+  String get bookingStatusMissed;
+
   /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///
   /// In en, this message translates to:
@@ -9201,6 +9219,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You weren\'t there when your vehicle came, so there is no refund.'**
   String get bookingMissedEnded;
+
+  /// Decision 102: they had asked to cancel before the last miss.
+  ///
+  /// In en, this message translates to:
+  /// **'You missed the last vehicle we could move you to. Our team is looking at your request to cancel, and {refund} of the {paid} you paid comes back.'**
+  String bookingMissedDeciding(String refund, String paid);
+
+  /// Decision 102: the refund line below says how much.
+  ///
+  /// In en, this message translates to:
+  /// **'You missed the last vehicle we could move you to, so the booking ended and part of what you paid comes back.'**
+  String get bookingMissedPartBack;
+
+  /// The same for a booking to be paid in cash (decisions 97 and 99).
+  ///
+  /// In en, this message translates to:
+  /// **'You weren\'t there when your vehicle came. There\'s nothing to pay.'**
+  String get bookingMissedEndedCash;
 
   /// Decision 97 (no-shows, rating passengers, driver rates, history filters).
   ///

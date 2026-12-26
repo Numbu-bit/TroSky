@@ -752,7 +752,8 @@ class SeatFare {
   final double solo;
   final double? minimum;
 
-  /// TroSky's fee for all the seats quoted, on top; null when unknown.
+  /// Charged on top for all the seats quoted: 0 as TroSky runs now
+  /// (decision 101); null when unknown.
   final double? fee;
 }
 

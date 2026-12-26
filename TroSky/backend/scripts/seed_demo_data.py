@@ -543,7 +543,7 @@ async def ensure_passenger_history(
             route_km=Decimal(spec.road_km),
             total_passenger_km=segment_km + 4 * Decimal(spec.road_km),
         )
-        fee = fares.platform_fee(quote.per_seat_fare, 1)
+        fee = fares.platform_fee(1)
         booking = Booking(
             booking_reference=bookings.generate_booking_reference(),
             passenger_id=passenger.id,
@@ -554,6 +554,7 @@ async def ensure_passenger_history(
             passenger_count=1,
             fare_amount=quote.per_seat_fare,
             platform_fee=fee,
+            platform_fee_in_fare=fares.platform_fee_in_fare(quote.per_seat_fare),
             total_amount=quote.per_seat_fare + fee,
             solo_fare_amount=quote.solo_fare,
         )

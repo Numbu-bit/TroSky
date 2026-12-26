@@ -187,12 +187,12 @@ class Settings(BaseSettings):
     RECEIPT_ISSUER_NAME: str = "TroSky"
     RECEIPT_ISSUER_ADDRESS: str = ""
     RECEIPT_ISSUER_TIN: str = ""
-    # Platform booking fee -- TroSky's per-booking revenue (business plan
-    # section 4A: "Bus fare: GHS 8, Platform fee: GHS 0.50"). Charged on top
-    # of the operator's fare, so the operator is always paid in full.
-    # The flat component is per seat; the percentage applies to the fare.
-    PLATFORM_FEE_FLAT_PER_SEAT: Decimal = Field(default=Decimal("0.50"), ge=0)
-    PLATFORM_FEE_PERCENT: Decimal = Field(default=Decimal("0"), ge=0, le=100)
+    # The passenger pays the fare and nothing on top. The driver keeps
+    # DRIVER_EARNINGS_SHARE_PERCENT of it and TroSky the rest; the platform
+    # fee is a part of TroSky's rest, kept apart in the reports.
+    PLATFORM_FEE_PERCENT: Decimal = Field(default=Decimal("3.00"), ge=0, le=100)
+    # An extra charge per seat on top of the fare, all of it TroSky's. Off.
+    PLATFORM_FEE_FLAT_PER_SEAT: Decimal = Field(default=Decimal("0.00"), ge=0)
     # Off the fare for paying by MoMo, card or wallet instead of cash. TroSky
     # bears it: the driver's share is of the full fare.
     DIGITAL_DISCOUNT_PERCENT: Decimal = Field(default=Decimal("5"), ge=0, le=50)
@@ -306,7 +306,7 @@ class Settings(BaseSettings):
     HEALTHCHECKS_PING_URL: str = "https://hc-ping.com"
 
     # --- Earnings / withdrawals -------------------------------------------
-    DRIVER_EARNINGS_SHARE_PERCENT: Decimal = Field(default=Decimal("80.00"), ge=0, le=100)
+    DRIVER_EARNINGS_SHARE_PERCENT: Decimal = Field(default=Decimal("75.00"), ge=0, le=100)
     # Pay a driver at once only for passengers whose ticket was scanned; an
     # admin releases the rest (app.services.held_earnings_service).
     HOLD_UNSCANNED_EARNINGS: bool = True
@@ -342,12 +342,18 @@ class Settings(BaseSettings):
     BOOKING_MAX_MOVES: int = Field(default=3, ge=0, le=10)
     BOOKING_MOVE_WINDOW_MINUTES: int = Field(default=60, ge=0, le=24 * 60)
     # A paid booking whose passengers weren't there when the vehicle came is
-    # moved to the next vehicle on the same stretch, not refunded. Its ticket
-    # ends with miss number NO_SHOW_MAX_MISSES (0: never). The next vehicle is
-    # one reaching the pickup NO_SHOW_MIN_GAP_MINUTES from now or later, so
+    # moved to the next vehicle on the same stretch, not refunded, up to
+    # NO_SHOW_MAX_MOVES times. Miss the last one and they have
+    # NO_SHOW_CANCEL_MINUTES to cancel before it is cancelled for them. Either
+    # way NO_SHOW_REFUND_PERCENT of what they paid comes back, the last
+    # vehicle's driver gets NO_SHOW_DRIVER_PERCENT and TroSky the rest. The
+    # next vehicle is one reaching the pickup NO_SHOW_MIN_GAP_MINUTES from now or later, so
     # they have time to get there. With none in sight the booking waits, for
     # NO_SHOW_WAIT_HOURS at most; the team then decides about the money.
-    NO_SHOW_MAX_MISSES: int = Field(default=2, ge=0, le=10)
+    NO_SHOW_MAX_MOVES: int = Field(default=3, ge=0, le=10)
+    NO_SHOW_CANCEL_MINUTES: int = Field(default=5, ge=0, le=24 * 60)
+    NO_SHOW_REFUND_PERCENT: Decimal = Field(default=Decimal("90"), gt=0, le=100)
+    NO_SHOW_DRIVER_PERCENT: Decimal = Field(default=Decimal("5"), ge=0, le=100)
     NO_SHOW_MIN_GAP_MINUTES: int = Field(default=10, ge=0, le=240)
     NO_SHOW_WAIT_HOURS: int = Field(default=72, ge=1, le=24 * 14)
     # The waiting list for a stretch whose vehicles are all full
@@ -702,6 +708,14 @@ class Settings(BaseSettings):
             raise ValueError("LIVEKIT_URL must start with wss:// in production.")
         if not self.LIVEKIT_API_KEY or not self.LIVEKIT_API_SECRET.get_secret_value():
             raise ValueError("CALLS_PROVIDER=livekit needs LIVEKIT_API_KEY and LIVEKIT_API_SECRET.")
+        return self
+
+    @model_validator(mode="after")
+    def _missed_vehicle_parts_fit(self) -> Settings:
+        if self.NO_SHOW_REFUND_PERCENT + self.NO_SHOW_DRIVER_PERCENT > 100:
+            raise ValueError(
+                "NO_SHOW_REFUND_PERCENT and NO_SHOW_DRIVER_PERCENT can't add up to more than 100."
+            )
         return self
 
     @model_validator(mode="after")

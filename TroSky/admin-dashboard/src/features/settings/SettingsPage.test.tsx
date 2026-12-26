@@ -19,8 +19,8 @@ async function confirmWith(user: User, reason: string) {
 describe('Settings', () => {
   it('checks a setting’s limits, saves it with a reason, and puts the default back', async () => {
     const { user } = renderApp('/settings', { as: ADMIN })
-    const fee = await screen.findByLabelText('Platform fee per seat')
-    expect(fee).toHaveValue('0.50')
+    const fee = await screen.findByLabelText('Extra charge per seat')
+    expect(fee).toHaveValue('0.00')
     const box = card(fee)
     expect(within(box).getByText('Default')).toBeInTheDocument()
 
@@ -36,25 +36,25 @@ describe('Settings', () => {
     await user.type(fee, '0.75')
     await user.click(within(box).getByRole('button', { name: 'Save' }))
     expect(
-      await screen.findByRole('alertdialog', { name: 'Save platform fee per seat?' }),
+      await screen.findByRole('alertdialog', { name: 'Save extra charge per seat?' }),
     ).toBeInTheDocument()
     await confirmWith(user, 'Covering the new SMS costs.')
-    expect(await screen.findByText('Platform fee per seat saved.')).toBeInTheDocument()
-    const saved = await screen.findByLabelText('Platform fee per seat')
+    expect(await screen.findByText('Extra charge per seat saved.')).toBeInTheDocument()
+    const saved = await screen.findByLabelText('Extra charge per seat')
     expect(saved).toHaveValue('0.75')
     expect(within(card(saved)).getByText(/^Changed /)).toBeInTheDocument()
 
     await user.click(within(card(saved)).getByRole('button', { name: 'Back to default' }))
     expect(
       await screen.findByRole('alertdialog', {
-        name: 'Put platform fee per seat back to the default?',
+        name: 'Put extra charge per seat back to the default?',
       }),
     ).toBeInTheDocument()
     await confirmWith(user, '')
     expect(
-      await screen.findByText('Platform fee per seat: back to the default.'),
+      await screen.findByText('Extra charge per seat: back to the default.'),
     ).toBeInTheDocument()
-    expect(await screen.findByLabelText('Platform fee per seat')).toHaveValue('0.50')
+    expect(await screen.findByLabelText('Extra charge per seat')).toHaveValue('0.00')
   })
 
   it('shows a setting’s changes, and puts back a value from before one', async () => {

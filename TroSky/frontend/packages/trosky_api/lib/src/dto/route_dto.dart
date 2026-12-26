@@ -75,7 +75,7 @@ enum SearchSort {
 @freezed
 abstract class FareSummaryResponse with _$FareSummaryResponse {
   const factory FareSummaryResponse({
-    /// Per seat right now, before TroSky's platform fee.
+    /// Per seat right now, before anything charged on top.
     @JsonKey(fromJson: decimalString) required String current,
 
     /// Per seat with nobody to share the trip: the crossed-out price.
@@ -84,7 +84,7 @@ abstract class FareSummaryResponse with _$FareSummaryResponse {
     /// The lowest the per-seat price can reach if every free seat fills.
     @JsonKey(fromJson: decimalString) required String minimum,
 
-    /// TroSky's fee for all [seats].
+    /// Charged on top for all [seats]: 0 as TroSky runs now.
     @JsonKey(fromJson: decimalString) required String platformFee,
 
     /// What paying in the app, not in cash, takes off [total].

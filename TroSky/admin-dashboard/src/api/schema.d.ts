@@ -728,8 +728,8 @@ export interface paths {
          * Confirm Phone Change
          * @description Switch to the new number with the code; the person signs in with it
          *     from then on, and stays signed in here. The old number gets a text
-         *     saying so. Wrong, expired or used-up codes answer as
-         *     `POST /auth/verify-otp` does.
+         *     saying so, and other devices are signed out. Wrong, expired or used-up
+         *     codes answer as `POST /auth/verify-otp` does.
          */
         post: operations["confirm_phone_change_api_v1_users_me_change_phone_confirm_post"];
         delete?: never;
@@ -1773,6 +1773,7 @@ export interface paths {
         /**
          * Accept Booking
          * @description Take this passenger: they are asked to pay now. Idempotent.
+         *     `phone_number` is always null here: drivers call through the app.
          */
         post: operations["accept_booking_api_v1_driver_trips__trip_id__bookings__booking_id__accept_post"];
         delete?: never;
@@ -1860,8 +1861,8 @@ export interface paths {
          * Mark Passenger No Show
          * @description The vehicle came and this passenger wasn't there. Their seat is free
          *     from now on. They aren't refunded: once everyone on the booking is
-         *     marked, it moves to the next vehicle on the same stretch, or ends when
-         *     that was their last chance. Idempotent.
+         *     marked, it moves to the next vehicle on the same stretch, or, with
+         *     no moves left, is cancelled after a few minutes. Idempotent.
          *
          *     409 ``TRIP_NOT_ON_THE_ROAD``, ``NOT_AT_PICKUP_YET`` before the vehicle
          *     reaches their stop, ``PASSENGER_BOARDED`` once their ticket is
@@ -2083,7 +2084,7 @@ export interface paths {
          * Get Trip Payments
          * @description What this trip's passengers paid, per seat and per payment channel.
          *     Only the trip's assigned driver may see it (403 otherwise). Amounts are
-         *     fares, TroSky's platform fee excluded.
+         *     fares, anything charged on top excluded.
          */
         get: operations["get_trip_payments_api_v1_driver_trips__trip_id__payments_get"];
         put?: never;
@@ -6343,7 +6344,7 @@ export interface components {
             amount: string;
             /**
              * Platform Fee
-             * @description TroSky's fee within it (bookings).
+             * @description TroSky's platform fee within it (bookings).
              */
             platform_fee: string | null;
             /** Refunded Amount */
@@ -7241,7 +7242,7 @@ export interface components {
             discount_amount: string;
             /**
              * Total Amount
-             * @description fare + platform fee - discount_amount.
+             * @description fare_amount + platform_fee - discount_amount.
              */
             total_amount: string;
             /** @description How it was last paid for, or tried. ``cash``: to the driver. */
@@ -7275,7 +7276,7 @@ export interface components {
             alighting_stop_name?: string | null;
             /**
              * No Show Count
-             * @description Times the vehicle came and nobody was there. Above 0, the booking isn't refunded when cancelled; it was moved to the next vehicle, or ended (cancelled).
+             * @description Times the vehicle came and nobody was there. Above 0, the booking isn't refunded when cancelled, unless it missed its last vehicle (``missed_refund``).
              * @default 0
              */
             no_show_count: number;
@@ -7285,6 +7286,16 @@ export interface components {
              * @default false
              */
             awaiting_next_vehicle: boolean;
+            /**
+             * Cancel By
+             * @description Missed the last vehicle it could be moved to: no next one comes, and TroSky cancels it then unless the passenger does so first; ``missed_refund`` comes back either way. ``awaiting_next_vehicle`` is true too.
+             */
+            cancel_by?: string | null;
+            /**
+             * Missed Refund
+             * @description Missed its last vehicle: the part of what was paid that comes back once it is cancelled, by the passenger or by TroSky. Null when nothing was paid (cash). With no ``cancel_by``, the team is deciding on their request to cancel.
+             */
+            missed_refund?: string | null;
         };
         /**
          * BookingStatus
@@ -8921,7 +8932,7 @@ export interface components {
         FareQuoteResponse: {
             /**
              * Current
-             * @description Per seat, right now, before TroSky's platform fee.
+             * @description Per seat, right now, before anything charged on top.
              */
             current: string;
             /**
@@ -8936,7 +8947,7 @@ export interface components {
             minimum: string;
             /**
              * Platform Fee
-             * @description TroSky's fee for all the seats asked for.
+             * @description Charged on top of the fare for all the seats. 0 since 23 Dec 2026.
              */
             platform_fee: string;
             /**
@@ -8984,7 +8995,7 @@ export interface components {
         FareSummaryResponse: {
             /**
              * Current
-             * @description Per seat, right now, before TroSky's platform fee.
+             * @description Per seat, right now, before anything charged on top.
              */
             current: string;
             /**
@@ -8999,7 +9010,7 @@ export interface components {
             minimum: string;
             /**
              * Platform Fee
-             * @description TroSky's fee for all the seats asked for.
+             * @description Charged on top of the fare for all the seats. 0 since 23 Dec 2026.
              */
             platform_fee: string;
             /**
@@ -10591,7 +10602,7 @@ export interface components {
             available_seats: number;
             /**
              * Fare
-             * @description Per seat right now, before the platform fee.
+             * @description Per seat right now, before anything charged on top.
              */
             fare: string;
             /** Currency */
@@ -10609,18 +10620,23 @@ export interface components {
              * Format: uuid
              */
             booking_id: string;
-            /** @description cancelled: that was their last chance and the ticket ended. */
+            /** @description Still confirmed after a miss, also in the minutes they have to cancel. */
             booking_status: components["schemas"]["BookingStatus"];
             /**
              * Moved To Next Vehicle
-             * @description They ride on another vehicle now. No refund either way.
+             * @description They ride on another vehicle now, with no refund.
              */
             moved_to_next_vehicle: boolean;
             /**
              * Awaiting Next Vehicle
-             * @description They will be put on the next vehicle with room.
+             * @description They will be put on the next vehicle with room. False after their last move.
              */
             awaiting_next_vehicle: boolean;
+            /**
+             * Cancel By
+             * @description No moves left: they have until then to cancel, or TroSky does it. The driver then gets a part of what they paid (``NO_SHOW_DRIVER_PERCENT``).
+             */
+            cancel_by?: string | null;
         };
         /**
          * NotificationCategory
@@ -11887,7 +11903,7 @@ export interface components {
             refunds: components["schemas"]["MoneyFigure"];
             /** @description gross - refunds. */
             net: components["schemas"]["MoneyFigure"];
-            /** @description TroSky's fees within gross. */
+            /** @description TroSky's platform fees within gross: a part of its share. */
             platform_fees: components["schemas"]["MoneyFigure"];
             /** @description Given for paying by MoMo, card or wallet; not in gross. */
             discounts: components["schemas"]["MoneyFigure"];
@@ -12403,7 +12419,7 @@ export interface components {
             seat_label: string;
             /**
              * Amount
-             * @description This seat's fare, TroSky's fee excluded.
+             * @description This seat's fare, anything charged on top excluded.
              */
             amount: string;
             channel: components["schemas"]["PaymentChannel"];
@@ -12478,7 +12494,7 @@ export interface components {
              * @description What will be done: a wallet adjustment's direction, amount, reason and reference; a payout's notes; or the settings `changes`.
              * @example {
              *       "changes": {
-             *         "platform_fee_flat_per_seat": "0.60"
+             *         "platform_fee_percent": "4.00"
              *       }
              *     }
              */
@@ -13366,7 +13382,7 @@ export interface components {
             fare_per_seat: string;
             /**
              * Total Collected
-             * @description Fares paid for this trip, fees excluded.
+             * @description Fares paid for this trip, anything charged on top excluded.
              */
             total_collected: string;
             /** By Channel */
@@ -13784,7 +13800,7 @@ export interface components {
             completed_trips: number;
             /**
              * Revenue
-             * @description Fares of completed bookings, fees excluded.
+             * @description Fares of completed bookings, without anything charged on top.
              */
             revenue: string;
         };

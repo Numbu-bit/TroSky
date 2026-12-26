@@ -46,6 +46,12 @@ class TestDriverShare:
         assert driver_share(Decimal("12.50"), settings) == Decimal("10.00")
         assert driver_share(Decimal("6.33"), settings) == Decimal("5.06")
 
+    def test_half_a_pesewa_goes_to_the_driver(self) -> None:
+        settings = get_settings().model_copy(
+            update={"DRIVER_EARNINGS_SHARE_PERCENT": Decimal("75")}
+        )
+        assert driver_share(Decimal("6.30"), settings) == Decimal("4.73")
+
 
 def _geometry(*offsets_km: Decimal | None, route_km: Decimal | None = Decimal("20")):
     stops = [uuid.uuid4() for _ in offsets_km]

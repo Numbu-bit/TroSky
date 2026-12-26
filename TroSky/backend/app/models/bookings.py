@@ -99,14 +99,19 @@ class Booking(UUIDAuditBase):
         ForeignKey("stops.id", ondelete="RESTRICT"), nullable=True
     )
     passenger_count: Mapped[int] = mapped_column(Integer, nullable=False)
-    # fare_amount is the operator's share, platform_fee is TroSky's, and
-    # total_amount is what the passenger actually pays (fare + fee, less
-    # discount_amount, which TroSky bears). Stored columns rather than a split
-    # derived at read time, so a later change to the fee schedule never
-    # rewrites historical revenue.
+    # fare_amount is split between the driver and TroSky; platform_fee is
+    # what TroSky charged on top (nothing since 23 Dec 2026) and
+    # platform_fee_in_fare the platform fee within TroSky's share of the
+    # fare. total_amount is what the passenger actually pays (fare +
+    # platform_fee, less discount_amount, which TroSky bears). Stored columns
+    # rather than a split derived at read time, so a later change to the fee
+    # schedule never rewrites historical revenue.
     fare_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, server_default="0")
     platform_fee: Mapped[Decimal] = mapped_column(
         Numeric(12, 2), nullable=False, server_default="0"
+    )
+    platform_fee_in_fare: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False, default=Decimal("0.00"), server_default="0"
     )
     total_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     # What paying by MoMo, card or wallet takes off, fixed at booking time so
@@ -139,7 +144,18 @@ class Booking(UUIDAuditBase):
     next_vehicle_since: Mapped[datetime | None] = mapped_column(
         TIMESTAMP(timezone=True), nullable=True
     )
+    # Set, along with ``next_vehicle_since``, once no more moves are left: the
+    # passenger can cancel until then, and it is cancelled for them after.
+    no_show_cancel_by: Mapped[datetime | None] = mapped_column(
+        TIMESTAMP(timezone=True), nullable=True
+    )
     version: Mapped[int] = mapped_column(nullable=False, default=1, server_default="1")
+
+    @property
+    def cancel_by(self) -> datetime | None:
+        """``no_show_cancel_by`` while it counts. A worker from before that
+        column can move a booking on and leave the old time behind."""
+        return self.no_show_cancel_by if self.next_vehicle_since is not None else None
 
     __table_args__ = (
         UniqueConstraint("booking_reference", name="uq_bookings_booking_reference"),
@@ -150,6 +166,7 @@ class Booking(UUIDAuditBase):
         CheckConstraint("total_amount >= 0", name="total_amount_non_negative"),
         CheckConstraint("fare_amount >= 0", name="fare_amount_non_negative"),
         CheckConstraint("platform_fee >= 0", name="platform_fee_non_negative"),
+        CheckConstraint("platform_fee_in_fare >= 0", name="platform_fee_in_fare_non_negative"),
         CheckConstraint("digital_discount >= 0", name="digital_discount_non_negative"),
         CheckConstraint("discount_amount >= 0", name="discount_amount_non_negative"),
         CheckConstraint("solo_fare_amount >= 0", name="solo_fare_amount_non_negative"),

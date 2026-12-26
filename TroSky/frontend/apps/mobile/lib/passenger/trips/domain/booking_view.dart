@@ -3,6 +3,7 @@ import 'package:trosky_ui/trosky_ui.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../booking/presentation/booking_format.dart';
+import '../../search/presentation/trip_view.dart' show clockTime;
 import '../../shared/cancel_booking_sheet.dart';
 
 /// What a booking's status shows on Trip History (P-15) and Booking
@@ -18,6 +19,9 @@ enum BookingChip {
   /// Not in the design: they missed their vehicle, and wait to be put on
   /// the next one (decision 97).
   nextVehicle(TroskyTagTone.amber, TroskyTagTone.amber),
+
+  /// Not in the design: missed the last vehicle, minutes left to cancel.
+  missed(TroskyTagTone.red, TroskyTagTone.red),
 
   /// Not in the design: booked, and the driver gets the cash on the trip.
   cashUpcoming(TroskyTagTone.amber, TroskyTagTone.amber),
@@ -41,7 +45,9 @@ enum BookingChip {
   }) => switch (booking.status) {
     BookingStatus.awaitingAcceptance => waiting,
     BookingStatus.pending || BookingStatus.paymentPending => pendingPayment,
-    BookingStatus.confirmed when booking.awaitingNextVehicle => nextVehicle,
+    BookingStatus.confirmed when booking.cancelBy != null => missed,
+    BookingStatus.confirmed when booking.awaitingNextVehicle =>
+      booking.missedRefund == null ? nextVehicle : missed,
     BookingStatus.confirmed => switch (tripStatus ?? booking.trip?.status) {
       TripStatus.boarding || TripStatus.inProgress || TripStatus.paused =>
         booking.cashDue || booking.cashNotPaid ? cashUnderWay : paidUnderWay,
@@ -60,6 +66,7 @@ enum BookingChip {
     paidUpcoming => l10n.bookingStatusPaidUpcoming,
     paidUnderWay => l10n.bookingStatusPaidUnderWay,
     nextVehicle => l10n.bookingStatusNextVehicle,
+    missed => l10n.bookingStatusMissed,
     cashUpcoming => l10n.bookingStatusCashUpcoming,
     cashUnderWay => l10n.bookingStatusCashUnderWay,
     completed => l10n.bookingStatusCompleted,
@@ -79,7 +86,10 @@ enum BookingChip {
   /// "Cancel booking". While the driver decides, Payment's "Cancel request"
   /// does it, as designed.
   bool get canCancel =>
-      this == pendingPayment || this == nextVehicle || _booked;
+      this == pendingPayment ||
+      this == nextVehicle ||
+      this == missed ||
+      _booked;
 
   /// Seats booked on a trip that isn't over, paid or to be paid in cash.
   bool get _booked =>
@@ -107,17 +117,18 @@ String? cashLine(AppLocalizations l10n, BookingResponse booking) {
 String? refundLine(AppLocalizations l10n, BookingResponse booking) =>
     switch (booking.status) {
       BookingStatus.refundPending => l10n.bookingRefundRequested(
-        cedis(l10n, booking.amountToPay),
+        cedis(l10n, booking.amountToRefund),
       ),
       BookingStatus.refunded => l10n.bookingRefunded(
-        cedis(l10n, booking.amountToPay),
+        cedis(l10n, booking.amountToRefund),
       ),
       _ => null,
     };
 
 /// What became of a booking whose vehicle came while nobody was there
-/// (decision 97): the vehicle they ride on now, waiting for one, or the end
-/// of the ticket. Null for every other booking.
+/// (decision 97): the vehicle they ride on now, waiting for one, the time
+/// left to cancel after the last move and what comes back, or the end of the
+/// ticket. Null for every other booking.
 String? missedVehicleLine(
   AppLocalizations l10n,
   BookingResponse booking, {
@@ -125,6 +136,21 @@ String? missedVehicleLine(
 }) {
   if (booking.noShowCount == 0) return null;
   return switch (booking.status) {
+    BookingStatus.confirmed when booking.cancelBy != null =>
+      booking.missedRefund == null
+          ? l10n.bookingMissedLastCash(clockTime(booking.cancelBy!))
+          : l10n.bookingMissedLast(
+              clockTime(booking.cancelBy!),
+              cedis(l10n, booking.missedRefund!),
+              cedis(l10n, booking.amountToPay),
+            ),
+    // Asked to cancel before the last miss: the team is deciding.
+    BookingStatus.confirmed
+        when booking.awaitingNextVehicle && booking.missedRefund != null =>
+      l10n.bookingMissedDeciding(
+        cedis(l10n, booking.missedRefund!),
+        cedis(l10n, booking.amountToPay),
+      ),
     BookingStatus.confirmed when booking.awaitingNextVehicle =>
       booking.cashDue
           ? l10n.bookingMissedWaitingCash
@@ -134,7 +160,13 @@ String? missedVehicleLine(
       final plate? when plate.isNotEmpty => l10n.bookingMissedMovedTo(plate),
       _ => l10n.bookingMissedMoved,
     },
-    BookingStatus.cancelled => l10n.bookingMissedEnded,
+    BookingStatus.cancelled =>
+      booking.paymentChannel == PaymentChannel.cash && !booking.isSettled
+          ? l10n.bookingMissedEndedCash
+          : l10n.bookingMissedEnded,
+    BookingStatus.refundPending || BookingStatus.refunded
+        when booking.missedRefund != null =>
+      l10n.bookingMissedPartBack,
     _ => null,
   };
 }

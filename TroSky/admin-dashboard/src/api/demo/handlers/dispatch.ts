@@ -134,10 +134,10 @@ function tick(): void {
         destination_index: route.stop_ids.length - 1,
         passenger_count: 1,
         fare_amount: fare,
-        platform_fee: Math.max(0.5, Math.round(fare * 3) / 100),
+        platform_fee: 0,
         digital_discount: Math.round(fare * 5) / 100,
         discount_amount: 0,
-        total_amount: Math.round((fare + Math.max(0.5, fare * 0.03)) * 100) / 100,
+        total_amount: fare,
         created_at: new Date(now).toISOString(),
         expires_at: null,
         passengers: [
@@ -490,8 +490,10 @@ export const dispatchHandlers = [
       if (passenger.boarded_at) {
         return conflict('PASSENGER_BOARDED', 'This passenger is on board.')
       }
-      booking.no_show_count = 1
+      booking.no_show_count = (booking.no_show_count ?? 0) + 1
       booking.awaiting_next_vehicle = true
+      const outOfMoves = booking.no_show_count > 3
+      booking.cancel_by = outOfMoves ? new Date(Date.now() + 5 * 60_000).toISOString() : null
       log({
         driver_id: trip.driver_id,
         trip_id: trip.id,
@@ -508,7 +510,8 @@ export const dispatchHandlers = [
         booking_id: booking.id,
         booking_status: booking.status,
         moved_to_next_vehicle: false,
-        awaiting_next_vehicle: true,
+        awaiting_next_vehicle: !outOfMoves,
+        cancel_by: booking.cancel_by,
       }
     },
   ),

@@ -83,8 +83,16 @@ function cancelConsequence(booking: Booking): string {
   if (booking.status === 'awaiting_acceptance') {
     return 'No driver has accepted it yet and nothing was paid: it is cancelled at once.'
   }
-  if (trip === 'scheduled' && booking.status === 'confirmed' && booking.no_show_count) {
-    return 'They already missed a vehicle, so it is cancelled at once without a refund.'
+  if (
+    booking.status === 'confirmed' &&
+    booking.no_show_count &&
+    (trip === 'scheduled' || booking.cancel_by)
+  ) {
+    return booking.missed_refund
+      ? `They missed their last vehicle, so it is cancelled at once. ${formatMoney(booking.missed_refund)} of the ${formatMoney(booking.total_amount)} they paid goes to the refund queue for approval; the driver and TroSky share the rest.`
+      : paidFor(booking)
+        ? 'They already missed a vehicle, so it is cancelled at once without a refund.'
+        : 'It is cancelled at once. Nothing was paid, so there is nothing to refund.'
   }
   if (trip === 'scheduled') {
     return paidFor(booking)
@@ -143,7 +151,7 @@ function Passengers({ booking, onTheRoad }: { booking: Booking; onTheRoad: boole
                 icon={UserX}
                 label="Not there"
                 title={`${passenger.full_name} wasn’t there?`}
-                description="Only if the vehicle came and they didn’t board. There is no refund: they move to the next vehicle on the same route, and the app tells them which one."
+                description="Only if the vehicle came and they didn’t board. There is no refund while they have moves left: they go on the next vehicle on the same route, and the app tells them which one. After the last move the booking ends, and most of what they paid goes back."
                 confirmLabel="Not there"
                 onConfirm={async () => {
                   const result = await markNoShow.mutateAsync({
@@ -155,8 +163,8 @@ function Passengers({ booking, onTheRoad }: { booking: Booking; onTheRoad: boole
                       ? `${passenger.full_name} is moved to the next vehicle.`
                       : result.awaiting_next_vehicle
                         ? `${passenger.full_name} goes on the next vehicle with a free seat.`
-                        : result.booking_status === 'cancelled'
-                          ? `${passenger.full_name} has missed their last vehicle. The ticket has ended.`
+                        : result.cancel_by
+                          ? `${passenger.full_name} has no moves left. The booking is cancelled by itself after ${formatDateTime(result.cancel_by)}.`
                           : `${passenger.full_name}’s seat is free. The others ride on.`,
                   )
                 }}
@@ -218,11 +226,19 @@ function BookingBody({ booking }: { booking: Booking }) {
             <p className="text-sm text-muted-foreground">
               Missed{' '}
               {booking.no_show_count === 1 ? 'a vehicle' : `${booking.no_show_count} vehicles`}.{' '}
-              {booking.awaiting_next_vehicle
-                ? 'This is the one they missed: they wait for the next with a free seat.'
-                : booking.status === 'cancelled'
-                  ? 'The ticket ended without a refund.'
-                  : 'They ride on this one now.'}
+              {booking.awaiting_next_vehicle && booking.cancel_by
+                ? `No moves are left: it is cancelled by itself after ${formatDateTime(booking.cancel_by)}${booking.missed_refund ? `, and ${formatMoney(booking.missed_refund)} goes back` : ''}.`
+                : booking.awaiting_next_vehicle
+                  ? booking.missed_refund
+                    ? `No moves are left. Their request to cancel waits for a decision: ${formatMoney(booking.missed_refund)} goes back.`
+                    : 'This is the one they missed: they wait for the next with a free seat.'
+                  : booking.status === 'cancelled'
+                    ? 'It was cancelled without a refund.'
+                    : booking.status === 'refund_pending' || booking.status === 'refunded'
+                      ? booking.missed_refund
+                        ? `No moves were left: ${formatMoney(booking.missed_refund)} ${booking.status === 'refunded' ? 'went' : 'goes'} back to the passenger.`
+                        : 'It was cancelled, with a refund.'
+                      : 'They ride on this one now.'}
             </p>
           ) : null}
           {can('trips:manage', 'trips:monitor_live') ? (
@@ -245,7 +261,10 @@ function BookingBody({ booking }: { booking: Booking }) {
         <ConfirmFacts
           rows={[
             ['Fare', formatMoney(booking.fare_amount)],
-            ['Platform fee', formatMoney(booking.platform_fee)],
+            // Only bookings from before 23 Dec 2026 paid a fee on top.
+            ...(Number(booking.platform_fee) > 0
+              ? ([['Platform fee', formatMoney(booking.platform_fee)]] as [string, string][])
+              : []),
             ...(Number(booking.discount_amount) > 0
               ? ([['Discount', `−${formatMoney(booking.discount_amount)}`]] as [string, string][])
               : []),
@@ -390,7 +409,7 @@ function BookingBody({ booking }: { booking: Booking }) {
               const result = await cancel.mutateAsync({ id: booking.id, reason })
               toast.success(
                 result.status === 'refund_pending'
-                  ? `Cancelled. A refund of ${formatMoney(result.cash_amount ?? result.total_amount)} is waiting for approval.`
+                  ? `Cancelled. A refund of ${formatMoney(result.missed_refund ?? result.cash_amount ?? result.total_amount)} is waiting for approval.`
                   : result.status === 'cancelled'
                     ? 'Cancelled.'
                     : 'Sent for a decision: it is in Cancellations.',

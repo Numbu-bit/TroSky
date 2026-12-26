@@ -43,7 +43,9 @@ class AdminPaymentResponse(ApiModel):
     method: PaymentChannel
     status: PaymentStatus
     amount: Decimal
-    platform_fee: Decimal | None = Field(..., description="TroSky's fee within it (bookings).")
+    platform_fee: Decimal | None = Field(
+        ..., description="TroSky's platform fee within it (bookings)."
+    )
     refunded_amount: Decimal
     currency: str
     failure_reason: str | None
@@ -76,7 +78,9 @@ class RevenueResponse(ApiModel):
     gross: MoneyFigure = Field(..., description="Collected for bookings, by payment date.")
     refunds: MoneyFigure = Field(..., description="Refunds paid out, by payout date.")
     net: MoneyFigure = Field(..., description="gross - refunds.")
-    platform_fees: MoneyFigure = Field(..., description="TroSky's fees within gross.")
+    platform_fees: MoneyFigure = Field(
+        ..., description="TroSky's platform fees within gross: a part of its share."
+    )
     discounts: MoneyFigure = Field(
         ..., description="Given for paying by MoMo, card or wallet; not in gross."
     )

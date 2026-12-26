@@ -119,13 +119,21 @@ class NoShowResponse(ApiModel):
     booking_passenger_id: uuid.UUID
     booking_id: uuid.UUID
     booking_status: BookingStatus = Field(
-        ..., description="cancelled: that was their last chance and the ticket ended."
+        ..., description="Still confirmed after a miss, also in the minutes they have to cancel."
     )
     moved_to_next_vehicle: bool = Field(
-        ..., description="They ride on another vehicle now. No refund either way."
+        ..., description="They ride on another vehicle now, with no refund."
     )
     awaiting_next_vehicle: bool = Field(
-        ..., description="They will be put on the next vehicle with room."
+        ...,
+        description="They will be put on the next vehicle with room. False after their last move.",
+    )
+    cancel_by: datetime | None = Field(
+        default=None,
+        description=(
+            "No moves left: they have until then to cancel, or TroSky does it. The driver then "
+            "gets a part of what they paid (``NO_SHOW_DRIVER_PERCENT``)."
+        ),
     )
 
 

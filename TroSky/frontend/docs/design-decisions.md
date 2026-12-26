@@ -178,7 +178,7 @@ The screen where the passenger enters a journey (P-02) **is not in Figma**. It i
 ## 20. Fare display
 
 > **Ended 10 Oct 2026.** G20 landed in backend 0.13.0: every search result has `fare {current, solo, minimum, platform_fee, total, …}` for the passenger's pickup and drop-off. Mock and live now follow one rule:
-> - The main price is `fare.current` (one seat, before the platform fee).
+> - The main price is `fare.current` (one seat; since decision 101 nothing is added to it).
 > - The solo fare is crossed out and "Save X%" shows, with X = (solo − current) / solo rounded to a whole percent, **only when solo is higher than current**. When they're equal (nobody to share with yet) neither shows; when the saving rounds to 0 %, only the crossed-out price shows.
 > - A result without `fare` (an older backend) shows `fare_amount`.
 
@@ -227,7 +227,7 @@ The design has no passenger-details step (P-06 is skipped for now). A booking na
 ## 24. Price on the seat screen
 
 > **Ended 10 Oct 2026.** The seat screen prices the choice with `GET /trips/{id}/fare-quote` for the passenger's stops and the number of seats (one when none is chosen), in mock and live mode alike:
-> - "You pay now" (or "₵X × N seats") and the big price are `current` × seats, before the platform fee. The booking response's `fare_amount` is the same number; its total adds the fee.
+> - "You pay now" (or "₵X × N seats") and the big price are `current` × seats. The booking response's `fare_amount` is the same number, and so is its total since decision 101 (before the 5% MoMo and card discount).
 > - The solo fare × seats is crossed out only when it's higher than `current`. "↓ Drops to ₵<minimum> / as more riders join" shows only when `minimum` is lower than `current`. No "Estimated" label.
 > - The quote is fetched again with every 10 s seat refresh and whenever the number of seats changes (the backend shares the fare within a group too). The price flashes when it changes. While a new quote loads, the last one stays.
 > - If the quote fails, the search result's `fare` is used, so the screen stays usable.
@@ -1323,7 +1323,7 @@ Audit 02, passenger side, on today's backend.
    otherwise in seat order.
 6. **Who is travelling:** "Riders" in the group strip opens a name and an optional phone number per
    seat. Left empty, the names stay as before ("Ama's guest 2").
-7. **What it costs, earlier:** "+ ₵0.50 service fee" under the price on Seat Selection, and the fare
+7. **What it costs, earlier** (no fee since decision 101): "+ ₵0.50 service fee" under the price on Seat Selection, and the fare
    breakdown (moved to `passenger/shared/`) on Payment once the driver has accepted. If the fare
    changed while booking, Payment says from what to what.
 8. **Analytics:** `search_passengers_set {count}`, `seats_suggested {count}`, `riders_named {count}`.
@@ -1759,3 +1759,44 @@ The team wants cash allowed, but MoMo and card encouraged, because those payment
    came, they pay for themselves only, and the totals show "Passengers not there". Cash already handed
    over isn't given back for a missed seat, the same rule as for money paid in the app. A driver who has
    tapped Received can't mark the last of that booking as not there: someone was there to pay.
+
+## 100. Three moves, then five minutes to cancel (23 Dec 2026)
+**Status:** the rule is the owner's team's own; the screens are derived. Changes decision 97, where a second
+miss ended the ticket.
+
+1. **A booking is moved up to three times.** The message about the last move says so.
+2. **Miss that one too** and the amber note on Booking details says until when to cancel (five minutes), and
+   that there is no refund, or nothing to pay for cash. The chip is "Missed". There is no ticket to show and
+   nothing to follow.
+3. **Cancelling then happens at once,** without the team's review, and the sheet says "No refund". Whoever
+   doesn't cancel is cancelled by the system.
+4. **Golden:** new `details_missed_last_390`.
+
+## 101. Nothing on top of the fare (23 Dec 2026)
+**Status:** the split is the owner's team's own; no screen changes shape.
+
+1. **The passenger pays the fare.** The driver keeps 75% of it and TroSky 25%, of which 3% (of the fare) is the
+   platform fee. Passengers and drivers are not shown that fee: it is part of TroSky's share.
+2. **"+ ₵0.50 service fee" on Seat Selection and "Service fee" in the fare breakdown and receipts are gone**:
+   they only show above zero. They stay in the code for bookings made
+   before, which did pay it, and in case an extra charge per seat is ever switched on in the dashboard.
+3. **Mock:** `MockBackend.platformFeePerSeat` is `0.00`. The tests that add up a fee ask for `0.50`.
+4. **Goldens:** the demo's cash passenger pays the fare, ₵14.00 (₵14.50 before), so `driver_trip_cash_due_390`,
+   `driver_trip_cash_received_390` and `driver_trip_cash_not_paid_390` change. The others showing prices use the
+   tests' `0.50` and stay.
+
+## 102. 90% back after the last missed vehicle (26 Dec 2026)
+**Status:** the split is the owner's own; the wording is derived. Changes "no refund" in decision 100 for this
+one case.
+
+1. **Who missed the last vehicle they could be moved to gets 90% of what they paid back,** whether they cancel
+   in the five minutes or the system does it after. The driver of that last vehicle gets 5% and TroSky keeps
+   5%. The refund waits in the dashboard's queue like any other; the driver is paid at once.
+2. **Booking details says both amounts** in the amber note ("Either way, ₵15.30 of the ₵17.00 you paid comes
+   back"), the cancel sheet has the usual refund box with that amount, and the refund line, the receipt and
+   the message afterwards use it too. A booking to be paid in cash still says there is nothing to pay.
+   Someone who had asked to cancel before that last miss reads that the team is looking at it, with the amounts.
+3. **Cancelling while moves are left still gives nothing back,** and says so (decision 97).
+4. **The driver's "Not here" question** says that they get a small part when the booking ends, if it was paid in the app. The amount is
+   in the message they get then, and in their earnings.
+5. **Golden:** `details_missed_last_390` changes.

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -58,6 +60,36 @@ class BookingDetailsScreen extends ConsumerStatefulWidget {
 class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
   /// The answer to a cancel: the screen then says how it went.
   CancelOutcome? _outcome;
+
+  /// Reads the booking again once TroSky has cancelled it for them.
+  Timer? _cancelled;
+  DateTime? _cancelBy;
+
+  /// The server looks every 30 seconds, and may be late: about ten minutes.
+  static const _every = Duration(seconds: 30);
+  static const _mostReads = 20;
+
+  void _watch(DateTime? cancelBy) {
+    if (cancelBy == _cancelBy) return;
+    _cancelBy = cancelBy;
+    _cancelled?.cancel();
+    if (cancelBy == null) return;
+    final left = cancelBy.difference(ref.read(clockProvider)());
+    _readAfter((left.isNegative ? Duration.zero : left) + _every, _mostReads);
+  }
+
+  void _readAfter(Duration wait, int reads) {
+    _cancelled = Timer(wait, () {
+      refreshBookings(ref, widget.bookingId);
+      if (reads > 1) _readAfter(_every, reads - 1);
+    });
+  }
+
+  @override
+  void dispose() {
+    _cancelled?.cancel();
+    super.dispose();
+  }
 
   BookingDetailsProvider get _details =>
       bookingDetailsProvider(widget.bookingId);
@@ -217,6 +249,7 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
       tripStatus: details.trip?.status,
     );
     if (outcome == null || !mounted) return;
+    _cancelled?.cancel(); // answered: nothing left to wait for
     refreshBookings(ref, details.booking.id);
     setState(() => _outcome = outcome);
   }
@@ -234,6 +267,7 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
             ? null
             : BookingDetails(booking: widget.initial!));
     final booking = shown?.booking;
+    _watch(booking?.cancelBy);
     final chip = booking == null
         ? null
         : BookingChip.of(booking, tripStatus: shown?.trip?.status);

@@ -121,12 +121,14 @@ Future<ScriptedTrips> openLiveSeats(
   Size size = const Size(360, 806),
   BookingRepository? bookings,
   FareSummaryResponse? quote,
+  double feePerSeat = 0.5,
 }) async {
   final routes = ScriptedTrips(
     world.backend,
     [liveTrip(id: 't1', departs: DateTime(2026, 10, 1, 9, 15))],
     seatMaps: {'t1': seatMap('t1', seats)},
   );
+  routes.feePerSeat = feePerSeat;
   routes.quotes['t1'] = quote ?? fareOf('6.50', solo: '8.00');
   final live = liveMode(
     world,

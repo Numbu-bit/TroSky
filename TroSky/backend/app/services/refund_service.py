@@ -114,7 +114,8 @@ class RefundService:
                 result = await provider.refund(
                     provider_reference=payment.provider_reference or payment.internal_reference,
                     amount=refund_request.amount,
-                    reason=refund_request.reason or "",
+                    # Not the request's own, which is written for the team.
+                    reason="TroSky booking refund",
                 )
                 success, provider_reference, error = (
                     result.success,

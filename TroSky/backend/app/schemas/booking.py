@@ -101,7 +101,7 @@ class BookingResponse(ApiModel):
         ..., description="What paying by MoMo, card or wallet takes off, instead of cash."
     )
     discount_amount: Decimal = Field(..., description="What was taken off. 0 until it is paid.")
-    total_amount: Decimal = Field(..., description="fare + platform fee - discount_amount.")
+    total_amount: Decimal = Field(..., description="fare_amount + platform_fee - discount_amount.")
     payment_channel: PaymentChannel | None = Field(
         default=None, description="How it was last paid for, or tried. ``cash``: to the driver."
     )
@@ -129,12 +129,28 @@ class BookingResponse(ApiModel):
         default=0,
         description=(
             "Times the vehicle came and nobody was there. Above 0, the booking isn't refunded "
-            "when cancelled; it was moved to the next vehicle, or ended (cancelled)."
+            "when cancelled, unless it missed its last vehicle (``missed_refund``)."
         ),
     )
     awaiting_next_vehicle: bool = Field(
         default=False,
         description="Missed its vehicle; ``trip`` is the one missed until a next one has room.",
+    )
+    cancel_by: datetime | None = Field(
+        default=None,
+        description=(
+            "Missed the last vehicle it could be moved to: no next one comes, and TroSky "
+            "cancels it then unless the passenger does so first; ``missed_refund`` comes back "
+            "either way. ``awaiting_next_vehicle`` is true too."
+        ),
+    )
+    missed_refund: Decimal | None = Field(
+        default=None,
+        description=(
+            "Missed its last vehicle: the part of what was paid that comes back once it is "
+            "cancelled, by the passenger or by TroSky. Null when nothing was paid (cash). "
+            "With no ``cancel_by``, the team is deciding on their request to cancel."
+        ),
     )
 
 

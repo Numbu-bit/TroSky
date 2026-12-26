@@ -48,8 +48,16 @@ class EscalationContact(BaseModel):
 class SettingsValues(BaseModel):
     """What admins can change, with the limits that keep the platform sane."""
 
-    platform_fee_flat_per_seat: Decimal = Field(..., ge=0, le=100, decimal_places=2)
-    platform_fee_percent: Decimal = Field(..., ge=0, le=100, decimal_places=2)
+    platform_fee_flat_per_seat: Decimal = Field(
+        ..., ge=0, le=100, decimal_places=2, description="Charged on top of the fare."
+    )
+    platform_fee_percent: Decimal = Field(
+        ...,
+        ge=0,
+        le=100,
+        decimal_places=2,
+        description="Of the fare, within TroSky's share: never on top.",
+    )
     driver_earnings_share_percent: Decimal = Field(..., ge=0, le=100, decimal_places=2)
     digital_discount_percent: Decimal = Field(
         ...,
@@ -354,6 +362,13 @@ class SystemSettingsService:
                 "The drivers' share and the MoMo and card discount add up to more than the fare, "
                 "so TroSky would lose money on every trip.",
                 details={"errors": [{"loc": [key], "msg": "too high"} for key in sorted(touched)]},
+            )
+        split = {"driver_earnings_share_percent", "platform_fee_percent"} & set(changes)
+        if split and typed.driver_earnings_share_percent + typed.platform_fee_percent > 100:
+            raise ValidationAppError(
+                "The platform fee is a part of TroSky's share, so it can't be more than what the "
+                "drivers' share leaves.",
+                details={"errors": [{"loc": [key], "msg": "too high"} for key in sorted(split)]},
             )
         return stored, resets, validated
 

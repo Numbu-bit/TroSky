@@ -262,8 +262,8 @@ async def mark_passenger_no_show(
 ) -> NoShowResponse:
     """The vehicle came and this passenger wasn't there. Their seat is free
     from now on. They aren't refunded: once everyone on the booking is
-    marked, it moves to the next vehicle on the same stretch, or ends when
-    that was their last chance. Idempotent.
+    marked, it moves to the next vehicle on the same stretch, or, with
+    no moves left, is cancelled after a few minutes. Idempotent.
 
     409 ``TRIP_NOT_ON_THE_ROAD``, ``NOT_AT_PICKUP_YET`` before the vehicle
     reaches their stop, ``PASSENGER_BOARDED`` once their ticket is
@@ -282,7 +282,10 @@ def no_show_response(
         booking_id=booking.id,
         booking_status=booking.status,
         moved_to_next_vehicle=booking.trip_id != trip_id,
-        awaiting_next_vehicle=booking.next_vehicle_since is not None,
+        awaiting_next_vehicle=(
+            booking.next_vehicle_since is not None and booking.cancel_by is None
+        ),
+        cancel_by=booking.cancel_by,
     )
 
 
@@ -525,7 +528,7 @@ async def get_trip_payments(
 ) -> TripPaymentsResponse:
     """What this trip's passengers paid, per seat and per payment channel.
     Only the trip's assigned driver may see it (403 otherwise). Amounts are
-    fares, TroSky's platform fee excluded."""
+    fares, anything charged on top excluded."""
     receipts = await trips.get_receipts(trip_id, principal.user_id)
     return TripPaymentsResponse(
         trip_id=receipts.trip_id,

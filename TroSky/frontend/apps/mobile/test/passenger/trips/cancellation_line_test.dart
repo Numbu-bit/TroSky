@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 import 'package:mobile/passenger/trips/domain/booking_view.dart';
+import 'package:mobile/passenger/trips/domain/receipt.dart';
 import 'package:trosky_api/trosky_api.dart';
 
 BookingResponse _b({
@@ -34,6 +36,7 @@ void main() {
   late AppLocalizations l10n;
 
   setUpAll(() async {
+    await initializeDateFormatting();
     l10n = await _l10n();
   });
 
@@ -62,6 +65,16 @@ void main() {
         missedVehicleLine(l10n, _b(status: BookingStatus.cancelled, missed: 2)),
         contains('there is no refund'),
       );
+      expect(
+        missedVehicleLine(
+          l10n,
+          _b(
+            status: BookingStatus.cancelled,
+            missed: 4,
+          ).copyWith(paymentChannel: PaymentChannel.cash),
+        ),
+        contains("There's nothing to pay"),
+      );
       // The next trip was cancelled by TroSky: that one is refunded.
       expect(
         missedVehicleLine(
@@ -69,6 +82,43 @@ void main() {
           _b(status: BookingStatus.refundPending, missed: 1),
         ),
         isNull,
+      );
+    });
+
+    test('after the last one: how much comes back (decision 102)', () {
+      final last = _b(
+        status: BookingStatus.confirmed,
+        missed: 4,
+        waiting: true,
+      ).copyWith(missedRefund: '7.65');
+      final asked = last.copyWith(cancelBy: DateTime(2026, 12, 26, 9, 5));
+      expect(
+        missedVehicleLine(l10n, asked),
+        allOf(contains('Cancel by 09:05'), contains('₵7.65 of the ₵8.50')),
+      );
+      // They had asked to cancel before: no next vehicle is promised.
+      expect(BookingChip.of(last), BookingChip.missed);
+      expect(
+        missedVehicleLine(l10n, last),
+        allOf(contains('request to cancel'), contains('₵7.65 of the ₵8.50')),
+      );
+      final refunded = last.copyWith(status: BookingStatus.refunded);
+      expect(
+        missedVehicleLine(l10n, refunded),
+        contains('part of what you paid'),
+      );
+      expect(refundLine(l10n, refunded), '₵7.65 refunded');
+      expect(receiptText(l10n, refunded), contains('₵7.65 refunded'));
+      expect(
+        missedVehicleLine(
+          l10n,
+          asked.copyWith(
+            missedRefund: null,
+            paymentChannel: PaymentChannel.cash,
+            paymentStatus: PaymentStatus.pending,
+          ),
+        ),
+        contains("There's nothing to pay"),
       );
     });
 

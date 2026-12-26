@@ -9,7 +9,7 @@ void main() {
 
   setUp(() {
     now = DateTime.utc(2026, 10, 1, 9);
-    backend = MockBackend(clock: () => now);
+    backend = MockBackend(platformFeePerSeat: '0.50', clock: () => now);
   });
 
   /// A new passenger signing up in Accra (the phone's position).
@@ -566,6 +566,7 @@ void main() {
     /// Circle searched from 09:00.
     void prepare({MockDriverScript? script, bool acceptance = true}) {
       backend = MockBackend(
+        platformFeePerSeat: '0.50',
         clock: () => now,
         driverScript: script,
         bookingAcceptanceRequired: acceptance,
@@ -798,7 +799,11 @@ void main() {
     });
 
     test('with codes by email, the code and otp_sent_to are the email', () {
-      backend = MockBackend(clock: () => now, codesByEmail: true);
+      backend = MockBackend(
+        platformFeePerSeat: '0.50',
+        clock: () => now,
+        codesByEmail: true,
+      );
       final result = backend.register(newPassenger());
       expect(result.valueOrNull?.otpSentTo, 'yaw.asante@gmail.com');
     });
@@ -902,7 +907,11 @@ void main() {
     });
 
     test('an empty country list switches the check off', () {
-      backend = MockBackend(clock: () => now, passengerSignupCountries: {});
+      backend = MockBackend(
+        platformFeePerSeat: '0.50',
+        clock: () => now,
+        passengerSignupCountries: {},
+      );
       final result = backend.register(
         newPassenger(latitude: null, longitude: null),
       );
@@ -1170,6 +1179,7 @@ void main() {
     setUp(() {
       now = DateTime.utc(2026, 10, 15, 10);
       history = MockBackend(
+        platformFeePerSeat: '0.50',
         clock: () => now,
         bookingHistory: true,
         driverScript: MockDriverScript.rotate,

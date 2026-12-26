@@ -48,7 +48,7 @@ void main() {
 
     setUp(() {
       now = DateTime.utc(2026, 10, 1, 9);
-      backend = MockBackend(clock: () => now)
+      backend = MockBackend(platformFeePerSeat: '0.50', clock: () => now)
         ..simulateRiders = false
         ..digitalDiscountPercent = 5;
       token = backend

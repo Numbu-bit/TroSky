@@ -12,8 +12,8 @@ import '../application/driver_money_providers.dart';
 import 'widgets/driver_widgets.dart';
 
 /// Payment receipts (Figma D7): what this trip's passengers paid, by
-/// payment method and seat by seat. Amounts are fares, TroSky's fee
-/// excluded (`GET /driver-trips/{trip_id}/payments`).
+/// payment method and seat by seat. Amounts are fares, without
+/// anything charged on top (`GET /driver-trips/{trip_id}/payments`).
 class TripReceiptsScreen extends ConsumerStatefulWidget {
   const TripReceiptsScreen({super.key, required this.tripId});
 

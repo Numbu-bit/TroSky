@@ -75,17 +75,22 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  for (final (name, waiting) in const [
-    ('details_moved_390', false),
-    ('details_awaiting_vehicle_390', true),
+  for (final (name, waiting, cancelBy) in [
+    ('details_moved_390', false, null),
+    ('details_awaiting_vehicle_390', true, null),
+    ('details_missed_last_390', true, DateTime(2026, 12, 23, 9, 5)),
   ]) {
     _goldenTest('Booking details: missed the vehicle, $name', name, (
       tester,
     ) async {
       final world = withHistory();
       final bookings = ScriptedBookings(world)
-        ..edit = (b) =>
-            b.copyWith(noShowCount: 1, awaitingNextVehicle: waiting);
+        ..edit = (b) => b.copyWith(
+          noShowCount: cancelBy == null ? 1 : 4,
+          awaitingNextVehicle: waiting,
+          cancelBy: cancelBy,
+          missedRefund: cancelBy == null ? null : '15.30',
+        );
       await openTrips(
         tester,
         world: world,

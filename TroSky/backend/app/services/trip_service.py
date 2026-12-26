@@ -27,6 +27,7 @@ from app.core.exceptions import (
     ForbiddenError,
     InvalidStateTransitionError,
     NotFoundError,
+    ValidationAppError,
 )
 from app.core.logging import get_logger
 from app.models.driver_actions import ActedAs, DriverActionKind
@@ -67,7 +68,7 @@ class SeatReceipt:
     booking_reference: str
     passenger_name: str
     seat_label: str
-    # This seat's part of the booking's fare (TroSky's fee excluded).
+    # This seat's part of the booking's fare (nothing charged on top).
     amount: Decimal
     channel: PaymentChannel
     paid_at: datetime | None
@@ -166,6 +167,9 @@ class TripService:
         fare_amount: Decimal,
         created_by: uuid.UUID | None,
     ) -> Trip:
+        # Schedules saved before requests refused it can still have a fare of 0.
+        if fare_amount <= 0:
+            raise ValidationAppError("A trip needs a fare above 0.")
         trip = await self._trips.create(
             route_id=route_id,
             route_schedule_id=route_schedule_id,
@@ -504,8 +508,8 @@ class TripService:
     async def get_receipts(self, trip_id: uuid.UUID, user_id: uuid.UUID) -> TripReceipts:
         """What the trip's passengers paid, seat by seat and by payment
         channel, for its assigned driver only. Amounts are the fare, which is
-        what the driver's earnings are a share of; TroSky's platform fee is
-        left out."""
+        what the driver's earnings are a share of; anything
+        charged on top is left out."""
         trip = await self._trips.get_by_id(trip_id)
         if trip is None:
             raise NotFoundError("Trip not found.")

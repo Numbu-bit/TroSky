@@ -5,6 +5,32 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Drivers keep 75% of the fare and TroSky 25%** (`DRIVER_EARNINGS_SHARE_PERCENT`, 80 before), as the team
+  decided on 23 Dec 2026. A share an admin already set in the
+  dashboard keeps winning over the default. Rides already paid keep what was paid;
+  rides still open when this goes live are paid at 75%.
+- **Three moves after a missed vehicle, then five minutes to cancel**, as the team decided on 23 Dec 2026.
+  After `NO_SHOW_MAX_MOVES` moves (3; replaces `NO_SHOW_MAX_MISSES`), a further miss gives the passenger
+  `NO_SHOW_CANCEL_MINUTES` (5) to cancel: `cancel_by` on the booking and on the driver's no-show answer,
+  migration `20261223_0061`. Cancelling then needs no review; without it a job cancels the booking.
+- **90% back after the last missed vehicle**, as the owner decided on 26 Dec 2026. Whether the passenger or the
+  job cancels, `NO_SHOW_REFUND_PERCENT` (90) of what was paid goes to the refund queue, the driver of that last
+  vehicle is credited `NO_SHOW_DRIVER_PERCENT` (5) at once as a trip earning, and TroSky keeps the rest. A
+  request to cancel the team approves after the last miss gives the same, ticked or not. The booking is
+  `refund_pending` instead of `cancelled` and has `missed_refund`. Cancelling while moves are left still gives
+  nothing back, and unpaid cash has nothing to give back. No migration.
+- **A driver's share rounds half a pesewa up**, as fares do (75% of GHS 6.30 is 4.73, 4.72 before).
+- **Nothing is charged on top of the fare any more.** The platform fee is 3% of the fare and sits inside
+  TroSky's 25% (`PLATFORM_FEE_PERCENT`, which used to add to the price): of GHS 100 the driver keeps 75 and
+  TroSky 25, of which 3 is the platform fee. `PLATFORM_FEE_FLAT_PER_SEAT` (0.50 a seat before) is 0; a value
+  an admin saved in the dashboard still wins. Quotes and new bookings have `platform_fee` 0, and receipts
+  leave the line out. Bookings made before keep the price they were made at.
+- `bookings.platform_fee_in_fare` (migration `20261223_0062`) records the 3%, so revenue, payments and reports
+  still show platform fees. The drivers' share and the platform fee can't add up to more than 100%.
+- New trips and schedules need a fare above 0: with nothing on top, a trip for 0 could be booked but not paid.
+
 ### Added
 
 - **Calls between a passenger and their driver, through the app** ([docs/calls.md](docs/calls.md)): the
@@ -293,9 +319,9 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   `TRIP_NOT_ON_THE_ROAD`, `NOT_AT_PICKUP_YET`, `PASSENGER_BOARDED`, `BOOKING_NOT_PAID`. There is no refund:
   once everyone on the booking is marked, it moves with the same ticket and price to the next vehicle on the
   same stretch that has room and reaches the pickup at least `NO_SHOW_MIN_GAP_MINUTES` (10) later, and the
-  passenger is told which one. Without one it waits and a job looks every minute; after `NO_SHOW_WAIT_HOURS`
-  (72) a cancellation request is filed for the team to decide. Missing it `NO_SHOW_MAX_MISSES` times (2; 0:
-  never) ends the ticket. When only some of a group miss it, those lose their seats and the rest ride on. A
+  passenger is told which one. Without one it waits and a job looks every 30 seconds; after `NO_SHOW_WAIT_HOURS`
+  (72) a cancellation request is filed for the team to decide. When only some of a group miss it, those lose
+  their seats and the rest ride on. A
   trip cancelled by the driver or TroSky is still refunded. Bookings have `no_show_count` and
   `awaiting_next_vehicle`.
   A driver can't mark anyone at the first stop before the trip's time (409 `NOT_DEPARTURE_TIME_YET`), nor

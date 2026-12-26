@@ -83,11 +83,16 @@ class _CancelBookingSheetState extends ConsumerState<CancelBookingSheet> {
   bool _busy = false;
   String? _error;
 
-  bool get _started => switch (widget.tripStatus ??
-      widget.booking.trip?.status) {
-    TripStatus.boarding || TripStatus.inProgress || TripStatus.paused => true,
-    _ => false,
-  };
+  /// The team reviews it: the trip is under way. Not when TroSky asked them
+  /// to cancel, having missed the last vehicle.
+  bool get _started =>
+      widget.booking.cancelBy == null &&
+      switch (widget.tripStatus ?? widget.booking.trip?.status) {
+        TripStatus.boarding ||
+        TripStatus.inProgress ||
+        TripStatus.paused => true,
+        _ => false,
+      };
 
   /// A "paid" booking is one the backend would refund on cancel.
   bool get _paid =>
@@ -186,7 +191,9 @@ class _CancelBookingSheetState extends ConsumerState<CancelBookingSheet> {
                 title: l10n.cancelReviewTitle,
                 body: l10n.cancelReviewBody,
               )
-            else if (_paid && widget.booking.noShowCount > 0)
+            else if (_paid &&
+                widget.booking.noShowCount > 0 &&
+                widget.booking.missedRefund == null)
               TroskyRefundBox(
                 title: l10n.cancelNoRefundTitle,
                 body: l10n.cancelNoRefundBody,
@@ -199,7 +206,10 @@ class _CancelBookingSheetState extends ConsumerState<CancelBookingSheet> {
             else if (_paid)
               TroskyRefundBox(
                 title: l10n.cancelRefundTitle(
-                  cedis(l10n, widget.booking.totalAmount),
+                  cedis(
+                    l10n,
+                    widget.booking.missedRefund ?? widget.booking.totalAmount,
+                  ),
                 ),
                 body: switch (channel) {
                   PaymentChannel.wallet => l10n.cancelRefundBodyWallet,

@@ -16,6 +16,7 @@ from app.core.exceptions import (
     ForbiddenError,
     InvalidStateTransitionError,
     NotFoundError,
+    ValidationAppError,
 )
 from app.models.routes import Route, Stop
 from app.models.trips import TripStatus
@@ -90,6 +91,20 @@ async def _make_approved_driver_and_vehicle(
     await fleet_service.approve_vehicle(vehicle.id, reviewer_id=(await make_user()).id, notes=None)
 
     return driver_user_id, driver.id, vehicle.id
+
+
+async def test_a_trip_needs_a_fare(db_session: AsyncSession, make_user) -> None:
+    """Also when it comes from a schedule saved with a fare of 0."""
+    route = await _make_route(db_session, make_user=make_user)
+    with pytest.raises(ValidationAppError):
+        await TripService(db_session).create_trip(
+            route_id=route.id,
+            route_schedule_id=None,
+            scheduled_departure_at=datetime.now(UTC) + timedelta(hours=1),
+            scheduled_arrival_at=None,
+            fare_amount=Decimal("0.00"),
+            created_by=None,
+        )
 
 
 class TestTripAssignment:

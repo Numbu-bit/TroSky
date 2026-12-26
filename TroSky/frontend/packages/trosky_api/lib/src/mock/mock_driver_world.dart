@@ -35,8 +35,8 @@ const Map<TripStatus, Set<TripStatus>> _allowed = {
 };
 
 /// The share of each fare a driver earns in the mock (the backend's
-/// `DRIVER_EARNINGS_SHARE_PERCENT` default is 80).
-const double _driverShare = 0.80;
+/// `DRIVER_EARNINGS_SHARE_PERCENT` default is 75).
+const double _driverShare = 0.75;
 
 class MockDriverWorld {
   MockDriverWorld(this._now, {required this.driverId}) {
@@ -801,9 +801,9 @@ class MockDriverWorld {
         ),
       );
     }
-    // One of them pays the driver in cash: the fare and TroSky's fee.
+    // One of them pays the driver in cash: the fare, nothing on top.
     next.passengers.last
-      ..cashAmount = '14.50'
+      ..cashAmount = '14.00'
       ..cashStatus = CashStatus.due;
     for (final (i, name) in [
       'Akua Boadu',

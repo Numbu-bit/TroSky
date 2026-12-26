@@ -468,12 +468,12 @@ test.describe("forms", () => {
     await page.keyboard.press("Tab");
     await expect(section.getByText("Please enter 7 or less.")).toBeVisible();
     await section.getByLabel("Days in a week").fill("5");
-    // 8.55 x 13 = 111.15, of which 80% is 88.92; six trips a day, five days.
-    for (const amount of ["GH₵88.92", "GH₵533.52", "GH₵2,667.60"]) await expect(section).toContainText(amount);
+    // 8.55 x 13 = 111.15, of which 75% is 83.36; six trips a day, five days.
+    for (const amount of ["GH₵83.36", "GH₵500.16", "GH₵2,500.80"]) await expect(section).toContainText(amount);
     await section.getByLabel("Average fare for one seat").fill("eight");
     await page.keyboard.press("Tab");
     await expect(section.getByText("Please enter an amount in cedis, using numbers only.")).toBeVisible();
-    await expect(section).not.toContainText("GH₵88.92");
+    await expect(section).not.toContainText("GH₵83.36");
   });
 
   test("the home page opens each sign-up form on its own page", async ({ page }) => {

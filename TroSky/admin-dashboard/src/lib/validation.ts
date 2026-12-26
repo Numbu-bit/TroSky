@@ -1,11 +1,12 @@
 import { z } from 'zod'
 
-/** Cedis with at most two decimals, as the API takes them ("12.50"). */
+/** Cedis above 0 with at most two decimals, as the API takes them ("12.50"). */
 export const cedis = z
   .string()
   .trim()
   .min(1, 'Enter an amount.')
   .regex(/^\d{1,10}(\.\d{1,2})?$/, 'Enter an amount in cedis, like 12.50.')
+  .refine((value) => Number(value) > 0, 'Enter an amount in cedis above 0, like 12.50.')
 
 /** Optional text: blank becomes undefined, so it is left out of the request. */
 export function optionalText(max: number) {

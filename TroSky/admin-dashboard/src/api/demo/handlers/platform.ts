@@ -315,6 +315,22 @@ export const platformHandlers = [
         },
       )
     }
+    const split = ['driver_earnings_share_percent', 'platform_fee_percent']
+    if (
+      split.some((key) => key in changes) &&
+      after('driver_earnings_share_percent') + after('platform_fee_percent') > 100
+    ) {
+      return errorResponse(
+        422,
+        'VALIDATION_ERROR',
+        'The platform fee is a part of TroSky’s share, so it can’t be more than what the drivers’ share leaves.',
+        {
+          errors: split
+            .filter((key) => key in changes)
+            .map((key) => ({ loc: [key], msg: 'too high' })),
+        },
+      )
+    }
     const now = new Date().toISOString()
     for (const [key, value] of Object.entries(changes)) {
       if (value === null) state.settings.delete(key)

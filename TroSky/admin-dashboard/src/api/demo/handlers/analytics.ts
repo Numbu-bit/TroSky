@@ -3,7 +3,7 @@ import type { Schemas } from '@/api/types'
 import { DAY, getDb, index, routeStops } from '../db'
 import type { BookingRec, PaymentRec, TripRec } from '../db/model'
 import { csvAnswer, endpoint, errorResponse } from '../http'
-import { money } from '../views'
+import { money, platformFeeOf } from '../views'
 import { countFigure, Daily, moneyFigure, resolvePeriod, tripCity, type Period } from './overview'
 
 const dayOf = (iso: string) => iso.slice(0, 10) // Accra is UTC+0 all year
@@ -79,7 +79,7 @@ function revenue(period: Period, scope: Scope): Schemas['RevenueResponse'] {
     gross.add(when, payment.amount)
     paid.add(when)
     if (booking) {
-      fees.add(when, booking.platform_fee)
+      fees.add(when, platformFeeOf(booking))
       discounts.add(when, booking.discount_amount)
     }
     const method = byMethod.get(payment.channel) ?? new Daily()
@@ -131,13 +131,13 @@ function revenue(period: Period, scope: Scope): Schemas['RevenueResponse'] {
         payments: value.payments,
       }))
   const pending = db.withdrawals.filter((payout) => payout.status === 'pending')
-  // TroSky's part (20% of the fare, and the fee) of the last days' cash:
+  // TroSky's part (25% of the fare) of the last days' cash:
   // the demo's stand-in for drivers' balances below zero.
   const owed = db.payments.reduce((total, payment) => {
     const booking = bookingOf(payment)
     const recent = Date.parse(payment.completed_at ?? '') > db.builtAt - 3 * DAY
     return booking && payment.channel === 'cash' && recent
-      ? total + booking.total_amount - booking.fare_amount * 0.8
+      ? total + booking.total_amount - booking.fare_amount * 0.75
       : total
   }, 0)
   return {
@@ -745,7 +745,7 @@ function report(
         if (!bucket || !inScope(tripOf(booking), scope)) continue
         tally(map, bucket, 'paid_bookings')
         tally(map, bucket, 'gross', payment.amount)
-        tally(map, bucket, 'platform_fees', booking?.platform_fee ?? 0)
+        tally(map, bucket, 'platform_fees', booking ? platformFeeOf(booking) : 0)
       }
       for (const refund of db.refunds) {
         if (refund.status !== 'completed' || !refund.reviewed_at) continue

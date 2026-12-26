@@ -19,6 +19,11 @@ import type {
 /** The API's money: a decimal string with two places. */
 export const money = (value: number): string => value.toFixed(2)
 
+/** What reports count as TroSky's platform fee: the 3% inside its share of
+ *  the fare, and anything charged on top. */
+export const platformFeeOf = (record: BookingRec): number =>
+  record.platform_fee + Math.round(record.fare_amount * 3) / 100
+
 /** The "Verified" pill a passenger sees, from the driver's approval (backend #113). */
 function verificationOf(status: Schemas['ApprovalStatus']): Schemas['VerificationStatus'] {
   if (status === 'approved' || status === 'suspended') return 'verified'
@@ -419,6 +424,14 @@ export function payment(record: PaymentRec): Schemas['PaymentResponse'] {
   }
 }
 
+/** The 90% that comes back to someone who missed their last vehicle; null otherwise. */
+export function missedRefund(record: BookingRec, payment: PaymentRec | undefined): string | null {
+  if (!record.cancel_by || !payment || payment.channel === 'cash') return null
+  if (record.status === 'refunded') return money(payment.refunded_amount)
+  if (record.status !== 'confirmed' && record.status !== 'refund_pending') return null
+  return money(Math.round(payment.amount * 90) / 100)
+}
+
 export function booking(record: BookingRec): Schemas['BookingResponse'] {
   const { trips, routes, stops, vehicles, paymentsByBooking } = index()
   const payment = paymentsByBooking.get(record.id)?.at(-1)
@@ -461,6 +474,8 @@ export function booking(record: BookingRec): Schemas['BookingResponse'] {
     boarding_stop_name: routeStopList[record.origin_index]?.name ?? null,
     alighting_stop_name: routeStopList[record.destination_index]?.name ?? null,
     no_show_count: record.no_show_count ?? 0,
-    awaiting_next_vehicle: record.awaiting_next_vehicle ?? false,
+    awaiting_next_vehicle: record.status === 'confirmed' && (record.awaiting_next_vehicle ?? false),
+    cancel_by: record.status === 'confirmed' ? (record.cancel_by ?? null) : null,
+    missed_refund: missedRefund(record, payment),
   }
 }

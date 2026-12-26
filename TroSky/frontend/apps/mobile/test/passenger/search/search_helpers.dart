@@ -90,8 +90,9 @@ FareSummaryResponse fareOf(
   String? solo,
   String minimum = '2.00',
   int seats = 1,
+  double feePerSeat = 0.5,
 }) {
-  final fee = 0.5 * seats;
+  final fee = feePerSeat * seats;
   return FareSummaryResponse(
     current: current,
     solo: solo ?? current,
@@ -172,6 +173,9 @@ class ScriptedTrips implements RouteRepository {
   /// one seat, scaled to the seats asked for. Without an entry, or with
   /// [quoteFailure], it fails.
   final Map<String, FareSummaryResponse> quotes = {};
+
+  /// Charged on top in every quote; 0 as TroSky runs now.
+  double feePerSeat = 0.5;
   AppFailure? quoteFailure;
   final List<(String, String?, String?, int)> quoteRequests = [];
 
@@ -263,6 +267,7 @@ class ScriptedTrips implements RouteRepository {
       solo: fare.solo,
       minimum: fare.minimum,
       seats: seats,
+      feePerSeat: feePerSeat,
     );
     return Ok(
       FareQuoteResponse(

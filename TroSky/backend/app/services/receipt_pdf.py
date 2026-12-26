@@ -128,7 +128,8 @@ def draw_receipt(details: ReceiptDetails) -> bytes:
     page.rule()
 
     page.pair("Fare", money(details.fare))
-    page.pair("Booking fee", money(details.fee))
+    if details.fee > 0:
+        page.pair("Booking fee", money(details.fee))
     if details.discount > 0:
         page.pair("In-app discount", f"-{money(details.discount)}")
     if details.not_ridden > 0:

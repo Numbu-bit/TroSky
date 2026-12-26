@@ -1228,7 +1228,7 @@
      "users"
     ],
     "summary": "Confirm Phone Change",
-    "description": "Switch to the new number with the code; the person signs in with it\nfrom then on, and stays signed in here. The old number gets a text\nsaying so. Wrong, expired or used-up codes answer as\n`POST /auth/verify-otp` does.",
+    "description": "Switch to the new number with the code; the person signs in with it\nfrom then on, and stays signed in here. The old number gets a text\nsaying so, and other devices are signed out. Wrong, expired or used-up\ncodes answer as `POST /auth/verify-otp` does.",
     "operationId": "confirm_phone_change_api_v1_users_me_change_phone_confirm_post",
     "requestBody": {
      "content": {
@@ -4915,7 +4915,7 @@
      "driver-trips"
     ],
     "summary": "Accept Booking",
-    "description": "Take this passenger: they are asked to pay now. Idempotent.",
+    "description": "Take this passenger: they are asked to pay now. Idempotent.\n`phone_number` is always null here: drivers call through the app.",
     "operationId": "accept_booking_api_v1_driver_trips__trip_id__bookings__booking_id__accept_post",
     "security": [
      {
@@ -5188,7 +5188,7 @@
      "driver-trips"
     ],
     "summary": "Mark Passenger No Show",
-    "description": "The vehicle came and this passenger wasn't there. Their seat is free\nfrom now on. They aren't refunded: once everyone on the booking is\nmarked, it moves to the next vehicle on the same stretch, or ends when\nthat was their last chance. Idempotent.\n\n409 ``TRIP_NOT_ON_THE_ROAD``, ``NOT_AT_PICKUP_YET`` before the vehicle\nreaches their stop, ``PASSENGER_BOARDED`` once their ticket is\nscanned.",
+    "description": "The vehicle came and this passenger wasn't there. Their seat is free\nfrom now on. They aren't refunded: once everyone on the booking is\nmarked, it moves to the next vehicle on the same stretch, or, with\nno moves left, is cancelled after a few minutes. Idempotent.\n\n409 ``TRIP_NOT_ON_THE_ROAD``, ``NOT_AT_PICKUP_YET`` before the vehicle\nreaches their stop, ``PASSENGER_BOARDED`` once their ticket is\nscanned.",
     "operationId": "mark_passenger_no_show_api_v1_driver_trips__trip_id__passengers__booking_passenger_id__no_show_post",
     "security": [
      {
@@ -5750,7 +5750,7 @@
      "driver-trips"
     ],
     "summary": "Get Trip Payments",
-    "description": "What this trip's passengers paid, per seat and per payment channel.\nOnly the trip's assigned driver may see it (403 otherwise). Amounts are\nfares, TroSky's platform fee excluded.",
+    "description": "What this trip's passengers paid, per seat and per payment channel.\nOnly the trip's assigned driver may see it (403 otherwise). Amounts are\nfares, anything charged on top excluded.",
     "operationId": "get_trip_payments_api_v1_driver_trips__trip_id__payments_get",
     "security": [
      {
@@ -20049,7 +20049,7 @@
        }
       ],
       "title": "Platform Fee",
-      "description": "TroSky's fee within it (bookings)."
+      "description": "TroSky's platform fee within it (bookings)."
      },
      "refunded_amount": {
       "type": "string",
@@ -22391,7 +22391,7 @@
      "total_amount": {
       "type": "string",
       "title": "Total Amount",
-      "description": "fare + platform fee - discount_amount."
+      "description": "fare_amount + platform_fee - discount_amount."
      },
      "payment_channel": {
       "anyOf": [
@@ -22488,7 +22488,7 @@
      "no_show_count": {
       "type": "integer",
       "title": "No Show Count",
-      "description": "Times the vehicle came and nobody was there. Above 0, the booking isn't refunded when cancelled; it was moved to the next vehicle, or ended (cancelled).",
+      "description": "Times the vehicle came and nobody was there. Above 0, the booking isn't refunded when cancelled, unless it missed its last vehicle (``missed_refund``).",
       "default": 0
      },
      "awaiting_next_vehicle": {
@@ -22496,6 +22496,31 @@
       "title": "Awaiting Next Vehicle",
       "description": "Missed its vehicle; ``trip`` is the one missed until a next one has room.",
       "default": false
+     },
+     "cancel_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cancel By",
+      "description": "Missed the last vehicle it could be moved to: no next one comes, and TroSky cancels it then unless the passenger does so first; ``missed_refund`` comes back either way. ``awaiting_next_vehicle`` is true too."
+     },
+     "missed_refund": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Missed Refund",
+      "description": "Missed its last vehicle: the part of what was paid that comes back once it is cancelled, by the passenger or by TroSky. Null when nothing was paid (cash). With no ``cancel_by``, the team is deciding on their request to cancel."
      }
     },
     "type": "object",
@@ -26621,7 +26646,7 @@
      "current": {
       "type": "string",
       "title": "Current",
-      "description": "Per seat, right now, before TroSky's platform fee."
+      "description": "Per seat, right now, before anything charged on top."
      },
      "solo": {
       "type": "string",
@@ -26636,7 +26661,7 @@
      "platform_fee": {
       "type": "string",
       "title": "Platform Fee",
-      "description": "TroSky's fee for all the seats asked for."
+      "description": "Charged on top of the fare for all the seats. 0 since 23 Dec 2026."
      },
      "total": {
       "type": "string",
@@ -26699,7 +26724,7 @@
      "current": {
       "type": "string",
       "title": "Current",
-      "description": "Per seat, right now, before TroSky's platform fee."
+      "description": "Per seat, right now, before anything charged on top."
      },
      "solo": {
       "type": "string",
@@ -26714,7 +26739,7 @@
      "platform_fee": {
       "type": "string",
       "title": "Platform Fee",
-      "description": "TroSky's fee for all the seats asked for."
+      "description": "Charged on top of the fare for all the seats. 0 since 23 Dec 2026."
      },
      "total": {
       "type": "string",
@@ -30816,7 +30841,7 @@
      "fare": {
       "type": "string",
       "title": "Fare",
-      "description": "Per seat right now, before the platform fee."
+      "description": "Per seat right now, before anything charged on top."
      },
      "currency": {
       "type": "string",
@@ -30847,17 +30872,30 @@
      },
      "booking_status": {
       "$ref": "#/components/schemas/BookingStatus",
-      "description": "cancelled: that was their last chance and the ticket ended."
+      "description": "Still confirmed after a miss, also in the minutes they have to cancel."
      },
      "moved_to_next_vehicle": {
       "type": "boolean",
       "title": "Moved To Next Vehicle",
-      "description": "They ride on another vehicle now. No refund either way."
+      "description": "They ride on another vehicle now, with no refund."
      },
      "awaiting_next_vehicle": {
       "type": "boolean",
       "title": "Awaiting Next Vehicle",
-      "description": "They will be put on the next vehicle with room."
+      "description": "They will be put on the next vehicle with room. False after their last move."
+     },
+     "cancel_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cancel By",
+      "description": "No moves left: they have until then to cancel, or TroSky does it. The driver then gets a part of what they paid (``NO_SHOW_DRIVER_PERCENT``)."
      }
     },
     "type": "object",
@@ -34277,7 +34315,7 @@
      },
      "platform_fees": {
       "$ref": "#/components/schemas/MoneyFigure",
-      "description": "TroSky's fees within gross."
+      "description": "TroSky's platform fees within gross: a part of its share."
      },
      "discounts": {
       "$ref": "#/components/schemas/MoneyFigure",
@@ -34946,7 +34984,7 @@
       "anyOf": [
        {
         "type": "number",
-        "minimum": 0
+        "exclusiveMinimum": 0
        },
        {
         "type": "string"
@@ -35540,7 +35578,7 @@
      "amount": {
       "type": "string",
       "title": "Amount",
-      "description": "This seat's fare, TroSky's fee excluded."
+      "description": "This seat's fare, anything charged on top excluded."
      },
      "channel": {
       "$ref": "#/components/schemas/PaymentChannel"
@@ -35713,7 +35751,7 @@
       "examples": [
        {
         "changes": {
-         "platform_fee_flat_per_seat": "0.60"
+         "platform_fee_percent": "4.00"
         }
        }
       ]
@@ -37828,7 +37866,7 @@
       "anyOf": [
        {
         "type": "number",
-        "minimum": 0
+        "exclusiveMinimum": 0
        },
        {
         "type": "string"
@@ -38113,7 +38151,7 @@
      "total_collected": {
       "type": "string",
       "title": "Total Collected",
-      "description": "Fares paid for this trip, fees excluded."
+      "description": "Fares paid for this trip, anything charged on top excluded."
      },
      "by_channel": {
       "items": {
@@ -39269,7 +39307,7 @@
      "revenue": {
       "type": "string",
       "title": "Revenue",
-      "description": "Fares of completed bookings, fees excluded."
+      "description": "Fares of completed bookings, without anything charged on top."
      }
     },
     "type": "object",

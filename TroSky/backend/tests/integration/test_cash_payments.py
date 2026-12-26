@@ -771,6 +771,17 @@ class TestDigitalDiscount:
                 {"digital_discount_percent": "5", "driver_earnings_share_percent": "96"}
             )
 
+    async def test_the_platform_fee_fits_in_troskys_share(self, db_session: AsyncSession) -> None:
+        service = SystemSettingsService(db_session)
+        await service.check_settings(
+            {"platform_fee_percent": "25", "driver_earnings_share_percent": "75"}
+        )
+        with pytest.raises(ValidationAppError) as refused:
+            await service.check_settings(
+                {"platform_fee_percent": "25.01", "driver_earnings_share_percent": "75"}
+            )
+        assert "platform fee" in str(refused.value)
+
 
 async def test_cash_is_never_held_for_want_of_a_scan(db_session: AsyncSession, make_user) -> None:
     """The driver already has the notes, so TroSky's part is taken at once."""

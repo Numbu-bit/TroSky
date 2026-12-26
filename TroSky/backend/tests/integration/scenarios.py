@@ -11,17 +11,20 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.bookings import Booking
 from app.models.drivers import DocumentStatus, DriverDocument
+from app.models.payments import Payment, PaymentPurpose, PaymentStatus
 from app.models.tickets import TicketStatus
 from app.models.vehicles import VehicleDocument, VehicleType
+from app.providers.payments.base import PaymentChannel
 from app.providers.storage.malware_scan import NoOpMalwareScanner
 from app.providers.storage.sandbox import SandboxStorageProvider
+from app.repositories.payment_repository import PaymentRepository
 from app.repositories.ticket_repository import TicketRepository
 from app.schemas.booking import BookingCreateRequest, PassengerInput
 from app.schemas.driver import DriverRegisterRequest
@@ -269,6 +272,25 @@ async def book(
     if confirm:
         booking = await service.confirm_booking(booking.id)
     return booking
+
+
+async def pay_for(session: AsyncSession, booking: Booking) -> Payment:
+    """``book`` confirms without any money; this is the money."""
+    payment = await PaymentRepository(session).create_payment(
+        user_id=booking.passenger_id,
+        booking_id=booking.id,
+        purpose=PaymentPurpose.BOOKING_PAYMENT,
+        channel=PaymentChannel.WALLET,
+        amount=booking.total_amount,
+        payer_phone_number=None,
+        internal_reference=f"PAY-{uuid.uuid4().hex[:12]}",
+        idempotency_key=None,
+        idempotency_request_hash=None,
+        status=PaymentStatus.SUCCESSFUL,
+    )
+    payment.completed_at = datetime.now(UTC)
+    await session.flush()
+    return payment
 
 
 async def scan_tickets(

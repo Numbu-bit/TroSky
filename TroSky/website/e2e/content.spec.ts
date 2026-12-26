@@ -171,9 +171,9 @@ test.describe("figures", () => {
 
   test("the key figures appear where the content doc puts them", () => {
     const text = (url: string) => pages().find((p) => p.url === url)?.text ?? "";
-    expect(text("/fares")).toContain(allowedFigures.money[0]);
+    expect(text("/fares")).toContain("No booking fee");
     expect(text("/drive")).toContain(allowedFigures.percent[0]);
-    expect(text("/drive")).toContain(allowedFigures.money[1]);
+    expect(text("/drive")).toContain(allowedFigures.money[0]);
     expect(text("/how-it-works")).toMatch(/email/i);
   });
 });
@@ -195,7 +195,7 @@ test.describe("FAQ structured data", () => {
 
   test("the FAQ page has every question", () => {
     const faq = pages().find((p) => p.url === "/faq");
-    // 16 for passengers, 4 for drivers and owners, 3 for help.
-    expect(faq?.faqs).toHaveLength(23);
+    // 17 for passengers, 4 for drivers and owners, 3 for help.
+    expect(faq?.faqs).toHaveLength(24);
   });
 });

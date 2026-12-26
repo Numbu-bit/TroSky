@@ -153,7 +153,7 @@ void main() {
   });
 
   test('mock: a licence already on another driver is refused', () {
-    final backend = MockBackend();
+    final backend = MockBackend(platformFeePerSeat: '0.50');
     final token = backend
         .login(
           const LoginRequest(
@@ -201,7 +201,7 @@ void main() {
     late MockDriverTripRepository trips;
 
     setUp(() async {
-      backend = MockBackend(clock: _daytimeClock());
+      backend = MockBackend(platformFeePerSeat: '0.50', clock: _daytimeClock());
       tokens = _Tokens();
       final pair = await MockAuthRepository(backend, tokens: () => tokens)
           .login(
@@ -279,7 +279,11 @@ void main() {
 
     setUp(() async {
       now = DateTime.utc(2026, 10, 15, 10);
-      backend = MockBackend(clock: () => now, bookingHistory: true);
+      backend = MockBackend(
+        platformFeePerSeat: '0.50',
+        clock: () => now,
+        bookingHistory: true,
+      );
       tokens = _Tokens()
         ..accessToken = backend
             .login(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:mobile/passenger/booking/presentation/payment_screen.dart';
 import 'package:mobile/passenger/search/presentation/search_screen.dart';
 import 'package:mobile/passenger/trips/presentation/booking_details_screen.dart';
@@ -316,6 +317,17 @@ void main() {
       expect(link('Cancel booking'), findsOneWidget);
     });
 
+    testWidgets('no fee on top: the fare is the total', (tester) async {
+      final world = TestWorld(bookingHistory: true, feePerSeat: '0.00')
+        ..now = withHistory().now;
+      await openTrips(tester, world: world);
+      await openBooking(tester, 'Madina', 'Circle');
+      expect(find.text('2 × ₵8.00'), findsOneWidget);
+      // The fare and, the same, the total.
+      expect(find.text('₵16.00'), findsNWidgets(2));
+      expect(find.text('Service fee'), findsNothing);
+    });
+
     testWidgets('every status: its chip, its actions, its refund line', (
       tester,
     ) async {
@@ -403,6 +415,88 @@ void main() {
       expect(find.textContaining('the next one with a free seat'), findsOne);
       expect(find.byType(TroskyButton), findsNothing);
       expect(link('Cancel booking'), findsOneWidget);
+    });
+
+    testWidgets('no moves left: until when to cancel, at once, and what comes '
+        'back', (tester) async {
+      final world = withHistory();
+      final cancelBy = world.now.add(const Duration(minutes: 5));
+      final bookings = ScriptedBookings(world)
+        ..edit = (b) => b.copyWith(
+          noShowCount: 4,
+          awaitingNextVehicle: true,
+          cancelBy: cancelBy,
+          missedRefund: '7.65',
+        );
+      await openTrips(tester, world: world, overrides: [bookings.provider]);
+      await openBooking(tester, 'Achimota', 'Lapaz');
+      expect(headerChip(tester), 'Missed');
+      final time = DateFormat('HH:mm').format(cancelBy.toLocal());
+      expect(find.textContaining('Cancel by $time'), findsOneWidget);
+      expect(find.textContaining('₵7.65 of the ₵'), findsOneWidget);
+      expect(find.byType(TroskyButton), findsNothing);
+      await tester.tap(link('Cancel booking'));
+      await tester.pumpAndSettle();
+      expect(find.text('Refund: ₵7.65'), findsOneWidget);
+      expect(find.text('No refund'), findsNothing);
+      expect(find.text('Your trip has started'), findsNothing);
+      await tester.tap(find.text('Keep booking'));
+      await tester.pumpAndSettle();
+
+      // Not cancelled in time, and the server is late: still theirs to cancel.
+      await tester.pump(const Duration(minutes: 5, seconds: 31));
+      await tester.pumpAndSettle();
+      expect(headerChip(tester), 'Missed');
+
+      // TroSky then does it, and the screen says so.
+      bookings.edit = (b) => b.copyWith(
+        noShowCount: 4,
+        status: BookingStatus.refundPending,
+        missedRefund: '7.65',
+      );
+      await tester.pump(const Duration(seconds: 31));
+      await tester.pumpAndSettle();
+      expect(headerChip(tester), 'Cancelled');
+      expect(find.textContaining('part of what you paid'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.byType(TroskyRefundNote),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(
+        tester.widget<TroskyRefundNote>(find.byType(TroskyRefundNote)).text,
+        'Refund of ₵7.65 requested',
+      );
+      expect(link('Cancel booking'), findsNothing);
+    });
+
+    testWidgets('opened after the time to cancel: read again until TroSky has '
+        'done it, but not for ever', (tester) async {
+      final world = withHistory();
+      final bookings = ScriptedBookings(world);
+      var reads = 0;
+      bookings.edit = (b) {
+        reads++;
+        return b.copyWith(
+          noShowCount: 4,
+          awaitingNextVehicle: true,
+          cancelBy: world.now.subtract(const Duration(minutes: 1)),
+        );
+      };
+      await openTrips(tester, world: world, overrides: [bookings.provider]);
+      await openBooking(tester, 'Achimota', 'Lapaz');
+      final opened = reads;
+      await tester.pump(const Duration(seconds: 31));
+      await tester.pumpAndSettle();
+      expect(reads, greaterThan(opened));
+
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(seconds: 31));
+        await tester.pumpAndSettle();
+      }
+      final stopped = reads;
+      await tester.pump(const Duration(minutes: 5));
+      expect(reads, stopped);
     });
 
     testWidgets('Pay now and View status open Payment; back comes here', (

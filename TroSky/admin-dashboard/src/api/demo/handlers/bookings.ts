@@ -9,8 +9,10 @@ import { csvAnswer, endpoint, errorResponse, notFound, paginate } from '../http'
 import { Random } from '../random'
 import {
   booking as bookingView,
+  missedRefund,
   money,
   payment as paymentView,
+  platformFeeOf,
   refundRequest,
   withdrawal as withdrawalView,
 } from '../views'
@@ -47,7 +49,7 @@ export function adminPayment(payment: PaymentRec): Schemas['AdminPaymentResponse
     method: payment.channel,
     status: payment.status,
     amount: money(payment.amount),
-    platform_fee: booking ? money(booking.platform_fee) : null,
+    platform_fee: booking ? money(platformFeeOf(booking)) : null,
     refunded_amount: money(payment.refunded_amount),
     currency: 'GHS',
     failure_reason: payment.failure_reason,
@@ -108,12 +110,17 @@ function openRefund(booking: BookingRec, requestedBy: string | null) {
       (refund.status === 'pending' || refund.status === 'approved'),
   )
   if (existing) return
+  const missed = missedRefund(booking, payment)
   db.refunds.push({
     id: ids.uuid(),
     payment_id: payment.id,
     booking_id: booking.id,
-    amount: Math.round((payment.amount - payment.refunded_amount) * 100) / 100,
-    reason: 'Booking cancelled before departure.',
+    amount: missed
+      ? Number(missed)
+      : Math.round((payment.amount - payment.refunded_amount) * 100) / 100,
+    reason: missed
+      ? `Missed the last vehicle: GHS ${missed} of GHS ${money(payment.amount)} back to the passenger.`
+      : 'Booking cancelled before departure.',
     status: 'pending',
     reviewed_by: null,
     reviewed_at: null,
@@ -168,8 +175,10 @@ export const bookingHandlers = [
       !(index().paymentsByBooking.get(booking.id) ?? []).some(
         (payment) => payment.channel === 'cash' && payment.status === 'pending',
       )
-    const refundEligible = paid && notStarted
-    const decideNow = notStarted || booking.status === 'awaiting_acceptance'
+    const refundEligible =
+      paid && (Boolean(booking.cancel_by) || (notStarted && !booking.no_show_count))
+    const decideNow =
+      Boolean(booking.cancel_by) || notStarted || booking.status === 'awaiting_acceptance'
     const now = new Date().toISOString()
     db.cancellations.push({
       id: ids.uuid(),
@@ -281,7 +290,9 @@ export const bookingHandlers = [
       const booking = index().bookings.get(request.booking_id)
       if (!booking) return notFound('Booking not found.')
       const decision = body as Schemas['CancellationReviewRequest']
-      const refund = decision.approve ? Boolean(decision.refund_eligible) : false
+      const refund = decision.approve
+        ? Boolean(decision.refund_eligible) || Boolean(bookingView(booking).missed_refund)
+        : false
       request.status = decision.approve ? 'approved' : 'rejected'
       request.refund_eligible = refund
       request.decided_by = admin.id

@@ -110,6 +110,9 @@ describe('Creating trips', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Create trip' }))
     expect(await within(dialog).findByText(/Enter an amount in cedis/)).toBeInTheDocument()
     await user.clear(within(dialog).getByLabelText(/Fare per seat/))
+    await user.type(within(dialog).getByLabelText(/Fare per seat/), '0')
+    expect(await within(dialog).findByText(/in cedis above 0/)).toBeInTheDocument()
+    await user.clear(within(dialog).getByLabelText(/Fare per seat/))
     await user.type(within(dialog).getByLabelText(/Fare per seat/), '9.50')
     await user.click(within(dialog).getByRole('button', { name: 'Create trip' }))
 

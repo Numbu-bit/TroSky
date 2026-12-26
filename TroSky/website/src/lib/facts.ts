@@ -12,10 +12,8 @@ export type VehicleType = { id: "bus" | "minibus" | "shuttle" | "sedan"; label: 
 
 export const facts = {
   country: "Ghana",
-  /** Booking fee TroSky adds per seat, in pesewas. */
-  bookingFeePerSeat: 50,
   /** Share of each seat fare the driver earns, in percent. */
-  driverSharePercent: 80,
+  driverSharePercent: 75,
   maxSeatsPerBooking: 10,
   /** How long a seat is held while the passenger pays. */
   seatHoldMinutes: 10,
@@ -59,7 +57,6 @@ export function listJoin(items: readonly string[]): string {
 
 /** The figures as the copy prints them. */
 export const fig = {
-  bookingFee: cedis(facts.bookingFeePerSeat),
   minWithdrawal: cedis(facts.minWithdrawal),
   driverShare: `${facts.driverSharePercent}%`,
   maxSeats: String(facts.maxSeatsPerBooking),
@@ -75,7 +72,7 @@ export const fig = {
  * no number that is not in this file.
  */
 export const allowedFigures = {
-  money: [fig.bookingFee, fig.minWithdrawal],
+  money: [fig.minWithdrawal],
   percent: [fig.driverShare],
   counts: [
     String(facts.maxSeatsPerBooking),

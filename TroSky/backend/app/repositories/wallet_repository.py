@@ -170,7 +170,12 @@ class WalletRepository:
             select(
                 Booking.trip_id.label("trip_id"),
                 func.sum(WalletTransaction.amount_minor_units).label("minor_units"),
-                func.sum(Booking.passenger_count).label("passengers"),
+                # Pay for a booking that missed its last vehicle is for
+                # people who weren't there: they didn't ride.
+                func.coalesce(
+                    func.sum(Booking.passenger_count).filter(Booking.next_vehicle_since.is_(None)),
+                    0,
+                ).label("passengers"),
             )
             .select_from(WalletTransaction)
             .join(Wallet, Wallet.id == WalletTransaction.wallet_id)

@@ -251,3 +251,13 @@ From the December audit (website, item 9).
   to the other sign-up page ("Do you drive? Sign up to drive").
 - **Still not used:** "Remember me", "Forgot password" and the slide dots: the website has no accounts and
   no slideshow.
+
+## 2026-12-23 - Drivers keep 75%
+
+- **The driver share is 75%** of every fare (80% before), as the team decided: `/drive`, the home page, the
+  questions and the earnings calculator all read it from `src/lib/facts.ts`.
+
+## 2026-12-23 - No booking fee
+
+- **Passengers pay the fare and nothing on top**, so the booking fee is gone from the fares page, the
+  drivers' page, the calculator's note and the questions. Drivers still keep 75% of the fare.

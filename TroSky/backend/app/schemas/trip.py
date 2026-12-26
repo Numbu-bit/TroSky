@@ -20,7 +20,7 @@ class TripCreateRequest(RequestModel):
     route_id: uuid.UUID
     scheduled_departure_at: datetime
     scheduled_arrival_at: datetime | None = None
-    fare_amount: Decimal = Field(..., ge=0, max_digits=12, decimal_places=2)
+    fare_amount: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
 
 
 class TripResponse(ApiModel):
@@ -43,7 +43,9 @@ class FareSummaryResponse(ApiModel):
     cheaper for whoever books after them, not for those already aboard.
     """
 
-    current: Decimal = Field(..., description="Per seat, right now, before TroSky's platform fee.")
+    current: Decimal = Field(
+        ..., description="Per seat, right now, before anything charged on top."
+    )
     solo: Decimal = Field(
         ..., description="Per seat with nobody to share the trip: the crossed-out price."
     )
@@ -54,7 +56,9 @@ class FareSummaryResponse(ApiModel):
             '("Drops to GHS 6.00 as more riders join").'
         ),
     )
-    platform_fee: Decimal = Field(..., description="TroSky's fee for all the seats asked for.")
+    platform_fee: Decimal = Field(
+        ..., description="Charged on top of the fare for all the seats. 0 since 23 Dec 2026."
+    )
     total: Decimal = Field(
         ..., description="What booking those seats costs now: current x seats + platform_fee."
     )

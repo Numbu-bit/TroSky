@@ -1,11 +1,14 @@
 """The vehicle came and the passenger wasn't there: no refund, and their
-booking moves to the next vehicle on the same stretch. Against a real
+booking moves to the next vehicle on the same stretch, until it has missed the
+last one: then the money is split 90/5/5. Against a real
 Postgres, on the Madina -> Legon -> Circle scenario (stops ~10 km apart)."""
 
 from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime, timedelta
+from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
+from itertools import pairwise
 
 import pytest
 from sqlalchemy import select
@@ -19,20 +22,42 @@ from app.core.exceptions import (
     NotFoundError,
     TicketValidationError,
 )
-from app.models.bookings import Booking, BookingPassenger, BookingStatus, CancellationStatus
+from app.models.bookings import (
+    Booking,
+    BookingPassenger,
+    BookingStatus,
+    CancellationRequest,
+    CancellationStatus,
+)
 from app.models.driver_actions import DriverAction, DriverActionKind
 from app.models.notifications import Notification
+from app.models.payments import (
+    Payment,
+    PaymentStatus,
+    RefundRequest,
+    RefundStatus,
+    WalletReferenceType,
+)
 from app.models.tickets import Ticket, TicketStatus
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.tracking_repository import TripLocationRepository
+from app.repositories.trip_repository import TripRepository
 from app.schemas.booking import BookingCreateRequest, PassengerInput
 from app.services.alighting_service import AlightingService
 from app.services.booking_service import BookingService
 from app.services.no_show_service import NoShowService
+from app.services.payment_service import PaymentService
+from app.services.refund_service import RefundService
 from app.services.ticket_service import TicketService
 from app.services.trip_service import TripService
 from app.services.wallet_service import WalletService
-from tests.integration.scenarios import TripScenario, another_trip, book, build_trip_scenario
+from tests.integration.scenarios import (
+    TripScenario,
+    another_trip,
+    book,
+    build_trip_scenario,
+    pay_for,
+)
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -82,6 +107,24 @@ async def _ticket(session: AsyncSession, booking: Booking) -> Ticket:
     ticket = await session.scalar(select(Ticket).where(Ticket.booking_id == booking.id))
     assert ticket is not None
     return ticket
+
+
+async def _job(session: AsyncSession) -> dict[str, int]:
+    """What the worker does every 30 seconds."""
+    counts = await NoShowService(session).find_next_vehicles()
+    return {outcome: count for outcome, count in counts.items() if count}
+
+
+async def _refunds(session: AsyncSession, booking: Booking) -> list[RefundRequest]:
+    return list(
+        await session.scalars(select(RefundRequest).where(RefundRequest.booking_id == booking.id))
+    )
+
+
+def _part(booking: Booking, percent: str) -> Decimal:
+    """Rounded as the code does: the driver's 5% down, the refund half up."""
+    how = ROUND_DOWN if percent == "5" else ROUND_HALF_UP
+    return (booking.total_amount * Decimal(percent) / 100).quantize(Decimal("0.01"), rounding=how)
 
 
 async def _taken(session: AsyncSession, scenario: TripScenario) -> set[uuid.UUID]:
@@ -158,12 +201,11 @@ class TestMoved:
         await _mark(db_session, first, booking)
         assert "You missed your vehicle" in await _titles(db_session, passenger.id)
 
-        service = NoShowService(db_session)
-        assert await service.find_next_vehicles() == {"moved": 0, "given_up": 0}
+        assert await _job(db_session) == {}
         following = await another_trip(db_session, make_user, first, departure=_in(hours=1))
-        assert await service.find_next_vehicles() == {"moved": 1, "given_up": 0}
+        assert await _job(db_session) == {"moved": 1}
         assert booking.trip_id == following.trip_id
-        assert await service.find_next_vehicles() == {"moved": 0, "given_up": 0}
+        assert await _job(db_session) == {}
 
     async def test_not_onto_one_they_cannot_reach_in_time(
         self, db_session: AsyncSession, make_user
@@ -194,9 +236,8 @@ class TestMoved:
         booking.next_vehicle_since = _in(hours=-73)
         await db_session.flush()
 
-        service = NoShowService(db_session)
-        assert (await service.find_next_vehicles())["given_up"] == 1
-        assert (await service.find_next_vehicles())["given_up"] == 0
+        assert await _job(db_session) == {"given_up": 1}
+        assert await _job(db_session) == {}
         requests, _ = await BookingRepository(db_session).list_cancellation_requests(
             status=CancellationStatus.PENDING, limit=50, offset=0
         )
@@ -205,50 +246,257 @@ class TestMoved:
 
 
 class TestNoRefund:
-    async def test_the_second_miss_ends_the_ticket(
+    async def test_moved_three_times_then_minutes_to_cancel_then_cancelled(
         self, db_session: AsyncSession, make_user
     ) -> None:
         first = await _leaving_soon(db_session, make_user)
-        second = await another_trip(db_session, make_user, first, departure=_in(hours=1))
-        await another_trip(db_session, make_user, first, departure=_in(hours=3))
+        vehicles = [first]
+        for hours in range(1, 5):
+            vehicles.append(
+                await another_trip(db_session, make_user, first, departure=_in(hours=hours))
+            )
         passenger = await make_user()
         booking = await book(db_session, passenger.id, first, seat=0)
-        await _start(db_session, first)
-        await _mark(db_session, first, booking)
-        await _start(db_session, second)
+        await pay_for(db_session, booking)
+        for missed, following in pairwise(vehicles[:4]):
+            await _start(db_session, missed)
+            assert (await _mark(db_session, missed, booking)).trip_id == following.trip_id
+        last = vehicles[3]
+        await _start(db_session, last)
 
-        ended = await _mark(db_session, second, booking)
+        asked = await _mark(db_session, last, booking)
 
-        assert (ended.status, ended.no_show_count) == (BookingStatus.CANCELLED, 2)
-        assert await _taken(db_session, second) == set()
-        assert (await _ticket(db_session, ended)).status == TicketStatus.REVOKED
-        assert "Your ticket has ended" in await _titles(db_session, passenger.id)
+        # Not moved to the fifth vehicle; still theirs to cancel for 5 minutes.
+        assert (asked.trip_id, asked.status) == (last.trip_id, BookingStatus.CONFIRMED)
+        assert asked.no_show_count == 4
+        assert asked.no_show_cancel_by is not None
+        assert _in(minutes=4) < asked.no_show_cancel_by <= _in(minutes=5)
+        assert await _taken(db_session, last) == set()
+        assert (await _ticket(db_session, asked)).status == TicketStatus.REVOKED
+        assert "Cancel your booking" in await _titles(db_session, passenger.id)
+        assert await _job(db_session) == {}
+        await TripService(db_session).end_trip(last.trip_id, last.driver_user_id)
+        assert asked.status == BookingStatus.CONFIRMED
 
-    async def test_the_number_of_misses_is_a_setting(
+        asked.no_show_cancel_by = _in(seconds=-1)
+        await db_session.flush()
+        assert await _job(db_session) == {"cancelled": 1}
+        assert await _job(db_session) == {}
+        assert asked.status == BookingStatus.REFUND_PENDING
+        [refund] = await _refunds(db_session, booking)
+        assert (refund.amount, refund.status) == (_part(booking, "90"), RefundStatus.PENDING)
+        # The last vehicle's driver is paid for coming, the others aren't.
+        wallets = WalletService(db_session)
+        assert await wallets.get_balance(last.driver_user_id) == _part(booking, "5")
+        for earlier in vehicles[:3]:
+            assert await wallets.get_balance(earlier.driver_user_id) == 0
+        assert "Your booking was cancelled" in await _titles(db_session, passenger.id)
+
+    async def _out_of_moves(self, session: AsyncSession, make_user) -> tuple[TripScenario, Booking]:
+        none = get_settings().model_copy(update={"NO_SHOW_MAX_MOVES": 0})
+        first = await _leaving_soon(session, make_user)
+        await another_trip(session, make_user, first, departure=_in(hours=1))
+        booking = await book(session, (await make_user()).id, first, seat=0)
+        await pay_for(session, booking)
+        await _start(session, first)
+        await _mark(session, first, booking, settings=none)
+        assert booking.no_show_cancel_by is not None
+        return first, booking
+
+    async def _cancel(self, session: AsyncSession, booking: Booking) -> Booking:
+        """What the passenger's cancel button does."""
+        cancelled = await BookingService(session).cancel_booking(
+            booking.id, requesting_user_id=booking.passenger_id, reason=None
+        )
+        await PaymentService(session).create_refund_request_for_cancelled_booking(
+            cancelled, requested_by=booking.passenger_id
+        )
+        return cancelled
+
+    async def test_cancelling_in_those_minutes_needs_no_review_and_gives_90_percent_back(
         self, db_session: AsyncSession, make_user
     ) -> None:
-        never = get_settings().model_copy(update={"NO_SHOW_MAX_MISSES": 0})
+        first, booking = await self._out_of_moves(db_session, make_user)
+        [view] = await BookingService(db_session).describe([booking])
+        assert view.missed_refund == _part(booking, "90")
+
+        cancelled = await self._cancel(db_session, booking)
+
+        assert cancelled.status == BookingStatus.REFUND_PENDING
+        cancelled.no_show_cancel_by = _in(seconds=-1)
+        await db_session.flush()
+        assert await _job(db_session) == {}
+        [refund] = await _refunds(db_session, booking)
+        assert refund.amount == _part(booking, "90")
+        wallets = WalletService(db_session)
+        assert await wallets.get_balance(first.driver_user_id) == _part(booking, "5")
+        [entry], _ = await wallets.list_transactions(first.driver_user_id, limit=5, offset=0)
+        assert entry.reference_type == WalletReferenceType.TRIP_EARNING
+        today = datetime.now(UTC).date()
+        [earned], _ = await wallets.earnings_per_trip(
+            first.driver_user_id, start=today, end=today, limit=5, offset=0
+        )
+        assert (earned.trip_id, earned.passengers) == (first.trip_id, 0)
+
+    async def test_a_tap_after_the_system_cancelled_it_changes_nothing(
+        self, db_session: AsyncSession, make_user
+    ) -> None:
+        _, booking = await self._out_of_moves(db_session, make_user)
+        booking.no_show_cancel_by = _in(seconds=-1)
+        await db_session.flush()
+        assert await _job(db_session) == {"cancelled": 1}
+        with pytest.raises(InvalidStateTransitionError):
+            await self._cancel(db_session, booking)
+        assert booking.status == BookingStatus.REFUND_PENDING
+        [view] = await BookingService(db_session).describe([booking])
+        assert view.missed_refund == _part(booking, "90")
+
+    async def test_no_more_than_that_is_ever_paid_out(
+        self, db_session: AsyncSession, make_user
+    ) -> None:
+        first, booking = await self._out_of_moves(db_session, make_user)
+        await self._cancel(db_session, booking)
+        payments = PaymentService(db_session)
+        again = await payments.create_refund_request_for_cancelled_booking(
+            booking, requested_by=None
+        )
+        [refund] = await _refunds(db_session, booking)
+        assert again is refund
+
+        admin = await make_user()
+        refunds = RefundService(db_session)
+        for _ in range(2):
+            await refunds.approve_and_process(refund.id, reviewer_id=admin.id, notes=None)
+
+        wallets = WalletService(db_session)
+        back, driver = _part(booking, "90"), _part(booking, "5")
+        assert await wallets.get_balance(booking.passenger_id) == back
+        assert await wallets.get_balance(first.driver_user_id) == driver
+        assert booking.status == BookingStatus.REFUNDED
+        payment = await db_session.get_one(Payment, refund.payment_id)
+        assert payment.status == PaymentStatus.PARTIALLY_REFUNDED
+        # TroSky keeps what is left: 5% too, with the pesewa of the rounding.
+        assert payment.refunded_amount == back
+        assert payment.amount - back - driver - _part(booking, "5") <= Decimal("0.01")
+        [view] = await BookingService(db_session).describe([booking])
+        assert view.missed_refund == back
+
+    async def test_the_driver_who_came_is_paid_not_who_has_the_trip_since(
+        self, db_session: AsyncSession, make_user
+    ) -> None:
+        first, booking = await self._out_of_moves(db_session, make_user)
+        other = await another_trip(db_session, make_user, first, departure=_in(hours=9))
+        assignment = await TripRepository(db_session).get_active_driver_assignment(first.trip_id)
+        assert assignment is not None
+        assignment.is_active = False
+        await db_session.flush()
+        await self._cancel(db_session, booking)
+        wallets = WalletService(db_session)
+        assert await wallets.get_balance(first.driver_user_id) == _part(booking, "5")
+        assert await wallets.get_balance(other.driver_user_id) == 0
+
+    async def test_a_time_left_behind_by_an_older_worker_does_not_count(
+        self, db_session: AsyncSession, make_user
+    ) -> None:
+        _, booking = await self._out_of_moves(db_session, make_user)
+        assert booking.cancel_by == booking.no_show_cancel_by
+        booking.next_vehicle_since = None
+        assert booking.cancel_by is None
+
+    async def test_the_team_decides_first_when_they_had_asked_to_cancel(
+        self, db_session: AsyncSession, make_user
+    ) -> None:
+        first, booking, request = await self._asked_before_the_last_miss(db_session, make_user)
+        titles = await _titles(db_session, booking.passenger_id)
+        assert "You missed your vehicle" in titles
+        assert "Cancel your booking" not in titles
+        assert booking.no_show_cancel_by is None
+        assert await _job(db_session) == {}
+
+        await BookingService(db_session).review_cancellation_request(
+            request.id,
+            reviewer_id=first.driver_user_id,
+            approve=False,
+            refund_eligible=False,
+            notes=None,
+        )
+        assert await _job(db_session) == {"asked": 1}
+        assert booking.trip_id == first.trip_id
+        assert booking.no_show_cancel_by is not None
+
+    async def test_the_team_approving_that_request_gives_the_90_percent(
+        self, db_session: AsyncSession, make_user
+    ) -> None:
+        first, booking, request = await self._asked_before_the_last_miss(db_session, make_user)
+        await BookingService(db_session).review_cancellation_request(
+            request.id,
+            reviewer_id=(await make_user()).id,
+            approve=True,
+            refund_eligible=False,  # forgotten: it is theirs all the same
+            notes=None,
+        )
+        refund = await PaymentService(db_session).create_refund_request_for_cancelled_booking(
+            booking, requested_by=None
+        )
+        assert refund is not None
+        assert refund.amount == _part(booking, "90")
+        balance = await WalletService(db_session).get_balance(first.driver_user_id)
+        assert balance == _part(booking, "5")
+
+    async def _asked_before_the_last_miss(
+        self, db_session: AsyncSession, make_user
+    ) -> tuple[TripScenario, Booking, CancellationRequest]:
         first = await _leaving_soon(db_session, make_user)
-        second = await another_trip(db_session, make_user, first, departure=_in(hours=1))
-        third = await another_trip(db_session, make_user, first, departure=_in(hours=3))
+        await another_trip(db_session, make_user, first, departure=_in(hours=1))
         booking = await book(db_session, (await make_user()).id, first, seat=0)
+        await pay_for(db_session, booking)
+        booking.no_show_count = 3
         await _start(db_session, first)
-        await _mark(db_session, first, booking, settings=never)
-        await _start(db_session, second)
-        assert (await _mark(db_session, second, booking, settings=never)).trip_id == third.trip_id
+        request = await BookingRepository(db_session).create_cancellation_request(
+            booking_id=booking.id,
+            requested_by=booking.passenger_id,
+            reason="Ill",
+            status=CancellationStatus.PENDING,
+            refund_eligible=False,
+        )
+        await _mark(db_session, first, booking)
+        return first, booking, request
 
-    async def test_one_miss_can_be_the_limit_and_the_unpaid_have_no_ticket(
+    async def test_a_request_left_over_cannot_refund_a_cancelled_booking(
         self, db_session: AsyncSession, make_user
     ) -> None:
-        once = get_settings().model_copy(update={"NO_SHOW_MAX_MISSES": 1})
+        first, booking = await self._out_of_moves(db_session, make_user)
+        request = await BookingRepository(db_session).create_cancellation_request(
+            booking_id=booking.id,
+            requested_by=booking.passenger_id,
+            reason="Ill",
+            status=CancellationStatus.PENDING,
+            refund_eligible=False,
+        )
+        service = BookingService(db_session)
+        await service.cancel_booking(
+            booking.id, requesting_user_id=booking.passenger_id, reason=None
+        )
+        with pytest.raises(InvalidStateTransitionError):
+            await service.review_cancellation_request(
+                request.id,
+                reviewer_id=first.driver_user_id,
+                approve=True,
+                refund_eligible=True,
+                notes=None,
+            )
+        assert booking.status == BookingStatus.REFUND_PENDING
+
+    async def test_no_moves_can_be_the_limit_and_the_unpaid_have_no_ticket(
+        self, db_session: AsyncSession, make_user
+    ) -> None:
+        once = get_settings().model_copy(update={"NO_SHOW_MAX_MOVES": 0})
         first = await _leaving_soon(db_session, make_user)
         await another_trip(db_session, make_user, first, departure=_in(hours=1))
         paid = await book(db_session, (await make_user()).id, first, seat=0)
         unpaid = await book(db_session, (await make_user()).id, first, seat=1, confirm=False)
         await _start(db_session, first)
-        assert (await _mark(db_session, first, paid, settings=once)).status == (
-            BookingStatus.CANCELLED
-        )
+        assert (await _mark(db_session, first, paid, settings=once)).no_show_cancel_by is not None
         with pytest.raises(ConflictError) as refused:
             await _mark(db_session, first, unpaid, settings=once)
         assert refused.value.code == "BOOKING_NOT_PAID"

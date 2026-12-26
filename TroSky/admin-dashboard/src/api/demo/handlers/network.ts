@@ -285,6 +285,11 @@ export const networkHandlers = [
     const route = index().routes.get(params.routeId!)
     if (!route || !route.is_active) return notFound('Route not found.')
     const request = body as Schemas['RouteScheduleCreateRequest']
+    if (!(Number(request.fare_amount) > 0)) {
+      return errorResponse(422, 'VALIDATION_ERROR', 'Input should be greater than 0', {
+        errors: [{ loc: ['body', 'fare_amount'], msg: 'Input should be greater than 0' }],
+      })
+    }
     const time =
       request.departure_time.length === 5 ? `${request.departure_time}:00` : request.departure_time
     const schedule = {

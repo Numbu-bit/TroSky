@@ -246,6 +246,10 @@ _BookingResponse _$BookingResponseFromJson(Map<String, dynamic> json) =>
           : DateTime.parse(json['cancelled_at'] as String),
       noShowCount: (json['no_show_count'] as num?)?.toInt() ?? 0,
       awaitingNextVehicle: json['awaiting_next_vehicle'] as bool? ?? false,
+      cancelBy: json['cancel_by'] == null
+          ? null
+          : DateTime.parse(json['cancel_by'] as String),
+      missedRefund: decimalStringOrNull(json['missed_refund']),
     );
 
 Map<String, dynamic> _$BookingResponseToJson(_BookingResponse instance) =>
@@ -276,6 +280,8 @@ Map<String, dynamic> _$BookingResponseToJson(_BookingResponse instance) =>
       'cancelled_at': ?instance.cancelledAt?.toIso8601String(),
       'no_show_count': instance.noShowCount,
       'awaiting_next_vehicle': instance.awaitingNextVehicle,
+      'cancel_by': ?instance.cancelBy?.toIso8601String(),
+      'missed_refund': ?instance.missedRefund,
     };
 
 const _$BookingStatusEnumMap = {

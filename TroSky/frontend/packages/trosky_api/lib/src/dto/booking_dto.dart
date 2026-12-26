@@ -245,13 +245,22 @@ abstract class BookingResponse with _$BookingResponse {
     CancelledBy? cancelledBy,
     DateTime? cancelledAt,
 
-    /// Times the vehicle came and nobody was there. Above 0 the booking
-    /// isn't refunded: it was moved to the next vehicle, or it ended.
+    /// Times the vehicle came and nobody was there. Above 0 cancelling gives
+    /// nothing back, unless it missed the last one ([missedRefund]).
     @Default(0) int noShowCount,
 
     /// Missed its vehicle; [trip] is the one missed until a next one has
     /// room.
     @Default(false) bool awaitingNextVehicle,
+
+    /// Missed the last vehicle it could be moved to: TroSky cancels it then,
+    /// unless the passenger does first. [awaitingNextVehicle] is true too.
+    DateTime? cancelBy,
+
+    /// Missed its last vehicle: the part of what was paid that comes back,
+    /// whoever cancels it. Null for every other booking, and when nothing
+    /// was paid.
+    @JsonKey(fromJson: decimalStringOrNull) String? missedRefund,
   }) = _BookingResponse;
 
   factory BookingResponse.fromJson(Map<String, dynamic> json) =>
@@ -267,6 +276,9 @@ extension BookingCash on BookingResponse {
 
   /// The driver still has to be handed [totalAmount].
   bool get cashDue => paysCash && paymentStatus == PaymentStatus.pending;
+
+  /// What a refund of it gives back: all that was paid, or [missedRefund].
+  String get amountToRefund => missedRefund ?? amountToPay;
 
   /// What is or was to pay: [totalAmount], or in cash less when part of the
   /// group missed the vehicle.

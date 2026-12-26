@@ -105,7 +105,7 @@ class RouteDetailResponse(RouteResponse):
 class RouteScheduleCreateRequest(RequestModel):
     departure_time: time
     days_of_week: list[DayOfWeek] = Field(..., min_length=1)
-    fare_amount: Decimal = Field(..., ge=0, max_digits=12, decimal_places=2)
+    fare_amount: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
 
 
 class RouteScheduleResponse(ApiModel):

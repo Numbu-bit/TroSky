@@ -364,7 +364,12 @@ REVENUE_FIGURES: Sequence[DailyFigure] = (
     _collected_booking_payments("gross", func.coalesce(func.sum(Payment.amount), 0)),
     _collected_booking_payments(
         "platform_fees",
-        func.coalesce(func.round(func.sum(Booking.platform_fee * PAID_PART), 2), 0),
+        func.coalesce(
+            func.round(
+                func.sum((Booking.platform_fee + Booking.platform_fee_in_fare) * PAID_PART), 2
+            ),
+            0,
+        ),
     ),
     _collected_booking_payments("discounts", func.coalesce(func.sum(Booking.discount_amount), 0)),
     _collected_booking_payments("paid_bookings", func.count(Payment.id)),

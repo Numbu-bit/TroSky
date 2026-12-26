@@ -717,7 +717,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get earningsAllTime =>
-      'All time, from completed bookings. This is what passengers paid, before the driver\'s share, and not your payout. TroSky\'s booking fee isn\'t included.';
+      'All time, from completed bookings. This is what passengers paid, before the driver\'s share, and not your payout.';
 
   @override
   String get earningsTrips => 'Trips completed';
