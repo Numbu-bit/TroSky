@@ -266,7 +266,7 @@ void main() {
 
     await _tap(tester, find.text('Not here').first);
     expect(find.textContaining("isn't here?"), findsOneWidget);
-    expect(find.textContaining('They get no refund'), findsOneWidget);
+    expect(find.textContaining('with no refund'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await settle(tester);
     expect(flaky.reached, ['start']);

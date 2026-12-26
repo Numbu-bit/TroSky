@@ -424,6 +424,14 @@ export function payment(record: PaymentRec): Schemas['PaymentResponse'] {
   }
 }
 
+/** The 90% that comes back to someone who missed their last vehicle; null otherwise. */
+export function missedRefund(record: BookingRec, payment: PaymentRec | undefined): string | null {
+  if (!record.cancel_by || !payment || payment.channel === 'cash') return null
+  if (record.status === 'refunded') return money(payment.refunded_amount)
+  if (record.status !== 'confirmed' && record.status !== 'refund_pending') return null
+  return money(Math.round(payment.amount * 90) / 100)
+}
+
 export function booking(record: BookingRec): Schemas['BookingResponse'] {
   const { trips, routes, stops, vehicles, paymentsByBooking } = index()
   const payment = paymentsByBooking.get(record.id)?.at(-1)
@@ -466,7 +474,8 @@ export function booking(record: BookingRec): Schemas['BookingResponse'] {
     boarding_stop_name: routeStopList[record.origin_index]?.name ?? null,
     alighting_stop_name: routeStopList[record.destination_index]?.name ?? null,
     no_show_count: record.no_show_count ?? 0,
-    awaiting_next_vehicle: record.awaiting_next_vehicle ?? false,
-    cancel_by: record.cancel_by ?? null,
+    awaiting_next_vehicle: record.status === 'confirmed' && (record.awaiting_next_vehicle ?? false),
+    cancel_by: record.status === 'confirmed' ? (record.cancel_by ?? null) : null,
+    missed_refund: missedRefund(record, payment),
   }
 }

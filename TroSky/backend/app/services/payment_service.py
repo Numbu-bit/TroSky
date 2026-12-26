@@ -47,6 +47,7 @@ from app.core.exceptions import (
 from app.core.logging import get_logger
 from app.core.telemetry import PAYMENT_EVENTS_TOTAL, WEBHOOK_EVENTS_TOTAL
 from app.models.bookings import Booking, BookingStatus
+from app.models.notifications import NotificationTopic
 from app.models.payments import (
     Payment,
     PaymentPurpose,
@@ -58,9 +59,12 @@ from app.models.payments import (
 from app.providers.payments.base import PaymentChannel, PaymentProviderStatus
 from app.providers.payments.factory import get_payment_provider
 from app.repositories.booking_repository import BookingRepository
+from app.repositories.driver_action_repository import DriverActionRepository
 from app.repositories.payment_repository import PaymentRepository, generate_internal_reference
 from app.services.booking_service import BookingService
 from app.services.cash_service import CashRefusal, CashService
+from app.services.no_show_refund import missed_last_vehicle, split_missed
+from app.services.notification_service import NotificationService
 from app.services.wallet_service import WalletService
 
 logger = get_logger(__name__)
@@ -592,12 +596,23 @@ class PaymentService:
                 return candidate  # idempotent: don't create a second request
 
         refundable = payment.amount - payment.refunded_amount
+        reason = "Booking cancelled before departure."
+        missed_last = missed_last_vehicle(booking, self._settings)
+        if missed_last:
+            split = split_missed(payment.amount, self._settings)
+            refundable = min(refundable, split.passenger)
+            to_driver = await self._pay_missed_driver(booking, split.driver)
+            reason = (
+                f"Missed the last vehicle: GHS {split.passenger:.2f} of GHS "
+                f"{payment.amount:.2f} back to the passenger, GHS {to_driver:.2f} to the driver, "
+                f"GHS {payment.amount - split.passenger - to_driver:.2f} to TroSky."
+            )
         refund_request = await self._payments.create_refund_request(
             payment_id=payment.id,
             booking_id=booking.id,
             requested_by=requested_by,
             amount=refundable,
-            reason="Booking cancelled before departure.",
+            reason=reason,
         )
         announce(
             self._session,
@@ -606,3 +621,35 @@ class PaymentService:
             booking_id=booking.id,
         )
         return refund_request
+
+    async def _pay_missed_driver(self, booking: Booking, amount: Decimal) -> Decimal:
+        """Credit the driver of the last vehicle, whoever has the trip by now,
+        and return what they got: nothing when the trip had no driver.
+        At once: it comes out of money already in, whatever the team decides
+        about the refund."""
+        driver_user_id = await DriverActionRepository(self._session).driver_who_came(
+            booking.trip_id, booking.id
+        )
+        if driver_user_id is None or amount <= 0:
+            return Decimal("0.00")
+        await self._wallets.credit(
+            driver_user_id,
+            amount=amount,
+            reference_type=WalletReferenceType.TRIP_EARNING,
+            reference_id=booking.id,
+            description=f"Passenger not there, booking {booking.booking_reference}",
+            idempotency_key=f"missed-vehicle-{booking.id}",
+        )
+        await NotificationService(self._session, self._settings).notify(
+            driver_user_id,
+            topic=NotificationTopic.PAYMENT,
+            title=f"GHS {amount:.2f} added to your wallet",
+            body=(
+                f"You came for booking {booking.booking_reference} and nobody was there. It has "
+                f"been cancelled, and {self._settings.NO_SHOW_DRIVER_PERCENT:f}% of what they "
+                "paid is yours."
+            ),
+            data={"type": "missed_vehicle_pay", "trip_id": str(booking.trip_id)},
+        )
+        logger.info("missed_vehicle_driver_paid", booking_id=str(booking.id), amount=str(amount))
+        return amount

@@ -618,9 +618,10 @@ async def review_cancellation_request(
         refund_eligible=body.refund_eligible,
         notes=body.notes,
     )
-    await payments.create_refund_request_for_cancelled_booking(
-        booking, requested_by=principal.user_id
-    )
+    if body.approve:
+        await payments.create_refund_request_for_cancelled_booking(
+            booking, requested_by=principal.user_id
+        )
     [response] = await booking_responses(bookings, [booking])
     return response
 

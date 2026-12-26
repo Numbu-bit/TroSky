@@ -55,9 +55,9 @@ String receiptText(
         when.format(paidAt.toLocal()),
       ),
     if (booking.status == BookingStatus.refunded)
-      l10n.bookingRefunded(cedis(l10n, booking.amountToPay)),
+      l10n.bookingRefunded(cedis(l10n, booking.amountToRefund)),
     if (booking.status == BookingStatus.refundPending)
-      l10n.bookingRefundRequested(cedis(l10n, booking.amountToPay)),
+      l10n.bookingRefundRequested(cedis(l10n, booking.amountToRefund)),
     '',
     l10n.receiptFooter,
   ].join('\n');

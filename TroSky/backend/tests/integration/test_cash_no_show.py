@@ -166,6 +166,9 @@ async def test_the_last_miss_leaves_nothing_due(db_session: AsyncSession, make_u
     assert await NoShowService(db_session).find_next_vehicle(booking.id) == "cancelled"
     assert booking.status == BookingStatus.CANCELLED
     assert payment.status == PaymentStatus.CANCELLED
+    assert "There is nothing to pay." in await _told(
+        db_session, booking, "Your booking was cancelled"
+    )
     await TripService(db_session).end_trip(scenario.trip_id, scenario.driver_user_id)
     assert await WalletService(db_session).get_balance(scenario.driver_user_id) == 0
 

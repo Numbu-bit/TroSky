@@ -53,6 +53,8 @@ function Decision({
   const review = useReviewCancellation()
   const [refund, setRefund] = useState(false)
   const refundId = useId()
+  // Missed their last vehicle: this much is theirs, whatever is ticked.
+  const missedRefund = booking?.missed_refund
   // Cash is promised at first: nothing is paid until the driver has it.
   const paid =
     booking?.status === 'confirmed' &&
@@ -81,14 +83,18 @@ function Decision({
             <div className="flex items-start gap-2">
               <Checkbox
                 id={refundId}
-                checked={refund}
+                checked={refund || Boolean(missedRefund)}
+                disabled={Boolean(missedRefund)}
                 onCheckedChange={(checked) => setRefund(checked === true)}
               />
               <Label htmlFor={refundId} className="grid gap-0.5 font-normal">
                 <span>Refund the passenger</span>
                 <span className="text-xs text-muted-foreground">
-                  {formatMoney(booking.cash_amount ?? booking.total_amount)} goes to the refund
-                  queue for approval.
+                  {formatMoney(missedRefund ?? booking.cash_amount ?? booking.total_amount)} goes to
+                  the refund queue for approval.
+                  {missedRefund
+                    ? ' They missed their last vehicle, so the driver and TroSky share the rest.'
+                    : ''}
                 </span>
               </Label>
             </div>
@@ -111,13 +117,13 @@ function Decision({
         await review.mutateAsync({
           id: request.id,
           approve,
-          refund_eligible: approve && paid ? refund : false,
+          refund_eligible: approve && paid ? refund || Boolean(missedRefund) : false,
           notes: notes || null,
         })
         toast.success(
           !approve
             ? 'Turned down. The booking stays as it is.'
-            : refund
+            : refund || missedRefund
               ? 'Approved. The refund is waiting in Refunds.'
               : 'Approved. The booking is cancelled.',
         )

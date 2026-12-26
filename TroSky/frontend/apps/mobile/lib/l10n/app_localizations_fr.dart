@@ -5416,7 +5416,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String driverNoShowBody(String stop) {
-    return 'Seulement si vous êtes venu à $stop et avez attendu. Leur place est libre dès maintenant. Pas de remboursement. TroSky les met dans le prochain véhicule, sauf s’ils en ont déjà trop manqué.';
+    return 'Seulement si vous êtes venu à $stop et avez attendu. Leur place est libre dès maintenant. TroSky les met dans le prochain véhicule, sans remboursement. S’ils ont épuisé leurs changements, leur réservation prend fin et, s’ils ont payé dans l’application, vous en recevez une petite partie.';
   }
 
   @override
@@ -5533,8 +5533,8 @@ class AppLocalizationsFr extends AppLocalizations {
       'Vous n’étiez pas là quand votre véhicule est passé. Nous vous mettrons dans le prochain qui a une place et vous dirons lequel. Vous paierez son chauffeur.';
 
   @override
-  String bookingMissedLast(String time) {
-    return 'Vous avez manqué le dernier véhicule possible. Annulez avant $time, sinon nous annulerons la réservation. Il n’y a pas de remboursement.';
+  String bookingMissedLast(String time, String refund, String paid) {
+    return 'Vous avez manqué le dernier véhicule possible. Annulez avant $time, sinon nous annulerons la réservation. Dans les deux cas, $refund sur les $paid payés vous sont remboursés.';
   }
 
   @override
@@ -5557,6 +5557,15 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get bookingMissedEnded =>
       'Vous n’étiez pas là quand votre véhicule est passé : il n’y a pas de remboursement.';
+
+  @override
+  String bookingMissedDeciding(String refund, String paid) {
+    return 'Vous avez manqué le dernier véhicule possible. Notre équipe étudie votre demande d’annulation, et $refund sur les $paid payés vous sont remboursés.';
+  }
+
+  @override
+  String get bookingMissedPartBack =>
+      'Vous avez manqué le dernier véhicule possible : la réservation a pris fin et une partie de ce que vous avez payé vous est remboursée.';
 
   @override
   String get bookingMissedEndedCash =>

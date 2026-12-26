@@ -188,7 +188,12 @@ describe('All bookings', () => {
 
   it('say when one with no moves left is cancelled by itself', async () => {
     const booking = bookingWhere(
-      (candidate, trip) => candidate.status === 'confirmed' && trip === 'in_progress',
+      (candidate, trip) =>
+        candidate.status === 'confirmed' &&
+        trip === 'in_progress' &&
+        getDb().payments.some(
+          (payment) => payment.booking_id === candidate.id && payment.channel !== 'cash',
+        ),
     )
     Object.assign(booking, {
       no_show_count: 4,
@@ -197,9 +202,15 @@ describe('All bookings', () => {
     })
     const { user } = renderApp(`/bookings?booking=${booking.id}`, { as: ADMIN })
     const drawer = await screen.findByRole('dialog')
-    expect(await within(drawer).findByText(/cancelled by itself after/)).toBeInTheDocument()
+    const back = formatMoney(Math.round(booking.total_amount * 90) / 100)
+    expect(await within(drawer).findByText(/cancelled by itself after/)).toHaveTextContent(back)
     await user.click(within(drawer).getByRole('button', { name: 'Cancel booking' }))
-    expect(await screen.findByText(/cancelled at once without a refund/)).toBeInTheDocument()
+    expect(await screen.findByText(/goes to the refund queue for approval/)).toHaveTextContent(back)
+    await confirmIn(user, 'Cancel booking', 'They asked by phone.')
+    expect(
+      await screen.findByText(`Cancelled. A refund of ${back} is waiting for approval.`),
+    ).toBeInTheDocument()
+    expect(await within(drawer).findByText(/No moves were left/)).toHaveTextContent(back)
   })
 })
 
@@ -242,6 +253,27 @@ describe('Cancellations after departure', () => {
     expect(
       await screen.findByText('Approved. The refund is waiting in Refunds.'),
     ).toBeInTheDocument()
+  })
+
+  it('always give back the 90% after the last missed vehicle', async () => {
+    const booking = getDb().bookings.find((candidate) =>
+      getDb().cancellations.some(
+        (request) => request.status === 'pending' && request.booking_id === candidate.id,
+      ),
+    )!
+    Object.assign(booking, { no_show_count: 4, cancel_by: new Date().toISOString() })
+    const paid = index().paymentsByBooking.get(booking.id)!.at(-1)!
+    Object.assign(paid, { channel: 'wallet', status: 'successful' })
+    const { user } = renderApp('/bookings/cancellations', { as: ADMIN })
+    const row = await screen.findByRole('row', { name: new RegExp(booking.reference) })
+    await user.click(within(row).getByRole('button', { name: 'Approve' }))
+    const dialog = await screen.findByRole('alertdialog')
+    const box = await within(dialog).findByLabelText(/Refund the passenger/)
+    expect(box).toBeChecked()
+    expect(box).toBeDisabled()
+    expect(within(dialog).getByText(/goes to the refund queue for approval/)).toHaveTextContent(
+      formatMoney(Math.round(paid.amount * 90) / 100),
+    )
   })
 
   it('are turned down only with a reason', async () => {

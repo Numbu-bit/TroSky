@@ -249,6 +249,7 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
       tripStatus: details.trip?.status,
     );
     if (outcome == null || !mounted) return;
+    _cancelled?.cancel(); // answered: nothing left to wait for
     refreshBookings(ref, details.booking.id);
     setState(() => _outcome = outcome);
   }

@@ -14,8 +14,14 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 - **Three moves after a missed vehicle, then five minutes to cancel**, as the team decided on 23 Dec 2026.
   After `NO_SHOW_MAX_MOVES` moves (3; replaces `NO_SHOW_MAX_MISSES`), a further miss gives the passenger
   `NO_SHOW_CANCEL_MINUTES` (5) to cancel: `cancel_by` on the booking and on the driver's no-show answer,
-  migration `20261223_0061`. Cancelling then needs no review; without it a job cancels the booking. No refund
-  either way.
+  migration `20261223_0061`. Cancelling then needs no review; without it a job cancels the booking.
+- **90% back after the last missed vehicle**, as the owner decided on 26 Dec 2026. Whether the passenger or the
+  job cancels, `NO_SHOW_REFUND_PERCENT` (90) of what was paid goes to the refund queue, the driver of that last
+  vehicle is credited `NO_SHOW_DRIVER_PERCENT` (5) at once as a trip earning, and TroSky keeps the rest. A
+  request to cancel the team approves after the last miss gives the same, ticked or not. The booking is
+  `refund_pending` instead of `cancelled` and has `missed_refund`. Cancelling while moves are left still gives
+  nothing back, and unpaid cash has nothing to give back. No migration.
+- **A driver's share rounds half a pesewa up**, as fares do (75% of GHS 6.30 is 4.73, 4.72 before).
 - **Nothing is charged on top of the fare any more.** The platform fee is 3% of the fare and sits inside
   TroSky's 25% (`PLATFORM_FEE_PERCENT`, which used to add to the price): of GHS 100 the driver keeps 75 and
   TroSky 25, of which 3 is the platform fee. `PLATFORM_FEE_FLAT_PER_SEAT` (0.50 a seat before) is 0; a value

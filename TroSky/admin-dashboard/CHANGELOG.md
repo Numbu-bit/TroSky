@@ -341,3 +341,9 @@ Needs the backend's two-step sign-in (PR #235) on the server it talks to.
   top. The drivers' share and the platform fee can't add up to more than 100%.
 - **Revenue and payments** still show platform fees: the 3%, plus the fee on top that older bookings paid.
   A booking's money lists a platform fee only when the passenger paid one on top.
+
+## 2026-12-26 - 90% back after the last missed vehicle
+
+- **A booking that missed its last vehicle** shows how much goes back to the passenger (90% of what they paid),
+  when staff cancel it, in the refund queue and in Cancellations, where that refund can't be unticked. The
+  driver and TroSky share the rest.

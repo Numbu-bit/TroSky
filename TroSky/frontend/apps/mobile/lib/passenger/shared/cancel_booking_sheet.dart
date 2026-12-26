@@ -191,7 +191,9 @@ class _CancelBookingSheetState extends ConsumerState<CancelBookingSheet> {
                 title: l10n.cancelReviewTitle,
                 body: l10n.cancelReviewBody,
               )
-            else if (_paid && widget.booking.noShowCount > 0)
+            else if (_paid &&
+                widget.booking.noShowCount > 0 &&
+                widget.booking.missedRefund == null)
               TroskyRefundBox(
                 title: l10n.cancelNoRefundTitle,
                 body: l10n.cancelNoRefundBody,
@@ -204,7 +206,10 @@ class _CancelBookingSheetState extends ConsumerState<CancelBookingSheet> {
             else if (_paid)
               TroskyRefundBox(
                 title: l10n.cancelRefundTitle(
-                  cedis(l10n, widget.booking.totalAmount),
+                  cedis(
+                    l10n,
+                    widget.booking.missedRefund ?? widget.booking.totalAmount,
+                  ),
                 ),
                 body: switch (channel) {
                   PaymentChannel.wallet => l10n.cancelRefundBodyWallet,

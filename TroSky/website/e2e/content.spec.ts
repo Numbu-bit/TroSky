@@ -195,7 +195,7 @@ test.describe("FAQ structured data", () => {
 
   test("the FAQ page has every question", () => {
     const faq = pages().find((p) => p.url === "/faq");
-    // 16 for passengers, 4 for drivers and owners, 3 for help.
-    expect(faq?.faqs).toHaveLength(23);
+    // 17 for passengers, 4 for drivers and owners, 3 for help.
+    expect(faq?.faqs).toHaveLength(24);
   });
 });

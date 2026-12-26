@@ -165,6 +165,10 @@ export const fares = {
       body: "You can still request a refund. The TroSky team reviews each request.",
     },
     {
+      title: "If you miss your vehicle",
+      body: "We move you to the next vehicle on the same route, up to three times, at no extra cost. If you cancel while you can still be moved, there is no refund. If you miss the last vehicle too, the booking ends and we refund 90% of what you paid.",
+    },
+    {
       title: "How refunds are paid",
       body: "The TroSky team approves each refund. The money is returned to the account you paid from: your MTN Mobile Money number or your TroSky Wallet.",
     },

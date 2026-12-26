@@ -129,7 +129,7 @@ class BookingResponse(ApiModel):
         default=0,
         description=(
             "Times the vehicle came and nobody was there. Above 0, the booking isn't refunded "
-            "when cancelled; it was moved to the next vehicle, or ended (cancelled)."
+            "when cancelled, unless it missed its last vehicle (``missed_refund``)."
         ),
     )
     awaiting_next_vehicle: bool = Field(
@@ -140,8 +140,16 @@ class BookingResponse(ApiModel):
         default=None,
         description=(
             "Missed the last vehicle it could be moved to: no next one comes, and TroSky "
-            "cancels it then unless the passenger does so first. No refund either way. "
-            "``awaiting_next_vehicle`` is true too."
+            "cancels it then unless the passenger does so first; ``missed_refund`` comes back "
+            "either way. ``awaiting_next_vehicle`` is true too."
+        ),
+    )
+    missed_refund: Decimal | None = Field(
+        default=None,
+        description=(
+            "Missed its last vehicle: the part of what was paid that comes back once it is "
+            "cancelled, by the passenger or by TroSky. Null when nothing was paid (cash). "
+            "With no ``cancel_by``, the team is deciding on their request to cancel."
         ),
     )
 

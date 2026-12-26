@@ -7276,7 +7276,7 @@ export interface components {
             alighting_stop_name?: string | null;
             /**
              * No Show Count
-             * @description Times the vehicle came and nobody was there. Above 0, the booking isn't refunded when cancelled; it was moved to the next vehicle, or ended (cancelled).
+             * @description Times the vehicle came and nobody was there. Above 0, the booking isn't refunded when cancelled, unless it missed its last vehicle (``missed_refund``).
              * @default 0
              */
             no_show_count: number;
@@ -7288,9 +7288,14 @@ export interface components {
             awaiting_next_vehicle: boolean;
             /**
              * Cancel By
-             * @description Missed the last vehicle it could be moved to: no next one comes, and TroSky cancels it then unless the passenger does so first. No refund either way. ``awaiting_next_vehicle`` is true too.
+             * @description Missed the last vehicle it could be moved to: no next one comes, and TroSky cancels it then unless the passenger does so first; ``missed_refund`` comes back either way. ``awaiting_next_vehicle`` is true too.
              */
             cancel_by?: string | null;
+            /**
+             * Missed Refund
+             * @description Missed its last vehicle: the part of what was paid that comes back once it is cancelled, by the passenger or by TroSky. Null when nothing was paid (cash). With no ``cancel_by``, the team is deciding on their request to cancel.
+             */
+            missed_refund?: string | null;
         };
         /**
          * BookingStatus
@@ -10619,7 +10624,7 @@ export interface components {
             booking_status: components["schemas"]["BookingStatus"];
             /**
              * Moved To Next Vehicle
-             * @description They ride on another vehicle now. No refund either way.
+             * @description They ride on another vehicle now, with no refund.
              */
             moved_to_next_vehicle: boolean;
             /**
@@ -10629,7 +10634,7 @@ export interface components {
             awaiting_next_vehicle: boolean;
             /**
              * Cancel By
-             * @description No moves left: they have until then to cancel, or TroSky does it.
+             * @description No moves left: they have until then to cancel, or TroSky does it. The driver then gets a part of what they paid (``NO_SHOW_DRIVER_PERCENT``).
              */
             cancel_by?: string | null;
         };

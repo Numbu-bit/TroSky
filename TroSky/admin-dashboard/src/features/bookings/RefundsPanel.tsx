@@ -241,7 +241,7 @@ export function RefundsPanel() {
           <EmptyState
             icon={HandCoins}
             title={filter === 'pending' ? 'No refund is waiting' : 'No refunds here'}
-            description="Refunds appear when paid bookings are cancelled before departure."
+            description="Refunds appear when paid bookings are cancelled before departure, or after the last missed vehicle."
           />
         }
       />

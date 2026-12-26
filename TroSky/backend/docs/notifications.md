@@ -61,8 +61,8 @@ switch and the topic's switch are both on**:
 | You missed your vehicle | The same, but none has room yet | `booking_id`, `action: "awaiting_next_vehicle"` | `/bookings/{booking_id}` |
 | No other vehicle yet | None was found in `NO_SHOW_WAIT_HOURS`; the team decides | `booking_id`, `action: "awaiting_next_vehicle"` | `/bookings/{booking_id}` |
 | You missed your vehicle | The same, and the team is still deciding on their request to cancel | `booking_id`, `action: "awaiting_next_vehicle"` | `/bookings/{booking_id}` |
-| Cancel your booking | They missed the last vehicle they could be moved to; they have `NO_SHOW_CANCEL_MINUTES` | `booking_id`, `action: "cancel_by"` | `/bookings/{booking_id}` |
-| Your booking was cancelled | They didn't cancel in time; no refund | `booking_id`, `action: "ticket_ended"` | `/bookings/{booking_id}` |
+| Cancel your booking | They missed the last vehicle they could be moved to; they have `NO_SHOW_CANCEL_MINUTES`; says how much comes back | `booking_id`, `action: "cancel_by"` | `/bookings/{booking_id}` |
+| Your booking was cancelled | They didn't cancel in time; says how much comes back | `booking_id`, `action: "ticket_ended"` | `/bookings/{booking_id}` |
 | Booking not accepted | No trip could take it | `booking_id`, `action: "search_again"`, `origin_stop_id`, `origin_stop_name`, `destination_stop_id`, `destination_stop_name` | `/search?origin_stop_id=…&origin_stop_name=…&destination_stop_id=…&destination_stop_name=…` |
 | A seat is free / {n} seats are free | Their turn on the waiting list came; the seats aren't held | `waiting_list_id`, `trip_id`, `travel_date`, `action: "seat_free"`, the stop ids and names as above | The same search link, with `&travel_date=YYYY-MM-DD` |
 | No seat came free | The hours they waited for passed | `waiting_list_id`, `action: "waiting_list_ended"`, the stop ids and names | The same search link |
@@ -83,6 +83,7 @@ The Search links carry each stop's name beside its id, percent-encoded (a space 
 | --- | --- | --- | --- |
 | New booking request | A passenger asked for a seat | `booking_id`, `trip_id`, `action: "booking_request"` | `/driver/trips/{trip_id}` |
 | Passenger added to your trip | Someone who missed another vehicle was put on this trip, already paid | `trip_id`, `action: "passenger_added"` | `/driver/trips/{trip_id}` |
+| GHS {amount} added to your wallet | A booking that missed their vehicle, its last one, was cancelled: their part of what was paid | `type: "missed_vehicle_pay"`, `trip_id` | null |
 | You're offline | Their phone was silent for `DRIVER_SILENT_OFFLINE_MINUTES` and a booking request went unanswered | `action: "taken_offline"` | null |
 | New trip assigned | A trip was given to them | `trip_id`, `action: "trip_assignment"` | `/driver/trips/{trip_id}` |
 | Missed call | A passenger called and wasn't answered | `type: "missed_call"`, `trip_id` | `/driver/trips/{trip_id}` |

@@ -71,6 +71,22 @@ class DriverActionRepository:
         )
         return found is not None
 
+    async def driver_who_came(self, trip_id: uuid.UUID, booking_id: uuid.UUID) -> uuid.UUID | None:
+        """The account of the driver who had the trip when the last of this
+        booking was marked as not there."""
+        found: uuid.UUID | None = await self._session.scalar(
+            select(Driver.user_id)
+            .join(DriverAction, DriverAction.driver_id == Driver.id)
+            .where(
+                DriverAction.trip_id == trip_id,
+                DriverAction.booking_id == booking_id,
+                DriverAction.kind == DriverActionKind.PASSENGER_NO_SHOW,
+            )
+            .order_by(DriverAction.created_at.desc(), DriverAction.id.desc())
+            .limit(1)
+        )
+        return found
+
     async def trips_kept(self, driver_id: uuid.UUID, *, since: datetime) -> tuple[int, int]:
         """``(given back, taken)``: the trips this driver took on since then,
         and how many of those they later declined themselves."""

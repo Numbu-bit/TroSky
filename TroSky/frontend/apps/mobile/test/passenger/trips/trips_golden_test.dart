@@ -89,6 +89,7 @@ void main() {
           noShowCount: cancelBy == null ? 1 : 4,
           awaitingNextVehicle: waiting,
           cancelBy: cancelBy,
+          missedRefund: cancelBy == null ? null : '15.30',
         );
       await openTrips(
         tester,

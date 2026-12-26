@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime, timedelta
+from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 
 import pytest
 from httpx import AsyncClient
@@ -14,6 +15,7 @@ from app.core.database import get_session_factory
 from app.services.booking_service import BookingService
 from app.services.trip_service import TripService
 from tests.api.test_booking_acceptance_api import World, _driver, _passenger, _world
+from tests.integration.scenarios import pay_for
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -35,7 +37,8 @@ async def _paid_and_leaving(client: AsyncClient, world: World, passenger: dict[s
     )
     assert created.status_code == 201, created.text
     async with get_session_factory()() as session:
-        await BookingService(session).confirm_booking(uuid.UUID(created.json()["id"]))
+        booking = await BookingService(session).confirm_booking(uuid.UUID(created.json()["id"]))
+        await pay_for(session, booking)
         started = await TripService(session).start_trip(trip.trip_id, trip.driver_user_id)
         started.scheduled_departure_at = datetime.now(UTC)
         await session.commit()
@@ -101,7 +104,15 @@ async def test_with_no_moves_left_both_sides_see_until_when_to_cancel(
     assert marked.json()["cancel_by"] is not None
     assert mine["cancel_by"] == marked.json()["cancel_by"]
     assert cancelled.status_code == 200, cancelled.text
-    assert (after["status"], after["cancel_by"]) == ("cancelled", None)
+    assert (after["status"], after["cancel_by"]) == ("refund_pending", None)
+    # Of a fare paid in full; the driver is told what coming for nobody earned.
+    paid = Decimal(booking["total_amount"])
+    back = (paid * 90 / 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    assert Decimal(mine["missed_refund"]) == Decimal(after["missed_refund"]) == back
+    earned = (await client.get("/api/v1/wallet", headers=driver)).json()
+    assert Decimal(earned["balance"]) == (paid * 5 / 100).quantize(
+        Decimal("0.01"), rounding=ROUND_DOWN
+    )
 
 
 async def test_rating_performance_and_history(client: AsyncClient, world: World) -> None:

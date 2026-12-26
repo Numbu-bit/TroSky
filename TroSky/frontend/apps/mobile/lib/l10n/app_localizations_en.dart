@@ -5342,7 +5342,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String driverNoShowBody(String stop) {
-    return 'Only if you came to $stop and waited. Their seat is free from now on. They get no refund. TroSky puts them on the next vehicle, unless they have already missed too many.';
+    return 'Only if you came to $stop and waited. Their seat is free from now on. TroSky puts them on the next vehicle, with no refund. If they have no moves left, their booking ends, and if they paid in the app you get a small part of it.';
   }
 
   @override
@@ -5456,8 +5456,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'You weren\'t there when your vehicle came. We\'ll put you on the next one with a free seat and tell you which. You pay its driver.';
 
   @override
-  String bookingMissedLast(String time) {
-    return 'You missed the last vehicle we could move you to. Cancel by $time, or we\'ll cancel the booking for you. There is no refund.';
+  String bookingMissedLast(String time, String refund, String paid) {
+    return 'You missed the last vehicle we could move you to. Cancel by $time, or we\'ll cancel the booking for you. Either way, $refund of the $paid you paid comes back.';
   }
 
   @override
@@ -5480,6 +5480,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get bookingMissedEnded =>
       'You weren\'t there when your vehicle came, so there is no refund.';
+
+  @override
+  String bookingMissedDeciding(String refund, String paid) {
+    return 'You missed the last vehicle we could move you to. Our team is looking at your request to cancel, and $refund of the $paid you paid comes back.';
+  }
+
+  @override
+  String get bookingMissedPartBack =>
+      'You missed the last vehicle we could move you to, so the booking ended and part of what you paid comes back.';
 
   @override
   String get bookingMissedEndedCash =>

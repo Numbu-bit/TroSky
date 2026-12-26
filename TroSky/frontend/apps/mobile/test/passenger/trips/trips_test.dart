@@ -417,8 +417,8 @@ void main() {
       expect(link('Cancel booking'), findsOneWidget);
     });
 
-    testWidgets('no moves left: until when to cancel, at once and without a '
-        'refund', (tester) async {
+    testWidgets('no moves left: until when to cancel, at once, and what comes '
+        'back', (tester) async {
       final world = withHistory();
       final cancelBy = world.now.add(const Duration(minutes: 5));
       final bookings = ScriptedBookings(world)
@@ -426,16 +426,19 @@ void main() {
           noShowCount: 4,
           awaitingNextVehicle: true,
           cancelBy: cancelBy,
+          missedRefund: '7.65',
         );
       await openTrips(tester, world: world, overrides: [bookings.provider]);
       await openBooking(tester, 'Achimota', 'Lapaz');
       expect(headerChip(tester), 'Missed');
       final time = DateFormat('HH:mm').format(cancelBy.toLocal());
       expect(find.textContaining('Cancel by $time'), findsOneWidget);
+      expect(find.textContaining('₵7.65 of the ₵'), findsOneWidget);
       expect(find.byType(TroskyButton), findsNothing);
       await tester.tap(link('Cancel booking'));
       await tester.pumpAndSettle();
-      expect(find.text('No refund'), findsOneWidget);
+      expect(find.text('Refund: ₵7.65'), findsOneWidget);
+      expect(find.text('No refund'), findsNothing);
       expect(find.text('Your trip has started'), findsNothing);
       await tester.tap(find.text('Keep booking'));
       await tester.pumpAndSettle();
@@ -446,11 +449,24 @@ void main() {
       expect(headerChip(tester), 'Missed');
 
       // TroSky then does it, and the screen says so.
-      bookings.edit = (b) =>
-          b.copyWith(noShowCount: 4, status: BookingStatus.cancelled);
+      bookings.edit = (b) => b.copyWith(
+        noShowCount: 4,
+        status: BookingStatus.refundPending,
+        missedRefund: '7.65',
+      );
       await tester.pump(const Duration(seconds: 31));
       await tester.pumpAndSettle();
       expect(headerChip(tester), 'Cancelled');
+      expect(find.textContaining('part of what you paid'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.byType(TroskyRefundNote),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(
+        tester.widget<TroskyRefundNote>(find.byType(TroskyRefundNote)).text,
+        'Refund of ₵7.65 requested',
+      );
       expect(link('Cancel booking'), findsNothing);
     });
 

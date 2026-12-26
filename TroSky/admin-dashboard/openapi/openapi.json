@@ -22488,7 +22488,7 @@
      "no_show_count": {
       "type": "integer",
       "title": "No Show Count",
-      "description": "Times the vehicle came and nobody was there. Above 0, the booking isn't refunded when cancelled; it was moved to the next vehicle, or ended (cancelled).",
+      "description": "Times the vehicle came and nobody was there. Above 0, the booking isn't refunded when cancelled, unless it missed its last vehicle (``missed_refund``).",
       "default": 0
      },
      "awaiting_next_vehicle": {
@@ -22508,7 +22508,19 @@
        }
       ],
       "title": "Cancel By",
-      "description": "Missed the last vehicle it could be moved to: no next one comes, and TroSky cancels it then unless the passenger does so first. No refund either way. ``awaiting_next_vehicle`` is true too."
+      "description": "Missed the last vehicle it could be moved to: no next one comes, and TroSky cancels it then unless the passenger does so first; ``missed_refund`` comes back either way. ``awaiting_next_vehicle`` is true too."
+     },
+     "missed_refund": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Missed Refund",
+      "description": "Missed its last vehicle: the part of what was paid that comes back once it is cancelled, by the passenger or by TroSky. Null when nothing was paid (cash). With no ``cancel_by``, the team is deciding on their request to cancel."
      }
     },
     "type": "object",
@@ -30865,7 +30877,7 @@
      "moved_to_next_vehicle": {
       "type": "boolean",
       "title": "Moved To Next Vehicle",
-      "description": "They ride on another vehicle now. No refund either way."
+      "description": "They ride on another vehicle now, with no refund."
      },
      "awaiting_next_vehicle": {
       "type": "boolean",
@@ -30883,7 +30895,7 @@
        }
       ],
       "title": "Cancel By",
-      "description": "No moves left: they have until then to cancel, or TroSky does it."
+      "description": "No moves left: they have until then to cancel, or TroSky does it. The driver then gets a part of what they paid (``NO_SHOW_DRIVER_PERCENT``)."
      }
     },
     "type": "object",

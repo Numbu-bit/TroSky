@@ -3,7 +3,8 @@
 The driver (or an admin) marks them, once the vehicle is at their pickup or
 past it. Their seat is free from then on and their ticket stops working on
 this trip. There is no refund: TroSky's rule is that the ride they paid for
-moves to the next vehicle on the same stretch.
+moves to the next vehicle on the same stretch. Only one that missed its last
+vehicle gets most of the money back (``no_show_refund``).
 
 * When everyone on the booking missed it, the booking moves to the next
   vehicle that has a driver and seats and reaches the pickup at least
@@ -16,7 +17,7 @@ moves to the next vehicle on the same stretch.
 * A booking is moved ``NO_SHOW_MAX_MOVES`` times at most. Miss the last one
   too and the passenger has ``NO_SHOW_CANCEL_MINUTES`` to cancel
   (``Booking.no_show_cancel_by``); then ``find_next_vehicle`` does it for
-  them. No refund either way.
+  them. Either way ``no_show_refund`` says who gets what part of the money.
 * When only some of a group missed it, the others ride on and the booking
   stays with them; the missing passengers lose their seats. A booking to be
   paid in cash then owes only the others' part (``CashService``).
@@ -55,12 +56,15 @@ from app.models.trips import Trip, TripStatus
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.driver_action_repository import DriverActionRepository
 from app.repositories.driver_repository import DriverRepository
+from app.repositories.payment_repository import PaymentRepository
 from app.repositories.route_geometry import RouteGeometryRepository
 from app.repositories.ticket_repository import TicketRepository
 from app.repositories.trip_repository import TripRepository
 from app.services.booking_acceptance_service import BookingAcceptanceService
 from app.services.cash_service import CashService
+from app.services.no_show_refund import split_missed
 from app.services.notification_service import NotificationService
+from app.services.payment_service import PaymentService
 from app.services.ticket_service import TicketService
 from app.services.vehicle_position import (
     has_reached,
@@ -94,6 +98,8 @@ class NoShowService:
         self._cash = CashService(session, self._settings)
         self._seating = BookingAcceptanceService(session, redis, self._settings)
         self._ticketing = TicketService(session, self._settings)
+        self._payments = PaymentRepository(session)
+        self._refunds = PaymentService(session, self._settings)
         self._notifications = NotificationService(session, self._settings)
 
     async def mark(
@@ -440,28 +446,35 @@ class NoShowService:
             body=(
                 f"You missed the last vehicle we could move booking {booking.booking_reference} "
                 f"to. Please cancel it by {booking.no_show_cancel_by:%H:%M}, or we cancel it for "
-                f"you. {await self._no_money_back(booking)}"
+                f"you. {await self._money_back(booking)}"
             ),
             data={"booking_id": str(booking.id), "action": "cancel_by"},
         )
         logger.info("no_show_booking_out_of_moves", booking_id=str(booking.id))
 
-    async def _no_money_back(self, booking: Booking) -> str:
-        due = await self._cash.due(booking.id)
-        return "There is no refund." if due is None else "There is nothing to pay."
+    async def _money_back(self, booking: Booking) -> str:
+        if await self._cash.unpaid(booking.id):
+            return "There is nothing to pay."
+        paid = await self._payments.latest_paid_for_booking(booking.id)
+        if paid is None:
+            return ""
+        back = split_missed(paid.amount, self._settings).passenger
+        return f"We refund GHS {back:.2f} of the GHS {paid.amount:.2f} you paid."
 
     async def _end(self, booking: Booking) -> None:
-        money = await self._no_money_back(booking)
+        money = await self._money_back(booking)
+        paid = not await self._cash.unpaid(booking.id)
         await self._bookings.release_reservations_for_booking(
             booking.id, new_status=ReservationStatus.RELEASED
         )
         await self._bookings.set_status(
             booking,
-            new_status=BookingStatus.CANCELLED,
+            new_status=BookingStatus.REFUND_PENDING if paid else BookingStatus.CANCELLED,
             changed_by=None,
             reason=f"Missed {booking.no_show_count} vehicle(s) and didn't cancel in time",
         )
         await self._cash.cancel(booking)
+        await self._refunds.create_refund_request_for_cancelled_booking(booking, requested_by=None)
         await self._notifications.notify(
             booking.passenger_id,
             topic=NotificationTopic.BOOKING_UPDATES,

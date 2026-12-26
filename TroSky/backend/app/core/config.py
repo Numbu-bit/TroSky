@@ -344,12 +344,16 @@ class Settings(BaseSettings):
     # A paid booking whose passengers weren't there when the vehicle came is
     # moved to the next vehicle on the same stretch, not refunded, up to
     # NO_SHOW_MAX_MOVES times. Miss the last one and they have
-    # NO_SHOW_CANCEL_MINUTES to cancel before it is cancelled for them. The
+    # NO_SHOW_CANCEL_MINUTES to cancel before it is cancelled for them. Either
+    # way NO_SHOW_REFUND_PERCENT of what they paid comes back, the last
+    # vehicle's driver gets NO_SHOW_DRIVER_PERCENT and TroSky the rest. The
     # next vehicle is one reaching the pickup NO_SHOW_MIN_GAP_MINUTES from now or later, so
     # they have time to get there. With none in sight the booking waits, for
     # NO_SHOW_WAIT_HOURS at most; the team then decides about the money.
     NO_SHOW_MAX_MOVES: int = Field(default=3, ge=0, le=10)
     NO_SHOW_CANCEL_MINUTES: int = Field(default=5, ge=0, le=24 * 60)
+    NO_SHOW_REFUND_PERCENT: Decimal = Field(default=Decimal("90"), gt=0, le=100)
+    NO_SHOW_DRIVER_PERCENT: Decimal = Field(default=Decimal("5"), ge=0, le=100)
     NO_SHOW_MIN_GAP_MINUTES: int = Field(default=10, ge=0, le=240)
     NO_SHOW_WAIT_HOURS: int = Field(default=72, ge=1, le=24 * 14)
     # The waiting list for a stretch whose vehicles are all full
@@ -704,6 +708,14 @@ class Settings(BaseSettings):
             raise ValueError("LIVEKIT_URL must start with wss:// in production.")
         if not self.LIVEKIT_API_KEY or not self.LIVEKIT_API_SECRET.get_secret_value():
             raise ValueError("CALLS_PROVIDER=livekit needs LIVEKIT_API_KEY and LIVEKIT_API_SECRET.")
+        return self
+
+    @model_validator(mode="after")
+    def _missed_vehicle_parts_fit(self) -> Settings:
+        if self.NO_SHOW_REFUND_PERCENT + self.NO_SHOW_DRIVER_PERCENT > 100:
+            raise ValueError(
+                "NO_SHOW_REFUND_PERCENT and NO_SHOW_DRIVER_PERCENT can't add up to more than 100."
+            )
         return self
 
     @model_validator(mode="after")
