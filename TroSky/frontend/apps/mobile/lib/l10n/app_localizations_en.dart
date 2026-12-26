@@ -5342,7 +5342,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String driverNoShowBody(String stop) {
-    return 'Only if you came to $stop and waited. Their seat is free from now on. They get no refund. If they have moves left, TroSky puts them on the next vehicle.';
+    return 'Only if you came to $stop and waited. Their seat is free from now on. They get no refund. TroSky puts them on the next vehicle, unless they have already missed too many.';
   }
 
   @override

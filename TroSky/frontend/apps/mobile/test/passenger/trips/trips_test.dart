@@ -429,13 +429,47 @@ void main() {
       await tester.tap(find.text('Keep booking'));
       await tester.pumpAndSettle();
 
-      // Not cancelled in time: TroSky does it, and the screen says so.
+      // Not cancelled in time, and the server is late: still theirs to cancel.
+      await tester.pump(const Duration(minutes: 5, seconds: 31));
+      await tester.pumpAndSettle();
+      expect(headerChip(tester), 'Missed');
+
+      // TroSky then does it, and the screen says so.
       bookings.edit = (b) =>
           b.copyWith(noShowCount: 4, status: BookingStatus.cancelled);
-      await tester.pump(const Duration(minutes: 5, seconds: 36));
+      await tester.pump(const Duration(seconds: 31));
       await tester.pumpAndSettle();
       expect(headerChip(tester), 'Cancelled');
       expect(link('Cancel booking'), findsNothing);
+    });
+
+    testWidgets('opened after the time to cancel: read again until TroSky has '
+        'done it, but not for ever', (tester) async {
+      final world = withHistory();
+      final bookings = ScriptedBookings(world);
+      var reads = 0;
+      bookings.edit = (b) {
+        reads++;
+        return b.copyWith(
+          noShowCount: 4,
+          awaitingNextVehicle: true,
+          cancelBy: world.now.subtract(const Duration(minutes: 1)),
+        );
+      };
+      await openTrips(tester, world: world, overrides: [bookings.provider]);
+      await openBooking(tester, 'Achimota', 'Lapaz');
+      final opened = reads;
+      await tester.pump(const Duration(seconds: 31));
+      await tester.pumpAndSettle();
+      expect(reads, greaterThan(opened));
+
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(seconds: 31));
+        await tester.pumpAndSettle();
+      }
+      final stopped = reads;
+      await tester.pump(const Duration(minutes: 5));
+      expect(reads, stopped);
     });
 
     testWidgets('Pay now and View status open Payment; back comes here', (

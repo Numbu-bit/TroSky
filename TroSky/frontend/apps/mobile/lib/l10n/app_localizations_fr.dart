@@ -5416,7 +5416,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String driverNoShowBody(String stop) {
-    return 'Seulement si vous êtes venu à $stop et avez attendu. Leur place est libre dès maintenant. Pas de remboursement. S’il leur reste des changements, TroSky les met dans le prochain véhicule.';
+    return 'Seulement si vous êtes venu à $stop et avez attendu. Leur place est libre dès maintenant. Pas de remboursement. TroSky les met dans le prochain véhicule, sauf s’ils en ont déjà trop manqué.';
   }
 
   @override

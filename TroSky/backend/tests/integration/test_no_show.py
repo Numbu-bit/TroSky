@@ -270,6 +270,14 @@ class TestNoRefund:
         await db_session.flush()
         assert await _job(db_session) == {}
 
+    async def test_a_time_left_behind_by_an_older_worker_does_not_count(
+        self, db_session: AsyncSession, make_user
+    ) -> None:
+        _, booking = await self._out_of_moves(db_session, make_user)
+        assert booking.cancel_by == booking.no_show_cancel_by
+        booking.next_vehicle_since = None
+        assert booking.cancel_by is None
+
     async def test_the_team_decides_first_when_they_had_asked_to_cancel(
         self, db_session: AsyncSession, make_user
     ) -> None:

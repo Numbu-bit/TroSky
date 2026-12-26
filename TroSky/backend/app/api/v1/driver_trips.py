@@ -283,9 +283,9 @@ def no_show_response(
         booking_status=booking.status,
         moved_to_next_vehicle=booking.trip_id != trip_id,
         awaiting_next_vehicle=(
-            booking.next_vehicle_since is not None and booking.no_show_cancel_by is None
+            booking.next_vehicle_since is not None and booking.cancel_by is None
         ),
-        cancel_by=booking.no_show_cancel_by,
+        cancel_by=booking.cancel_by,
     )
 
 

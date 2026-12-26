@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from httpx import AsyncClient
 
+from app.core.config import get_settings
 from app.core.database import get_session_factory
 from app.services.booking_service import BookingService
 from app.services.trip_service import TripService
@@ -76,6 +77,31 @@ async def test_the_driver_marks_a_no_show_and_the_passenger_sees_the_next_vehicl
         headers=await _driver(client, world, world.second),
     )
     assert [r["booking_id"] for r in await_there.json()] == [booking["id"]]
+
+
+async def test_with_no_moves_left_both_sides_see_until_when_to_cancel(
+    client: AsyncClient, world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(get_settings(), "NO_SHOW_MAX_MOVES", 0)
+    passenger = await _passenger(client)
+    driver = await _driver(client, world, world.first)
+    booking = await _paid_and_leaving(client, world, passenger)
+    base = f"/api/v1/driver-trips/{world.first.trip_id}/passengers"
+    [rider] = (await client.get(base, headers=driver)).json()
+
+    marked = await client.post(f"{base}/{rider['booking_passenger_id']}/no-show", headers=driver)
+    url = f"/api/v1/bookings/{booking['id']}"
+    mine = (await client.get(url, headers=passenger)).json()
+    cancelled = await client.post(f"{url}/cancel", headers=passenger, json={})
+    after = (await client.get(url, headers=passenger)).json()
+
+    assert marked.status_code == 200, marked.text
+    assert marked.json()["moved_to_next_vehicle"] is False
+    assert marked.json()["awaiting_next_vehicle"] is False
+    assert marked.json()["cancel_by"] is not None
+    assert mine["cancel_by"] == marked.json()["cancel_by"]
+    assert cancelled.status_code == 200, cancelled.text
+    assert (after["status"], after["cancel_by"]) == ("cancelled", None)
 
 
 async def test_rating_performance_and_history(client: AsyncClient, world: World) -> None:

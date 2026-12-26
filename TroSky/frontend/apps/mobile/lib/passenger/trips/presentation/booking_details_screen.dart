@@ -65,17 +65,24 @@ class _BookingDetailsScreenState extends ConsumerState<BookingDetailsScreen> {
   Timer? _cancelled;
   DateTime? _cancelBy;
 
+  /// The server looks every 30 seconds, and may be late: about ten minutes.
+  static const _every = Duration(seconds: 30);
+  static const _mostReads = 20;
+
   void _watch(DateTime? cancelBy) {
     if (cancelBy == _cancelBy) return;
     _cancelBy = cancelBy;
     _cancelled?.cancel();
     if (cancelBy == null) return;
-    // The server looks every 30 seconds.
-    final wait =
-        cancelBy.difference(ref.read(clockProvider)()) +
-        const Duration(seconds: 35);
-    if (wait.isNegative) return;
-    _cancelled = Timer(wait, () => refreshBookings(ref, widget.bookingId));
+    final left = cancelBy.difference(ref.read(clockProvider)());
+    _readAfter((left.isNegative ? Duration.zero : left) + _every, _mostReads);
+  }
+
+  void _readAfter(Duration wait, int reads) {
+    _cancelled = Timer(wait, () {
+      refreshBookings(ref, widget.bookingId);
+      if (reads > 1) _readAfter(_every, reads - 1);
+    });
   }
 
   @override

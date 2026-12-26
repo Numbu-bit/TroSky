@@ -4786,7 +4786,7 @@
   "@driverNoShowNamed": {"description": "Decision 97 (no-shows, rating passengers, driver rates, history filters).", "placeholders": {"name": {"type": "String"}}},
   "driverNoShowTitle": "{name} isn't here?",
   "@driverNoShowTitle": {"description": "Decision 97 (no-shows, rating passengers, driver rates, history filters).", "placeholders": {"name": {"type": "String"}}},
-  "driverNoShowBody": "Only if you came to {stop} and waited. Their seat is free from now on. They get no refund. If they have moves left, TroSky puts them on the next vehicle.",
+  "driverNoShowBody": "Only if you came to {stop} and waited. Their seat is free from now on. They get no refund. TroSky puts them on the next vehicle, unless they have already missed too many.",
   "@driverNoShowBody": {"description": "Decision 97 (no-shows, rating passengers, driver rates, history filters).", "placeholders": {"stop": {"type": "String"}}},
   "driverNoShowDone": "Marked as not here. Their seat is free.",
   "@driverNoShowDone": {"description": "Decision 97 (no-shows, rating passengers, driver rates, history filters)."},

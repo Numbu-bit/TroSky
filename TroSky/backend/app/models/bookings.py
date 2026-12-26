@@ -146,6 +146,12 @@ class Booking(UUIDAuditBase):
     )
     version: Mapped[int] = mapped_column(nullable=False, default=1, server_default="1")
 
+    @property
+    def cancel_by(self) -> datetime | None:
+        """``no_show_cancel_by`` while it counts. A worker from before that
+        column can move a booking on and leave the old time behind."""
+        return self.no_show_cancel_by if self.next_vehicle_since is not None else None
+
     __table_args__ = (
         UniqueConstraint("booking_reference", name="uq_bookings_booking_reference"),
         UniqueConstraint(

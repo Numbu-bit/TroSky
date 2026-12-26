@@ -69,6 +69,15 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // `--target-platform` chooses Flutter's own libraries only. Without
+        // android-x64 in it, leave out the plugins' x86_64 ones (emulators) too.
+        val platforms = project.findProperty("target-platform")?.toString()?.split(",")
+        if (platforms != null && "android-x64" !in platforms &&
+            project.findProperty("split-per-abi") != "true"
+        ) {
+            ndk { abiFilters.remove("x86_64") }
+        }
     }
 
     signingConfigs {

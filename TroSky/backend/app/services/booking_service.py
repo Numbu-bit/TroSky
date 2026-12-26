@@ -645,7 +645,7 @@ class BookingService:
         auto_decide = (
             trip_not_started
             or booking.status == BookingStatus.AWAITING_ACCEPTANCE
-            or booking.no_show_cancel_by is not None
+            or booking.cancel_by is not None
         )
         now = datetime.now(UTC)
         await self._bookings.create_cancellation_request(
