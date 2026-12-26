@@ -333,3 +333,11 @@ Needs the backend's two-step sign-in (PR #235) on the server it talks to.
 
 - **A booking is moved to a next vehicle up to three times.** After that the passenger has five minutes to
   cancel, then the system does. The booking says so and until when, and staff can cancel it at once.
+
+## 2026-12-23 - The platform fee is part of TroSky's share
+
+- **Settings:** "Platform fee" is a percentage of the fare inside TroSky's 25% (3%), and no longer adds to
+  the price. "Extra charge per seat" (0, was "Platform fee per seat" at GH₵0.50) is what would be added on
+  top. The drivers' share and the platform fee can't add up to more than 100%.
+- **Revenue and payments** still show platform fees: the 3%, plus the fee on top that older bookings paid.
+  A booking's money lists a platform fee only when the passenger paid one on top.

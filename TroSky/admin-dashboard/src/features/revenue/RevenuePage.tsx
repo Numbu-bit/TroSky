@@ -308,7 +308,11 @@ export default function RevenuePage() {
             <StatTile label="Gross" {...money(data.gross)} />
             <StatTile label="Refunds paid" {...money(data.refunds)} />
             <StatTile label="Net" {...money(data.net)} />
-            <StatTile label="Platform fees" {...money(data.platform_fees)} />
+            <StatTile
+              label="Platform fees"
+              {...money(data.platform_fees)}
+              note="Part of TroSky’s share"
+            />
             <StatTile
               label="Discounts given"
               {...money(data.discounts)}

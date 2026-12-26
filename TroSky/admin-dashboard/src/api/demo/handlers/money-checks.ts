@@ -72,7 +72,7 @@ export function moneyChecks() {
       kind: 'money_settings',
       subject_user_id: null,
       amount: null,
-      payload: { changes: { platform_fee_flat_per_seat: '0.60' } },
+      payload: { changes: { platform_fee_percent: '4.00' } },
       reason: 'Agreed at the December meeting.',
       requested_by: DEMO_ACCOUNTS[1]!.id,
       created_at: iso(db.builtAt - 5 * HOUR),

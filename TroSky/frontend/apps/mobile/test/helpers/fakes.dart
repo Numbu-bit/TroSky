@@ -265,17 +265,23 @@ class TestWorld {
     AppMode? mode,
     bool onboardingSeen = true,
     this.bookingHistory = false,
+    this.feePerSeat = '0.50',
   }) : modes = InMemoryAppModeStore(mode),
        onboarding = FakeOnboardingStore(seen: onboardingSeen);
 
   /// Ama Mensah starts with a week of bookings ([MockBackend.bookingHistory]).
   final bool bookingHistory;
 
+  /// Charged on top of the fare. The app itself runs without one
+  /// (decision 101); the default keeps the fee's lines covered.
+  final String feePerSeat;
+
   /// The mock backend's clock, and the phone's; move it to expire codes or
   /// change the time of day.
   DateTime now = DateTime.now();
 
   late final MockBackend backend = MockBackend(
+    platformFeePerSeat: feePerSeat,
     clock: () => now,
     bookingHistory: bookingHistory,
   );

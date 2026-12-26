@@ -135,7 +135,7 @@ class AdminFinanceRepository:
                 Payment.status,
                 Payment.amount,
                 Payment.refunded_amount,
-                Booking.platform_fee,
+                (Booking.platform_fee + Booking.platform_fee_in_fare).label("platform_fee"),
                 Payment.currency,
                 Payment.failure_reason,
                 Booking.id.label("booking_id"),

@@ -37,7 +37,7 @@ export const faqGroups: FaqGroup[] = [
         "cost",
         "passengers",
         "How much does a trip cost?",
-        `You pay for the distance you travel, and the fare decreases as more seats are booked. The app shows your exact price, including a booking fee of ${fig.bookingFee} per seat, before you pay.`,
+        `You pay for the distance you travel, and the fare decreases as more seats are booked. The app shows your exact price before you pay, with no fee added on top.`,
       ),
       entry(
         "fare-change",

@@ -62,6 +62,7 @@ class MockBackend {
     this.driverAnswersAfter = const Duration(seconds: 8),
     this.bookingHistory = false,
     this.digitalDiscountPercent = 0,
+    this.platformFeePerSeat = '0.00',
   }) : _now = clock ?? DateTime.now {
     _seed();
     if (bookingHistory) _seedHistory();
@@ -133,7 +134,10 @@ class MockBackend {
 
   static const Duration seatHold = Duration(seconds: 600);
   static const int bookingMaxSeats = 10;
-  static const String platformFeePerSeat = '0.50';
+
+  /// `PLATFORM_FEE_FLAT_PER_SEAT`: charged on top of the fare. Nothing by
+  /// default: TroSky's platform fee is inside its share of the fare.
+  final String platformFeePerSeat;
 
   /// `DIGITAL_DISCOUNT_PERCENT`: what MoMo, card and the wallet take off the
   /// fare (cash takes nothing off).
@@ -1612,8 +1616,8 @@ class MockBackend {
   String _discount(double fare) =>
       (fare * digitalDiscountPercent / 100).toStringAsFixed(2);
 
-  /// A fare as the backend sends it: [current] a seat, plus the flat
-  /// platform fee per seat.
+  /// A fare as the backend sends it: [current] a seat, plus
+  /// [platformFeePerSeat].
   FareSummaryResponse _fareSummary({
     required double current,
     required double solo,

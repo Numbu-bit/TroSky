@@ -1345,7 +1345,7 @@ abstract class AppLocalizations {
   /// V4: under the big number.
   ///
   /// In en, this message translates to:
-  /// **'All time, from completed bookings. This is what passengers paid, before the driver\'s share, and not your payout. TroSky\'s booking fee isn\'t included.'**
+  /// **'All time, from completed bookings. This is what passengers paid, before the driver\'s share, and not your payout.'**
   String get earningsAllTime;
 
   /// V4 and V7: completed trips.

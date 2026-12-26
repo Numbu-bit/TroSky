@@ -8,7 +8,7 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 ### Changed
 
 - **Drivers keep 75% of the fare and TroSky 25%** (`DRIVER_EARNINGS_SHARE_PERCENT`, 80 before), as the team
-  decided on 23 Dec 2026. The booking fee is on top of that, as before. A share an admin already set in the
+  decided on 23 Dec 2026. A share an admin already set in the
   dashboard keeps winning over the default. Rides already paid keep what was paid;
   rides still open when this goes live are paid at 75%.
 - **Three moves after a missed vehicle, then five minutes to cancel**, as the team decided on 23 Dec 2026.
@@ -16,6 +16,14 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
   `NO_SHOW_CANCEL_MINUTES` (5) to cancel: `cancel_by` on the booking and on the driver's no-show answer,
   migration `20261223_0061`. Cancelling then needs no review; without it a job cancels the booking. No refund
   either way.
+- **Nothing is charged on top of the fare any more.** The platform fee is 3% of the fare and sits inside
+  TroSky's 25% (`PLATFORM_FEE_PERCENT`, which used to add to the price): of GHS 100 the driver keeps 75 and
+  TroSky 25, of which 3 is the platform fee. `PLATFORM_FEE_FLAT_PER_SEAT` (0.50 a seat before) is 0; a value
+  an admin saved in the dashboard still wins. Quotes and new bookings have `platform_fee` 0, and receipts
+  leave the line out. Bookings made before keep the price they were made at.
+- `bookings.platform_fee_in_fare` (migration `20261223_0062`) records the 3%, so revenue, payments and reports
+  still show platform fees. The drivers' share and the platform fee can't add up to more than 100%.
+- New trips and schedules need a fare above 0: with nothing on top, a trip for 0 could be booked but not paid.
 
 ### Added
 

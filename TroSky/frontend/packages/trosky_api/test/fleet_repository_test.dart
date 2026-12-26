@@ -192,7 +192,7 @@ void main() {
         .accessToken;
 
     setUp(() {
-      backend = MockBackend();
+      backend = MockBackend(platformFeePerSeat: '0.50');
       tokens = _Tokens(signIn(MockBackend.fleetOwnerPhone));
       repo = MockFleetRepository(backend, tokens: () => tokens);
     });

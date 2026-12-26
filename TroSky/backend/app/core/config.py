@@ -187,12 +187,12 @@ class Settings(BaseSettings):
     RECEIPT_ISSUER_NAME: str = "TroSky"
     RECEIPT_ISSUER_ADDRESS: str = ""
     RECEIPT_ISSUER_TIN: str = ""
-    # Platform booking fee -- TroSky's per-booking revenue (business plan
-    # section 4A: "Bus fare: GHS 8, Platform fee: GHS 0.50"). Charged on top
-    # of the operator's fare, so the operator is always paid in full.
-    # The flat component is per seat; the percentage applies to the fare.
-    PLATFORM_FEE_FLAT_PER_SEAT: Decimal = Field(default=Decimal("0.50"), ge=0)
-    PLATFORM_FEE_PERCENT: Decimal = Field(default=Decimal("0"), ge=0, le=100)
+    # The passenger pays the fare and nothing on top. The driver keeps
+    # DRIVER_EARNINGS_SHARE_PERCENT of it and TroSky the rest; the platform
+    # fee is a part of TroSky's rest, kept apart in the reports.
+    PLATFORM_FEE_PERCENT: Decimal = Field(default=Decimal("3.00"), ge=0, le=100)
+    # An extra charge per seat on top of the fare, all of it TroSky's. Off.
+    PLATFORM_FEE_FLAT_PER_SEAT: Decimal = Field(default=Decimal("0.00"), ge=0)
     # Off the fare for paying by MoMo, card or wallet instead of cash. TroSky
     # bears it: the driver's share is of the full fare.
     DIGITAL_DISCOUNT_PERCENT: Decimal = Field(default=Decimal("5"), ge=0, le=50)

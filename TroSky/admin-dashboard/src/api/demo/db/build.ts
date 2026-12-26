@@ -736,7 +736,6 @@ export function buildDemoDb(now: number = Date.now(), seed = 20_261_004): DemoDb
       const share = (route.offsets_km[destination]! - route.offsets_km[origin]!) / route.distance_km
       const perSeat = Math.max(2, Math.round(route.fare * share * 2) / 2)
       const fare = round2(perSeat * party)
-      const fee = round2(Math.max(0.5, fare * 0.03))
       const proposed = Math.min(departure - 10 * MINUTE, departure - random.float(0.25, 72) * HOUR)
       // Nothing is booked in the future: seats on trips ahead were booked
       // in the hours before now.
@@ -817,10 +816,10 @@ export function buildDemoDb(now: number = Date.now(), seed = 20_261_004): DemoDb
         destination_index: destination,
         passenger_count: party,
         fare_amount: fare,
-        platform_fee: fee,
+        platform_fee: 0,
         digital_discount: digitalDiscount,
         discount_amount: discount,
-        total_amount: round2(fare + fee - discount),
+        total_amount: round2(fare - discount),
         created_at: iso(createdAt),
         expires_at:
           status === 'pending' || status === 'payment_pending'

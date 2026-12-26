@@ -1323,7 +1323,7 @@ Audit 02, passenger side, on today's backend.
    otherwise in seat order.
 6. **Who is travelling:** "Riders" in the group strip opens a name and an optional phone number per
    seat. Left empty, the names stay as before ("Ama's guest 2").
-7. **What it costs, earlier:** "+ ₵0.50 service fee" under the price on Seat Selection, and the fare
+7. **What it costs, earlier** (no fee since decision 101): "+ ₵0.50 service fee" under the price on Seat Selection, and the fare
    breakdown (moved to `passenger/shared/`) on Payment once the driver has accepted. If the fare
    changed while booking, Payment says from what to what.
 8. **Analytics:** `search_passengers_set {count}`, `seats_suggested {count}`, `riders_named {count}`.
@@ -1771,3 +1771,16 @@ miss ended the ticket.
 3. **Cancelling then happens at once,** without the team's review, and the sheet says "No refund". Whoever
    doesn't cancel is cancelled by the system.
 4. **Golden:** new `details_missed_last_390`.
+
+## 101. Nothing on top of the fare (23 Dec 2026)
+**Status:** the split is the owner's team's own; no screen changes shape.
+
+1. **The passenger pays the fare.** The driver keeps 75% of it and TroSky 25%, of which 3% (of the fare) is the
+   platform fee. Passengers and drivers are not shown that fee: it is part of TroSky's share.
+2. **"+ ₵0.50 service fee" on Seat Selection and "Service fee" in the fare breakdown and receipts are gone**:
+   they only show above zero. They stay in the code for bookings made
+   before, which did pay it, and in case an extra charge per seat is ever switched on in the dashboard.
+3. **Mock:** `MockBackend.platformFeePerSeat` is `0.00`. The tests that add up a fee ask for `0.50`.
+4. **Goldens:** the demo's cash passenger pays the fare, ₵14.00 (₵14.50 before), so `driver_trip_cash_due_390`,
+   `driver_trip_cash_received_390` and `driver_trip_cash_not_paid_390` change. The others showing prices use the
+   tests' `0.50` and stay.

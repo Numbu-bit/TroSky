@@ -9,12 +9,12 @@ import { GetTheApp } from "@/components/sections/GetTheApp";
 import { SectionHeading } from "@/components/sections/SectionHeading";
 import { fares } from "@/content/copy";
 import { faqs } from "@/content/faqs";
-import { fig } from "@/lib/facts";
 import { pageMeta } from "@/lib/meta";
 
 export const metadata: Metadata = pageMeta({
   title: "Fares, payments, cancellations and refunds",
-  description: `You pay for the distance you travel, and the fare decreases as more seats are booked. Pay with MTN Mobile Money or your TroSky Wallet. TroSky adds a booking fee of ${fig.bookingFee} per seat.`,
+  description:
+    "You pay for the distance you travel, and the fare decreases as more seats are booked. Pay with MTN Mobile Money or your TroSky Wallet. TroSky adds no booking fee.",
   path: "/fares",
 });
 

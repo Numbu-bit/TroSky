@@ -41,8 +41,8 @@ const STATUS: Record<SecondApprovalStatus, { tone: Tone; label: string }> = {
 const FILTERS = [...(Object.keys(STATUS) as SecondApprovalStatus[]), 'all'] as const
 
 const SETTING_NAMES: Record<string, string> = {
-  platform_fee_flat_per_seat: 'Platform fee per seat (GH₵)',
-  platform_fee_percent: 'Platform fee (%)',
+  platform_fee_flat_per_seat: 'Extra charge per seat (GH₵)',
+  platform_fee_percent: 'Platform fee, inside TroSky’s share (%)',
   driver_earnings_share_percent: 'Driver share of the fare (%)',
   digital_discount_percent: 'Discount for MoMo, card and wallet (%)',
   cash_driver_debt_limit: 'Cash debt limit for drivers (GH₵)',

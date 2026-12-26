@@ -251,7 +251,10 @@ function BookingBody({ booking }: { booking: Booking }) {
         <ConfirmFacts
           rows={[
             ['Fare', formatMoney(booking.fare_amount)],
-            ['Platform fee', formatMoney(booking.platform_fee)],
+            // Only bookings from before 23 Dec 2026 paid a fee on top.
+            ...(Number(booking.platform_fee) > 0
+              ? ([['Platform fee', formatMoney(booking.platform_fee)]] as [string, string][])
+              : []),
             ...(Number(booking.discount_amount) > 0
               ? ([['Discount', `−${formatMoney(booking.discount_amount)}`]] as [string, string][])
               : []),

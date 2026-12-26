@@ -127,7 +127,10 @@ class TestRevenue:
 
         two_seats = kept.total_amount + refunded.total_amount
         assert report.gross.value == two_seats
-        assert report.platform_fees.value == Decimal("1.00")
+        # What was charged on top (0.50 a seat here) and the 3% within the fare.
+        within = sum((b.fare_amount * Decimal("0.03") for b in (kept, refunded)), Decimal(0))
+        assert within > 0
+        assert report.platform_fees.value == Decimal("1.00") + within.quantize(Decimal("0.01"))
         assert report.refunds.value == refunded.total_amount
         assert report.net.value == kept.total_amount
         assert report.paid_bookings.value == 2

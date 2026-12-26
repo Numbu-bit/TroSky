@@ -5750,7 +5750,7 @@
      "driver-trips"
     ],
     "summary": "Get Trip Payments",
-    "description": "What this trip's passengers paid, per seat and per payment channel.\nOnly the trip's assigned driver may see it (403 otherwise). Amounts are\nfares, TroSky's platform fee excluded.",
+    "description": "What this trip's passengers paid, per seat and per payment channel.\nOnly the trip's assigned driver may see it (403 otherwise). Amounts are\nfares, anything charged on top excluded.",
     "operationId": "get_trip_payments_api_v1_driver_trips__trip_id__payments_get",
     "security": [
      {
@@ -20049,7 +20049,7 @@
        }
       ],
       "title": "Platform Fee",
-      "description": "TroSky's fee within it (bookings)."
+      "description": "TroSky's platform fee within it (bookings)."
      },
      "refunded_amount": {
       "type": "string",
@@ -22391,7 +22391,7 @@
      "total_amount": {
       "type": "string",
       "title": "Total Amount",
-      "description": "fare + platform fee - discount_amount."
+      "description": "fare_amount + platform_fee - discount_amount."
      },
      "payment_channel": {
       "anyOf": [
@@ -26634,7 +26634,7 @@
      "current": {
       "type": "string",
       "title": "Current",
-      "description": "Per seat, right now, before TroSky's platform fee."
+      "description": "Per seat, right now, before anything charged on top."
      },
      "solo": {
       "type": "string",
@@ -26649,7 +26649,7 @@
      "platform_fee": {
       "type": "string",
       "title": "Platform Fee",
-      "description": "TroSky's fee for all the seats asked for."
+      "description": "Charged on top of the fare for all the seats. 0 since 23 Dec 2026."
      },
      "total": {
       "type": "string",
@@ -26712,7 +26712,7 @@
      "current": {
       "type": "string",
       "title": "Current",
-      "description": "Per seat, right now, before TroSky's platform fee."
+      "description": "Per seat, right now, before anything charged on top."
      },
      "solo": {
       "type": "string",
@@ -26727,7 +26727,7 @@
      "platform_fee": {
       "type": "string",
       "title": "Platform Fee",
-      "description": "TroSky's fee for all the seats asked for."
+      "description": "Charged on top of the fare for all the seats. 0 since 23 Dec 2026."
      },
      "total": {
       "type": "string",
@@ -30829,7 +30829,7 @@
      "fare": {
       "type": "string",
       "title": "Fare",
-      "description": "Per seat right now, before the platform fee."
+      "description": "Per seat right now, before anything charged on top."
      },
      "currency": {
       "type": "string",
@@ -34303,7 +34303,7 @@
      },
      "platform_fees": {
       "$ref": "#/components/schemas/MoneyFigure",
-      "description": "TroSky's fees within gross."
+      "description": "TroSky's platform fees within gross: a part of its share."
      },
      "discounts": {
       "$ref": "#/components/schemas/MoneyFigure",
@@ -34972,7 +34972,7 @@
       "anyOf": [
        {
         "type": "number",
-        "minimum": 0
+        "exclusiveMinimum": 0
        },
        {
         "type": "string"
@@ -35566,7 +35566,7 @@
      "amount": {
       "type": "string",
       "title": "Amount",
-      "description": "This seat's fare, TroSky's fee excluded."
+      "description": "This seat's fare, anything charged on top excluded."
      },
      "channel": {
       "$ref": "#/components/schemas/PaymentChannel"
@@ -35739,7 +35739,7 @@
       "examples": [
        {
         "changes": {
-         "platform_fee_flat_per_seat": "0.60"
+         "platform_fee_percent": "4.00"
         }
        }
       ]
@@ -37854,7 +37854,7 @@
       "anyOf": [
        {
         "type": "number",
-        "minimum": 0
+        "exclusiveMinimum": 0
        },
        {
         "type": "string"
@@ -38139,7 +38139,7 @@
      "total_collected": {
       "type": "string",
       "title": "Total Collected",
-      "description": "Fares paid for this trip, fees excluded."
+      "description": "Fares paid for this trip, anything charged on top excluded."
      },
      "by_channel": {
       "items": {
@@ -39295,7 +39295,7 @@
      "revenue": {
       "type": "string",
       "title": "Revenue",
-      "description": "Fares of completed bookings, fees excluded."
+      "description": "Fares of completed bookings, without anything charged on top."
      }
     },
     "type": "object",

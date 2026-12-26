@@ -101,7 +101,7 @@ class BookingResponse(ApiModel):
         ..., description="What paying by MoMo, card or wallet takes off, instead of cash."
     )
     discount_amount: Decimal = Field(..., description="What was taken off. 0 until it is paid.")
-    total_amount: Decimal = Field(..., description="fare + platform fee - discount_amount.")
+    total_amount: Decimal = Field(..., description="fare_amount + platform_fee - discount_amount.")
     payment_channel: PaymentChannel | None = Field(
         default=None, description="How it was last paid for, or tried. ``cash``: to the driver."
     )

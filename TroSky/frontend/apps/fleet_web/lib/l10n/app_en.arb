@@ -977,7 +977,7 @@
   "@earningsTotal": {
     "description": "V4: above the big number."
   },
-  "earningsAllTime": "All time, from completed bookings. This is what passengers paid, before the driver's share, and not your payout. TroSky's booking fee isn't included.",
+  "earningsAllTime": "All time, from completed bookings. This is what passengers paid, before the driver's share, and not your payout.",
   "@earningsAllTime": {
     "description": "V4: under the big number."
   },

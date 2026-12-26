@@ -47,6 +47,11 @@ describe('the demo’s planned-module endpoints', () => {
     const revenue = await api.GET('/api/v1/admin/analytics/revenue')
     expect(Number(revenue.data!.gross.value)).toBeGreaterThan(0)
     expect(revenue.data!.by_hour).toHaveLength(24)
+    // The platform fee is 3% of the fares, so of the gross
+    // plus the discounts taken off it.
+    const fees = Number(revenue.data!.platform_fees.value)
+    const fares = Number(revenue.data!.gross.value) + Number(revenue.data!.discounts.value)
+    expect(fees / fares).toBeCloseTo(0.03, 3)
     expect(Number(revenue.data!.net.value)).toBeCloseTo(
       Number(revenue.data!.gross.value) - Number(revenue.data!.refunds.value),
       1,
@@ -152,6 +157,11 @@ describe('the demo’s planned-module endpoints', () => {
       body: { reservation_hold_seconds: 30 },
     })
     expect(bad.response.status).toBe(422)
+    // The platform fee is part of what the drivers' 75% leaves.
+    const tooMuch = await api.PATCH('/api/v1/admin/settings', {
+      body: { platform_fee_percent: '25.01', reason: 'Too much.' },
+    })
+    expect(tooMuch.response.status).toBe(422)
     const good = await api.PATCH('/api/v1/admin/settings', {
       body: { reservation_hold_seconds: 900, reason: 'Slow MoMo.' },
     })

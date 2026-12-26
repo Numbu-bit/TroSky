@@ -10,8 +10,8 @@ import { DAY, getDb, HOUR } from './index'
 
 /** The backend's defaults (system_settings_service._defaults). */
 export const SETTING_DEFAULTS: Record<string, unknown> = {
-  platform_fee_flat_per_seat: '0.50',
-  platform_fee_percent: '0',
+  platform_fee_flat_per_seat: '0.00',
+  platform_fee_percent: '3.00',
   driver_earnings_share_percent: '75.00',
   digital_discount_percent: '5.00',
   cash_driver_debt_limit: '50.00',

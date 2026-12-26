@@ -40,16 +40,16 @@ const SETTINGS: Record<
   }
 > = {
   platform_fee_flat_per_seat: {
-    title: 'Platform fee per seat',
-    help: 'Added to each seat booked.',
+    title: 'Extra charge per seat',
+    help: 'Added on top of the fare. 0: passengers pay the fare only.',
     kind: 'decimal',
     unit: 'GH₵',
     min: 0,
     max: 100,
   },
   platform_fee_percent: {
-    title: 'Platform fee, share of the fare',
-    help: 'On top of the flat fee.',
+    title: 'Platform fee',
+    help: 'Part of TroSky’s share of the fare, not added to the price.',
     kind: 'decimal',
     unit: '%',
     min: 0,

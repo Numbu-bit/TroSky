@@ -52,7 +52,8 @@ void main() {
 
   setUp(() {
     now = DateTime.utc(2026, 10, 1, 9);
-    backend = MockBackend(clock: () => now)..simulateRiders = false;
+    backend = MockBackend(platformFeePerSeat: '0.50', clock: () => now)
+      ..simulateRiders = false;
     token = backend
         .login(
           const LoginRequest(
@@ -270,8 +271,25 @@ void main() {
     });
   });
 
+  test('as the app runs, nothing is charged on top of the fare', () {
+    final history = MockBackend(bookingHistory: true);
+    final ama = history
+        .login(
+          const LoginRequest(
+            identifier: '0241234567',
+            password: MockBackend.seedPassword,
+          ),
+        )
+        .valueOrNull!
+        .accessToken;
+    final bookings = history.listBookings(ama, limit: 50).valueOrNull!.items;
+    expect(bookings, isNotEmpty);
+    expect({for (final b in bookings) b.platformFee}, {'0.00'});
+  });
+
   test('the history: wallet and MoMo payments for the paid bookings', () {
     final history = MockBackend(
+      platformFeePerSeat: '0.50',
       clock: () => DateTime.utc(2026, 10, 15, 10),
       bookingHistory: true,
     );

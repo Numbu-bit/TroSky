@@ -76,7 +76,7 @@ Future<({ProviderContainer container, FakeTelemetry telemetry})> pumpFleetApp(
       // A fixed time, so "Today, 10:00" and the seeded trips don't move.
       clockProvider.overrideWithValue(clock ?? () => fixedNow),
       mockBackendProvider.overrideWith(
-        (ref) => MockBackend(clock: () => fixedNow),
+        (ref) => MockBackend(clock: () => fixedNow, platformFeePerSeat: '0.50'),
       ),
       fleetTilesProvider.overrideWithValue(FlatTileProvider.new),
       telemetryProvider.overrideWithValue(telemetry),

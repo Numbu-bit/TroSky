@@ -145,8 +145,8 @@ export const fares = {
       body: "The fare you see when you book is the fare you pay. The fare will not increase after you book.",
     },
     {
-      title: "A small booking fee",
-      body: `TroSky adds a booking fee of ${fig.bookingFee} per seat. The app shows it before you pay.`,
+      title: "No booking fee",
+      body: "You pay the fare the app shows. TroSky adds nothing on top.",
     },
   ] satisfies Item[],
   savings: "The app also shows how much you saved compared with travelling alone.",
@@ -267,7 +267,7 @@ export const drive = {
     },
     {
       title: `Keep ${fig.driverShare} of every fare`,
-      body: `You earn ${fig.driverShare} of the fare for each seat. The booking fee goes to TroSky.`,
+      body: `You earn ${fig.driverShare} of the fare for each seat. TroSky keeps the rest, and passengers pay no fee on top.`,
     },
     { title: "See what each trip earned", body: "The app shows your earnings for each trip." },
     { title: "Withdraw to mobile money", body: "Withdraw your earnings to your MTN Mobile Money number." },
@@ -286,7 +286,7 @@ export const drive = {
     intro: `Enter your own figures to see your ${fig.driverShare} share of the fares.`,
     labels: ["For each trip", "For each day", "For each week"],
     empty: "Complete the four boxes to see your share.",
-    note: "This is only an estimate from the figures you enter. TroSky does not promise a number of passengers or an amount. Fares fall as more seats are booked, so use the average fare. Leave out the booking fee that passengers pay on top of the fare: it is not shared. Fuel, repairs and any payment to a fleet owner are not included.",
+    note: "This is only an estimate from the figures you enter. TroSky does not promise a number of passengers or an amount. Fares fall as more seats are booked, so use the average fare. Fuel, repairs and any payment to a fleet owner are not included.",
   },
   vehicleTypes: `TroSky accepts ${fig.vehicleTypes}.`,
   steps: [

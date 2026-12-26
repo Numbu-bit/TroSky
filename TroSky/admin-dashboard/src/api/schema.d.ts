@@ -2084,7 +2084,7 @@ export interface paths {
          * Get Trip Payments
          * @description What this trip's passengers paid, per seat and per payment channel.
          *     Only the trip's assigned driver may see it (403 otherwise). Amounts are
-         *     fares, TroSky's platform fee excluded.
+         *     fares, anything charged on top excluded.
          */
         get: operations["get_trip_payments_api_v1_driver_trips__trip_id__payments_get"];
         put?: never;
@@ -6344,7 +6344,7 @@ export interface components {
             amount: string;
             /**
              * Platform Fee
-             * @description TroSky's fee within it (bookings).
+             * @description TroSky's platform fee within it (bookings).
              */
             platform_fee: string | null;
             /** Refunded Amount */
@@ -7242,7 +7242,7 @@ export interface components {
             discount_amount: string;
             /**
              * Total Amount
-             * @description fare + platform fee - discount_amount.
+             * @description fare_amount + platform_fee - discount_amount.
              */
             total_amount: string;
             /** @description How it was last paid for, or tried. ``cash``: to the driver. */
@@ -8927,7 +8927,7 @@ export interface components {
         FareQuoteResponse: {
             /**
              * Current
-             * @description Per seat, right now, before TroSky's platform fee.
+             * @description Per seat, right now, before anything charged on top.
              */
             current: string;
             /**
@@ -8942,7 +8942,7 @@ export interface components {
             minimum: string;
             /**
              * Platform Fee
-             * @description TroSky's fee for all the seats asked for.
+             * @description Charged on top of the fare for all the seats. 0 since 23 Dec 2026.
              */
             platform_fee: string;
             /**
@@ -8990,7 +8990,7 @@ export interface components {
         FareSummaryResponse: {
             /**
              * Current
-             * @description Per seat, right now, before TroSky's platform fee.
+             * @description Per seat, right now, before anything charged on top.
              */
             current: string;
             /**
@@ -9005,7 +9005,7 @@ export interface components {
             minimum: string;
             /**
              * Platform Fee
-             * @description TroSky's fee for all the seats asked for.
+             * @description Charged on top of the fare for all the seats. 0 since 23 Dec 2026.
              */
             platform_fee: string;
             /**
@@ -10597,7 +10597,7 @@ export interface components {
             available_seats: number;
             /**
              * Fare
-             * @description Per seat right now, before the platform fee.
+             * @description Per seat right now, before anything charged on top.
              */
             fare: string;
             /** Currency */
@@ -11898,7 +11898,7 @@ export interface components {
             refunds: components["schemas"]["MoneyFigure"];
             /** @description gross - refunds. */
             net: components["schemas"]["MoneyFigure"];
-            /** @description TroSky's fees within gross. */
+            /** @description TroSky's platform fees within gross: a part of its share. */
             platform_fees: components["schemas"]["MoneyFigure"];
             /** @description Given for paying by MoMo, card or wallet; not in gross. */
             discounts: components["schemas"]["MoneyFigure"];
@@ -12414,7 +12414,7 @@ export interface components {
             seat_label: string;
             /**
              * Amount
-             * @description This seat's fare, TroSky's fee excluded.
+             * @description This seat's fare, anything charged on top excluded.
              */
             amount: string;
             channel: components["schemas"]["PaymentChannel"];
@@ -12489,7 +12489,7 @@ export interface components {
              * @description What will be done: a wallet adjustment's direction, amount, reason and reference; a payout's notes; or the settings `changes`.
              * @example {
              *       "changes": {
-             *         "platform_fee_flat_per_seat": "0.60"
+             *         "platform_fee_percent": "4.00"
              *       }
              *     }
              */
@@ -13377,7 +13377,7 @@ export interface components {
             fare_per_seat: string;
             /**
              * Total Collected
-             * @description Fares paid for this trip, fees excluded.
+             * @description Fares paid for this trip, anything charged on top excluded.
              */
             total_collected: string;
             /** By Channel */
@@ -13795,7 +13795,7 @@ export interface components {
             completed_trips: number;
             /**
              * Revenue
-             * @description Fares of completed bookings, fees excluded.
+             * @description Fares of completed bookings, without anything charged on top.
              */
             revenue: string;
         };

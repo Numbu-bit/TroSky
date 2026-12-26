@@ -1,8 +1,8 @@
-"""Unit tests for the platform booking fee.
+"""Unit tests for the platform fee.
 
-The fee is TroSky's per-booking revenue (business plan section 4A). It is
-charged on top of the operator's fare, so the operator is always paid in
-full and ``fare + fee == total`` must hold exactly for every booking.
+It is a part of TroSky's share of the fare, never added to the price. An
+extra charge per seat can be switched on; then ``fare + fee == total`` must
+hold exactly for every booking.
 """
 
 from __future__ import annotations
@@ -10,8 +10,11 @@ from __future__ import annotations
 from decimal import Decimal
 
 import pytest
+from pydantic import ValidationError
 
 from app.core.config import Settings
+from app.schemas.route import RouteScheduleCreateRequest
+from app.schemas.trip import TripCreateRequest
 from app.services.fare_service import FareService
 
 
@@ -28,50 +31,54 @@ def _service(**overrides: object) -> FareService:
     return FareService(settings)
 
 
-class TestPlatformFee:
-    def test_default_is_fifty_pesewas_per_seat(self) -> None:
-        assert _service().platform_fee(Decimal("8.00"), 1) == Decimal("0.50")
+class TestOnTop:
+    def test_scales_with_seats(self) -> None:
+        service = _service(PLATFORM_FEE_FLAT_PER_SEAT=Decimal("0.50"))
+        assert service.platform_fee(3) == Decimal("1.50")
 
-    def test_flat_component_scales_with_seats(self) -> None:
-        assert _service().platform_fee(Decimal("24.00"), 3) == Decimal("1.50")
-
-    def test_percentage_component_applies_to_the_fare(self) -> None:
+    def test_the_percentage_is_never_on_top(self) -> None:
         service = _service(
             PLATFORM_FEE_FLAT_PER_SEAT=Decimal("0"), PLATFORM_FEE_PERCENT=Decimal("10")
         )
-        assert service.platform_fee(Decimal("20.00"), 1) == Decimal("2.00")
+        assert service.platform_fee(4) == Decimal("0.00")
 
-    def test_flat_and_percentage_combine(self) -> None:
-        service = _service(
-            PLATFORM_FEE_FLAT_PER_SEAT=Decimal("0.50"), PLATFORM_FEE_PERCENT=Decimal("5")
-        )
-        # 0.50 per seat x2, plus 5% of 20.00
-        assert service.platform_fee(Decimal("20.00"), 2) == Decimal("2.00")
 
-    def test_zero_fee_is_supported(self) -> None:
-        service = _service(
-            PLATFORM_FEE_FLAT_PER_SEAT=Decimal("0"), PLATFORM_FEE_PERCENT=Decimal("0")
-        )
-        assert service.platform_fee(Decimal("8.00"), 4) == Decimal("0.00")
+class TestInsideTheFare:
+    def test_of_a_hundred(self) -> None:
+        """The team's own example: 75 to the driver, 25 to TroSky, 3 of it
+        the platform fee."""
+        service = _service(PLATFORM_FEE_PERCENT=Decimal("3"))
+        assert service.platform_fee_in_fare(Decimal("100.00")) == Decimal("3.00")
 
     @pytest.mark.parametrize(
         ("fare", "percent", "expected"),
         [
-            # .x5 boundaries: half-up, not banker's rounding, so the stored
-            # amounts always reconcile.
+            # .x5 boundaries: half-up, not banker's rounding.
             (Decimal("1.00"), Decimal("2.5"), Decimal("0.03")),
             (Decimal("3.00"), Decimal("2.5"), Decimal("0.08")),
             (Decimal("0.10"), Decimal("5"), Decimal("0.01")),
+            (Decimal("13.37"), Decimal("7.3"), Decimal("0.98")),
         ],
     )
     def test_rounds_half_up_to_the_minor_unit(
         self, fare: Decimal, percent: Decimal, expected: Decimal
     ) -> None:
-        service = _service(PLATFORM_FEE_FLAT_PER_SEAT=Decimal("0"), PLATFORM_FEE_PERCENT=percent)
-        assert service.platform_fee(fare, 1) == expected
+        assert _service(PLATFORM_FEE_PERCENT=percent).platform_fee_in_fare(fare) == expected
 
-    def test_result_is_always_quantized_to_two_places(self) -> None:
-        service = _service(
-            PLATFORM_FEE_FLAT_PER_SEAT=Decimal("0"), PLATFORM_FEE_PERCENT=Decimal("7.3")
-        )
-        assert service.platform_fee(Decimal("13.37"), 1).as_tuple().exponent == -2
+
+@pytest.mark.parametrize(
+    ("request_type", "body"),
+    [
+        (TripCreateRequest, {"scheduled_departure_at": "2026-12-24T08:00:00Z"}),
+        (RouteScheduleCreateRequest, {"departure_time": "08:00", "days_of_week": ["monday"]}),
+    ],
+)
+def test_a_fare_of_nothing_is_refused(
+    request_type: type[TripCreateRequest | RouteScheduleCreateRequest], body: dict[str, object]
+) -> None:
+    """With nothing on top, such a trip could be booked but not paid."""
+    if request_type is TripCreateRequest:
+        body = {**body, "route_id": "00000000-0000-4000-8000-000000000001"}
+    assert request_type.model_validate({**body, "fare_amount": "0.01"})
+    with pytest.raises(ValidationError, match="fare_amount"):
+        request_type.model_validate({**body, "fare_amount": "0"})

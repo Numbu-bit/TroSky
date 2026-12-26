@@ -15,6 +15,7 @@ from sqlalchemy import delete as sa_delete
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.database import get_session_factory
 from app.core.exceptions import (
     ConflictError,
@@ -109,6 +110,32 @@ async def _make_bookable_trip(
 
 
 class TestCreateBooking:
+    async def test_the_passenger_pays_the_fare_and_nothing_on_top(
+        self, db_session: AsyncSession, make_user
+    ) -> None:
+        """As it is live: the 3% platform fee is within the fare."""
+        trip_id, seat_ids, fare = await _make_bookable_trip(db_session, make_user=make_user)
+        live = get_settings().model_copy(
+            update={
+                "PLATFORM_FEE_FLAT_PER_SEAT": Decimal("0.00"),
+                "PLATFORM_FEE_PERCENT": Decimal("3.00"),
+            }
+        )
+        booking = await BookingService(db_session, settings=live).create_booking(
+            (await make_user()).id,
+            BookingCreateRequest(
+                trip_id=trip_id,
+                passengers=[
+                    PassengerInput(seat_id=seat, full_name="Ama Mensah") for seat in seat_ids[:2]
+                ],
+            ),
+            idempotency_key=None,
+        )
+
+        assert booking.total_amount == booking.fare_amount == 2 * fare
+        assert booking.platform_fee == 0
+        assert booking.platform_fee_in_fare == Decimal("1.20")  # 3% of 40.00
+
     async def test_create_booking_holds_seats(self, db_session: AsyncSession, make_user) -> None:
         trip_id, seat_ids, fare = await _make_bookable_trip(db_session, make_user=make_user)
         service = BookingService(db_session)
@@ -121,8 +148,8 @@ class TestCreateBooking:
         )
 
         assert booking.status == BookingStatus.PENDING
-        # The passenger pays the operator's fare plus TroSky's booking fee;
-        # the three stored amounts must always reconcile.
+        # The passenger pays the fare plus anything charged on top; the three
+        # stored amounts must always reconcile.
         assert booking.fare_amount == fare
         assert booking.total_amount == booking.fare_amount + booking.platform_fee
         assert booking.expires_at is not None

@@ -99,7 +99,7 @@ export default function DrivePage() {
             id="getting-paid-title"
             invert
             title="How you are paid"
-            intro={`You earn ${fig.driverShare} of the fare for each seat. The booking fee goes to TroSky.`}
+            intro={`You earn ${fig.driverShare} of the fare for each seat. TroSky keeps the rest.`}
           />
           <ul className="grid gap-6">
             <li className="flex gap-4">
@@ -142,7 +142,7 @@ export default function DrivePage() {
           />
           <p className="no-js-only rounded-2xl border border-(--border) bg-(--surface) p-5 text-[16px] text-(--text)">
             The calculator requires JavaScript. Without it: multiply the average fare by the seats booked, then take{" "}
-            {fig.driverShare}. Leave out the booking fee.
+            {fig.driverShare}.
           </p>
         </div>
       </section>

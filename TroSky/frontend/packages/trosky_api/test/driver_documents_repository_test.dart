@@ -80,7 +80,7 @@ void main() {
     late String token;
 
     setUp(() {
-      backend = MockBackend();
+      backend = MockBackend(platformFeePerSeat: '0.50');
       token = backend
           .login(
             const LoginRequest(

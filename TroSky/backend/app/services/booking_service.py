@@ -66,6 +66,7 @@ from app.schemas.booking import BookingCreateRequest
 from app.services.booking_acceptance_service import BookingAcceptanceService
 from app.services.cash_service import CashService
 from app.services.fare_quote_service import FareQuote, FareQuoteService, QuoteRequest
+from app.services.fare_service import FareService
 from app.services.notification_service import NotificationService
 from app.services.seat_zones import passenger_zone, seats_outside_zone
 from app.services.ticket_service import TicketService
@@ -396,6 +397,7 @@ class BookingService:
             destination_stop_id=destination_stop_id,
             fare_amount=fare_amount,
             platform_fee=platform_fee,
+            platform_fee_in_fare=FareService(self._settings).platform_fee_in_fare(fare_amount),
             total_amount=total_amount,
             solo_fare_amount=quote.solo * seat_count,
             digital_discount=quote.digital_discount,

@@ -143,7 +143,7 @@ class SeatReceiptResponse(ApiModel):
     booking_reference: str
     passenger_name: str
     seat_label: str
-    amount: Decimal = Field(..., description="This seat's fare, TroSky's fee excluded.")
+    amount: Decimal = Field(..., description="This seat's fare, anything charged on top excluded.")
     channel: PaymentChannel
     paid_at: datetime | None
 
@@ -158,7 +158,9 @@ class TripPaymentsResponse(ApiModel):
             "riding part of it pay less; see each receipt."
         ),
     )
-    total_collected: Decimal = Field(..., description="Fares paid for this trip, fees excluded.")
+    total_collected: Decimal = Field(
+        ..., description="Fares paid for this trip, anything charged on top excluded."
+    )
     by_channel: list[ChannelTotalResponse]
     receipts: list[SeatReceiptResponse]
 

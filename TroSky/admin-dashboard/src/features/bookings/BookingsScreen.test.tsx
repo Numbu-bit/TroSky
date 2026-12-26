@@ -62,6 +62,20 @@ describe('All bookings', () => {
     expect(within(drawer).queryByRole('button', { name: 'Cancel booking' })).not.toBeInTheDocument()
   })
 
+  it('show a platform fee only when one was paid on top of the fare', async () => {
+    const booking = bookingWhere((candidate) => candidate.status === 'completed')
+    const { unmount } = renderApp(`/bookings?booking=${booking.id}`, { as: ADMIN })
+    let drawer = await screen.findByRole('dialog')
+    expect(await within(drawer).findByText('Fare')).toBeInTheDocument()
+    expect(within(drawer).queryByText('Platform fee')).toBeNull()
+    unmount()
+
+    booking.platform_fee = 0.5
+    renderApp(`/bookings?booking=${booking.id}`, { as: ADMIN })
+    drawer = await screen.findByRole('dialog')
+    expect(await within(drawer).findByText('Platform fee')).toBeInTheDocument()
+  })
+
   it('are cancelled before departure at once, with the refund queued', async () => {
     const booking = bookingWhere(
       (candidate, trip) => candidate.status === 'confirmed' && trip === 'scheduled',

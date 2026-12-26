@@ -130,7 +130,7 @@ class SecondApprovalResponse(ApiModel):
             "What will be done: a wallet adjustment's direction, amount, reason and "
             "reference; a payout's notes; or the settings `changes`."
         ),
-        examples=[{"changes": {"platform_fee_flat_per_seat": "0.60"}}],
+        examples=[{"changes": {"platform_fee_percent": "4.00"}}],
     )
     reason: str | None
     requested_by: uuid.UUID | None

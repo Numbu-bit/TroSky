@@ -19,6 +19,11 @@ import type {
 /** The API's money: a decimal string with two places. */
 export const money = (value: number): string => value.toFixed(2)
 
+/** What reports count as TroSky's platform fee: the 3% inside its share of
+ *  the fare, and anything charged on top. */
+export const platformFeeOf = (record: BookingRec): number =>
+  record.platform_fee + Math.round(record.fare_amount * 3) / 100
+
 /** The "Verified" pill a passenger sees, from the driver's approval (backend #113). */
 function verificationOf(status: Schemas['ApprovalStatus']): Schemas['VerificationStatus'] {
   if (status === 'approved' || status === 'suspended') return 'verified'

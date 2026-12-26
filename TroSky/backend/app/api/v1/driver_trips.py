@@ -528,7 +528,7 @@ async def get_trip_payments(
 ) -> TripPaymentsResponse:
     """What this trip's passengers paid, per seat and per payment channel.
     Only the trip's assigned driver may see it (403 otherwise). Amounts are
-    fares, TroSky's platform fee excluded."""
+    fares, anything charged on top excluded."""
     receipts = await trips.get_receipts(trip_id, principal.user_id)
     return TripPaymentsResponse(
         trip_id=receipts.trip_id,

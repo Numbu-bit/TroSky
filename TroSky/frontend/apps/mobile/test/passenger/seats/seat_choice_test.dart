@@ -149,6 +149,14 @@ void main() {
     expect(find.text('+ ₵0.50 service fee'), findsOneWidget);
   });
 
+  testWidgets('no fee on top: the price stands alone', (tester) async {
+    await openLiveSeats(tester, morning(), p7Seats(), feePerSeat: 0);
+    await tapSeat(tester, '4');
+    expect(find.text('Reserve Seat 4'), findsOneWidget);
+    expect(find.text('₵6.50'), findsWidgets);
+    expect(find.textContaining('service fee'), findsNothing);
+  });
+
   testWidgets('riders: a name and phone go with the booking; an empty one '
       'keeps the default', (tester) async {
     final world = morning();

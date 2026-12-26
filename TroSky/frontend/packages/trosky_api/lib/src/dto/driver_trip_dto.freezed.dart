@@ -6802,7 +6802,7 @@ as DateTime?,
 mixin _$TripPaymentsResponse {
 
  String get tripId; String get currency;/// The listed fare for the whole route; riders on part of it pay less.
-@JsonKey(fromJson: decimalString) String get farePerSeat;/// Fares paid for this trip, fees excluded.
+@JsonKey(fromJson: decimalString) String get farePerSeat;/// Fares paid for this trip, anything charged on top excluded.
 @JsonKey(fromJson: decimalString) String get totalCollected; List<ChannelTotalResponse> get byChannel; List<SeatReceiptResponse> get receipts;
 /// Create a copy of TripPaymentsResponse
 /// with the given fields replaced by the non-null parameter values.
@@ -7005,7 +7005,7 @@ class _TripPaymentsResponse implements TripPaymentsResponse {
 @override final  String currency;
 /// The listed fare for the whole route; riders on part of it pay less.
 @override@JsonKey(fromJson: decimalString) final  String farePerSeat;
-/// Fares paid for this trip, fees excluded.
+/// Fares paid for this trip, anything charged on top excluded.
 @override@JsonKey(fromJson: decimalString) final  String totalCollected;
  final  List<ChannelTotalResponse> _byChannel;
 @override List<ChannelTotalResponse> get byChannel {

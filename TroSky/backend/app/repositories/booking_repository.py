@@ -72,6 +72,7 @@ class BookingRepository:
         idempotency_request_hash: str | None,
         solo_fare_amount: Decimal | None = None,
         digital_discount: Decimal = Decimal("0.00"),
+        platform_fee_in_fare: Decimal = Decimal("0.00"),
         status: BookingStatus = BookingStatus.PENDING,
     ) -> Booking:
         booking = Booking(
@@ -84,6 +85,7 @@ class BookingRepository:
             destination_stop_id=destination_stop_id,
             fare_amount=fare_amount,
             platform_fee=platform_fee,
+            platform_fee_in_fare=platform_fee_in_fare,
             total_amount=total_amount,
             solo_fare_amount=solo_fare_amount,
             digital_discount=digital_discount,

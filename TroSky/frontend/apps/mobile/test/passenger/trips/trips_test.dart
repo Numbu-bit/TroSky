@@ -317,6 +317,17 @@ void main() {
       expect(link('Cancel booking'), findsOneWidget);
     });
 
+    testWidgets('no fee on top: the fare is the total', (tester) async {
+      final world = TestWorld(bookingHistory: true, feePerSeat: '0.00')
+        ..now = withHistory().now;
+      await openTrips(tester, world: world);
+      await openBooking(tester, 'Madina', 'Circle');
+      expect(find.text('2 × ₵8.00'), findsOneWidget);
+      // The fare and, the same, the total.
+      expect(find.text('₵16.00'), findsNWidgets(2));
+      expect(find.text('Service fee'), findsNothing);
+    });
+
     testWidgets('every status: its chip, its actions, its refund line', (
       tester,
     ) async {

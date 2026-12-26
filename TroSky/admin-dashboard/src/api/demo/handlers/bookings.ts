@@ -11,6 +11,7 @@ import {
   booking as bookingView,
   money,
   payment as paymentView,
+  platformFeeOf,
   refundRequest,
   withdrawal as withdrawalView,
 } from '../views'
@@ -47,7 +48,7 @@ export function adminPayment(payment: PaymentRec): Schemas['AdminPaymentResponse
     method: payment.channel,
     status: payment.status,
     amount: money(payment.amount),
-    platform_fee: booking ? money(booking.platform_fee) : null,
+    platform_fee: booking ? money(platformFeeOf(booking)) : null,
     refunded_amount: money(payment.refunded_amount),
     currency: 'GHS',
     failure_reason: payment.failure_reason,

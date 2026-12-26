@@ -67,7 +67,9 @@ class AdminVehicleResponse(ApiModel):
 class VehicleActivity(ApiModel):
     trips: int
     completed_trips: int
-    revenue: Decimal = Field(..., description="Fares of completed bookings, fees excluded.")
+    revenue: Decimal = Field(
+        ..., description="Fares of completed bookings, without anything charged on top."
+    )
 
 
 class IncidentSummary(ApiModel):

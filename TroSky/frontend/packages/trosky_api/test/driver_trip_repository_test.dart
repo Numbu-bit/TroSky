@@ -189,7 +189,7 @@ void main() {
     late MockDriverTripRepository trips;
 
     setUp(() async {
-      backend = MockBackend(clock: _daytimeClock());
+      backend = MockBackend(platformFeePerSeat: '0.50', clock: _daytimeClock());
       tokens = _Tokens();
       final auth = MockAuthRepository(backend, tokens: () => tokens);
       final pair = await auth.login(

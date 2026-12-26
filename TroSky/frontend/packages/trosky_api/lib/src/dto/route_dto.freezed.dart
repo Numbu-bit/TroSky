@@ -292,10 +292,10 @@ as double,
 /// @nodoc
 mixin _$FareSummaryResponse {
 
-/// Per seat right now, before TroSky's platform fee.
+/// Per seat right now, before anything charged on top.
 @JsonKey(fromJson: decimalString) String get current;/// Per seat with nobody to share the trip: the crossed-out price.
 @JsonKey(fromJson: decimalString) String get solo;/// The lowest the per-seat price can reach if every free seat fills.
-@JsonKey(fromJson: decimalString) String get minimum;/// TroSky's fee for all [seats].
+@JsonKey(fromJson: decimalString) String get minimum;/// Charged on top for all [seats]: 0 as TroSky runs now.
 @JsonKey(fromJson: decimalString) String get platformFee;/// What paying in the app, not in cash, takes off [total].
 @JsonKey(fromJson: decimalString) String get digitalDiscount;/// What booking [seats] costs now: [current] × [seats] + [platformFee].
 @JsonKey(fromJson: decimalString) String get total; String get currency;/// Seats already taken on the trip.
@@ -500,13 +500,13 @@ class _FareSummaryResponse implements FareSummaryResponse {
   const _FareSummaryResponse({@JsonKey(fromJson: decimalString) required this.current, @JsonKey(fromJson: decimalString) required this.solo, @JsonKey(fromJson: decimalString) required this.minimum, @JsonKey(fromJson: decimalString) required this.platformFee, @JsonKey(fromJson: decimalString) this.digitalDiscount = '0.00', @JsonKey(fromJson: decimalString) required this.total, required this.currency, required this.ridersCount, required this.seats});
   factory _FareSummaryResponse.fromJson(Map<String, dynamic> json) => _$FareSummaryResponseFromJson(json);
 
-/// Per seat right now, before TroSky's platform fee.
+/// Per seat right now, before anything charged on top.
 @override@JsonKey(fromJson: decimalString) final  String current;
 /// Per seat with nobody to share the trip: the crossed-out price.
 @override@JsonKey(fromJson: decimalString) final  String solo;
 /// The lowest the per-seat price can reach if every free seat fills.
 @override@JsonKey(fromJson: decimalString) final  String minimum;
-/// TroSky's fee for all [seats].
+/// Charged on top for all [seats]: 0 as TroSky runs now.
 @override@JsonKey(fromJson: decimalString) final  String platformFee;
 /// What paying in the app, not in cash, takes off [total].
 @override@JsonKey(fromJson: decimalString) final  String digitalDiscount;

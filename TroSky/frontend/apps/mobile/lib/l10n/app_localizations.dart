@@ -2148,7 +2148,7 @@ abstract class AppLocalizations {
   /// **'{count} × {fare}'**
   String bookingFareLine(int count, String fare);
 
-  /// Fare breakdown: the platform fee (not in the design; the backend charges it).
+  /// Fare breakdown: a fee charged on top of the fare; only when there was one.
   ///
   /// In en, this message translates to:
   /// **'Service fee'**

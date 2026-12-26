@@ -170,7 +170,7 @@ class NextTripResponse(ApiModel):
     trip_id: uuid.UUID
     scheduled_departure_at: datetime
     available_seats: int
-    fare: Decimal = Field(..., description="Per seat right now, before the platform fee.")
+    fare: Decimal = Field(..., description="Per seat right now, before anything charged on top.")
     currency: str
 
 

@@ -41,7 +41,7 @@ class QuoteRequest:
 
 @dataclass(frozen=True, slots=True)
 class FareQuote:
-    # Per seat, for this segment, excluding TroSky's platform fee.
+    # Per seat, for this segment, before anything charged on top.
     current: Decimal
     solo: Decimal
     minimum: Decimal
@@ -115,7 +115,7 @@ class FareQuoteService:
             minimum = min(full.per_seat_fare, minimum)
 
         fare_total = now.per_seat_fare * request.seats
-        fee = self._fares.platform_fee(fare_total, request.seats)
+        fee = self._fares.platform_fee(request.seats)
         return FareQuote(
             current=now.per_seat_fare,
             solo=now.solo_fare,

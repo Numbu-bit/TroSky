@@ -81,6 +81,11 @@ export const tripHandlers = [
     const request = body as Schemas['TripCreateRequest']
     const route = index().routes.get(request.route_id)
     if (!route || !route.is_active) return notFound('Route not found.')
+    if (!(Number(request.fare_amount) > 0)) {
+      return errorResponse(422, 'VALIDATION_ERROR', 'Input should be greater than 0', {
+        errors: [{ loc: ['body', 'fare_amount'], msg: 'Input should be greater than 0' }],
+      })
+    }
     if (Date.parse(request.scheduled_departure_at) < Date.now() - 5 * MINUTE) {
       return errorResponse(422, 'VALIDATION_ERROR', 'The departure must be in the future.', {
         errors: [

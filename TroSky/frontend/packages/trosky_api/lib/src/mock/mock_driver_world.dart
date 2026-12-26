@@ -801,9 +801,9 @@ class MockDriverWorld {
         ),
       );
     }
-    // One of them pays the driver in cash: the fare and TroSky's fee.
+    // One of them pays the driver in cash: the fare, nothing on top.
     next.passengers.last
-      ..cashAmount = '14.50'
+      ..cashAmount = '14.00'
       ..cashStatus = CashStatus.due;
     for (final (i, name) in [
       'Akua Boadu',

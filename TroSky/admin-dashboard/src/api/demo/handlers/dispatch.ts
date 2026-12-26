@@ -134,10 +134,10 @@ function tick(): void {
         destination_index: route.stop_ids.length - 1,
         passenger_count: 1,
         fare_amount: fare,
-        platform_fee: Math.max(0.5, Math.round(fare * 3) / 100),
+        platform_fee: 0,
         digital_discount: Math.round(fare * 5) / 100,
         discount_amount: 0,
-        total_amount: Math.round((fare + Math.max(0.5, fare * 0.03)) * 100) / 100,
+        total_amount: fare,
         created_at: new Date(now).toISOString(),
         expires_at: null,
         passengers: [
